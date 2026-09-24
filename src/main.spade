@@ -1,0 +1,5 @@
+#[no_mangle(all)]
+entity main(clk: clock, rst: bool, leds_4bits_tri_o: inv uint<4>) {
+    reg(clk) counter: uint<30> initial(0) = counter +. 1;
+    set leds_4bits_tri_o = trunc(counter >> 26);
+}
