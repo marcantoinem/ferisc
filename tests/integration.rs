@@ -9,8 +9,8 @@ fn tick(unit: &mut OspUnit<'_>, trace: &mut TraceFile<'_>, time: &mut u64) {
     for clk in [0, 1] {
         unit.clk = clk;
         unit.eval();
-        // Verilator uses 1 ps trace ticks: 4 ns per half-cycle (125 MHz).
-        *time += 4_000;
+        // Verilator uses 1 ps trace ticks: 2.5 ns per half-cycle (200 MHz).
+        *time += 2_500;
         trace.dump(*time);
     }
 }

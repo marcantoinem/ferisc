@@ -3,9 +3,15 @@
 
 # Enable peripheral constraints below only when their ports exist in main.spade.
 
-## Standalone PL clock: 125 MHz from the Ethernet PHY (H16)
+## Input stays at 125 MHz; clk_wiz_200 generates the 200 MHz design clock.
+## Clocking Wizard supplies the 8 ns input constraint; Vivado derives the
+## 5 ns output clock from its MMCM.
 set_property -dict {PACKAGE_PIN H16 IOSTANDARD LVCMOS33} [get_ports clk]
-create_clock -name sysclk -period 8.000 [get_ports clk]
+
+# LOCKED is asynchronous to clk_out1. Keep the two synchronizer stages together
+# and exclude only the asynchronous input path
+set_property ASYNC_REG TRUE [get_cells {locked_meta_reg locked_sync_reg}]
+set_false_path -to [get_pins locked_meta_reg/D]
 
 # Human-visible LEDs have no external synchronous timing requirement.
 set_false_path -to [get_ports {leds_4bits_tri_o[*]}]

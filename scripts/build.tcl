@@ -16,7 +16,7 @@ if {[get_property PROGRESS [get_runs synth_1]] ne "100%"} {
 }
 if {[get_property STATUS [get_runs impl_1]] ne "write_bitstream Complete!" ||
     [get_property NEEDS_REFRESH [get_runs impl_1]] ||
-    ![file exists [file join $out pynq_z2.runs impl_1 main.bit]]} {
+    ![file exists [file join $out pynq_z2.runs impl_1 top.bit]]} {
     reset_run impl_1
     launch_runs impl_1 -to_step write_bitstream -jobs 4
     wait_on_run impl_1
@@ -35,7 +35,7 @@ foreach delay_type {max min} {
     if {[llength $paths] == 0} { error "No $delay_type timing paths found" }
     if {[get_property SLACK $paths] < 0} { error "$delay_type timing failed" }
 }
-file copy -force [file join $out pynq_z2.runs impl_1 main.bit] \
+file copy -force [file join $out pynq_z2.runs impl_1 top.bit] \
     [file join $root build pynq_z2.bit]
 puts "Bitstream ready: build/pynq_z2.bit"
 close_project
