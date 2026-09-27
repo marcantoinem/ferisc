@@ -1,5 +1,20 @@
+mod osp;
+
+use osp::osp_unit;
+
 #[no_mangle(all)]
-entity main(clk: clock, rst: bool, leds_4bits_tri_o: inv uint<4>) {
-    reg(clk) counter: uint<30> initial(0) = counter +. 1;
-    set leds_4bits_tri_o = trunc(counter >> 26);
+entity main(clk: clock, leds_4bits_tri_o: inv uint<4>, rgbleds_6bits_tri_o: inv uint<6>) {
+    reg(clk) rst initial(true) = false;
+
+    let (gpio0, gpio0_out) = port();
+    let (gpio1, gpio1_out) = port();
+    let (gpio2, gpio2_out) = port();
+    let (gpio3, gpio3_out) = port();
+    inst osp_unit(clk, rst, gpio0_out);
+    inst osp_unit(clk, rst, gpio1_out);
+    inst osp_unit(clk, rst, gpio2_out);
+    inst osp_unit(clk, rst, gpio3_out);
+
+    set leds_4bits_tri_o = [gpio0, gpio1, gpio2, gpio3].to_uint();
+    set rgbleds_6bits_tri_o = 0u6;
 }

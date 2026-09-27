@@ -1,11 +1,19 @@
 SWIM ?= swim
 VIVADO ?= vivado
+CARGO ?= cargo
+SURFER ?= surfer
 
-.PHONY: all build project gui bitstream hardware program clean
+.PHONY: all build test waveform project gui bitstream hardware program clean
 all: bitstream
 
 build:
 	$(SWIM) build
+
+test: build
+	$(CARGO) test --test integration -- --nocapture
+
+waveform: test
+	$(SURFER) build/osp_unit.vcd
 
 project: build
 	mkdir -p build/vivado

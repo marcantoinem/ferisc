@@ -3,13 +3,26 @@ set root [file normalize [file join [file dirname [info script]] ..]]
 set out [file join $root build vivado]
 open_project [file join $out pynq_z2.xpr]
 
-launch_runs synth_1 -jobs 4
-wait_on_run synth_1
+if {[get_property PROGRESS [get_runs synth_1]] ne "100%" ||
+    [get_property NEEDS_REFRESH [get_runs synth_1]]} {
+    reset_run synth_1
+    launch_runs synth_1 -jobs 4
+    wait_on_run synth_1
+} else {
+    puts "Synthesis unchanged: reusing synth_1"
+}
 if {[get_property PROGRESS [get_runs synth_1]] ne "100%"} {
     error "Synthesis failed; see build/vivado/pynq_z2.runs/synth_1/runme.log"
 }
-launch_runs impl_1 -to_step write_bitstream -jobs 4
-wait_on_run impl_1
+if {[get_property STATUS [get_runs impl_1]] ne "write_bitstream Complete!" ||
+    [get_property NEEDS_REFRESH [get_runs impl_1]] ||
+    ![file exists [file join $out pynq_z2.runs impl_1 main.bit]]} {
+    reset_run impl_1
+    launch_runs impl_1 -to_step write_bitstream -jobs 4
+    wait_on_run impl_1
+} else {
+    puts "Implementation unchanged: reusing impl_1"
+}
 if {[get_property PROGRESS [get_runs impl_1]] ne "100%"} {
     error "Implementation failed; see build/vivado/pynq_z2.runs/impl_1/runme.log"
 }

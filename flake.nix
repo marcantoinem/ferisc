@@ -19,6 +19,8 @@
           gnumake
           git
           swim
+          verilator
+          surfer
           ghdl
           pkg-config
           graphviz
@@ -32,6 +34,10 @@
             zlib
             ncurses5
             ncurses
+            # Surfer loads its display and OpenGL libraries at runtime.
+            wayland
+            libxkbcommon
+            libGL
             libXext
             libX11
             libXrender
