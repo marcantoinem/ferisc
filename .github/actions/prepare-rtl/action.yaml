@@ -1,0 +1,9 @@
+name: Prepare ferisc RTL
+description: Compile Spade into the SystemVerilog sources consumed by Tiny Tapeout
+runs:
+  using: composite
+  steps:
+    - uses: cachix/install-nix-action@v31
+    - name: Compile Spade
+      shell: bash
+      run: nix develop -c make tt-sources

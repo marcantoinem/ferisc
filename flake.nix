@@ -1,10 +1,19 @@
 {
-  description = "Spade and Vivado for PYNQ-Z2";
+  description = "ferisc: Spade, PYNQ-Z2, and Tiny Tapeout IHP CMOS5L";
 
   inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
+  inputs.librelane.url = "github:librelane/librelane/3.1.0.dev3";
+
+  nixConfig = {
+    extra-substituters = [ "https://nix-cache.fossi-foundation.org" ];
+    extra-trusted-public-keys = [
+      "nix-cache.fossi-foundation.org:3+K59iFwXqKsL7BNu6Guy0v+uTlwsxYQxjspXzqLYQs="
+    ];
+  };
+
   outputs =
-    { nixpkgs, ... }:
+    { nixpkgs, librelane, ... }:
     let
       pkgs = import nixpkgs {
         system = "x86_64-linux";
@@ -12,13 +21,23 @@
       };
     in
     {
-      devShells.x86_64-linux.default = pkgs.mkShell {
-        name = "spade-vivado";
-
-        packages = with pkgs; [
+      devShells.x86_64-linux.default = librelane.devShells.x86_64-linux.default.override {
+        extra-python-packages = ps: with ps; [
+          chevron pyyaml gitpython python-frontmatter mistune cairosvg
+          matplotlib configupdater requests gdstk cocotb
+        ];
+        extra-packages = with pkgs; [
+          # The support tools use this executable name for their port check.
+          (writeShellScriptBin "yowasp-yosys" ''
+            exec yosys "$@"
+          '')
           gnumake
           git
           swim
+          cargo
+          rustc
+          iverilog
+          actionlint
           verilator
           surfer
           ghdl
@@ -28,34 +47,39 @@
           nettools
         ];
 
-        LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (
-          with pkgs;
-          [
-            zlib
-            ncurses5
-            ncurses
-            # Surfer loads its display and OpenGL libraries at runtime.
-            wayland
-            libxkbcommon
-            libGL
-            libXext
-            libX11
-            libXrender
-            libXtst
-            libXi
-            libXft
-            libxcb
-            freetype
-            fontconfig
-            gtk2
-            gtk3
-            stdenv.cc.cc
-          ]
-        );
-
-        shellHook = ''
-          export PATH="$HOME/vivado/2025.1/Vivado/bin:$PATH"
-        '';
+        extra-env = [
+          {
+            name = "LD_LIBRARY_PATH";
+            value = pkgs.lib.makeLibraryPath (
+              with pkgs;
+              [
+                zlib
+                ncurses5
+                ncurses
+                # Surfer loads its display and OpenGL libraries at runtime.
+                wayland
+                libxkbcommon
+                libGL
+                libXext
+                libX11
+                libXrender
+                libXtst
+                libXi
+                libXft
+                libxcb
+                freetype
+                fontconfig
+                gtk2
+                gtk3
+                stdenv.cc.cc
+              ]
+            );
+          }
+          {
+            name = "PATH";
+            eval = "$HOME/vivado/2025.1/Vivado/bin:$PATH";
+          }
+        ];
       };
     };
 }

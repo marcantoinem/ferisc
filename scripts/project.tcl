@@ -48,7 +48,7 @@ set_property -dict [list \
     CONFIG.USE_RESET {false} \
     CONFIG.USE_LOCKED {true}] [get_ips clk_wiz_200]
 generate_target all [get_ips clk_wiz_200]
-set_property top top [current_fileset]
+set_property top pynq_top [current_fileset]
 update_compile_order -fileset sources_1
 close_project
 file copy -force [lindex $sources 2] [file join $inputs project.tcl]

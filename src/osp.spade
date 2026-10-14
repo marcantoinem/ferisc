@@ -23,11 +23,11 @@ pipeline(1) instruction_memory(clk: clock, addr: uint<5>) -> Instruction {
     let wire mem = inst clocked_memory_init(clk, [], [
         Instruction::Other$(other: NoOperandInstruction::Up),
         Instruction::Add$(value: 1i5),
-        Instruction::Shift$(value: 2u5),
+        Instruction::Shift$(value: 28u5),
         Instruction::Repeat$(target: 3),
         Instruction::Other$(other: NoOperandInstruction::Down),
         Instruction::Add$(value: 1i5),
-        Instruction::Shift$(value: 2u5),
+        Instruction::Shift$(value: 28u5),
         Instruction::Repeat$(target: 7),
         Instruction::Goto$(target: 0),
         Instruction::Other$(other: NoOperandInstruction::Wait),

@@ -1,0 +1,16 @@
+#[no_mangle(all)]
+extern entity clk_wiz_200(clk_in1: clock, clk_out1: inv clock, locked: inv bool);
+
+#[no_mangle(all)]
+pub entity pynq_top(clk: clock, leds_4bits_tri_o: inv uint<4>, rgbleds_6bits_tri_o: inv uint<6>) {
+    let (clk_200, clk_200_out) = port();
+    let (locked, locked_out) = port();
+    inst clk_wiz_200(clk, clk_200_out, locked_out);
+
+    // Synchronize LOCKED into the generated clock domain before releasing reset.
+    reg(clk_200) locked_meta initial(false) = locked;
+    reg(clk_200) locked_sync initial(false) = locked_meta;
+    let rst = !locked_sync;
+
+    inst super::ferisc::ferisc(clk_200, rst, leds_4bits_tri_o, rgbleds_6bits_tri_o);
+}

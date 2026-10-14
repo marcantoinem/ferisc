@@ -3,7 +3,7 @@ VIVADO ?= vivado
 CARGO ?= cargo
 SURFER ?= surfer
 
-.PHONY: all build test waveform project gui bitstream hardware program clean
+.PHONY: all build test waveform project gui bitstream hardware program tt-sources tt-test gds gds-check clean
 all: bitstream
 
 build:
@@ -11,6 +11,20 @@ build:
 
 test: build
 	$(CARGO) test --test integration -- --nocapture
+
+tt-sources: build
+	cp build/spade.sv src/ferisc.sv
+
+tt-test: tt-sources
+	$(MAKE) -C test
+
+gds: tt-sources
+	bash scripts/harden.sh
+
+gds-check:
+	@test -n "$(RUN_DIR)" || { echo 'Usage: make gds-check RUN_DIR=runs/<tag>' >&2; exit 1; }
+	bash scripts/precheck.sh "$(RUN_DIR)"
+	$(MAKE) -C test GATES=yes
 
 waveform: test
 	$(SURFER) build/osp_unit.vcd
@@ -33,4 +47,5 @@ program: bitstream
 	$(VIVADO) -mode batch -notrace -source scripts/hardware.tcl -log build/vivado/program.log -journal build/vivado/program.jou -tclargs program
 
 clean:
-	swim clean
+	$(SWIM) clean
+	rm -f src/ferisc.sv

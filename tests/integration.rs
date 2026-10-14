@@ -25,9 +25,9 @@ fn osp_unit_waveform() -> Result<(), Whatever> {
         "build/surfer.ron",
         format!(
             "(state_file: {state:?}, top_names: {{\n\
-             \"build/osp_unit.vcd\": \"spade::osp::osp_unit\",\n\
-             \"./build/osp_unit.vcd\": \"spade::osp::osp_unit\",\n\
-             {wave:?}: \"spade::osp::osp_unit\",\n\
+             \"build/osp_unit.vcd\": \"ferisc::osp::osp_unit\",\n\
+             \"./build/osp_unit.vcd\": \"ferisc::osp::osp_unit\",\n\
+             {wave:?}: \"ferisc::osp::osp_unit\",\n\
              }})\n"
         ),
     )

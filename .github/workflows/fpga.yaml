@@ -1,0 +1,13 @@
+name: fpga
+# Optional TT ASIC Sim board; PYNQ-Z2 builds use the local Vivado Make targets.
+on: [workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  fpga:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/prepare-rtl
+      - name: Build TT ASIC Sim bitstream (ICE40UP5K)
+        uses: TinyTapeout/tt-gds-action/fpga/ice40up5k@ihp-cmos5l

@@ -6,3 +6,20 @@ target/
 *.jou
 *.log
 *.str
+
+# Generated Tiny Tapeout sources and physical-design outputs
+src/ferisc.sv
+src/config_merged.json
+runs/
+tt/
+tt_submission/
+gds_render.png
+pdk/
+__pycache__/
+test/sim_build/
+test/results.xml
+test/tb.fst
+test/tb.vcd
+test/gate_level_netlist.v
+
+src/user_config.json

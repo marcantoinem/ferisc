@@ -1,17 +1,63 @@
-# FeRISC
+# ferisc
 
-The goal is to make a simple processor with a really fast and deterministic computation.
+[![gds](../../actions/workflows/gds.yaml/badge.svg)](../../actions/workflows/gds.yaml)
+[![test](../../actions/workflows/test.yaml/badge.svg)](../../actions/workflows/test.yaml)
+[![docs](../../actions/workflows/docs.yaml/badge.svg)](../../actions/workflows/docs.yaml)
 
-Will try to implement a RISC-V rv32ec
-
-## Usage
+## Development
 
 ```sh
-make test        # Simulate osp_unit with Marlin; write build/osp_unit.vcd
-make waveform    # Run the simulation and open its waveform in Surfer
+nix develop
+make test        # Simulate osp_unit with Rust/Marlin
+make tt-test     # Test the Tiny Tapeout interface with cocotb/Icarus
+make waveform    # Open build/osp_unit.vcd in Surfer
+make tt-sources  # Compile Spade and export src/ferisc.sv for Tiny Tapeout
+```
+
+## ASIC tools and CI
+
+```sh
+librelane --version
+```
+
+The default development shell also supplies the full LibreLane 3.1.0.dev3 toolchain, matching
+[Tiny Tapeout's CMOS5L flow](https://github.com/TinyTapeout/tt-gds-action/tree/ihp-cmos5l).
+The target PDK is **ihp-sg13cmos5l**, not SG13G2. For local hardening, use
+[tt-support-tools on its ihp-sg13cmos5l branch](https://github.com/TinyTapeout/tt-support-tools/tree/ihp-sg13cmos5l)
+and the PDK revision in the action's `install_sg13cmos5l.sh`. The PDK is installed
+separately; entering the shell does not download it. For a matching local setup:
+
+```sh
+git clone --branch ihp-sg13cmos5l https://github.com/TinyTapeout/tt-support-tools tt
+git clone https://github.com/IHP-GmbH/IHP-Open-PDK pdk
+git -C pdk checkout 2bbec755dc67ca3db0261c3d6163e15735d66710
+printf 'IHP-Open-PDK 2bbec755dc67ca3db0261c3d6163e15735d66710\n' > pdk/ihp-sg13cmos5l/SOURCES
+make gds
+```
+
+`make gds` compiles Spade, generates the tile configuration, and runs LibreLane.
+It uses `./pdk` unless `PDK_ROOT` is set. Each run gets a timestamped directory
+under `runs/`, with GDS and signoff reports in `final/`. Set `RUN_TAG` to choose
+a run name; existing runs are preserved. GitHub CI also packages the submission.
+
+After hardening, run the Tiny Tapeout layout precheck and gate-level simulation
+against that run:
+
+```sh
+make gds-check RUN_DIR=runs/<tag>
+```
+
+## PYNQ-Z2
+
+The separate `pynq_top` in `src/fpga.spade` uses a 125 MHz board oscillator
+and a 200 MHz generated core clock.
+
+```sh
 make project     # Compile Spade and create the Vivado project
 make gui         # Create the project and open it in Vivado
-make bitstream   # Compile, synthesize, implement, check timing, write bitstream
+make bitstream   # Synthesize, implement, check timing, and write the bitstream
 make hardware    # Discover the connected xc7z020 over JTAG
 make program     # Build and program the connected FPGA (volatile)
 ```
+
+Licensed under [Apache-2.0](LICENSE).

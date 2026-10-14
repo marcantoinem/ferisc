@@ -1,0 +1,12 @@
+name: docs
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  docs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/prepare-rtl
+      - name: Build datasheet
+        uses: TinyTapeout/tt-gds-action/docs@ihp-cmos5l
