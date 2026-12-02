@@ -33,7 +33,7 @@ jobs:
       - name: Rust/Marlin and cocotb tests
         run: |
           nix develop .#sim -c make test
-          nix develop .#sim -c make -C test
+          nix develop .#sim -c make tt-test
       - name: Upload waveforms and test results
         if: always()
         uses: actions/upload-artifact@v7
