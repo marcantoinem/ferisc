@@ -1,9 +1,13 @@
 name: ci
 # Branches are covered by their pull request; pushes only run on master.
+# The layout jobs (gds, precheck, gl_test) take hours: on a pull request they
+# run only when it carries the `gds` label. Manual runs and master always
+# include them.
 on:
   push:
     branches: [master]
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
 permissions:
   contents: read
@@ -59,6 +63,7 @@ jobs:
 
   gds:
     needs: rtl
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'gds')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -66,6 +71,13 @@ jobs:
         with:
           name: rtl
           path: src
+      # Magic DRC is single-threaded and takes about 1 h 30 on this design.
+      # KLayout DRC with the IHP deck stays on; run Magic locally (`make gds`)
+      # before a submission.
+      - name: Skip Magic DRC in CI
+        run: |
+          jq '.RUN_MAGIC_DRC = false' src/config.json > src/config.ci.json
+          mv src/config.ci.json src/config.json
       - name: Build IHP CMOS5L GDS
         uses: TinyTapeout/tt-gds-action@ihp-cmos5l
         with:
