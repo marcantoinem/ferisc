@@ -1,4 +1,5 @@
 use super::bits::low_mask32;
+use super::bits::rotr32;
 use super::bits::rotl16;
 use super::bits::rotr16;
 use super::bits::group_mask;
@@ -147,11 +148,6 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
         _ => 0u32,
     };
     let in_data = in_src & cnt_mask;
-    let in_isr = if cfg.in_right {
-        (isr >> zext(cnt)) | (in_data << zext(32u6 -. cnt))
-    } else {
-        (isr << zext(cnt)) | in_data
-    };
     let in_count = sat_add32(isr_count, cnt);
     let in_autopush = cfg.autopush && in_count >= cfg.push_thresh;
     let in_stall = in_autopush && i.rx_full;
@@ -161,16 +157,24 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     let out_stall = out_refill && i.tx_empty;
     let osr_src = if out_refill { i.tx_head } else { osr };
     let osr_count_src = if out_refill { 0u6 } else { osr_count };
-    let out_data = if cfg.out_right {
-        osr_src & cnt_mask
+
+    // ---------------------------------------------------------------- shared rotator
+    // IN and OUT never run in the same cycle, so one 32-bit rotator serves
+    // both. A left shift by `cnt` is a right rotation by `32 - cnt`; the
+    // bits that a plain shift would drop are masked before or after it.
+    let is_in = op == 2u3;
+    let rot_right = if is_in { cfg.in_right } else { cfg.out_right };
+    let rot_src = if is_in {
+        if cfg.in_right { (isr & ~cnt_mask) | in_data } else { isr }
     } else {
-        osr_src >> zext(32u6 -. cnt)
+        if cfg.out_right { osr_src & ~cnt_mask } else { osr_src }
     };
-    let out_osr = if cfg.out_right {
-        osr_src >> zext(cnt)
-    } else {
-        osr_src << zext(cnt)
-    };
+    let rot_amount: uint<5> = if rot_right { lo5 } else { 0u5 -. lo5 };
+    let rot = rotr32(rot_src, rot_amount);
+
+    let in_isr = if cfg.in_right { rot } else { (rot & ~cnt_mask) | in_data };
+    let out_data = if cfg.out_right { osr_src & cnt_mask } else { rot & cnt_mask };
+    let out_osr = if cfg.out_right { rot } else { rot & ~cnt_mask };
     let out_count = sat_add32(osr_count_src, cnt);
 
     // ---------------------------------------------------------------- PUSH / PULL
@@ -266,31 +270,37 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     };
 
     // ---------------------------------------------------------------- pins
-    let out_group = group_mask(cfg.out_base, cfg.out_count);
-    let set_group = group_mask(cfg.set_base, zext(cfg.set_count));
-    let side_group = group_mask(cfg.side_base, zext(side_bits));
+    // OUT, MOV and SET drive one pin group per instruction, so they share
+    // one mask generator and one rotator; side-set has its own.
+    let is_set = op == 7u3;
+    let pin_base = if is_set { cfg.set_base } else { cfg.out_base };
+    let pin_count: uint<5> = if is_set { zext(cfg.set_count) } else { cfg.out_count };
+    let pin_src: uint<16> = if is_set {
+        zext(lo5)
+    } else if op == 5u3 {
+        trunc(mov_val)
+    } else {
+        trunc(out_data)
+    };
+    let pin_group = group_mask(pin_base, pin_count);
+    let pin_vals = rotl16(pin_src, pin_base);
 
-    let out_vals = rotl16(trunc(out_data), cfg.out_base);
-    let mov_vals = rotl16(trunc(mov_val), cfg.out_base);
-    let set_vals = rotl16(zext(lo5), cfg.set_base);
+    let side_group = group_mask(cfg.side_base, zext(side_bits));
     let side_vals = rotl16(zext(side_val), cfg.side_base);
 
     // (out_mask, out_val, dir_mask, dir_val) written by the instruction itself
-    let pin_upd: (uint<16>, uint<16>, uint<16>, uint<16>) = if !complete {
+    let pin_dst_ok = match op {
+        3 => true,
+        5 => dst == 0u3,
+        7 => true,
+        _ => false,
+    };
+    let pin_upd: (uint<16>, uint<16>, uint<16>, uint<16>) = if !complete || !pin_dst_ok {
         (0u16, 0u16, 0u16, 0u16)
     } else {
-        match op {
-            3 => match dst {
-                0 => (out_group, out_vals, 0u16, 0u16),
-                4 => (0u16, 0u16, out_group, out_vals),
-                _ => (0u16, 0u16, 0u16, 0u16),
-            },
-            5 => if dst == 0u3 { (out_group, mov_vals, 0u16, 0u16) } else { (0u16, 0u16, 0u16, 0u16) },
-            7 => match dst {
-                0 => (set_group, set_vals, 0u16, 0u16),
-                4 => (0u16, 0u16, set_group, set_vals),
-                _ => (0u16, 0u16, 0u16, 0u16),
-            },
+        match dst {
+            0 => (pin_group, pin_vals, 0u16, 0u16),
+            4 => (0u16, 0u16, pin_group, pin_vals),
             _ => (0u16, 0u16, 0u16, 0u16),
         }
     };

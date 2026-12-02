@@ -30,6 +30,22 @@ pub fn rotr16(v: uint<16>, s: uint<4>) -> uint<16> {
     trunc(doubled >> zext(s))
 }
 
+fn bit5(s: uint<5>, i: uint<5>) -> bool {
+    ((s >> i) & 1u5) == 1u5
+}
+
+/// Rotates a word right: bit (i + s) mod 32 moves to bit i.
+///
+/// Written as five explicit mux stages so synthesis builds one barrel
+/// rotator instead of a 64-bit shifter.
+pub fn rotr32(v: uint<32>, s: uint<5>) -> uint<32> {
+    let a = if bit5(s, 0u5) { (v >> 1u32) | (v << 31u32) } else { v };
+    let b = if bit5(s, 1u5) { (a >> 2u32) | (a << 30u32) } else { a };
+    let c = if bit5(s, 2u5) { (b >> 4u32) | (b << 28u32) } else { b };
+    let d = if bit5(s, 3u5) { (c >> 8u32) | (c << 24u32) } else { c };
+    if bit5(s, 4u5) { (d >> 16u32) | (d << 16u32) } else { d }
+}
+
 /// Mask of the pin group starting at `base` with `count` pins, wrapping modulo 16.
 pub fn group_mask(base: uint<4>, count: uint<5>) -> uint<16> {
     rotl16(low_mask16(count), base)
