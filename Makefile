@@ -3,7 +3,7 @@ VIVADO ?= vivado
 CARGO ?= cargo
 SURFER ?= surfer
 
-.PHONY: all build test waveform project gui bitstream hardware program tt-sources tt-test gds gds-check clean
+.PHONY: all build test waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gds gds-check clean
 all: bitstream
 
 build:
@@ -17,6 +17,9 @@ tt-sources: build
 
 tt-test: tt-sources
 	$(MAKE) -C test
+
+tt-lockstep: tt-sources
+	$(MAKE) -C test/lockstep
 
 gds: tt-sources
 	bash scripts/harden.sh
