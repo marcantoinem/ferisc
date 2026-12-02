@@ -130,6 +130,22 @@ jobs:
           repository: TinyTapeout/tt-support-tools
           ref: ihp-sg13cmos5l
           path: tt
+      # precheck.py runs the IHP deck without a run mode, and its "DRC
+      # connectivity setup" then never finishes on this tile; with
+      # run_mode=deep (what LibreLane passes) it takes about 30 s.
+      - name: Run the IHP DRC deck in deep mode
+        if: runner.environment != 'github-hosted'
+        working-directory: tt/precheck
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("precheck.py")
+          old = 'libs.tech/klayout/tech/drc/ihp-sg13cmos5l.drc",\n    )'
+          new = 'libs.tech/klayout/tech/drc/ihp-sg13cmos5l.drc",\n        {"run_mode": "deep"},\n    )'
+          s = p.read_text()
+          assert s.count(old) == 1, "precheck.py changed, check the IHP DRC call"
+          p.write_text(s.replace(old, new))
+          PY
       - name: Download GDS artifact
         if: runner.environment != 'github-hosted'
         uses: actions/download-artifact@v7
