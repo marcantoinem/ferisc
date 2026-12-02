@@ -1,0 +1,8 @@
+//! Ready-made protocol programs, written with the Rust frontend: one module
+//! per protocol.
+//!
+//! Timing is counted in steps: a state machine executes one step every
+//! `CLKDIV + 1` system clock cycles.
+
+pub mod spi;
+pub mod uart;

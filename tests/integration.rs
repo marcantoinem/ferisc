@@ -1,8 +1,8 @@
 //! Whole-chip tests: every test talks to ferisc only through its pads and the
 //! host SPI protocol, exactly as the demo board's RP2350 would.
 
+use ferisc::{code, instr, programs};
 use ferisc_test::Chip;
-use ferisc_test::asm::assemble;
 use ferisc_test::harness::{Harness, ID_VALUE, Pins, Shift, SmSetup, reg};
 use marlin::{
     spade::prelude::*,
@@ -53,14 +53,13 @@ fn program_memory_roundtrip() -> TestResult {
 fn exec_drives_pins() -> TestResult {
     with_chip(|mut h| {
         h.write(reg::pinctrl(0), Pins { set_base: 2, set_count: 3, ..Pins::default() }.pinctrl());
-        let set = |src: &str| assemble(src).unwrap().instructions[0];
-        h.exec(0, set("set pindirs, 0b101"));
+        h.exec(0, instr!(set(pindirs, 0b101)));
         assert_eq!(h.uio_oe(), 0b1_0100);
-        h.exec(0, set("set pins, 0b111"));
+        h.exec(0, instr!(set(pins, 0b111)));
         assert_eq!(h.uio_out(), 0b1_1100);
         // GPIO 8 to 14 are the dedicated outputs.
         h.write(reg::pinctrl(0), Pins { set_base: 12, set_count: 5, ..Pins::default() }.pinctrl());
-        h.exec(0, set("set pins, 0b10011"));
+        h.exec(0, instr!(set(pins, 0b10011)));
         // Bits wrap modulo 16: GPIO 12, 13, 14, 15, 0.
         assert_eq!(h.uo(), 0b011_0000);
         assert_eq!(h.uio_out() & 1, 1);
@@ -71,21 +70,18 @@ fn exec_drives_pins() -> TestResult {
 #[test]
 fn x_y_loops_and_fifos() -> TestResult {
     // Pulls a count n, then n + 1 words, and pushes back the last one.
-    let program = assemble(
-        "
-        .wrap_target
-            pull
-            out y, 32          ; y = n
-        loop:
-            pull
-            mov x, osr
-            jmp y-- loop
-            mov isr, x
-            push
-        .wrap
-        ",
-    )
-    .unwrap();
+    let program = code! {
+        loop {
+            pull();
+            out(y, 32); // y = n
+            for _ in 0..=y {
+                pull();
+                x = osr;
+            }
+            isr = x;
+            push();
+        }
+    };
     with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup::default());
@@ -104,7 +100,11 @@ fn x_y_loops_and_fifos() -> TestResult {
 #[test]
 fn fifo_order_and_capacity() -> TestResult {
     // Echo: pull a word, push it back.
-    let program = assemble("pull\nmov isr, osr\npush").unwrap();
+    let program = code! {
+        pull();
+        isr = osr;
+        push();
+    };
     with_chip(|mut h| {
         h.load(&program);
         h.configure(1, &program, SmSetup::default());
@@ -119,24 +119,6 @@ fn fifo_order_and_capacity() -> TestResult {
         assert_eq!(got, vec![100, 101, 102, 103]);
         assert_eq!(h.read(reg::rxf(1)), 0, "empty RX FIFO reads 0");
     })
-}
-
-fn uart_tx_program() -> ferisc_test::asm::Program {
-    assemble(
-        "
-        ; 8N1 UART transmitter, 8 steps per bit, TX on the first SET/OUT pin.
-        .wrap_target
-            pull
-            set pins, 0      [6]   ; start bit (7 + set x below = 8 steps)
-            set x, 7
-        bitloop:
-            out pins, 1      [6]
-            jmp x-- bitloop
-            set pins, 1      [6]   ; stop bit (7 + pull = 8 steps minimum)
-        .wrap
-        ",
-    )
-    .unwrap()
 }
 
 /// Decodes 8N1 frames from a sampled line, `bit` system cycles per bit.
@@ -167,7 +149,8 @@ fn decode_uart(samples: &[bool], bit: usize) -> Vec<u8> {
 
 #[test]
 fn uart_tx() -> TestResult {
-    let program = uart_tx_program();
+    // 8 steps per bit.
+    let program = programs::uart::tx(8);
     let samples = Rc::new(RefCell::new(Vec::new()));
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
     let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
@@ -177,7 +160,7 @@ fn uart_tx() -> TestResult {
     let pins = Pins { out_base: 8, out_count: 1, set_base: 8, set_count: 1, ..Pins::default() };
     h.load(&program);
     h.configure(2, &program, SmSetup { clkdiv: 1, pins, ..SmSetup::default() });
-    h.exec(2, assemble("set pins, 1").unwrap().instructions[0]); // idle high
+    h.exec(2, instr!(set(pins, 1))); // idle high
     assert_eq!(h.uo() & 1, 1);
     for byte in [0x55u32, 0xA3, 0x00, 0xFF] {
         h.write(reg::txf(2), byte);
@@ -192,26 +175,8 @@ fn uart_tx() -> TestResult {
 
 #[test]
 fn uart_rx() -> TestResult {
-    let program = assemble(
-        "
-        ; 8N1 UART receiver, 8 steps per bit, RX on the IN pin, flags framing errors on IRQ 4.
-        .wrap_target
-        start:
-            wait 0 pin 0
-            set x, 7          [10]   ; to the middle of bit 0
-        bitloop:
-            in pins, 1
-            jmp x-- bitloop   [6]
-            jmp pin good_stop
-            irq 4
-            wait 1 pin 0
-            jmp start
-        good_stop:
-            push
-        .wrap
-        ",
-    )
-    .unwrap();
+    // 8 steps per bit, framing errors on IRQ 4.
+    let program = programs::uart::rx(8, 4);
     with_chip(|mut h| {
         // RX on GPIO 8 = ui_in[3]; 3 cycles per step => 24 cycles per bit.
         let pins = Pins { in_base: 8, ..Pins::default() };
@@ -252,17 +217,9 @@ fn uart_rx() -> TestResult {
 
 #[test]
 fn spi_master_loopback() -> TestResult {
-    let program = assemble(
-        "
-        ; SPI mode 0 master, 8-bit frames: MOSI = OUT pin, SCK = side-set, MISO = IN pin.
-        ; MISO goes through the two-flop input synchroniser, so the bit is
-        ; sampled one clock later than the bare SCK half period would allow.
-        .side_set 1
-            out pins, 1   side 0 [2]
-            in pins, 1    side 1 [1]
-        ",
-    )
-    .unwrap();
+    // SCK low for 3 steps and high for 2. MISO goes through the two-flop input
+    // synchroniser, so the low phase is one step longer than a bare half period.
+    let program = programs::spi::master(3, 2);
     with_chip(|mut h| {
         // MOSI on GPIO 9 (uo[1]), SCK on GPIO 10 (uo[2]), MISO on GPIO 9 (ui[4]).
         let pins = Pins { out_base: 9, out_count: 1, side_base: 10, in_base: 9, ..Pins::default() };
@@ -307,21 +264,26 @@ fn spi_master_loopback() -> TestResult {
 #[test]
 fn irq_handshake_between_machines() -> TestResult {
     // SM0 waits for IRQ 1, then sets pin GPIO 8. SM1 delays, then raises IRQ 1.
-    let waiter = assemble("wait 1 irq 1\nset pins, 1\nhang: jmp hang").unwrap();
-    let raiser = assemble("set x, 20\nloop: jmp x-- loop\nirq 1\nhang: jmp hang").unwrap();
+    let waiter = code! {
+        wait(irq(1));
+        set(pins, 1);
+        loop {}
+    };
+    let raiser = code! {
+        x = 20;
+        for _ in 0..=x {}
+        irq(1);
+        loop {}
+    };
     with_chip(|mut h| {
-        let mut both = waiter.instructions.clone();
-        let offset = both.len() as u16;
-        // Relocate the raiser after the waiter: its jumps are absolute.
-        for &i in &raiser.instructions {
-            let relocated = if i >> 13 == 0 { i + offset } else { i };
-            both.push(relocated);
-        }
-        let words: Vec<u32> = both.iter().map(|&i| u32::from(i)).collect();
-        h.write_burst(0, &words);
+        // The raiser goes right after the waiter in instruction memory.
+        let offset = waiter.len() as u8;
+        let raiser = raiser.relocated(offset);
+        h.load(&waiter);
+        h.load(&raiser);
         h.write(reg::pinctrl(0), Pins { set_base: 8, set_count: 1, ..Pins::default() }.pinctrl());
         // SM1 starts at its own code.
-        h.exec(1, offset); // jmp offset
+        h.exec(1, u16::from(offset)); // jmp offset
         h.enable(0b11);
         h.ticks(10);
         assert_eq!(h.uo() & 1, 0, "SM0 still waiting");
