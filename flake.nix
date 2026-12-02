@@ -21,6 +21,22 @@
       };
     in
     {
+      # Light shell for compiling Spade and simulating: no physical-design tools,
+      # so CI does not have to build OpenROAD. `nix develop .#sim`
+      devShells.x86_64-linux.sim = pkgs.mkShell {
+        packages = with pkgs; [
+          swim
+          cargo
+          rustc
+          gcc
+          gnumake
+          git
+          verilator
+          iverilog
+          (python313.withPackages (ps: with ps; [ cocotb pytest ]))
+        ];
+      };
+
       devShells.x86_64-linux.default = librelane.devShells.x86_64-linux.default.override {
         extra-python-packages = ps: with ps; [
           chevron pyyaml gitpython python-frontmatter mistune cairosvg

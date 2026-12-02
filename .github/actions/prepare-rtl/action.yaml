@@ -6,4 +6,4 @@ runs:
     - uses: cachix/install-nix-action@v31
     - name: Compile Spade
       shell: bash
-      run: nix develop -c make tt-sources
+      run: nix develop .#sim -c make tt-sources

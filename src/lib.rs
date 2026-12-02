@@ -1,7 +1,8 @@
+pub mod asm;
+pub mod harness;
+
 use marlin::spade::prelude::*;
 
-#[spade(src = "src/osp.spade", name = "osp_unit")]
-pub struct OspUnit;
-
-#[spade(src = "src/ferisc.spade", name = "ferisc")]
-pub struct FeRISC;
+/// The Tiny Tapeout top level: the whole chip as seen from its pads.
+#[spade(src = "src/main.spade", name = "tt_um_marcantoinem_ferisc")]
+pub struct Chip;

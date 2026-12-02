@@ -1,0 +1,66 @@
+// Bit-manipulation helpers shared by the state machines and the host bridge.
+
+/// Mask with the low `n` bits set, for `n` in 0..=32.
+pub fn low_mask32(n: uint<6>) -> uint<32> {
+    if n >= 32u6 {
+        4294967295u32
+    } else {
+        trunc((1u33 << zext(n)) - 1u33)
+    }
+}
+
+/// Mask with the low `n` bits set, for `n` in 0..=16.
+pub fn low_mask16(n: uint<5>) -> uint<16> {
+    if n >= 16u5 {
+        65535u16
+    } else {
+        trunc((1u17 << zext(n)) - 1u17)
+    }
+}
+
+/// Rotates a GPIO vector left: bit i moves to bit (i + s) mod 16.
+pub fn rotl16(v: uint<16>, s: uint<4>) -> uint<16> {
+    let doubled: uint<32> = v.concat(v);
+    trunc((doubled << zext(s)) >> 16u32)
+}
+
+/// Rotates a GPIO vector right: bit (i + s) mod 16 moves to bit i.
+pub fn rotr16(v: uint<16>, s: uint<4>) -> uint<16> {
+    let doubled: uint<32> = v.concat(v);
+    trunc(doubled >> zext(s))
+}
+
+/// Mask of the pin group starting at `base` with `count` pins, wrapping modulo 16.
+pub fn group_mask(base: uint<4>, count: uint<5>) -> uint<16> {
+    rotl16(low_mask16(count), base)
+}
+
+/// Reverses the bit order of a word.
+pub fn reverse32(v: uint<32>) -> uint<32> {
+    v.as_bits().reversed().as_uint()
+}
+
+/// Returns bit `i` of a GPIO vector.
+pub fn bit16(v: uint<16>, i: uint<4>) -> bool {
+    ((v >> zext(i)) & 1u16) == 1u16
+}
+
+/// Returns bit `i` of an IRQ vector.
+pub fn bit8(v: uint<8>, i: uint<3>) -> bool {
+    ((v >> zext(i)) & 1u8) == 1u8
+}
+
+/// One-hot byte with bit `i` set.
+pub fn onehot8(i: uint<3>) -> uint<8> {
+    1u8 << zext(i)
+}
+
+/// Saturating 6-bit add capped at 32, for shift counters.
+pub fn sat_add32(a: uint<6>, b: uint<6>) -> uint<6> {
+    let sum: uint<7> = a + b;
+    if sum >= 32u7 {
+        32u6
+    } else {
+        trunc(sum)
+    }
+}

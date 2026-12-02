@@ -1,26 +1,31 @@
 ## How it works
 
-Four identical Spade execution units run a fixed instruction ROM. Each unit
-drives one of `uo_out[3:0]`. The program raises the output, counts down a long
-repeat loop, lowers the output, repeats the delay, and starts again. All four
-units share the clock, reset, and ROM contents, so their outputs are synchronized.
+ferisc is a programmable protocol engine. Four state machines run programs
+from a shared 32-word instruction memory that the host writes over SPI. Each
+state machine has an 8-instruction ISA built for bit-banging: it drives and
+samples pins with cycle-exact timing, shifts data through 32-bit shift
+registers, and exchanges words with the host through 4-deep TX and RX FIFOs.
+UART, SPI and I2C are programs, so new protocols can be loaded after
+fabrication.
 
-`uo_out[7:4]` and `uio_out` are zero. All bidirectional pins remain inputs
-(`uio_oe = 0`). The input buses and `ena` do not control the program.
+The full ISA, pin map and register map are in `docs/architecture.md` in the
+repository.
 
 ## How to test
 
-Supply a 50 MHz clock on `clk`. Hold `rst_n` low for at least two rising clock
-edges, then release it. Reset clears all outputs; the next rising edge raises
-`uo_out[3:0]`. Each high/low phase lasts approximately 2^28 clock cycles
-(about 5.37 seconds at 50 MHz).
+1. Hold `rst_n` low for a few clock cycles, then release it. All GPIOs are
+   inputs and low.
+2. From the RP2350, talk SPI mode 0 on `ui[0]` (SCK), `ui[1]` (CS, active
+   low), `ui[2]` (MOSI) and `uo[7]` (MISO), with SCK at most clk / 8.
+3. Read register `0x26`: it returns `0x46520002`.
+4. Write a program to addresses `0x00` to `0x1F`, configure a state machine
+   (`0x30` to `0x3F`), and enable it in `CTRL` (`0x20`).
 
-Run `make tt-test` in the development shell to check startup, unused pins, and
-reset/restart behavior. The same cocotb testbench supports the hardened netlist
-with `GATES=yes make -C test` after copying the `final/nl/*.nl.v` netlist to
-`test/gate_level_netlist.v` and setting `PDK_ROOT`.
+The repository's Rust tests (`make test`) show complete UART TX, UART RX and
+SPI master programs with their host-side setup.
 
 ## External hardware
 
-Observe `uo_out[3:0]` with a logic analyzer, or connect LEDs through suitable
-current-limiting resistors on the Tiny Tapeout breakout board.
+Any Pmod on the bidirectional header (GPIO 0 to 7), plus the dedicated
+outputs `uo[6:0]` (GPIO 8 to 14) and inputs `ui[7:3]` (GPIO input 8 to 12).
+A USB-UART adapter on GPIO 8 is enough to see the UART transmitter.

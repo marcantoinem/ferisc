@@ -10,7 +10,7 @@ build:
 	$(SWIM) build
 
 test: build
-	$(CARGO) test --test integration -- --nocapture
+	$(CARGO) test
 
 tt-sources: build
 	cp build/spade.sv src/ferisc.sv
@@ -27,7 +27,7 @@ gds-check:
 	$(MAKE) -C test GATES=yes
 
 waveform: test
-	$(SURFER) build/osp_unit.vcd
+	$(SURFER) build/ferisc.vcd
 
 project: build
 	mkdir -p build/vivado

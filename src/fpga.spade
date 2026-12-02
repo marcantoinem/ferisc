@@ -1,8 +1,19 @@
+use super::core::ferisc_core;
+
 #[no_mangle(all)]
 extern entity clk_wiz_200(clk_in1: clock, clk_out1: inv clock, locked: inv bool);
 
+/// PYNQ-Z2 wrapper: host SPI on Pmod JA, GPIO outputs 8 to 11 on the LEDs.
 #[no_mangle(all)]
-pub entity pynq_top(clk: clock, leds_4bits_tri_o: inv uint<4>, rgbleds_6bits_tri_o: inv uint<6>) {
+pub entity pynq_top(
+    clk: clock,
+    ja_sck: bool,
+    ja_csn: bool,
+    ja_mosi: bool,
+    ja_miso: inv bool,
+    leds_4bits_tri_o: inv uint<4>,
+    rgbleds_6bits_tri_o: inv uint<6>,
+) {
     let (clk_200, clk_200_out) = port();
     let (locked, locked_out) = port();
     inst clk_wiz_200(clk, clk_200_out, locked_out);
@@ -12,5 +23,8 @@ pub entity pynq_top(clk: clock, leds_4bits_tri_o: inv uint<4>, rgbleds_6bits_tri
     reg(clk_200) locked_sync initial(false) = locked_meta;
     let rst = !locked_sync;
 
-    inst super::ferisc::ferisc(clk_200, rst, leds_4bits_tri_o, rgbleds_6bits_tri_o);
+    let pads = inst ferisc_core(clk_200, rst, 0u16, ja_sck, ja_csn, ja_mosi);
+    set ja_miso = pads.miso;
+    set leds_4bits_tri_o = trunc(pads.out >> 8u16);
+    set rgbleds_6bits_tri_o = 0u6;
 }

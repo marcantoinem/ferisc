@@ -1,0 +1,354 @@
+use super::bits::low_mask32;
+use super::bits::rotl16;
+use super::bits::rotr16;
+use super::bits::group_mask;
+use super::bits::reverse32;
+use super::bits::bit16;
+use super::bits::bit8;
+use super::bits::onehot8;
+use super::bits::sat_add32;
+
+/// Decoded per-state-machine configuration (see docs/architecture.md).
+pub struct SmConfig {
+    clkdiv: uint<16>,
+    wrap_bottom: uint<5>,
+    wrap_top: uint<5>,
+    jmp_pin: uint<4>,
+    autopush: bool,
+    autopull: bool,
+    in_right: bool,
+    out_right: bool,
+    // 1..=32
+    push_thresh: uint<6>,
+    // 1..=32
+    pull_thresh: uint<6>,
+    out_base: uint<4>,
+    out_count: uint<5>,
+    set_base: uint<4>,
+    set_count: uint<3>,
+    side_base: uint<4>,
+    side_count: uint<3>,
+    in_base: uint<4>,
+}
+
+pub struct SmInputs {
+    enable: bool,
+    restart: bool,
+    // Instruction stored at the current PC.
+    fetched: uint<16>,
+    // Instruction forced by the host, run instead of `fetched`.
+    forced: Option<uint<16>>,
+    in_vec: uint<16>,
+    irq: uint<8>,
+    tx_head: uint<32>,
+    tx_empty: bool,
+    rx_full: bool,
+}
+
+pub struct SmOutputs {
+    pc: uint<5>,
+    out_mask: uint<16>,
+    out_val: uint<16>,
+    dir_mask: uint<16>,
+    dir_val: uint<16>,
+    tx_pop: bool,
+    rx_push: Option<uint<32>>,
+    irq_set: uint<8>,
+    irq_clr: uint<8>,
+    // The forced instruction completed this cycle.
+    forced_done: bool,
+}
+
+// Opcodes
+fn is_op(instr: uint<16>, op: uint<3>) -> bool {
+    let code: uint<3> = trunc(instr >> 13u16);
+    code == op
+}
+
+/// Value of a 5-bit count field, where 0 means 32.
+fn count_of(field: uint<5>) -> uint<6> {
+    if field == 0u5 { 32u6 } else { zext(field) }
+}
+
+pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
+    // ---------------------------------------------------------------- timing
+    let running = i.enable || i.forced.is_some();
+
+    decl div_counter;
+    let tick = div_counter == 0u16;
+    reg(clk) div_counter: uint<16> reset(rst: 0u16) =
+        if i.restart { 0u16 } else if tick { cfg.clkdiv } else { div_counter -. 1u16 };
+
+    let step = tick && running && !i.restart;
+
+    decl pc, x, y, osr, osr_count, isr, isr_count, delay;
+
+    let in_delay = delay != 0u5;
+    let issue = step && !in_delay;
+
+    // ---------------------------------------------------------------- decode
+    let instr = match i.forced {
+        Some(f) => f,
+        None => i.fetched,
+    };
+    let op: uint<3> = trunc(instr >> 13u16);
+    let sd: uint<5> = trunc(instr >> 8u16);
+    let hi3: uint<3> = trunc(instr >> 5u16);
+    let lo5: uint<5> = trunc(instr);
+    let bit7 = ((instr >> 7u16) & 1u16) == 1u16;
+    let bit6 = ((instr >> 6u16) & 1u16) == 1u16;
+    let bit5 = ((instr >> 5u16) & 1u16) == 1u16;
+
+    let side_bits: uint<3> = if cfg.side_count > 5u3 { 5u3 } else { cfg.side_count };
+    let delay_bits: uint<3> = 5u3 -. side_bits;
+    let side_val: uint<5> = trunc(zext::<5, 6>(sd) >> zext(delay_bits));
+    let delay_val: uint<5> = sd & trunc(low_mask32(zext(delay_bits)));
+
+    let cnt = count_of(lo5);
+    let cnt_mask = low_mask32(cnt);
+    let in_pins: uint<32> = zext(rotr16(i.in_vec, cfg.in_base));
+    let osr_exhausted = osr_count >= cfg.pull_thresh;
+    let status: uint<32> = if i.tx_empty { 4294967295u32 } else { 0u32 };
+
+    // ---------------------------------------------------------------- JMP
+    let jmp_taken = match hi3 {
+        0 => true,
+        1 => x == 0u32,
+        2 => x != 0u32,
+        3 => y == 0u32,
+        4 => y != 0u32,
+        5 => x != y,
+        6 => bit16(i.in_vec, cfg.jmp_pin),
+        _ => !osr_exhausted,
+    };
+
+    // ---------------------------------------------------------------- WAIT
+    let wait_index4: uint<4> = trunc(lo5);
+    let wait_index3: uint<3> = trunc(lo5);
+    let wait_src: uint<2> = trunc(instr >> 5u16);
+    let wait_level = match wait_src {
+        0 => Some(bit16(i.in_vec, wait_index4)),
+        1 => Some(bit16(rotr16(i.in_vec, cfg.in_base), wait_index4)),
+        2 => Some(bit8(i.irq, wait_index3)),
+        _ => None,
+    };
+    let wait_ok = match wait_level {
+        Some(level) => level == bit7,
+        None => false,
+    };
+
+    // ---------------------------------------------------------------- IN
+    let in_src = match hi3 {
+        0 => in_pins,
+        1 => x,
+        2 => y,
+        6 => isr,
+        7 => osr,
+        _ => 0u32,
+    };
+    let in_data = in_src & cnt_mask;
+    let in_isr = if cfg.in_right {
+        (isr >> zext(cnt)) | (in_data << zext(32u6 -. cnt))
+    } else {
+        (isr << zext(cnt)) | in_data
+    };
+    let in_count = sat_add32(isr_count, cnt);
+    let in_autopush = cfg.autopush && in_count >= cfg.push_thresh;
+    let in_stall = in_autopush && i.rx_full;
+
+    // ---------------------------------------------------------------- OUT
+    let out_refill = cfg.autopull && osr_exhausted;
+    let out_stall = out_refill && i.tx_empty;
+    let osr_src = if out_refill { i.tx_head } else { osr };
+    let osr_count_src = if out_refill { 0u6 } else { osr_count };
+    let out_data = if cfg.out_right {
+        osr_src & cnt_mask
+    } else {
+        osr_src >> zext(32u6 -. cnt)
+    };
+    let out_osr = if cfg.out_right {
+        osr_src >> zext(cnt)
+    } else {
+        osr_src << zext(cnt)
+    };
+    let out_count = sat_add32(osr_count_src, cnt);
+
+    // ---------------------------------------------------------------- PUSH / PULL
+    let is_pull = bit7;
+    let push_go = !bit6 || isr_count >= cfg.push_thresh;
+    let pull_go = !bit6 || osr_exhausted;
+    let pp_stall = if is_pull { pull_go && bit5 && i.tx_empty } else { push_go && bit5 && i.rx_full };
+
+    // ---------------------------------------------------------------- MOV
+    let mov_src_sel: uint<3> = trunc(instr);
+    let mov_op: uint<2> = trunc(instr >> 3u16);
+    let mov_raw = match mov_src_sel {
+        0 => in_pins,
+        1 => x,
+        2 => y,
+        5 => status,
+        6 => isr,
+        7 => osr,
+        _ => 0u32,
+    };
+    let mov_val = match mov_op {
+        1 => ~mov_raw,
+        2 => reverse32(mov_raw),
+        _ => mov_raw,
+    };
+
+    // ---------------------------------------------------------------- stall
+    let stall = match op {
+        1 => !wait_ok,
+        2 => in_stall,
+        3 => out_stall,
+        4 => pp_stall,
+        _ => false,
+    };
+    let complete = issue && !stall;
+
+    // Destination selector for OUT, MOV and SET.
+    let dst = hi3;
+
+    // ---------------------------------------------------------------- next PC
+    let pc_jump = match op {
+        0 => if jmp_taken { Some(lo5) } else { None },
+        3 => if dst == 5u3 { Some(trunc(out_data)) } else { None },
+        5 => if dst == 5u3 { Some(trunc(mov_val)) } else { None },
+        _ => None,
+    };
+    let pc_seq = if i.forced.is_some() { pc } else if pc == cfg.wrap_top { cfg.wrap_bottom } else { pc +. 1u5 };
+    let pc_next = match pc_jump {
+        Some(target) => target,
+        None => pc_seq,
+    };
+
+    // ---------------------------------------------------------------- X / Y
+    let set_val: uint<32> = zext(lo5);
+    let x_next = match op {
+        0 => if hi3 == 2u3 && x != 0u32 { x -. 1u32 } else { x },
+        3 => if dst == 1u3 { out_data } else { x },
+        5 => if dst == 1u3 { mov_val } else { x },
+        7 => if dst == 1u3 { set_val } else { x },
+        _ => x,
+    };
+    let y_next = match op {
+        0 => if hi3 == 4u3 && y != 0u32 { y -. 1u32 } else { y },
+        3 => if dst == 2u3 { out_data } else { y },
+        5 => if dst == 2u3 { mov_val } else { y },
+        7 => if dst == 2u3 { set_val } else { y },
+        _ => y,
+    };
+
+    // ---------------------------------------------------------------- ISR / OSR
+    // (isr, isr_count, rx word pushed)
+    let isr_upd: (uint<32>, uint<6>, Option<uint<32>>) = match op {
+        2 => if in_autopush { (0u32, 0u6, Some(in_isr)) } else { (in_isr, in_count, None) },
+        3 => if dst == 6u3 { (out_data, cnt, None) } else { (isr, isr_count, None) },
+        4 => if !is_pull && push_go {
+                (0u32, 0u6, if i.rx_full { None } else { Some(isr) })
+            } else {
+                (isr, isr_count, None)
+            },
+        5 => if dst == 6u3 { (mov_val, 0u6, None) } else { (isr, isr_count, None) },
+        _ => (isr, isr_count, None),
+    };
+    // (osr, osr_count, tx popped)
+    let osr_upd: (uint<32>, uint<6>, bool) = match op {
+        3 => (out_osr, out_count, out_refill),
+        4 => if is_pull && pull_go {
+                if i.tx_empty { (x, 0u6, false) } else { (i.tx_head, 0u6, true) }
+            } else {
+                (osr, osr_count, false)
+            },
+        5 => if dst == 7u3 { (mov_val, 0u6, false) } else { (osr, osr_count, false) },
+        _ => (osr, osr_count, false),
+    };
+
+    // ---------------------------------------------------------------- pins
+    let out_group = group_mask(cfg.out_base, cfg.out_count);
+    let set_group = group_mask(cfg.set_base, zext(cfg.set_count));
+    let side_group = group_mask(cfg.side_base, zext(side_bits));
+
+    let out_vals = rotl16(trunc(out_data), cfg.out_base);
+    let mov_vals = rotl16(trunc(mov_val), cfg.out_base);
+    let set_vals = rotl16(zext(lo5), cfg.set_base);
+    let side_vals = rotl16(zext(side_val), cfg.side_base);
+
+    // (out_mask, out_val, dir_mask, dir_val) written by the instruction itself
+    let pin_upd: (uint<16>, uint<16>, uint<16>, uint<16>) = if !complete {
+        (0u16, 0u16, 0u16, 0u16)
+    } else {
+        match op {
+            3 => match dst {
+                0 => (out_group, out_vals, 0u16, 0u16),
+                4 => (0u16, 0u16, out_group, out_vals),
+                _ => (0u16, 0u16, 0u16, 0u16),
+            },
+            5 => if dst == 0u3 { (out_group, mov_vals, 0u16, 0u16) } else { (0u16, 0u16, 0u16, 0u16) },
+            7 => match dst {
+                0 => (set_group, set_vals, 0u16, 0u16),
+                4 => (0u16, 0u16, set_group, set_vals),
+                _ => (0u16, 0u16, 0u16, 0u16),
+            },
+            _ => (0u16, 0u16, 0u16, 0u16),
+        }
+    };
+    let (instr_out_mask, instr_out_val, dir_mask, dir_val) = pin_upd;
+    let side_mask = if issue { side_group } else { 0u16 };
+    let out_mask = instr_out_mask | side_mask;
+    let out_val = ((instr_out_val & ~side_mask) | (side_vals & side_mask)) & out_mask;
+
+    // ---------------------------------------------------------------- IRQ
+    let irq_index: uint<3> = trunc(instr);
+    let irq_set = if complete && op == 6u3 && !bit6 { onehot8(irq_index) } else { 0u8 };
+    let irq_clr = if complete && op == 6u3 && bit6 {
+        onehot8(irq_index)
+    } else if complete && op == 1u3 && wait_src == 2u2 && bit7 {
+        onehot8(wait_index3)
+    } else {
+        0u8
+    };
+
+    // ---------------------------------------------------------------- registers
+    let (isr_n, isr_count_n, rx_word) = isr_upd;
+    let (osr_n, osr_count_n, popped) = osr_upd;
+
+    reg(clk) pc: uint<5> reset(rst: 0u5) =
+        if i.restart { 0u5 } else if complete { pc_next } else { pc };
+    reg(clk) x: uint<32> reset(rst: 0u32) =
+        if i.restart { 0u32 } else if complete { x_next } else { x };
+    reg(clk) y: uint<32> reset(rst: 0u32) =
+        if i.restart { 0u32 } else if complete { y_next } else { y };
+    reg(clk) isr: uint<32> reset(rst: 0u32) =
+        if i.restart { 0u32 } else if complete { isr_n } else { isr };
+    reg(clk) isr_count: uint<6> reset(rst: 0u6) =
+        if i.restart { 0u6 } else if complete { isr_count_n } else { isr_count };
+    reg(clk) osr: uint<32> reset(rst: 0u32) =
+        if i.restart { 0u32 } else if complete { osr_n } else { osr };
+    reg(clk) osr_count: uint<6> reset(rst: 32u6) =
+        if i.restart { 32u6 } else if complete { osr_count_n } else { osr_count };
+    reg(clk) delay: uint<5> reset(rst: 0u5) =
+        if i.restart {
+            0u5
+        } else if step && in_delay {
+            delay -. 1u5
+        } else if complete {
+            delay_val
+        } else {
+            delay
+        };
+
+    SmOutputs$(
+        pc,
+        out_mask,
+        out_val,
+        dir_mask,
+        dir_val,
+        tx_pop: complete && popped,
+        rx_push: if complete { rx_word } else { None },
+        irq_set,
+        irq_clr,
+        forced_done: complete && i.forced.is_some(),
+    )
+}

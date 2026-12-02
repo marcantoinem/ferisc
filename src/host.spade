@@ -1,0 +1,74 @@
+use std::cdc::sync2_bool;
+
+// Events produced by the host SPI bridge.
+pub struct HostBus {
+    // Register address the bridge is pointing at; the core returns its value in `rd_data`.
+    addr: uint<7>,
+    // A 32-bit word was written to `(address, data)`.
+    write: Option<(uint<7>, uint<32>)>,
+    // A read of the given address finished; FIFO reads pop here.
+    read_done: Option<uint<7>>,
+    miso: bool,
+}
+
+// FIFO registers do not auto-increment so that bursts stream through them.
+pub fn is_fifo_addr(addr: uint<7>) -> bool {
+    addr >= 40u7 && addr < 48u7
+}
+
+/// SPI mode 0 slave, MSB first, oversampled by the system clock.
+///
+/// Protocol: one command byte (bit 7 = write, bits 6..0 = address) followed by
+/// 32-bit words. See docs/architecture.md.
+pub entity host_spi(clk: clock, rst: bool, sck: bool, csn: bool, mosi: bool, rd_data: uint<32>) -> HostBus {
+    let sck_s = inst sync2_bool(clk, sck);
+    let cs_s = inst sync2_bool(clk, !csn);
+    let mosi_s = inst sync2_bool(clk, mosi);
+
+    reg(clk) sck_prev reset(rst: false) = sck_s;
+    let rise = sck_s && !sck_prev && cs_s;
+
+    decl in_data, bitcnt, shift, addr, is_write, load_pending, miso_sr;
+
+    let shifted: uint<32> = trunc((zext::<32, 33>(shift) << 1u33) | (if mosi_s { 1u33 } else { 0u33 }));
+    let cmd_done = rise && !in_data && bitcnt == 7u5;
+    let word_done = rise && in_data && bitcnt == 31u5;
+
+    let cmd: uint<8> = trunc(shifted);
+    let cmd_addr: uint<7> = trunc(shifted);
+    let cmd_write = (cmd >> 7u8) == 1u8;
+    let next_addr = if is_fifo_addr(addr) { addr } else { addr +. 1u7 };
+
+    reg(clk) in_data: bool reset(rst: false) =
+        if !cs_s { false } else if cmd_done { true } else { in_data };
+    reg(clk) bitcnt: uint<5> reset(rst: 0u5) =
+        if !cs_s { 0u5 } else if cmd_done || word_done { 0u5 } else if rise { bitcnt +. 1u5 } else { bitcnt };
+    reg(clk) shift: uint<32> reset(rst: 0u32) =
+        if !cs_s { 0u32 } else if rise { shifted } else { shift };
+    reg(clk) addr: uint<7> reset(rst: 0u7) =
+        if cmd_done { cmd_addr } else if word_done { next_addr } else { addr };
+    reg(clk) is_write: bool reset(rst: false) =
+        if cmd_done { cmd_write } else { is_write };
+
+    // Read data is loaded one cycle after the address settles, so that a FIFO
+    // pop at the end of the previous word is already visible.
+    reg(clk) load_pending: bool reset(rst: false) =
+        (cmd_done && !cmd_write) || (word_done && !is_write);
+    reg(clk) miso_sr: uint<32> reset(rst: 0u32) =
+        if !cs_s {
+            0u32
+        } else if load_pending {
+            rd_data
+        } else if rise && in_data {
+            trunc(zext::<32, 33>(miso_sr) << 1u33)
+        } else {
+            miso_sr
+        };
+
+    HostBus$(
+        addr,
+        write: if word_done && is_write { Some((addr, shifted)) } else { None },
+        read_done: if word_done && !is_write { Some(addr) } else { None },
+        miso: (miso_sr >> 31u32) == 1u32,
+    )
+}
