@@ -64,3 +64,20 @@ pub fn sat_add32(a: uint<6>, b: uint<6>) -> uint<6> {
         trunc(sum)
     }
 }
+
+fn index32() -> [uint<5>; 32] {
+    [0u5, 1u5, 2u5, 3u5, 4u5, 5u5, 6u5, 7u5, 8u5, 9u5, 10u5, 11u5, 12u5, 13u5, 14u5, 15u5,
+     16u5, 17u5, 18u5, 19u5, 20u5, 21u5, 22u5, 23u5, 24u5, 25u5, 26u5, 27u5, 28u5, 29u5, 30u5, 31u5]
+}
+
+/// Register-array write: element `addr` takes `data` when `we`.
+///
+/// Memories are plain flip-flop arrays instead of inferred memories, so
+/// synthesis never runs its memory passes on them.
+pub fn write32(arr: [uint<16>; 32], we: bool, addr: uint<5>, data: uint<16>) -> [uint<16>; 32] {
+    arr.zip(index32()).map(fn |(v, i)| if we && i == addr { data } else { v })
+}
+
+pub fn write4(arr: [uint<32>; 4], we: bool, addr: uint<2>, data: uint<32>) -> [uint<32>; 4] {
+    arr.zip([0u2, 1u2, 2u2, 3u2]).map(fn |(v, i)| if we && i == addr { data } else { v })
+}

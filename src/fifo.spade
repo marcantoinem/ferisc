@@ -1,5 +1,4 @@
-use std::mem::clocked_memory;
-use std::mem::read_memory;
+use super::bits::write4;
 
 pub struct FifoStatus {
     // Oldest word, valid when the FIFO is not empty.
@@ -27,8 +26,8 @@ pub entity fifo4(clk: clock, rst: bool, flush: bool, push: Option<uint<32>>, pop
     let wr_addr: uint<2> = trunc(wr_ptr);
     let rd_addr: uint<2> = trunc(rd_ptr);
 
-    let mem = inst clocked_memory::<4, 1, 2, uint<32>>(clk, [(do_push && !flush, wr_addr, push.unwrap_or(0u32))]);
-    let head = inst read_memory(mem, rd_addr);
+    reg(clk) mem: [uint<32>; 4] = write4(mem, do_push && !flush, wr_addr, push.unwrap_or(0u32));
+    let head = mem[rd_addr];
 
     reg(clk) wr_ptr: uint<3> reset(rst: 0u3) =
         if flush { 0u3 } else if do_push { wr_ptr +. 1u3 } else { wr_ptr };
