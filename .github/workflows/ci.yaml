@@ -3,7 +3,7 @@ name: ci
 # The layout jobs (gds, precheck, gl_test) take hours: on a pull request they
 # run only when it carries the `gds` label. Manual runs and master always
 # include them.
-# Every job runs on the project's own runners (labels `ferisc-ci`, and
+# Every job runs on the project's own runners (any `self-hosted` one, and
 # `ferisc-gds` for the layout), so CI uses no GitHub-hosted minutes. A manual
 # run can send all jobs to GitHub-hosted runners when that machine is down.
 on:
@@ -25,7 +25,7 @@ concurrency:
 jobs:
   # Compile Spade once; docs and gds take the generated Verilog as an artifact.
   rtl:
-    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted", "ferisc-ci"]') }}
+    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted"]') }}
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-sim
@@ -38,7 +38,7 @@ jobs:
           if-no-files-found: error
 
   test:
-    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted", "ferisc-ci"]') }}
+    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted"]') }}
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-sim
@@ -59,7 +59,7 @@ jobs:
 
   docs:
     needs: rtl
-    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted", "ferisc-ci"]') }}
+    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted"]') }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
@@ -106,7 +106,7 @@ jobs:
 
   precheck:
     needs: gds
-    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted", "ferisc-ci"]') }}
+    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted"]') }}
     steps:
       - uses: TinyTapeout/tt-gds-action/precheck@ihp-cmos5l
         if: runner.environment == 'github-hosted'
@@ -173,7 +173,7 @@ jobs:
 
   gl_test:
     needs: gds
-    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted", "ferisc-ci"]') }}
+    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted"]') }}
     steps:
       - uses: actions/checkout@v6
       # The action downloads Icarus with wget, missing from the runner image.
@@ -185,7 +185,7 @@ jobs:
   viewer:
     needs: [gds, precheck, gl_test]
     if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
-    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted", "ferisc-ci"]') }}
+    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted"]') }}
     permissions:
       contents: read
       pages: write
