@@ -177,7 +177,9 @@ assert_eq!(burst(2, true).len(), 6);
 
 Values are checked when the program is built: calling `uart_tx()` panics
 with the offending statement if a delay does not fit, a `set` value exceeds
-31, or the program is longer than the 32 words of instruction memory.
+31, the program is longer than the 256 words of a state machine's
+instruction memory, or a jump would leave its 32-word page (`jmp` encodes
+the address within the page of the jump).
 Mistakes in the shape of the program (an unknown register, a condition the
 hardware does not have) are compile errors.
 
@@ -205,7 +207,8 @@ assert_eq!(clocked.side_count, 1);
 ```
 
 [`Program::relocated`](crate::Program::relocated) moves a program to another
-address so that several can share the instruction memory.
+address so that several can share one instruction memory; it panics if a jump
+would end up in another page than its target.
 
 The macros expand to calls on [`Builder`](crate::Builder), which can be used
 directly when a program is easier to generate than to write. The text

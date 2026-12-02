@@ -379,7 +379,26 @@ fn generated_jumps_need_a_side_too() {
 }
 
 #[test]
-#[should_panic(expected = "instruction memory holds 32")]
+#[should_panic(expected = "instruction memory holds 256")]
 fn programs_must_fit() {
-    code! { for _ in 0..33 { nop(); } };
+    code! { for _ in 0..257 { nop(); } };
+}
+
+#[test]
+fn jumps_stay_in_their_page() {
+    // A jump at word 40 back to word 0 would leave its 32-word page.
+    let mut b = ferisc::Builder::new(0);
+    let top = b.here();
+    for _ in 0..40 {
+        b.nop();
+    }
+    b.jmp(ferisc::isa::Cond::XDec, top);
+    b.nop();
+    let error = b.finish().unwrap_err();
+    assert!(error.to_string().contains("leaves the 32-word page"), "{error}");
+    // Within page 1 the target field holds the offset in the page.
+    let program = code! { for _ in 0..33 { nop(); } x = 3; while { dec(x) } {} irq(1); };
+    assert_eq!(program.instructions[34], assemble("jmp x-- 2").unwrap().instructions[0], "{program}");
+    // Relocation keeps each target in its jump's page.
+    assert_eq!(program.relocated(8).instructions[34], program.instructions[34] + 8);
 }

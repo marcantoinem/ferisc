@@ -1,6 +1,7 @@
 //! Whole-chip tests: every test talks to ferisc only through its pads and the
 //! host SPI protocol, exactly as the demo board's RP2350 would.
 
+use ferisc::asm::assemble;
 use ferisc::{code, instr, programs};
 use ferisc_test::Chip;
 use ferisc_test::harness::{Harness, ID_VALUE, Pins, Shift, SmSetup, reg};
@@ -46,6 +47,82 @@ fn program_memory_roundtrip() -> TestResult {
         assert_eq!(h.read(reg::pinctrl(1)), 0x0F7F_FFFF);
         h.write(reg::clkdiv(0), 0x1234_5678);
         assert_eq!(h.read(reg::clkdiv(0)), 0x5678);
+    })
+}
+
+#[test]
+fn program_memory_per_state_machine() -> TestResult {
+    with_chip(|mut h| {
+        assert_eq!(h.read(reg::IMEM_PAGE), 0xF0, "page 0 of every memory");
+        // Page 0 of SM0 and SM1 differ; page 5 of SM2.
+        let a: Vec<u32> = (0..32u32).map(|i| 0x1000 + i).collect();
+        let b: Vec<u32> = (0..32u32).map(|i| 0x2000 + i).collect();
+        let c: Vec<u32> = (0..32u32).map(|i| 0x3000 + i).collect();
+        h.write_burst(0, &a);
+        h.write(reg::IMEM_PAGE, 0x20);
+        h.write_burst(0, &b);
+        h.write(reg::IMEM_PAGE, 0x45);
+        h.write_burst(0, &c);
+        h.write(reg::IMEM_PAGE, 0x10);
+        assert_eq!(h.read_burst(0, 32), a);
+        h.write(reg::IMEM_PAGE, 0x20);
+        assert_eq!(h.read_burst(0, 32), b);
+        h.write(reg::IMEM_PAGE, 0x45);
+        assert_eq!(h.read_burst(0, 32), c);
+        // Reads come from the lowest selected memory.
+        h.write(reg::IMEM_PAGE, 0xC0);
+        assert_eq!(h.read_burst(0, 32), a, "SM2 page 0 got the broadcast");
+        assert_eq!(h.read(reg::IMEM_PAGE), 0xC0);
+    })
+}
+
+#[test]
+fn long_program_and_far_jumps() -> TestResult {
+    // SM0 runs code past word 31: a counted loop in page 1 sets GPIO 8, then
+    // `out pc, 8` jumps to word 100 (page 3), which clears it and waits.
+    let mut src = String::from("set x, 3\n");
+    for _ in 1..36 {
+        src.push_str("nop\n");
+    }
+    src.push_str("loop: jmp x-- loop\nset pins, 1\npull\nout pc, 8\n");
+    let p = assemble(&src).unwrap();
+    assert_eq!(p.instructions.len(), 40);
+    let mut tail = String::new();
+    for _ in 0..(100 - 40) {
+        tail.push_str("nop\n");
+    }
+    tail.push_str("set pins, 0\nhere: jmp here\n");
+    let program = assemble(&(src + &tail)).unwrap();
+    with_chip(|mut h| {
+        h.load(&program);
+        h.write(reg::pinctrl(0), Pins { set_base: 8, set_count: 1, ..Pins::default() }.pinctrl());
+        h.write(reg::execctrl(0), 0xFF00);
+        h.enable(1);
+        h.ticks(100);
+        assert_eq!(h.uo() & 1, 1, "reached the code in page 1");
+        assert_eq!(h.read(reg::pc(0)), 38, "waiting on pull");
+        h.write(reg::txf(0), 100);
+        h.ticks(10);
+        assert_eq!(h.uo() & 1, 0, "cleared by the code at word 100");
+        assert_eq!(h.read(reg::pc(0)), 101);
+    })
+}
+
+#[test]
+fn host_access_to_a_running_memory() -> TestResult {
+    // An echo loop keeps working while the host reads and rewrites its memory.
+    let program = assemble("pull\nmov isr, osr\npush").unwrap();
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup::default());
+        h.enable(1);
+        let words: Vec<u32> = program.instructions.iter().map(|&i| u32::from(i)).collect();
+        for w in 0..12u32 {
+            h.write(reg::txf(0), w);
+            assert_eq!(h.read_burst(0, 3), words);
+            h.write_burst(0, &words);
+            assert_eq!(h.read(reg::rxf(0)), w);
+        }
     })
 }
 

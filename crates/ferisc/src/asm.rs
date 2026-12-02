@@ -15,7 +15,8 @@
 //! .wrap                ; previous instruction is wrap_top
 //! ```
 
-use crate::isa::{Cond, InSource, Instr, MEMORY_WORDS, MovDest, MovOp, MovSource, Op, OutDest, SetDest, WaitSource};
+use crate::isa::{Cond, InSource, Instr, MovDest, MovOp, MovSource, Op, OutDest, SetDest, WaitSource};
+pub use crate::isa::{MEMORY_WORDS, PAGE_WORDS};
 use crate::program::Program;
 use std::collections::HashMap;
 use std::fmt;
@@ -98,8 +99,9 @@ pub fn assemble(source: &str) -> Result<Program, AsmError> {
 
     let instructions = statements
         .iter()
-        .map(|(line, text)| {
-            encode(text, side_count, &labels).map_err(|message| AsmError { line: *line, message })
+        .enumerate()
+        .map(|(here, (line, text))| {
+            encode(text, here, side_count, &labels).map_err(|message| AsmError { line: *line, message })
         })
         .collect::<Result<Vec<_>, _>>()?;
 
@@ -133,7 +135,7 @@ fn ranged(text: &str, max: u32, what: &str) -> Result<u8, String> {
     Ok(n as u8)
 }
 
-fn encode(text: &str, side_count: u8, labels: &HashMap<String, u8>) -> Result<u16, String> {
+fn encode(text: &str, here: usize, side_count: u8, labels: &HashMap<String, u8>) -> Result<u16, String> {
     // Split off `[delay]` and `side n`.
     let mut body = text.to_string();
     let mut delay = 0u8;
@@ -147,11 +149,11 @@ fn encode(text: &str, side_count: u8, labels: &HashMap<String, u8>) -> Result<u1
         side = Some(ranged(body[at + 6..].trim(), 31, "side value")?);
         body.truncate(at);
     }
-    let op = parse_op(body.trim(), labels)?;
+    let op = parse_op(body.trim(), here, labels)?;
     Instr { op, side, delay }.encode(side_count)
 }
 
-fn parse_op(body: &str, labels: &HashMap<String, u8>) -> Result<Op, String> {
+fn parse_op(body: &str, here: usize, labels: &HashMap<String, u8>) -> Result<Op, String> {
     let (mnemonic, rest) = match body.find(char::is_whitespace) {
         Some(at) => (&body[..at], body[at..].trim()),
         None => (body, ""),
@@ -161,11 +163,18 @@ fn parse_op(body: &str, labels: &HashMap<String, u8>) -> Result<Op, String> {
     } else {
         rest.split(',').map(str::trim).collect()
     };
+    // `jmp` keeps the page of the instruction and encodes the low 5 bits.
     let address = |name: &str| -> Result<u8, String> {
-        match labels.get(name) {
-            Some(&a) => Ok(a),
-            None => ranged(name, 31, "address").map_err(|_| format!("unknown label `{name}`")),
+        let target = match labels.get(name) {
+            Some(&a) => a,
+            None => ranged(name, 255, "address").map_err(|_| format!("unknown label `{name}`"))?,
+        };
+        if usize::from(target) / PAGE_WORDS != here / PAGE_WORDS {
+            return Err(format!(
+                "jmp to {name} ({target}) leaves the 32-word page of this instruction ({here}); use `mov pc` or `out pc`"
+            ));
         }
+        Ok(target % PAGE_WORDS as u8)
     };
     let count = |text: &str| ranged(text, 32, "bit count");
 
@@ -291,6 +300,23 @@ mod tests {
         let p = assemble("start: nop\n.wrap_target\nloop:\n  jmp loop\n.wrap\njmp start").unwrap();
         assert_eq!(p.instructions, vec![0xA042, 0x0001, 0x0000]);
         assert_eq!((p.wrap_bottom, p.wrap_top), (1, 1));
+    }
+
+    #[test]
+    fn jumps_stay_in_their_page() {
+        let mut src = String::from("start: jmp far\n");
+        for _ in 1..40 {
+            src.push_str("nop\n");
+        }
+        src.push_str("far: jmp x-- far\nback: jmp start\n");
+        // `jmp far` at 0 targets 40: another page.
+        assert!(assemble(&src).is_err());
+        let src = src.replacen("start: jmp far", "start: nop", 1).replace("back: jmp start", "back: jmp far");
+        let p = assemble(&src).unwrap();
+        assert_eq!(p.label("far"), 40);
+        assert_eq!(p.instructions[40], 0b000_00000_010_01000, "page offset 8");
+        assert_eq!(p.instructions[41], 0b000_00000_000_01000);
+        assert!(assemble(&"nop\n".repeat(257)).is_err());
     }
 
     #[test]

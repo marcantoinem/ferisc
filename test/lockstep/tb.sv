@@ -39,20 +39,52 @@ module tb;
   end endtask
   task spi_byte(input [7:0] v); integer j; begin for (j = 7; j >= 0; j = j - 1) spi_bit(v[j]); end endtask
   task spi_word(input [31:0] v); integer j; begin for (j = 31; j >= 0; j = j - 1) spi_bit(v[j]); end endtask
+  // +oldref: the reference is the RTL before the per-state-machine program
+  // memories (one shared 32-word page). The traffic then stays inside what
+  // both can do: no host access to program memory once the machines run,
+  // wrap_top = 31, and no `out pc` / `mov pc` (they reach 256 words now).
+  reg oldref = 0;
+  reg [15:0] prog [0:31];
+  function [31:0] fix(input [6:0] addr, input [31:0] v); begin
+    fix = v;
+    if (oldref) begin
+      if ((addr >= 68 && addr < 72) || addr < 32)
+        if ((v[15:13] == 3'd3 || v[15:13] == 3'd5) && v[7:5] == 3'd5) fix[7:5] = 3'd0;
+      if (addr >= 48 && addr < 64 && addr[1:0] == 2'd1) fix = (v & 32'hFFFF1F1F) | 32'h1F00;
+    end
+  end endfunction
   task xfer(input wr, input [6:0] addr, input integer words, input [31:0] mask); integer w; begin
     hp = 4 + ($urandom(seed) % 3);
     csn = 0; wait_cycles(hp);
     spi_byte({wr, addr});
-    for (w = 0; w < words; w = w + 1) spi_word($urandom(seed) & mask);
+    for (w = 0; w < words; w = w + 1) spi_word(fix(addr + w, $urandom(seed) & mask));
     wait_cycles(1 + ($urandom(seed) % 3)); csn = 1; wait_cycles(2 + ($urandom(seed) % 6));
+  end endtask
+
+  // Page k of every program memory, then IMEM_PAGE back to page 0.
+  task prog_page(input integer k); integer j; begin
+    hp = 4;
+    csn = 0; wait_cycles(hp);
+    spi_byte({1'b1, 7'd76}); spi_word(32'hF0 | k);
+    wait_cycles(2); csn = 1; wait_cycles(4);
+    csn = 0; wait_cycles(hp);
+    spi_byte({1'b1, 7'd0});
+    for (j = 0; j < 32; j = j + 1) spi_word(oldref ? prog[j] : $urandom(seed));
+    wait_cycles(2); csn = 1; wait_cycles(4);
+    csn = 0; wait_cycles(hp);
+    spi_byte({1'b1, 7'd76}); spi_word(32'hF0);
+    wait_cycles(2); csn = 1; wait_cycles(4);
   end endtask
 
   initial begin
     if (!$value$plusargs("seed=%d", seed)) seed = 1;
     if (!$value$plusargs("nops=%d", nops)) nops = 2000;
     wait_cycles(10); rst_n = 1; wait_cycles(10);
-    // fill program memory and configuration so nothing reads X
-    xfer(1, 7'd0, 32, 32'hffffffff);
+    if ($test$plusargs("oldref")) oldref = 1;
+    // fill program memory (every page of every state machine) and
+    // configuration so nothing reads X
+    for (i = 0; i < 32; i = i + 1) prog[i] = fix(i, $urandom(seed));
+    for (k = 7; k >= 0; k = k - 1) prog_page(k);
     for (i = 0; i < 4; i = i + 1) begin
       xfer(1, 7'd48 + 4*i, 1, 32'h3);
       xfer(1, 7'd49 + 4*i, 3, 32'hffffffff);
@@ -62,7 +94,7 @@ module tb;
     checking = 1;
     for (i = 0; i < nops; i = i + 1) begin
       op = $urandom(seed) % 100;
-      if (op < 25)      xfer(1, $urandom(seed) % 32, 1 + ($urandom(seed) % 3), 32'hffffffff);
+      if (op < 25)      begin if (!oldref) xfer(1, $urandom(seed) % 32, 1 + ($urandom(seed) % 3), 32'hffffffff); end
       else if (op < 40) xfer(1, 7'd40 + ($urandom(seed) % 4), 1 + ($urandom(seed) % 6), 32'hffffffff);
       else if (op < 52) xfer(0, 7'd44 + ($urandom(seed) % 4), 1 + ($urandom(seed) % 5), 0);
       else if (op < 60) xfer(1, 7'h20, 1, 32'h000000ff);
@@ -70,7 +102,9 @@ module tb;
       else if (op < 74) xfer(1, 7'd49 + ($urandom(seed) % 4)*4 + ($urandom(seed) % 3), 1, 32'hffffffff);
       else if (op < 80) xfer(1, 7'd68 + ($urandom(seed) % 4), 1, 32'hffffffff);
       else if (op < 84) xfer(1, 7'h22 + ($urandom(seed) % 2), 1, 32'hff);
-      else              xfer(0, $urandom(seed) % 72, 1 + ($urandom(seed) % 3), 0);
+      else if (op < 88 && !oldref) xfer(1, 7'd76, 1, 32'hF7);
+      else if (oldref)  xfer(0, 39 + $urandom(seed) % 33, 1 + ($urandom(seed) % 3), 0); // not ID (version)
+      else              xfer(0, $urandom(seed) % 77, 1 + ($urandom(seed) % 3), 0);
       if (($urandom(seed) % 8) == 0) wait_cycles($urandom(seed) % 200);
     end
     $display("DONE seed=%0d ops=%0d cycles=%0d mismatches=%0d xcycles=%0d", seed, nops, cycles, mism, xcycles);

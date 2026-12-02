@@ -1,7 +1,7 @@
 # ferisc architecture (v2)
 
 ferisc is a programmable protocol engine. Four small state machines (SM0 to
-SM3) run programs from a shared, writable instruction memory. Each state
+SM3) run programs from writable instruction memories, 256 words each. Each state
 machine reads and writes pins with cycle-exact timing, shifts data through
 32-bit shift registers, and exchanges words with the host through its own
 transmit and receive FIFOs. Protocols such as UART, SPI and I2C are
@@ -15,10 +15,12 @@ programs, not fixed logic, so new protocols can be loaded after fabrication.
               └─┬──────┬───┬─┘
        program  │  TX/RX FIFOs (4 x 32 bit each way, per SM)
                 │      │
-   ┌────────────┴┐  ┌──┴──┐ ┌─────┐ ┌─────┐ ┌─────┐
-   │ instruction │──│ SM0 │ │ SM1 │ │ SM2 │ │ SM3 │
-   │ memory 32x16│  └──┬──┘ └──┬──┘ └──┬──┘ └──┬──┘
-   └─────────────┘     └───────┴───┬───┴───────┘
+                │  ┌──┴──┐ ┌─────┐ ┌─────┐ ┌─────┐
+   instruction  └──│ SM0 │ │ SM1 │ │ SM2 │ │ SM3 │
+   memories        ├─────┤ ├─────┤ ├─────┤ ├─────┤
+   (SRAM 256x16    │imem0│ │imem1│ │imem2│ │imem3│
+   per SM)         └──┬──┘ └──┬──┘ └──┬──┘ └──┬──┘
+                      └───────┴───┬───┴───────┘
                          pin merge (SM3 wins)
                                    │
                     uio[7:0], uo[6:0], ui[7:3]
@@ -96,7 +98,7 @@ step and the `in`.
 
 | Register | Width | Reset | Role |
 | --- | --- | --- | --- |
-| `PC` | 5 | 0 | Address of the next instruction |
+| `PC` | 8 | 0 | Address of the next instruction |
 | `X`, `Y` | 32 | 0 | Scratch registers and loop counters |
 | `OSR` | 32 | 0 | Output shift register, filled from the TX FIFO |
 | `osr_count` | 6 | 32 | Bits shifted out of `OSR` since the last fill (32 = empty) |
@@ -109,6 +111,16 @@ step and the `in`.
 
 Program flow wraps without a jump: after executing the instruction at
 `wrap_top`, the next PC is `wrap_bottom` (unless the instruction jumped).
+
+Each state machine has its own program memory of 256 words, an IHP SRAM
+macro on silicon. It reads one instruction per cycle: during a cycle the
+state machine computes the address of its next instruction and the memory
+returns it at the clock edge, so timing is exact whatever the other state
+machines do. The memory is divided in 8 pages of 32 words: `jmp` reaches
+the page of the instruction (its 5-bit address is the offset in that page),
+`out pc` and `mov pc` reach any address, and the PC simply counts across a
+page boundary. A program of 32 words or less at address 0 behaves exactly
+as on the earlier shared 32-word memory.
 
 ## Instruction encoding
 
@@ -359,27 +371,33 @@ or of the previous word arrives; reading an RX FIFO pops it at that moment.
 
 | Address | Name | Access | Content |
 | --- | --- | --- | --- |
-| 0x00 to 0x1F | `INSTR[n]` | RW | Instruction memory, low 16 bits |
+| 0x00 to 0x1F | `INSTR[n]` | RW | Instruction memory window, low 16 bits: word `32 * page + n` of the memories chosen by `IMEM_PAGE` |
 | 0x20 | `CTRL` | RW | `[3:0]` SM enable; `[7:4]` SM restart (write 1, reads 0) |
 | 0x21 | `FSTAT` | R | `[3:0]` RX full, `[11:8]` RX empty, `[19:16]` TX full, `[27:24]` TX empty |
 | 0x22 | `IRQ` | RW | `[7:0]` IRQ flags; write 1 to clear |
 | 0x23 | `IRQ_FORCE` | W | Write 1 to set IRQ flags |
 | 0x24 | `PADOUT` | R | `[15:0]` GPIO outputs, `[31:16]` GPIO directions |
 | 0x25 | `PADIN` | R | `[15:0]` GPIO inputs |
-| 0x26 | `ID` | R | `0x46520002` ("FR", version 2) |
+| 0x26 | `ID` | R | `0x46520003` ("FR", version 3) |
 | 0x28 + n | `TXF[n]` | W | Push to the TX FIFO of SM n (dropped when full) |
 | 0x2C + n | `RXF[n]` | R | Pop from the RX FIFO of SM n (0 when empty) |
 | 0x30 + 4n | `CLKDIV[n]` | RW | `[15:0]` clock divider |
-| 0x31 + 4n | `EXECCTRL[n]` | RW | `[4:0]` wrap_bottom, `[12:8]` wrap_top, `[19:16]` jmp_pin |
+| 0x31 + 4n | `EXECCTRL[n]` | RW | `[7:0]` wrap_bottom, `[15:8]` wrap_top, `[19:16]` jmp_pin |
 | 0x32 + 4n | `SHIFTCTRL[n]` | RW | `[0]` autopush, `[1]` autopull, `[2]` in_shiftdir, `[3]` out_shiftdir, `[12:8]` push_threshold, `[20:16]` pull_threshold (0 means 32) |
 | 0x33 + 4n | `PINCTRL[n]` | RW | `[3:0]` out_base, `[8:4]` out_count, `[12:9]` set_base, `[15:13]` set_count, `[19:16]` side_base, `[22:20]` side_count, `[27:24]` in_base |
 | 0x40 + n | `PC[n]` | R | Current PC of SM n |
 | 0x44 + n | `EXEC[n]` | W | Execute `[15:0]` as the next instruction of SM n |
 | 0x48 + n | `CODECTRL[n]` | RW | `[0]` tx_code, `[1]` rx_code, `[2]` nrzi, `[3]` stuff_ones, `[6:4]` stuff_len, `[7]` resync, `[12:8]` bit_steps, `[13]` manchester, `[31:16]` crc_poly |
+| 0x4C | `IMEM_PAGE` | RW | `[2:0]` page seen at `INSTR`, `[7:4]` state machines whose memory `INSTR` writes; reads come from the lowest one. Reset `0xF0` |
 
 Reset values: `CTRL = 0`, `CLKDIV = 0`, `EXECCTRL` has `wrap_top = 31` and
 `wrap_bottom = 0`, `SHIFTCTRL` has both shift directions right and both
-thresholds 0 (32), `PINCTRL = 0`, `CODECTRL = 0`.
+thresholds 0 (32), `PINCTRL = 0`, `CODECTRL = 0`, `IMEM_PAGE = 0xF0` (page
+0 of every memory, so a program written at 0x00 reaches all four).
+
+A host read or write of a state machine's program memory takes its memory
+port for one cycle: that state machine waits one cycle. Load programs while
+the state machine is disabled when its timing matters.
 
 Restarting a state machine clears its PC, X, Y, ISR, OSR, counters, delay
 and line coder state, and empties both of its FIFOs. Configuration is kept.

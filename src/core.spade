@@ -1,5 +1,5 @@
 use super::ram::hold_low;
-use super::ram::latch_ram;
+use super::ram::imem;
 
 use super::sm::sm;
 use super::sm::SmConfig;
@@ -18,7 +18,9 @@ fn addr_irq_force() -> uint<7> { 35u7 }
 fn addr_padout() -> uint<7> { 36u7 }
 fn addr_padin() -> uint<7> { 37u7 }
 fn addr_id() -> uint<7> { 38u7 }
-fn id_value() -> uint<32> { 1179779074u32 } // 0x46520002
+fn id_value() -> uint<32> { 1179779075u32 } // 0x46520003
+fn addr_imem_page() -> uint<7> { 76u7 }
+fn reset_imem_page() -> uint<8> { 240u8 } // page 0, all state machines
 
 fn reset_execctrl() -> uint<32> { 7936u32 } // wrap_top = 31
 fn reset_shiftctrl() -> uint<32> { 12u32 } // both shift directions right
@@ -94,6 +96,7 @@ entity slot(
     enable: bool,
     restart: bool,
     fetched: uint<16>,
+    hold: bool,
     in_vec: uint<16>,
     irq: uint<8>,
 ) -> SlotOutputs {
@@ -105,7 +108,7 @@ entity slot(
     reg(clk) clkdiv: uint<32> reset(rst: 0u32) =
         if wr_addr == Some(cfg_base) { wr_data & 65535u32 } else { clkdiv };
     reg(clk) execctrl: uint<32> reset(rst: reset_execctrl()) =
-        if wr_addr == Some(cfg_base +. 1u7) { wr_data & 991007u32 } else { execctrl }; // 0x000F1F1F
+        if wr_addr == Some(cfg_base +. 1u7) { wr_data & 1048575u32 } else { execctrl }; // 0x000FFFFF
     reg(clk) shiftctrl: uint<32> reset(rst: reset_shiftctrl()) =
         if wr_addr == Some(cfg_base +. 2u7) { wr_data & 2039567u32 } else { shiftctrl }; // 0x001F1F0F
     reg(clk) pinctrl: uint<32> reset(rst: 0u32) =
@@ -132,6 +135,7 @@ entity slot(
         enable,
         restart,
         fetched,
+        hold,
         forced: exec_pending,
         in_vec,
         irq,
@@ -183,12 +187,43 @@ pub entity ferisc_core(
     // Host write data held for the latch memories (program memory, TX FIFOs).
     let write_held = inst hold_low::<32>(clk, wr_data);
 
-    // Program memory: 32 x 16 bit, written by the host only. Latch storage.
-    let imem_addr: uint<5> = trunc(wr_addr.unwrap_or(0u7));
-    let imem_we = match wr_addr { Some(a) => a < 32u7, None => false };
-    let imem: [uint<16>; 32] = inst latch_ram::<32, 5, 16>(
-        clk, imem_we, imem_addr, trunc(wr_data), trunc(write_held)
-    );
+    // Program memory: one 256 x 16 bit SRAM per state machine. The host sees
+    // 32 words at 0..31: page IMEM_PAGE[2:0] of the memories selected by
+    // IMEM_PAGE[7:4]. Writes go to every selected memory, reads come from the
+    // lowest selected one. A host access takes the memory port for one cycle,
+    // so that state machine waits one cycle.
+    reg(clk) imem_page: uint<8> reset(rst: reset_imem_page()) =
+        if wr_addr == Some(addr_imem_page()) { trunc(wr_data) } else { imem_page };
+    let page: uint<3> = trunc(imem_page);
+    let imem_mask: uint<4> = trunc(imem_page >> 4u8);
+    let rd_sm: uint<2> = if bit4(imem_mask, 0u32) { 0u2 }
+        else if bit4(imem_mask, 1u32) { 1u2 }
+        else if bit4(imem_mask, 2u32) { 2u2 }
+        else if bit4(imem_mask, 3u32) { 3u2 }
+        else { 0u2 };
+    let imem_wr = match wr_addr { Some(a) => a < 32u7, None => false };
+    let imem_rd_addr = match host.read_req { Some(a) => if a < 32u7 { Some(a) } else { None }, None => None };
+    let host_imem_addr: uint<8> = match imem_rd_addr {
+        Some(a) => page.concat(trunc::<uint<7>, uint<5>>(a)),
+        None => page.concat(trunc::<uint<7>, uint<5>>(wr_addr.unwrap_or(0u7))),
+    };
+    let host_data: uint<16> = trunc(wr_data);
+    let use0 = (imem_wr && bit4(imem_mask, 0u32)) || (imem_rd_addr.is_some() && rd_sm == 0u2);
+    let use1 = (imem_wr && bit4(imem_mask, 1u32)) || (imem_rd_addr.is_some() && rd_sm == 1u2);
+    let use2 = (imem_wr && bit4(imem_mask, 2u32)) || (imem_rd_addr.is_some() && rd_sm == 2u2);
+    let use3 = (imem_wr && bit4(imem_mask, 3u32)) || (imem_rd_addr.is_some() && rd_sm == 3u2);
+    let q0 = inst imem(clk, imem_wr && use0, if use0 { host_imem_addr } else { s0.sm.fetch_addr }, host_data);
+    let q1 = inst imem(clk, imem_wr && use1, if use1 { host_imem_addr } else { s1.sm.fetch_addr }, host_data);
+    let q2 = inst imem(clk, imem_wr && use2, if use2 { host_imem_addr } else { s2.sm.fetch_addr }, host_data);
+    let q3 = inst imem(clk, imem_wr && use3, if use3 { host_imem_addr } else { s3.sm.fetch_addr }, host_data);
+    // The memory output is not the state machine's instruction after a host
+    // access, nor after reset.
+    reg(clk) hold0: bool reset(rst: true) = use0;
+    reg(clk) hold1: bool reset(rst: true) = use1;
+    reg(clk) hold2: bool reset(rst: true) = use2;
+    reg(clk) hold3: bool reset(rst: true) = use3;
+    reg(clk) rd_sel: uint<2> = if imem_rd_addr.is_some() { rd_sm } else { rd_sel };
+    let imem_rd_data: uint<16> = match rd_sel { 0 => q0, 1 => q1, 2 => q2, _ => q3 };
 
     let ctrl_write = wr_addr == Some(addr_ctrl());
     let restart: uint<4> = if ctrl_write { trunc(wr_data >> 4u32) } else { 0u4 };
@@ -198,13 +233,13 @@ pub entity ferisc_core(
     let popped = host.read_done;
 
     let s0 = inst slot(clk, rst, 0u2, write, write_held, popped == Some(44u7), bit4(enable, 0u32), bit4(restart, 0u32),
-        imem[s0.sm.pc], in_vec, irq);
+        q0, hold0, in_vec, irq);
     let s1 = inst slot(clk, rst, 1u2, write, write_held, popped == Some(45u7), bit4(enable, 1u32), bit4(restart, 1u32),
-        imem[s1.sm.pc], in_vec, irq);
+        q1, hold1, in_vec, irq);
     let s2 = inst slot(clk, rst, 2u2, write, write_held, popped == Some(46u7), bit4(enable, 2u32), bit4(restart, 2u32),
-        imem[s2.sm.pc], in_vec, irq);
+        q2, hold2, in_vec, irq);
     let s3 = inst slot(clk, rst, 3u2, write, write_held, popped == Some(47u7), bit4(enable, 3u32), bit4(restart, 3u32),
-        imem[s3.sm.pc], in_vec, irq);
+        q3, hold3, in_vec, irq);
 
     // IRQ flags: sets win over clears in the same cycle.
     let host_clr: uint<8> = if wr_addr == Some(addr_irq()) { trunc(wr_data) } else { 0u8 };
@@ -247,7 +282,7 @@ pub entity ferisc_core(
     };
     let low2: uint<2> = trunc(a);
     let rd_data = if a < 32u7 {
-        zext(imem[trunc::<uint<7>, uint<5>>(a)])
+        zext(imem_rd_data)
     } else if a == addr_ctrl() {
         zext(enable)
     } else if a == addr_fstat() {
@@ -266,6 +301,8 @@ pub entity ferisc_core(
         cfg_reg
     } else if a >= 64u7 && a < 68u7 {
         zext(match low2 { 0 => s0.sm.pc, 1 => s1.sm.pc, 2 => s2.sm.pc, _ => s3.sm.pc })
+    } else if a == addr_imem_page() {
+        zext(imem_page)
     } else if a >= 72u7 && a < 76u7 {
         match low2 { 0 => s0.codectrl, 1 => s1.codectrl, 2 => s2.codectrl, _ => s3.codectrl }
     } else {

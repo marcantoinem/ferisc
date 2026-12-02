@@ -2,7 +2,9 @@
 //! tidied by [`Builder::finish`]. The `#[program]` macro expands to calls to
 //! this builder; it can also be used by hand.
 
-use crate::isa::{Cond, InSource, Instr, MEMORY_WORDS, MovDest, MovOp, MovSource, Op, OutDest, SetDest, WaitSource};
+use crate::isa::{
+    Cond, InSource, Instr, MEMORY_WORDS, MovDest, MovOp, MovSource, Op, OutDest, PAGE_WORDS, SetDest, WaitSource,
+};
 use crate::program::Program;
 use std::collections::HashMap;
 use std::fmt;
@@ -368,7 +370,17 @@ impl Builder {
             let item = self.items[index];
             let op = match item.code {
                 Code::Op(op) => op,
-                Code::Jmp(cond, target) => Op::Jmp { cond, target: (self.resolve(target) & 31) as u8 },
+                Code::Jmp(cond, target) => {
+                    let landing = self.resolve(target);
+                    if landing / PAGE_WORDS != index / PAGE_WORDS {
+                        self.context = item.context;
+                        self.error(format!(
+                            "jump from {index} to {landing} leaves the 32-word page of the jump; \
+                             `jmp` reaches only its own page"
+                        ));
+                    }
+                    Op::Jmp { cond, target: (landing % PAGE_WORDS) as u8 }
+                }
             };
             match (Instr { op, side: item.side, delay: item.delay }).encode(self.side_count) {
                 Ok(word) => instructions.push(word),

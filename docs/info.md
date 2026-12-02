@@ -1,7 +1,8 @@
 ## How it works
 
 ferisc is a programmable protocol engine. Four state machines run programs
-from a shared 32-word instruction memory that the host writes over SPI. Each
+from their own 256-word instruction memories (one SRAM each) that the host
+writes over SPI. Each
 state machine has an 8-instruction ISA built for bit-banging: it drives and
 samples pins with cycle-exact timing, shifts data through 32-bit shift
 registers, and exchanges words with the host through 4-deep TX and RX FIFOs.
@@ -17,7 +18,7 @@ repository.
    inputs and low.
 2. From the RP2350, talk SPI mode 0 on `ui[0]` (SCK), `ui[1]` (CS, active
    low), `ui[2]` (MOSI) and `uo[7]` (MISO), with SCK at most clk / 8.
-3. Read register `0x26`: it returns `0x46520002`.
+3. Read register `0x26`: it returns `0x46520003`.
 4. Write a program to addresses `0x00` to `0x1F`, configure a state machine
    (`0x30` to `0x3F`), and enable it in `CTRL` (`0x20`).
 

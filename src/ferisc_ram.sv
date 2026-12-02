@@ -137,3 +137,58 @@ module ferisc_data_delay #(
     assign x = a;
 `endif
 endmodule
+
+// Program memory of one state machine: 256 x 16 bits, one port.
+//
+// Seen from the clock edges it behaves like
+//
+//     always @(posedge clk) begin
+//         if (we) mem[addr] <= data;
+//         q <= we ? data : mem[addr];
+//     end
+//
+// The address is taken at the rising edge and the word comes out after it,
+// so the state machine presents the address of its next instruction and
+// `q` is its instruction register. With FERISC_IHP_CELLS it is the IHP SRAM
+// macro RM_IHPSG13_1P_256x16_c2_bm_bist (write-through on writes).
+`default_nettype none
+
+module ferisc_imem (
+    input  wire        clk,
+    input  wire        we,
+    input  wire [7:0]  addr,
+    input  wire [15:0] data,
+    output wire [15:0] q
+);
+`ifdef FERISC_IHP_CELLS
+    RM_IHPSG13_1P_256x16_c2_bm_bist sram (
+        .A_CLK(clk),
+        .A_MEN(1'b1),
+        .A_WEN(we),
+        .A_REN(1'b1),
+        .A_ADDR(addr),
+        .A_DIN(data),
+        .A_DLY(1'b1),
+        .A_DOUT(q),
+        .A_BM(16'hFFFF),
+        .A_BIST_CLK(1'b0),
+        .A_BIST_EN(1'b0),
+        .A_BIST_MEN(1'b0),
+        .A_BIST_WEN(1'b0),
+        .A_BIST_REN(1'b0),
+        .A_BIST_ADDR(8'd0),
+        .A_BIST_DIN(16'd0),
+        .A_BIST_BM(16'd0)
+    );
+`else
+    reg [15:0] mem [0:255];
+    reg [15:0] out;
+    always @(posedge clk) begin
+        if (we) mem[addr] <= data;
+        out <= we ? data : mem[addr];
+    end
+    assign q = out;
+`endif
+endmodule
+
+`default_nettype wire

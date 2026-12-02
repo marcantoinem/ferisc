@@ -40,9 +40,11 @@ pub mod reg {
     pub const fn codectrl(sm: u8) -> u8 {
         0x48 + sm
     }
+    /// `[2:0]` page of 32 words seen at 0..31, `[7:4]` state machines.
+    pub const IMEM_PAGE: u8 = 0x4C;
 }
 
-pub const ID_VALUE: u32 = 0x4652_0002;
+pub const ID_VALUE: u32 = 0x4652_0003;
 
 /// Pin groups of one state machine (`PINCTRL`).
 #[derive(Debug, Clone, Copy, Default)]
@@ -257,10 +259,27 @@ impl<'a> Harness<'a> {
         self.transaction(false, addr, &vec![0; count])
     }
 
-    /// Loads a program at its origin: address 0 unless it was relocated.
+    /// Loads a program at its origin (address 0 unless it was relocated) in
+    /// every state machine's memory.
     pub fn load(&mut self, program: &Program) {
+        self.load_into(0b1111, program);
+    }
+
+    /// Loads a program at its origin in the memories of the state machines in
+    /// `mask`, one burst per 32-word page.
+    pub fn load_into(&mut self, mask: u8, program: &Program) {
         let words: Vec<u32> = program.instructions.iter().map(|&i| u32::from(i)).collect();
-        self.write_burst(program.origin, &words);
+        let mut address = usize::from(program.origin);
+        let mut rest = &words[..];
+        while !rest.is_empty() {
+            let (page, offset) = (address / 32, address % 32);
+            let (chunk, tail) = rest.split_at(rest.len().min(32 - offset));
+            self.write(reg::IMEM_PAGE, u32::from(mask & 15) << 4 | page as u32);
+            self.write_burst(offset as u8, chunk);
+            address += chunk.len();
+            rest = tail;
+        }
+        self.write(reg::IMEM_PAGE, 0xF0);
     }
 
     /// Configures a state machine for `program` and points it at `start`.

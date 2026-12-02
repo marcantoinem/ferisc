@@ -6,6 +6,9 @@ pub struct HostBus {
     addr: uint<7>,
     // A 32-bit word was written to `(address, data)`.
     write: Option<(uint<7>, uint<32>)>,
+    // The bridge will load the value of this address into MISO in the next
+    // cycle (memories with a registered read start here).
+    read_req: Option<uint<7>>,
     // A read of the given address finished; FIFO reads pop here.
     read_done: Option<uint<7>>,
     miso: bool,
@@ -68,6 +71,13 @@ pub entity host_spi(clk: clock, rst: bool, sck: bool, csn: bool, mosi: bool, rd_
     HostBus$(
         addr,
         write: if word_done && is_write { Some((addr, shifted)) } else { None },
+        read_req: if cmd_done && !cmd_write {
+            Some(cmd_addr)
+        } else if word_done && !is_write {
+            Some(next_addr)
+        } else {
+            None
+        },
         read_done: if word_done && !is_write { Some(addr) } else { None },
         miso: (miso_sr >> 31u32) == 1u32,
     )

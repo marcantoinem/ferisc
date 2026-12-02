@@ -3,8 +3,11 @@
 
 use std::fmt;
 
-/// Words of instruction memory shared by the four state machines.
-pub const MEMORY_WORDS: usize = 32;
+/// Words in one state machine's program memory.
+pub const MEMORY_WORDS: usize = 256;
+/// `jmp` reaches the 32-word page of the instruction: its target field holds
+/// the address within that page.
+pub const PAGE_WORDS: usize = 32;
 
 macro_rules! codes {
     ($(#[$meta:meta])* $name:ident { $($variant:ident = $code:literal => $text:literal),+ $(,)? }) => {

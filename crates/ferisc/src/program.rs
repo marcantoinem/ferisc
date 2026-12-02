@@ -1,6 +1,6 @@
 //! An assembled program and what the host needs to load and start it.
 
-use crate::isa::{Instr, MEMORY_WORDS, Op};
+use crate::isa::{Instr, MEMORY_WORDS, Op, PAGE_WORDS};
 use std::collections::HashMap;
 use std::fmt;
 
@@ -42,16 +42,31 @@ impl Program {
     /// The same program placed `offset` words further in instruction memory:
     /// `jmp` targets, wrap addresses and labels move with it. Addresses
     /// computed at run time (`out pc`, `mov pc`) are the program's business.
+    /// Panics if a `jmp` and its target end up in different 32-word pages.
     pub fn relocated(&self, offset: u8) -> Program {
         assert!(
-            self.len() + usize::from(self.origin + offset) <= MEMORY_WORDS,
+            self.len() + usize::from(self.origin) + usize::from(offset) <= MEMORY_WORDS,
             "a {}-instruction program does not fit at address {offset}",
             self.len()
         );
         let instructions = self
             .instructions
             .iter()
-            .map(|&word| if word >> 13 == 0 { word + u16::from(offset) } else { word })
+            .enumerate()
+            .map(|(index, &word)| {
+                if word >> 13 != 0 {
+                    return word;
+                }
+                let from = usize::from(self.origin) + index;
+                let target = from / PAGE_WORDS * PAGE_WORDS + usize::from(word & 31) + usize::from(offset);
+                let at = from + usize::from(offset);
+                assert_eq!(
+                    target / PAGE_WORDS,
+                    at / PAGE_WORDS,
+                    "relocated by {offset}, the jmp at {at} would leave its 32-word page"
+                );
+                word & !31 | (target % PAGE_WORDS) as u16
+            })
             .collect();
         Program {
             instructions,
@@ -89,7 +104,9 @@ impl fmt::Display for Program {
             }
             match Instr::decode(word, self.side_count) {
                 Some(Instr { op: Op::Jmp { cond, target }, side, delay }) => {
-                    let op = Op::Jmp { cond, target: target.wrapping_sub(base) & 31 };
+                    let page = usize::from(address) / PAGE_WORDS * PAGE_WORDS;
+                    let target = (page + usize::from(target)).wrapping_sub(usize::from(base)) as u8;
+                    let op = Op::Jmp { cond, target };
                     writeln!(f, "    {}", Instr { op, side, delay })?
                 }
                 Some(instr) => writeln!(f, "    {instr}")?,

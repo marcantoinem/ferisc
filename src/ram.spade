@@ -38,3 +38,15 @@ pub entity latch_ram<#uint WORDS, #uint AW, #uint WIDTH>(
     let _ = inst ferisc_latch_ram::<WORDS, AW, WIDTH>(clk, we, addr, data, data_held, q);
     inst read_mut_wire(q)
 }
+
+#[no_mangle(all)]
+extern entity ferisc_imem(clk: clock, we: bool, addr: uint<8>, data: uint<16>, q: inv uint<16>);
+
+/// Program memory of one state machine (src/ferisc_ram.sv): 256 x 16 bits,
+/// one port. The word at `addr` comes out in the next cycle; a write
+/// returns the written word.
+pub entity imem(clk: clock, we: bool, addr: uint<8>, data: uint<16>) -> uint<16> {
+    let q = inst new_mut_wire();
+    let _ = inst ferisc_imem(clk, we, addr, data, q);
+    inst read_mut_wire(q)
+}
