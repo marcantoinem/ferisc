@@ -11,6 +11,13 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/prepare-rtl
+      # Only src/ferisc.sv is needed from here on: drop the Spade build and
+      # the Nix store so the Tiny Tapeout tools have the disk to themselves.
+      - name: Release Nix and build space
+        run: |
+          rm -rf build target
+          nix store gc
+          df -h /
       - name: Build IHP CMOS5L GDS
         uses: TinyTapeout/tt-gds-action@ihp-cmos5l
         with:
