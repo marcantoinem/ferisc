@@ -1,4 +1,3 @@
-pub mod asm;
 pub mod harness;
 
 use marlin::spade::prelude::*;

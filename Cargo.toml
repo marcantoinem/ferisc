@@ -3,5 +3,9 @@ name = "ferisc-test"
 version = "0.1.0"
 edition = "2024"
 
+[workspace]
+members = ["crates/ferisc", "crates/ferisc-macros"]
+
 [dependencies]
+ferisc = { path = "crates/ferisc" }
 marlin = { version = "0.21.1", features = ["spade"] }

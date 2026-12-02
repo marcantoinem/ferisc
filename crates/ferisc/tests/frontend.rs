@@ -1,0 +1,385 @@
+//! The Rust frontend against the text assembler: each program written both
+//! ways must give the same machine code and the same wrap addresses.
+
+use ferisc::asm::assemble;
+use ferisc::{Program, code, fragment, instr, program, programs};
+
+#[track_caller]
+fn same(rust: Program, asm: &str) {
+    let asm = assemble(asm).unwrap();
+    let listing = format!("frontend:\n{rust}\nassembler:\n{asm}");
+    assert_eq!(rust.instructions, asm.instructions, "{listing}");
+    assert_eq!((rust.wrap_bottom, rust.wrap_top), (asm.wrap_bottom, asm.wrap_top), "{listing}");
+    assert_eq!(rust.side_count, asm.side_count, "{listing}");
+}
+
+#[test]
+fn every_instruction() {
+    same(
+        code! {
+            set(pins, 0b101);
+            set(pindirs, 1).delay(7);
+            x = 31;
+            y = 0;
+            out(pins, 8);
+            out(x, 32);
+            out(pc, 5);
+            out(pindirs, 1);
+            out(null, 3);
+            out(isr, 4);
+            in_(pins, 1);
+            in_(osr, 32);
+            in_(null, 7);
+            push();
+            push().if_full();
+            push().noblock();
+            pull();
+            pull().if_empty().noblock();
+            x = osr;
+            x = !osr;
+            y = reverse(isr);
+            isr = x;
+            osr = null;
+            pins = y;
+            pc = x;
+            x = status;
+            wait(pin(2));
+            wait(!gpio(15));
+            wait(irq(7) == 1);
+            irq(4);
+            irq_clear(3);
+            nop();
+        },
+        "
+        set pins, 0b101
+        set pindirs, 1 [7]
+        set x, 31
+        set y, 0
+        out pins, 8
+        out x, 32
+        out pc, 5
+        out pindirs, 1
+        out null, 3
+        out isr, 4
+        in pins, 1
+        in osr, 32
+        in null, 7
+        push
+        push iffull
+        push noblock
+        pull
+        pull ifempty noblock
+        mov x, osr
+        mov x, ~osr
+        mov y, ::isr
+        mov isr, x
+        mov osr, null
+        mov pins, y
+        mov pc, x
+        mov x, status
+        wait 1 pin 2
+        wait 0 gpio 15
+        wait 1 irq 7
+        irq 4
+        irq clear 3
+        nop
+        ",
+    );
+}
+
+#[test]
+fn side_set_and_delay() {
+    same(
+        code! {
+            side_set = 2;
+            nop().side(3).delay(1);
+            #[side(1)]
+            #[delay(7)]
+            x = 4;
+            (y = x).side(0);
+        },
+        ".side_set 2\nnop side 3 [1]\nset x, 4 side 1 [7]\nmov y, x side 0",
+    );
+    assert_eq!(instr!(set(pindirs, 1).delay(7)), 0b111_00111_100_00001);
+}
+
+#[test]
+fn final_loop_wraps_for_free() {
+    same(
+        code! {
+            set(pindirs, 1);
+            loop {
+                set(pins, 1);
+                set(pins, 0);
+            }
+        },
+        "set pindirs, 1\n.wrap_target\nset pins, 1\nset pins, 0\n.wrap",
+    );
+    // A loop that is left, or that is not last, needs its jump.
+    same(
+        code! {
+            loop {
+                pull();
+                if x == 0 {
+                    break;
+                }
+            }
+            push();
+        },
+        "top: pull\njmp !x done\njmp top\ndone: push",
+    );
+    // An idle loop is one jump to itself.
+    same(code! { irq(0); loop {} }, "irq 0\n.wrap_target\nhang: jmp hang\n.wrap");
+}
+
+#[test]
+fn counted_and_conditional_loops() {
+    same(
+        code! {
+            x = 7;
+            #[delay(2)]
+            for _ in 0..=x {
+                out(pins, 1);
+            }
+            while dec(y) {
+                in_(pins, 1);
+            }
+            while { nop(); x != y } {}
+            while x != 0 {
+                x = !x;
+            }
+            while { nop(); jmp_pin().delay(1) } {}
+            while { nop(); !jmp_pin() } {}
+            irq(0);
+        },
+        "
+            set x, 7
+        bits:
+            out pins, 1
+            jmp x-- bits [2]
+            jmp check
+        body:
+            in pins, 1
+        check:
+            jmp y-- body
+        again:
+            nop
+            jmp x!=y again
+        test:
+            jmp !x after
+            mov x, ~x
+            jmp test
+        after:
+            nop
+            jmp pin after [1]
+        low:
+            nop
+            jmp pin out
+            jmp low
+        out:
+            irq 0
+        ",
+    );
+}
+
+#[test]
+fn if_else() {
+    same(
+        code! {
+            if jmp_pin() {
+                push();
+            } else {
+                irq(4);
+            }
+            if x != 0 {
+                x = 1;
+            }
+            if x == 0 {
+                x = 2;
+            }
+            if !osr_empty() {
+                out(pins, 1);
+            } else if dec(y) {
+                nop();
+            }
+            set(pins, 0);
+        },
+        "
+            jmp pin high
+            irq 4
+            jmp next
+        high:
+            push
+        next:
+            jmp !x zero
+            set x, 1
+        zero:
+            jmp !x two
+            jmp past
+        two:
+            set x, 2
+        past:
+            jmp !osre shift
+            jmp y-- count
+            jmp end
+        count:
+            nop
+            jmp end
+        shift:
+            out pins, 1
+        end:
+            set pins, 0
+        ",
+    );
+}
+
+#[test]
+fn break_continue_and_labels() {
+    let program = code! {
+        'frame: loop {
+            pull();
+            'bits: loop {
+                out(pins, 1);
+                if osr_empty() {
+                    continue 'frame;
+                }
+                if jmp_pin() {
+                    break 'bits;
+                }
+                #[delay(3)]
+                continue;
+            }
+            irq(1);
+            return;
+        }
+    };
+    assert_eq!((program.label("frame"), program.label("bits")), (0, 1));
+    same(
+        program,
+        "
+        frame:
+            pull
+        bits:
+            out pins, 1
+            jmp !osre more
+            jmp frame
+        more:
+            jmp pin done
+            jmp bits [3]
+        done:
+            irq 1
+            jmp frame
+        ",
+    );
+}
+
+/// Shifts one bit out with the clock low, then raises the clock.
+#[fragment]
+fn clock_bit(hold: u8) {
+    out(pins, 1).side(0).delay(hold);
+    nop().side(1).delay(hold);
+}
+
+#[program(side_set = 1)]
+fn unrolled(bits: usize, lsb_first: bool) {
+    #[side(0)]
+    pull();
+    for bit in 0..bits {
+        // Longer first bit, decided while the program is built.
+        clock_bit(if bit == 0 { 3 } else { 1 });
+    }
+    match lsb_first {
+        true => irq(0).side(0),
+        false => {
+            irq(1).side(0);
+        }
+    }
+    if bits > 2 {
+        nop().side(0);
+    }
+}
+
+#[test]
+fn build_time_values_unroll_and_select() {
+    same(
+        unrolled(2, true),
+        ".side_set 1\npull side 0\nout pins, 1 side 0 [3]\nnop side 1 [3]\nout pins, 1 side 0 [1]\nnop side 1 [1]\nirq 0 side 0",
+    );
+    let long = unrolled(3, false);
+    assert_eq!(long.len(), 9);
+    assert_eq!(long.instructions[7], assemble(".side_set 1\nirq 1 side 0").unwrap().instructions[0]);
+}
+
+#[test]
+fn protocol_programs() {
+    same(
+        programs::uart::tx(8),
+        "
+        .wrap_target
+            pull
+            set pins, 0      [6]
+            set x, 7
+        bitloop:
+            out pins, 1      [6]
+            jmp x-- bitloop
+            set pins, 1      [6]
+        .wrap
+        ",
+    );
+    same(
+        programs::uart::rx(8, 4),
+        "
+        .wrap_target
+        start:
+            wait 0 pin 0
+            set x, 7          [10]
+        bitloop:
+            in pins, 1
+            jmp x-- bitloop   [6]
+            jmp pin good_stop
+            irq 4
+            wait 1 pin 0
+            jmp start
+        good_stop:
+            push
+        .wrap
+        ",
+    );
+    same(programs::spi::master(3, 2), ".side_set 1\nout pins, 1 side 0 [2]\nin pins, 1 side 1 [1]");
+}
+
+#[test]
+fn listing_round_trips() {
+    for program in [programs::uart::tx(8), programs::uart::rx(8, 4), programs::spi::master(3, 2), unrolled(3, false)] {
+        let again = assemble(&program.to_string()).unwrap();
+        assert_eq!(again.instructions, program.instructions, "{program}");
+        assert_eq!((again.wrap_bottom, again.wrap_top), (program.wrap_bottom, program.wrap_top), "{program}");
+    }
+}
+
+#[test]
+fn relocation() {
+    let hang = code! { x = 20; while { dec(x) } {} irq(1); loop {} };
+    let moved = hang.relocated(3);
+    assert_eq!(moved.instructions, assemble("nop\nnop\nnop\nset x, 20\nl: jmp x-- l\nirq 1\nh: jmp h").unwrap().instructions[3..]);
+    assert_eq!((moved.wrap_bottom, moved.wrap_top, moved.origin), (6, 6, 3));
+}
+
+#[test]
+#[should_panic(expected = "`set(pins, level)`: set value must be at most 31, got 32")]
+fn build_time_values_are_checked() {
+    let level = 32;
+    code! { set(pins, level); };
+}
+
+#[test]
+#[should_panic(expected = "this jump needs a side value")]
+fn generated_jumps_need_a_side_too() {
+    code! { side_set = 1; nop().side(0); loop { nop().side(1); if jmp_pin() { break; } } nop().side(0); };
+}
+
+#[test]
+#[should_panic(expected = "instruction memory holds 32")]
+fn programs_must_fit() {
+    code! { for _ in 0..33 { nop(); } };
+}

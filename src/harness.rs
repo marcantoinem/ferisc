@@ -2,7 +2,7 @@
 //! protocol, like the RP2350 on the Tiny Tapeout demo board.
 
 use crate::Chip;
-use crate::asm::Program;
+use ferisc::Program;
 use marlin::spade::prelude::*;
 
 pub mod reg {
@@ -217,10 +217,10 @@ impl<'a> Harness<'a> {
         self.transaction(false, addr, &vec![0; count])
     }
 
-    /// Loads a program at address 0.
+    /// Loads a program at its origin: address 0 unless it was relocated.
     pub fn load(&mut self, program: &Program) {
         let words: Vec<u32> = program.instructions.iter().map(|&i| u32::from(i)).collect();
-        self.write_burst(0, &words);
+        self.write_burst(program.origin, &words);
     }
 
     /// Configures a state machine for `program` and points it at `start`.

@@ -1,0 +1,8 @@
+[package]
+name = "ferisc"
+version = "0.1.0"
+edition = "2024"
+description = "Instruction set, assembler and Rust frontend for the ferisc protocol engine"
+
+[dependencies]
+ferisc-macros = { path = "../ferisc-macros" }

@@ -10,7 +10,7 @@ build:
 	$(SWIM) build
 
 test: build
-	$(CARGO) test
+	$(CARGO) test --workspace
 
 tt-sources: build
 	cp build/spade.sv src/ferisc.sv

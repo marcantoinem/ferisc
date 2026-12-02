@@ -1,4 +1,7 @@
-//! Assembler for the ferisc instruction set (docs/architecture.md).
+//! Text assembler for the ferisc instruction set (docs/architecture.md).
+//!
+//! Programs written in Rust with [`crate::program`] do not need it; it stays
+//! for listings ([`Program`] prints as assembler) and for tools that take text.
 //!
 //! Syntax, one statement per line, `;` or `//` starts a comment:
 //!
@@ -12,28 +15,10 @@
 //! .wrap                ; previous instruction is wrap_top
 //! ```
 
+use crate::isa::{Cond, InSource, Instr, MEMORY_WORDS, MovDest, MovOp, MovSource, Op, OutDest, SetDest, WaitSource};
+use crate::program::Program;
 use std::collections::HashMap;
 use std::fmt;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Program {
-    pub instructions: Vec<u16>,
-    pub side_count: u8,
-    pub wrap_bottom: u8,
-    pub wrap_top: u8,
-    pub labels: HashMap<String, u8>,
-}
-
-impl Program {
-    /// `EXECCTRL` value with this program's wrap settings and the given jmp pin.
-    pub fn execctrl(&self, jmp_pin: u8) -> u32 {
-        u32::from(self.wrap_bottom) | u32::from(self.wrap_top) << 8 | u32::from(jmp_pin & 15) << 16
-    }
-
-    pub fn label(&self, name: &str) -> u8 {
-        self.labels[name]
-    }
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AsmError {
@@ -48,8 +33,6 @@ impl fmt::Display for AsmError {
 }
 
 impl std::error::Error for AsmError {}
-
-pub const MEMORY_WORDS: usize = 32;
 
 /// Assembles a program. Labels may be used before they are defined.
 pub fn assemble(source: &str) -> Result<Program, AsmError> {
@@ -126,6 +109,7 @@ pub fn assemble(source: &str) -> Result<Program, AsmError> {
         instructions,
         side_count,
         labels,
+        origin: 0,
     })
 }
 
@@ -141,56 +125,33 @@ fn parse_number(text: &str) -> Result<u32, String> {
     parsed.map_err(|_| format!("expected a number, got `{t}`"))
 }
 
-fn ranged(text: &str, max: u32, what: &str) -> Result<u16, String> {
+fn ranged(text: &str, max: u32, what: &str) -> Result<u8, String> {
     let n = parse_number(text)?;
     if n > max {
         return Err(format!("{what} must be at most {max}, got {n}"));
     }
-    Ok(n as u16)
-}
-
-/// Bit count operand: 1..=32, encoded with 32 as 0.
-fn count(text: &str) -> Result<u16, String> {
-    let n = parse_number(text)?;
-    match n {
-        1..=31 => Ok(n as u16),
-        32 => Ok(0),
-        _ => Err(format!("bit count must be 1 to 32, got {n}")),
-    }
+    Ok(n as u8)
 }
 
 fn encode(text: &str, side_count: u8, labels: &HashMap<String, u8>) -> Result<u16, String> {
     // Split off `[delay]` and `side n`.
     let mut body = text.to_string();
-    let mut delay = 0u16;
+    let mut delay = 0u8;
     if let Some(open) = body.find('[') {
         let close = body.find(']').ok_or("missing `]`")?;
-        delay = parse_number(&body[open + 1..close])? as u16;
+        delay = ranged(&body[open + 1..close], 31, "delay")?;
         body = format!("{}{}", &body[..open], &body[close + 1..]);
     }
     let mut side = None;
     if let Some(at) = body.find(" side ") {
-        side = Some(parse_number(body[at + 6..].trim())? as u16);
+        side = Some(ranged(body[at + 6..].trim(), 31, "side value")?);
         body.truncate(at);
     }
-    let delay_bits = 5 - side_count;
-    if delay >= 1 << delay_bits {
-        return Err(format!("delay {delay} does not fit in {delay_bits} bits"));
-    }
-    let side_field = match (side, side_count) {
-        (None, 0) => 0,
-        (Some(_), 0) => return Err("side used without .side_set".into()),
-        (None, _) => return Err("every instruction needs `side` when .side_set is set".into()),
-        (Some(v), n) => {
-            if v >= 1 << n {
-                return Err(format!("side value {v} does not fit in {n} bits"));
-            }
-            v
-        }
-    };
-    let side_delay = side_field << delay_bits | delay;
+    let op = parse_op(body.trim(), labels)?;
+    Instr { op, side, delay }.encode(side_count)
+}
 
-    let body = body.trim();
+fn parse_op(body: &str, labels: &HashMap<String, u8>) -> Result<Op, String> {
     let (mnemonic, rest) = match body.find(char::is_whitespace) {
         Some(at) => (&body[..at], body[at..].trim()),
         None => (body, ""),
@@ -200,36 +161,29 @@ fn encode(text: &str, side_count: u8, labels: &HashMap<String, u8>) -> Result<u1
     } else {
         rest.split(',').map(str::trim).collect()
     };
-    let address = |name: &str| -> Result<u16, String> {
+    let address = |name: &str| -> Result<u8, String> {
         match labels.get(name) {
-            Some(&a) => Ok(u16::from(a)),
+            Some(&a) => Ok(a),
             None => ranged(name, 31, "address").map_err(|_| format!("unknown label `{name}`")),
         }
     };
+    let count = |text: &str| ranged(text, 32, "bit count");
 
-    let (opcode, operands): (u16, u16) = match mnemonic {
-        "nop" => (5, 2 << 5 | 2), // mov y, y
+    Ok(match mnemonic {
+        "nop" => Op::NOP,
         "jmp" => {
             // Both `jmp x-- loop` and `jmp x--, loop` are accepted.
             let words: Vec<&str> = rest.split([',', ' ', '\t']).filter(|w| !w.is_empty()).collect();
-            let (cond, target) = match words.as_slice() {
-                [target] => (0, *target),
+            match words.as_slice() {
+                [target] => Op::Jmp { cond: Cond::Always, target: address(target)? },
                 [cond, target] => {
-                    let cond = match *cond {
-                        "!x" => 1,
-                        "x--" => 2,
-                        "!y" => 3,
-                        "y--" => 4,
-                        "x!=y" => 5,
-                        "pin" => 6,
-                        "!osre" => 7,
-                        other => return Err(format!("unknown jmp condition `{other}`")),
-                    };
-                    (cond, *target)
+                    let cond = Cond::from_name(cond)
+                        .filter(|&c| c != Cond::Always)
+                        .ok_or_else(|| format!("unknown jmp condition `{cond}`"))?;
+                    Op::Jmp { cond, target: address(target)? }
                 }
                 _ => return Err("jmp takes [condition,] target".into()),
-            };
-            (0, cond << 5 | address(target)?)
+            }
         }
         "wait" => {
             // wait <polarity> <gpio|pin|irq> <index>
@@ -237,118 +191,74 @@ fn encode(text: &str, side_count: u8, labels: &HashMap<String, u8>) -> Result<u1
             let [polarity, source, index] = words.as_slice() else {
                 return Err("wait takes polarity, source and index".into());
             };
-            let polarity = ranged(polarity, 1, "polarity")?;
-            let (source, max) = match *source {
-                "gpio" => (0, 15),
-                "pin" => (1, 15),
-                "irq" => (2, 7),
-                other => return Err(format!("unknown wait source `{other}`")),
-            };
-            (1, polarity << 7 | source << 5 | ranged(index, max, "index")?)
+            let polarity = ranged(polarity, 1, "polarity")? == 1;
+            let source =
+                WaitSource::from_name(source).ok_or_else(|| format!("unknown wait source `{source}`"))?;
+            Op::Wait { polarity, source, index: ranged(index, 31, "index")? }
         }
         "in" => {
             let [source, n] = args.as_slice() else {
                 return Err("in takes source, bit count".into());
             };
-            let source = match *source {
-                "pins" => 0,
-                "x" => 1,
-                "y" => 2,
-                "null" => 3,
-                "isr" => 6,
-                "osr" => 7,
-                other => return Err(format!("unknown in source `{other}`")),
-            };
-            (2, source << 5 | count(n)?)
+            let source = InSource::from_name(source).ok_or_else(|| format!("unknown in source `{source}`"))?;
+            Op::In { source, count: count(n)? }
         }
         "out" => {
-            let [destination, n] = args.as_slice() else {
+            let [dest, n] = args.as_slice() else {
                 return Err("out takes destination, bit count".into());
             };
-            let destination = match *destination {
-                "pins" => 0,
-                "x" => 1,
-                "y" => 2,
-                "null" => 3,
-                "pindirs" => 4,
-                "pc" => 5,
-                "isr" => 6,
-                other => return Err(format!("unknown out destination `{other}`")),
-            };
-            (3, destination << 5 | count(n)?)
+            let dest = OutDest::from_name(dest).ok_or_else(|| format!("unknown out destination `{dest}`"))?;
+            Op::Out { dest, count: count(n)? }
         }
         "push" | "pull" => {
-            let mut bits = if mnemonic == "pull" { 1 << 7 } else { 0 };
+            let mut conditional = false;
             let mut block = true;
             for word in rest.split_whitespace() {
                 match (mnemonic, word) {
-                    ("push", "iffull") | ("pull", "ifempty") => bits |= 1 << 6,
+                    ("push", "iffull") | ("pull", "ifempty") => conditional = true,
                     (_, "block") => block = true,
                     (_, "noblock") => block = false,
                     (_, other) => return Err(format!("unknown {mnemonic} option `{other}`")),
                 }
             }
-            if block {
-                bits |= 1 << 5;
+            if mnemonic == "push" {
+                Op::Push { if_full: conditional, block }
+            } else {
+                Op::Pull { if_empty: conditional, block }
             }
-            (4, bits)
         }
         "mov" => {
-            let [destination, source] = args.as_slice() else {
+            let [dest, source] = args.as_slice() else {
                 return Err("mov takes destination, source".into());
             };
-            let destination = match *destination {
-                "pins" => 0,
-                "x" => 1,
-                "y" => 2,
-                "pc" => 5,
-                "isr" => 6,
-                "osr" => 7,
-                other => return Err(format!("unknown mov destination `{other}`")),
-            };
-            let (operation, source) = if let Some(s) = source.strip_prefix('~').or(source.strip_prefix('!')) {
-                (1, s.trim())
+            let dest = MovDest::from_name(dest).ok_or_else(|| format!("unknown mov destination `{dest}`"))?;
+            let (op, source) = if let Some(s) = source.strip_prefix('~').or(source.strip_prefix('!')) {
+                (MovOp::Invert, s.trim())
             } else if let Some(s) = source.strip_prefix("::") {
-                (2, s.trim())
+                (MovOp::Reverse, s.trim())
             } else {
-                (0, *source)
+                (MovOp::None, *source)
             };
-            let source = match source {
-                "pins" => 0,
-                "x" => 1,
-                "y" => 2,
-                "null" => 3,
-                "status" => 5,
-                "isr" => 6,
-                "osr" => 7,
-                other => return Err(format!("unknown mov source `{other}`")),
-            };
-            (5, destination << 5 | operation << 3 | source)
+            let source = MovSource::from_name(source).ok_or_else(|| format!("unknown mov source `{source}`"))?;
+            Op::Mov { dest, op, source }
         }
         "irq" => {
             let words: Vec<&str> = rest.split_whitespace().collect();
             match words.as_slice() {
-                ["clear", index] => (6, 1 << 6 | ranged(index, 7, "irq index")?),
-                ["set", index] | [index] => (6, ranged(index, 7, "irq index")?),
+                ["clear", index] => Op::Irq { clear: true, index: ranged(index, 7, "irq index")? },
+                ["set", index] | [index] => Op::Irq { clear: false, index: ranged(index, 7, "irq index")? },
                 _ => return Err("irq takes [set|clear] index".into()),
             }
         }
         "set" => {
-            let [destination, value] = args.as_slice() else {
+            let [dest, value] = args.as_slice() else {
                 return Err("set takes destination, value".into());
             };
-            let destination = match *destination {
-                "pins" => 0,
-                "x" => 1,
-                "y" => 2,
-                "pindirs" => 4,
-                other => return Err(format!("unknown set destination `{other}`")),
-            };
-            (7, destination << 5 | ranged(value, 31, "set value")?)
+            let dest = SetDest::from_name(dest).ok_or_else(|| format!("unknown set destination `{dest}`"))?;
+            Op::Set { dest, value: ranged(value, 31, "set value")? }
         }
         other => return Err(format!("unknown instruction `{other}`")),
-    };
-    Ok(opcode << 13 | side_delay << 8 | operands)
+    })
 }
 
 #[cfg(test)]

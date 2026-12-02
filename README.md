@@ -7,7 +7,9 @@
 ferisc is a programmable protocol engine for the Jane Street protocol
 emulator ASIC competition: four state machines run protocol programs (UART,
 SPI, I2C, ...) loaded by the host over SPI. The ISA, pin map and register map
-are in [docs/architecture.md](docs/architecture.md).
+are in [docs/architecture.md](docs/architecture.md). Programs are Rust
+functions compiled to ferisc machine code, see
+[docs/frontend.md](docs/frontend.md).
 
 | Path | Content |
 | --- | --- |
@@ -15,7 +17,8 @@ are in [docs/architecture.md](docs/architecture.md).
 | `src/core.spade` | Four state machines, program memory, FIFOs, IRQ flags, register map |
 | `src/host.spade` | Host SPI bridge |
 | `src/ferisc_ram.sv` | Latch storage for the program memory and TX FIFOs (`src/ram.spade` wraps it) |
-| `src/asm.rs` | Assembler (`ferisc_test::asm::assemble`) |
+| `crates/ferisc` | Host side: ISA, Rust frontend (`#[ferisc::program]`), protocol programs, text assembler |
+| `crates/ferisc-macros` | Procedural macros of the Rust frontend |
 | `src/harness.rs` | Cycle-level harness that speaks the host protocol |
 | `tests/integration.rs` | Whole-chip tests: UART TX/RX, SPI master, FIFOs, IRQs |
 | `test/` | cocotb smoke test, also run on the gate-level netlist |
@@ -23,7 +26,7 @@ are in [docs/architecture.md](docs/architecture.md).
 
 ```sh
 nix develop .#sim  # Light shell: Spade, Verilator, Icarus, cocotb, Rust
-make test          # Assembler unit tests and whole-chip Rust/Marlin tests
+make test          # Frontend and assembler tests, whole-chip Rust/Marlin tests
 make tt-test       # Test the Tiny Tapeout interface with cocotb/Icarus
 make tt-lockstep   # Compare the ASIC (latch) and FPGA (flop) memories cycle by cycle
 make waveform      # Open build/ferisc.vcd in Surfer
