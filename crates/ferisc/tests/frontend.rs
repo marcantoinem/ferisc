@@ -348,9 +348,126 @@ fn protocol_programs() {
     same(programs::spi::master(3, 2), ".side_set 1\nout pins, 1 side 0 [2]\nin pins, 1 side 1 [1]");
 }
 
+/// The line coder programs, against the assembler versions they replace.
+#[test]
+fn line_coder_programs() {
+    same(
+        programs::can::tx(),
+        "
+        .wrap_target
+            set pins, 1        [31]
+            out x, 32          [31]
+        bits:
+            out pins, 1
+            jmp x-- bits
+            mov osr, crc
+            set x, 14
+        crc_bits:
+            out pins, 1
+            jmp x-- crc_bits
+            set pins, 1
+            set pins, 1        [5]
+            in pins, 1
+            push               [31]
+            out null, 32       [31]
+        .wrap
+        ",
+    );
+    same(
+        programs::can::rx(1),
+        "
+        .wrap_target
+        rx:
+            set pins, 1
+            mov crc, null
+            wait 0 pin 0       [4]
+            set x, 18
+        head:
+            in pins, 1
+            jmp x-- head
+            mov osr, isr
+            out y, 4
+            set x, 14
+        bits:
+            in pins, 1
+            jmp x-- bits
+            set x, 7
+            jmp y-- bits
+            set pins, 1
+            push
+            mov x, crc
+            jmp !x ack         [1]
+            irq 1              [30]
+            jmp rx
+        ack:
+            mov pins, null     [8]
+        .wrap
+        ",
+    );
+    same(
+        programs::hdlc::tx(),
+        "
+        .wrap_target
+            out x, 32
+            set pins, 0
+            set pins, 1        [23]
+            set pins, 0
+            mov crc, ~null
+        body:
+            out pins, 1
+            jmp x-- body
+            mov osr, ~crc
+            set x, 15
+        fcs:
+            out pins, 1
+            jmp x-- fcs
+            set pins, 0
+            set pins, 1        [23]
+            set pins, 0
+            set pins, 1
+            out null, 32
+        .wrap
+        ",
+    );
+    same(
+        programs::usb::tx(),
+        "
+        .wrap_target
+            out x, 32
+            set y, 15
+        head:
+            out pins, 1
+            jmp y-- head
+            mov crc, ~null
+        body:
+            out pins, 1
+            jmp x-- body
+            mov osr, ~crc
+            set y, 15
+        tail:
+            out pins, 1
+            jmp y-- tail
+            set pins, 0
+            set pins, 0
+            set pins, 1
+            out null, 32
+        .wrap
+        ",
+    );
+}
+
 #[test]
 fn listing_round_trips() {
-    for program in [programs::uart::tx(8), programs::uart::rx(8, 4), programs::spi::master(3, 2), unrolled(3, false)] {
+    for program in [
+        programs::uart::tx(8),
+        programs::uart::rx(8, 4),
+        programs::spi::master(3, 2),
+        programs::can::tx(),
+        programs::can::rx(1),
+        programs::hdlc::tx(),
+        programs::usb::tx(),
+        unrolled(3, false),
+    ] {
         let again = assemble(&program.to_string()).unwrap();
         assert_eq!(again.instructions, program.instructions, "{program}");
         assert_eq!((again.wrap_bottom, again.wrap_top), (program.wrap_bottom, program.wrap_top), "{program}");

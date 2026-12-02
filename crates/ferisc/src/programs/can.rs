@@ -1,0 +1,82 @@
+//! Classical CAN node, base frames: a transmitter and a receiver that
+//! acknowledges, on two state machines.
+//!
+//! Both use the line coder (`CODECTRL`): stuff length 5 with runs of equal
+//! levels, CRC polynomial `0x4599 << 1`, 10 steps per bit; `tx_code` on the
+//! transmitter, `rx_code` on the receiver.
+
+use crate::program;
+
+/// Transmitter: OUT and SET are the TX pin, IN is the RX pin.
+///
+/// `SHIFTCTRL`: OSR shifts left with autopull, ISR shifts left. The host
+/// queues the number of bits from start of frame to the end of the data
+/// field, minus one, then those bits, first bit at the top of each word. The
+/// coder adds the stuff bits and the CRC. One word comes back per frame: 0
+/// when a receiver acknowledged it, 1 otherwise. It does not arbitrate. The
+/// CRC needs no seed: sending it through the coder leaves the register at
+/// zero.
+#[program]
+pub fn tx() {
+    loop {
+        // ACK delimiter, end of frame and intermission, with the delays here
+        // and at the end.
+        set(pins, 1).delay(31);
+        out(x, 32).delay(31);
+        for _ in 0..=x {
+            out(pins, 1);
+        }
+        osr = crc;
+        x = 14;
+        for _ in 0..=x {
+            out(pins, 1);
+        }
+        set(pins, 1); // CRC delimiter, after a stuff bit that is still due
+        set(pins, 1).delay(5); // ACK slot: recessive, then to its middle
+        in_(pins, 1);
+        push().delay(31);
+        out(null, 32).delay(31); // drop the rest of the CRC word
+    }
+}
+
+/// Receiver: IN is the RX pin, OUT and SET are the TX pin, used for the
+/// acknowledge only.
+///
+/// `SHIFTCTRL`: ISR shifts left with autopush at 32, OSR shifts right. It
+/// returns every bit from start of frame to the end of the CRC, destuffed,
+/// and drives the ACK slot dominant when the CRC matches. On a CRC error it
+/// raises IRQ flag `crc_error_irq` instead and lets the ACK slot pass. Remote
+/// frames and data lengths above 8 are not handled.
+#[program]
+pub fn rx(crc_error_irq: u8) {
+    loop {
+        set(pins, 1); // recessive; the coder starts from an idle bus
+        crc = null;
+        wait(pin(0) == 0).delay(4); // start of frame, then to the sample point
+        x = 18; // SOF, identifier, RTR, IDE, r0, DLC
+        for _ in 0..=x {
+            in_(pins, 1);
+        }
+        osr = isr;
+        out(y, 4); // DLC
+        // The CRC, then eight more bits per data byte.
+        x = 14;
+        while {
+            for _ in 0..=x {
+                in_(pins, 1);
+            }
+            x = 7;
+            dec(y)
+        } {}
+        set(pins, 1); // in the CRC delimiter, after a last stuff bit
+        push();
+        x = crc;
+        if (x == 0).delay(1) {
+            // Remainder zero: dominant for the ACK slot.
+            #[delay(8)]
+            pins = null;
+        } else {
+            irq(crc_error_irq).delay(30); // 32 steps with the jump back
+        }
+    }
+}

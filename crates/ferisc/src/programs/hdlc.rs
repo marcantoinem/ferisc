@@ -1,0 +1,37 @@
+//! HDLC framing: flag, bit-stuffed payload, CRC-16/X-25, flag.
+
+use crate::program;
+
+/// Transmitter, 4 steps per bit.
+///
+/// `CODECTRL`: `tx_code`, stuffing after runs of ones, stuff length 5, CRC
+/// polynomial 0x1021, 4 steps per bit. `SHIFTCTRL`: OSR shifts right with
+/// autopull. OUT and SET are the data pin, which idles high. The host queues
+/// the number of payload bits, minus one, then the payload, first bit at the
+/// bottom of each word; the first payload word must be queued before the
+/// opening flag ends.
+#[program]
+pub fn tx() {
+    loop {
+        out(x, 32);
+        // Opening flag: 0, six ones, 0.
+        set(pins, 0);
+        set(pins, 1).delay(23);
+        set(pins, 0);
+        crc = !null;
+        for _ in 0..=x {
+            out(pins, 1);
+        }
+        osr = !crc;
+        x = 15;
+        for _ in 0..=x {
+            out(pins, 1);
+        }
+        // Closing flag, after a stuff bit that is still due.
+        set(pins, 0);
+        set(pins, 1).delay(23);
+        set(pins, 0);
+        set(pins, 1); // idle
+        out(null, 32); // drop the rest of the CRC word
+    }
+}

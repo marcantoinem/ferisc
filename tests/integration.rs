@@ -1,8 +1,7 @@
 //! Whole-chip tests: every test talks to ferisc only through its pads and the
 //! host SPI protocol, exactly as the demo board's RP2350 would.
 
-use ferisc::asm::assemble;
-use ferisc::{code, instr, programs};
+use ferisc::{Program, code, instr, programs};
 use ferisc_test::Chip;
 use ferisc_test::harness::{FIFO_DEPTHS, Harness, ID_VALUE, Pins, Shift, SmSetup, reg};
 use marlin::{
@@ -19,6 +18,15 @@ fn with_chip(f: impl FnOnce(Harness<'_>)) -> TestResult {
     let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
     f(Harness::new(chip));
     Ok(())
+}
+
+/// Echo: pull a word, push it back.
+fn echo() -> Program {
+    code! {
+        pull();
+        isr = osr;
+        push();
+    }
 }
 
 #[test]
@@ -80,19 +88,23 @@ fn program_memory_per_state_machine() -> TestResult {
 fn long_program_and_far_jumps() -> TestResult {
     // SM0 runs code past word 31: a counted loop in page 1 sets GPIO 8, then
     // `out pc, 8` jumps to word 100 (page 3), which clears it and waits.
-    let mut src = String::from("set x, 3\n");
-    for _ in 1..36 {
-        src.push_str("nop\n");
-    }
-    src.push_str("loop: jmp x-- loop\nset pins, 1\npull\nout pc, 8\n");
-    let p = assemble(&src).unwrap();
-    assert_eq!(p.instructions.len(), 40);
-    let mut tail = String::new();
-    for _ in 0..(100 - 40) {
-        tail.push_str("nop\n");
-    }
-    tail.push_str("set pins, 0\nhere: jmp here\n");
-    let program = assemble(&(src + &tail)).unwrap();
+    let program = code! {
+        x = 3;
+        for _ in 1..36 {
+            nop();
+        }
+        while { dec(x) } {} // word 36
+        set(pins, 1);
+        pull();
+        out(pc, 8);
+        for _ in 40..100 {
+            nop();
+        }
+        set(pins, 0); // word 100
+        loop {}
+    };
+    assert_eq!(program.len(), 102);
+    assert_eq!(program.instructions[100], instr!(set(pins, 0)));
     with_chip(|mut h| {
         h.load(&program);
         h.write(reg::pinctrl(0), Pins { set_base: 8, set_count: 1, ..Pins::default() }.pinctrl());
@@ -111,7 +123,7 @@ fn long_program_and_far_jumps() -> TestResult {
 #[test]
 fn host_access_to_a_running_memory() -> TestResult {
     // An echo loop keeps working while the host reads and rewrites its memory.
-    let program = assemble("pull\nmov isr, osr\npush").unwrap();
+    let program = echo();
     with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup::default());
@@ -176,12 +188,7 @@ fn x_y_loops_and_fifos() -> TestResult {
 
 #[test]
 fn fifo_order_and_capacity() -> TestResult {
-    // Echo: pull a word, push it back.
-    let program = code! {
-        pull();
-        isr = osr;
-        push();
-    };
+    let program = echo();
     for sm in 0..4u8 {
         let depth = FIFO_DEPTHS[sm as usize];
         let full_bit = 1 << (16 + sm);
@@ -210,7 +217,7 @@ fn fifo_order_and_capacity() -> TestResult {
 
 #[test]
 fn fifo_stream_and_burst_reads() -> TestResult {
-    let program = assemble("pull\nmov isr, osr\npush").unwrap();
+    let program = echo();
     with_chip(|mut h| {
         h.load(&program);
         h.configure(2, &program, SmSetup::default());
@@ -242,7 +249,7 @@ fn fifo_stream_and_burst_reads() -> TestResult {
 
 #[test]
 fn fifo_flush_on_restart() -> TestResult {
-    let program = assemble("pull\nmov isr, osr\npush").unwrap();
+    let program = echo();
     with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup::default());
@@ -470,7 +477,7 @@ fn waveform() -> TestResult {
 
 #[test]
 fn host_quad_mode() -> TestResult {
-    let program = assemble("pull\nmov isr, osr\npush").unwrap();
+    let program = echo();
     with_chip(|mut h| {
         h.load(&program);
         h.configure(3, &program, SmSetup::default());

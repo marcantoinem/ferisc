@@ -4,5 +4,8 @@
 //! Timing is counted in steps: a state machine executes one step every
 //! `CLKDIV + 1` system clock cycles.
 
+pub mod can;
+pub mod hdlc;
 pub mod spi;
 pub mod uart;
+pub mod usb;

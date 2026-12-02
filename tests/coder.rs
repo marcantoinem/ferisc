@@ -1,8 +1,7 @@
 //! Line coder tests: the chip's coded output and input are compared, cycle
 //! by cycle, with the reference model in `ferisc_test::coder`.
 
-use ferisc::Program;
-use ferisc::asm::assemble;
+use ferisc::{Program, code};
 use ferisc_test::Chip;
 use ferisc_test::coder::{CRC32_POLY, LineCode, Stuff, bytes_msb_first, crc, crc_wide, lsb_first, manchester_decode, manchester_encode, msb_first};
 use ferisc_test::harness::{Coder, Harness, Pins, Shift, SmSetup, reg};
@@ -71,28 +70,24 @@ fn codectrl_register() -> TestResult {
     })
 }
 
+/// Sends a bit count, then that many bits and their CRC-15, bit-stuffed.
 fn can_tx_program() -> Program {
-    assemble(
-        "
-        ; Sends a bit count, then that many bits and their CRC-15, bit-stuffed.
-            set pins, 1        ; recessive; also clears the coder
-            out x, 32          ; number of bits, minus one
-            mov crc, null
-        bits:
-            out pins, 1
-            jmp x-- bits
-            mov osr, crc
-            set x, 14
-        crcbits:
-            out pins, 1
-            jmp x-- crcbits
-            set pins, 1        ; CRC delimiter, after a stuff bit that is still due
-            irq 0
-        halt:
-            jmp halt
-        ",
-    )
-    .unwrap()
+    code! {
+        set(pins, 1); // recessive; also clears the coder
+        out(x, 32); // number of bits, minus one
+        crc = null;
+        for _ in 0..=x {
+            out(pins, 1);
+        }
+        osr = crc;
+        x = 14;
+        for _ in 0..=x {
+            out(pins, 1);
+        }
+        set(pins, 1); // CRC delimiter, after a stuff bit that is still due
+        irq(0);
+        loop {}
+    }
 }
 
 /// Runs the CAN transmit program on `bits` and returns the line, one sample
@@ -185,34 +180,30 @@ fn can_tx_stuffing_and_crc() -> TestResult {
 
 #[test]
 fn usb_tx_nrzi_stuffing_and_crc() -> TestResult {
-    let program = assemble(
-        "
-        ; USB low-speed data packet: SYNC and PID, payload, CRC-16, end of packet.
-        ; First OUT/SET pin is D-, second is D+.
-            set pins, 1        ; J; also clears the coder
-            out x, 32          ; payload bits, minus one
-            set y, 15
-        head:
-            out pins, 1        ; SYNC and PID, outside the CRC
-            jmp y-- head
-            mov crc, ~null
-        body:
-            out pins, 1
-            jmp x-- body
-            mov osr, ~crc
-            set y, 15
-        tail:
-            out pins, 1
-            jmp y-- tail
-            set pins, 0        ; SE0, after a stuff bit that is still due
-            set pins, 0
-            set pins, 1        ; J
-            irq 0
-        halt:
-            jmp halt
-        ",
-    )
-    .unwrap();
+    // USB low-speed data packet: SYNC and PID, payload, CRC-16, end of
+    // packet. First OUT/SET pin is D-, second is D+.
+    let program = code! {
+        set(pins, 1); // J; also clears the coder
+        out(x, 32); // payload bits, minus one
+        y = 15;
+        for _ in 0..=y {
+            out(pins, 1); // SYNC and PID, outside the CRC
+        }
+        crc = !null;
+        for _ in 0..=x {
+            out(pins, 1);
+        }
+        osr = !crc;
+        y = 15;
+        for _ in 0..=y {
+            out(pins, 1);
+        }
+        set(pins, 0); // SE0, after a stuff bit that is still due
+        set(pins, 0);
+        set(pins, 1); // J
+        irq(0);
+        loop {}
+    };
     let mut payloads: Vec<Vec<u8>> = vec![
         vec![0x00, 0x01, 0x02, 0x03],
         // Ones that run from the PID into the payload, and a long run inside.
@@ -272,43 +263,42 @@ fn usb_tx_nrzi_stuffing_and_crc() -> TestResult {
     Ok(())
 }
 
-/// Receives `count` coded bits from `line` (one level per 10 clocks) and
-/// returns the FIFO words: the bits, then the CRC register; and the IRQ flags.
-fn run_rx(coder: Coder, seed: &str, right: bool, line: Vec<bool>, idle: bool, count: usize) -> Result<(Vec<u32>, u32), Box<dyn std::error::Error>> {
-    run_rx_at(coder, seed, right, line, idle, count, 10.0)
+/// Receives `count` coded bits from `line` (one level per 10 clocks), the
+/// CRC register seeded with ones or zeros, and returns the FIFO words: the
+/// bits, then the CRC register; and the IRQ flags.
+fn run_rx(coder: Coder, seed_ones: bool, right: bool, line: Vec<bool>, idle: bool, count: usize) -> Result<(Vec<u32>, u32), Box<dyn std::error::Error>> {
+    run_rx_at(coder, seed_ones, right, line, idle, count, 10.0)
 }
 
 /// `run_rx` with one level per `level_clocks` clocks on the line, while the
 /// receiver still expects 10.
 fn run_rx_at(
     coder: Coder,
-    seed: &str,
+    seed_ones: bool,
     right: bool,
     line: Vec<bool>,
     idle: bool,
     count: usize,
     level_clocks: f64,
 ) -> Result<(Vec<u32>, u32), Box<dyn std::error::Error>> {
-    let program = assemble(&format!(
-        "
-            set pins, {idle}     ; no SET pins: only tells the coder the idle level
-            out x, 32            ; number of bits, minus one
-            mov crc, {seed}
-            wait {start} pin 0   [1]   ; first edge, then to the middle of the bit
-        bits:
-            in pins, 1
-            jmp x-- bits
-            set pins, {idle}     ; takes a stuff bit that is still due
-            push
-            mov isr, crc
-            push
-        halt:
-            jmp halt
-        ",
-        idle = u8::from(idle),
-        start = u8::from(!idle),
-    ))
-    .unwrap();
+    let program = code! {
+        set(pins, idle); // no SET pins: only tells the coder the idle level
+        out(x, 32); // number of bits, minus one
+        if seed_ones {
+            crc = !null;
+        } else {
+            crc = null;
+        }
+        wait(pin(0) == !idle).delay(1); // first edge, then to the middle of the bit
+        for _ in 0..=x {
+            in_(pins, 1);
+        }
+        set(pins, idle); // takes a stuff bit that is still due
+        push();
+        isr = crc;
+        push();
+        loop {}
+    };
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
     let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
     let mut h = Harness::new(chip);
@@ -344,7 +334,7 @@ fn can_rx_destuffing_and_crc() -> TestResult {
         bits[0] = false;
         // Bits only: the FIFO returns them and the CRC register.
         let line = LineCode::CAN.encode(&bits, true);
-        let (words, irq) = run_rx(coder, "null", false, line, true, bits.len())?;
+        let (words, irq) = run_rx(coder, false, false, line, true, bits.len())?;
         let mut expected = pack(&bits, false);
         let last = expected.len() - 1;
         expected[last] >>= 32 - bits.len() % 32;
@@ -355,7 +345,7 @@ fn can_rx_destuffing_and_crc() -> TestResult {
         // Bits and their CRC: the register ends at zero.
         let stream = can_stream(&bits);
         let line = LineCode::CAN.encode(&stream, true);
-        let (words, irq) = run_rx(coder, "null", false, line, true, stream.len())?;
+        let (words, irq) = run_rx(coder, false, false, line, true, stream.len())?;
         assert_eq!(*words.last().unwrap(), 0, "seed {seed}: CRC residue");
         assert_eq!(irq, 0);
     }
@@ -369,14 +359,14 @@ fn can_rx_destuffing_and_crc() -> TestResult {
         .find(|bits| ends_with_stuff(LineCode::CAN, bits, true))
         .unwrap();
     let mut line = LineCode::CAN.encode(&trailing, true);
-    let (words, irq) = run_rx(coder, "null", false, line.clone(), true, trailing.len())?;
+    let (words, irq) = run_rx(coder, false, false, line.clone(), true, trailing.len())?;
     assert_eq!(words[..2], [pack(&trailing, false)[0], pack(&trailing, false)[1] >> 24]);
     assert_eq!(irq, 0);
     // The same stream with its last stuff bit inverted is a stuff error on
     // state machine 3: flag 7.
     let last = line.len() - 1;
     line[last] = !line[last];
-    let (_, irq) = run_rx(coder, "null", false, line, true, trailing.len())?;
+    let (_, irq) = run_rx(coder, false, false, line, true, trailing.len())?;
     assert_eq!(irq, 1 << 7);
     Ok(())
 }
@@ -393,7 +383,7 @@ fn usb_rx_nrzi_destuffing_and_crc() -> TestResult {
         // Start from idle J with a zero, as the end of a SYNC would.
         let stream = [vec![false], stream].concat();
         let line = LineCode::USB.encode(&stream, true);
-        let (words, irq) = run_rx(coder, "~null", true, line, true, stream.len())?;
+        let (words, irq) = run_rx(coder, true, true, line, true, stream.len())?;
         assert_eq!(irq, 0, "{payload:02x?}");
         let mut expected = pack(&stream, true);
         let last = expected.len() - 1;
@@ -429,10 +419,10 @@ fn resync_follows_a_transmitter_with_another_clock() -> TestResult {
     let line = LineCode::CAN.encode(&bits, true);
     let coder = can_coder(false, 5);
     for level_clocks in [9.6, 10.4] {
-        let (words, irq) = run_rx_at(Coder { resync: true, ..coder }, "null", false, line.clone(), true, bits.len(), level_clocks)?;
+        let (words, irq) = run_rx_at(Coder { resync: true, ..coder }, false, false, line.clone(), true, bits.len(), level_clocks)?;
         assert_eq!(words[..words.len() - 1], rx_words(&bits)[..], "{level_clocks} clocks per bit, resync");
         assert_eq!(irq, 0, "{level_clocks} clocks per bit, resync: no stuff error");
-        let (words, irq) = run_rx_at(coder, "null", false, line.clone(), true, bits.len(), level_clocks)?;
+        let (words, irq) = run_rx_at(coder, false, false, line.clone(), true, bits.len(), level_clocks)?;
         assert!(
             words[..words.len() - 1] != rx_words(&bits)[..] || irq != 0,
             "{level_clocks} clocks per bit: the frame should not survive without resync"
@@ -442,20 +432,16 @@ fn resync_follows_a_transmitter_with_another_clock() -> TestResult {
 }
 
 fn manchester_tx_program() -> Program {
-    assemble(
-        "
-            set pins, 1        ; idle high; also clears the coder
-            out x, 32          ; number of bits, minus one
-        bits:
-            out pins, 1
-            jmp x-- bits
-            set pins, 1        ; after the second half of the last bit
-            irq 0
-        halt:
-            jmp halt
-        ",
-    )
-    .unwrap()
+    code! {
+        set(pins, 1); // idle high; also clears the coder
+        out(x, 32); // number of bits, minus one
+        for _ in 0..=x {
+            out(pins, 1);
+        }
+        set(pins, 1); // after the second half of the last bit
+        irq(0);
+        loop {}
+    }
 }
 
 #[test]
@@ -507,13 +493,13 @@ fn manchester_rx() -> TestResult {
         let line = manchester_encode(&bits);
         assert_eq!(manchester_decode(&line), Ok(bits.clone()));
         for resync in [false, true] {
-            let (words, irq) = run_rx(Coder { resync, ..coder }, "null", false, line.clone(), true, count)?;
+            let (words, irq) = run_rx(Coder { resync, ..coder }, false, false, line.clone(), true, count)?;
             assert_eq!(words[..words.len() - 1], rx_words(&bits)[..], "seed {seed}, resync {resync}");
             assert_eq!(irq, 0, "seed {seed}, resync {resync}: no Manchester error");
         }
         // With resync, a 4 % clock error is no problem: every bit has an edge.
         for level_clocks in [9.6, 10.4] {
-            let (words, irq) = run_rx_at(Coder { resync: true, ..coder }, "null", false, line.clone(), true, count, level_clocks)?;
+            let (words, irq) = run_rx_at(Coder { resync: true, ..coder }, false, false, line.clone(), true, count, level_clocks)?;
             assert_eq!(words[..words.len() - 1], rx_words(&bits)[..], "seed {seed}, {level_clocks} clocks per half bit");
             assert_eq!(irq, 0);
         }
@@ -523,7 +509,7 @@ fn manchester_rx() -> TestResult {
         let index = count / 2;
         broken[2 * index] = broken[2 * index + 1];
         assert_eq!(manchester_decode(&broken), Err(index));
-        let (_, irq) = run_rx(coder, "null", false, broken, true, count)?;
+        let (_, irq) = run_rx(coder, false, false, broken, true, count)?;
         assert_eq!(irq, 1 << 7, "seed {seed}: Manchester error");
     }
     Ok(())
@@ -544,7 +530,7 @@ fn ethernet_rx_crc32() -> TestResult {
         bits.extend(msb_first(fcs, 32));
         let reg = crc_wide(32, CRC32_POLY, 0xFFFF_FFFF, &bits);
         assert_eq!(reg, 0xC704_DD7B);
-        let (words, irq) = run_rx(coder, "~null", true, manchester_encode(&bits), true, bits.len())?;
+        let (words, irq) = run_rx(coder, true, true, manchester_encode(&bits), true, bits.len())?;
         assert_eq!(*words.last().unwrap(), reg.reverse_bits(), "seed {seed}: CRC-32 residue");
         assert_eq!(irq, 0);
     }

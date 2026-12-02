@@ -340,22 +340,26 @@ The transmit and receive directions of one state machine share the coder
 state, so a link normally uses one state machine per direction. Restarting
 the state machine clears the state and keeps `CODECTRL`.
 
-A CAN transmitter for a bit stream that the host prepared (start of frame
-to data field), with the CRC-15 and stuffing done by the coder:
+`ferisc::programs` (in `crates/ferisc/src/programs/`, written with the Rust
+frontend of [frontend.md](frontend.md)) holds complete programs: a CAN node
+whose receiver checks the CRC and acknowledges, a USB low-speed data packet
+transmitter and an HDLC framer. The core of a CAN transmitter, for a bit
+stream that the host prepared (start of frame to data field), with the
+CRC-15 and stuffing done by the coder:
 
-```
-    set pins, 1        ; recessive
-    out x, 32          ; number of bits, minus one
-    mov crc, null
-bits:
-    out pins, 1
-    jmp x-- bits
-    mov osr, crc
-    set x, 14
-crcbits:
-    out pins, 1
-    jmp x-- crcbits
-    set pins, 1        ; CRC delimiter
+```rust
+set(pins, 1);          // recessive
+out(x, 32);            // number of bits, minus one
+crc = null;
+for _ in 0..=x {
+    out(pins, 1);
+}
+osr = crc;
+x = 14;
+for _ in 0..=x {
+    out(pins, 1);
+}
+set(pins, 1);          // CRC delimiter
 ```
 
 ## Host interface

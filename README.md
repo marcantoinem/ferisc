@@ -22,6 +22,7 @@ functions compiled to ferisc machine code, see
 | `src/harness.rs` | Cycle-level harness that speaks the host protocol |
 | `tests/integration.rs` | Whole-chip tests: UART TX/RX, SPI master, FIFOs, IRQs |
 | `tests/coder.rs` | Line coder against the reference model in `src/coder.rs`: CAN and USB low-speed framing, both directions |
+| `tests/protocols.rs` | The programs of `ferisc::programs` on the whole chip: CAN node (transmitter and acknowledging receiver), USB low-speed data packets, HDLC frames |
 | `test/` | cocotb smoke test, also run on the gate-level netlist |
 | `test/lockstep/` | Random-traffic comparison of the latch memories against the flop memories, or against another build |
 
