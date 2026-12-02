@@ -29,6 +29,7 @@
           cargo
           rustc
           gcc
+          lld # swim's Surfer plugin links for wasm
           gnumake
           git
           verilator
