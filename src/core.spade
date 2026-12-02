@@ -5,7 +5,6 @@ use super::sm::sm;
 use super::sm::SmConfig;
 use super::sm::SmInputs;
 use super::sm::SmOutputs;
-use super::fifo::fifo4;
 use super::fifo::fifo4_held;
 use super::fifo::FifoStatus;
 use super::host::host_spi;
@@ -83,6 +82,14 @@ pub struct SlotOutputs {
     shiftctrl: uint<32>,
     pinctrl: uint<32>,
     codectrl: uint<32>,
+    // Value of the host register at `rd_addr` when it belongs to this state
+    // machine, 0 otherwise: the core ORs the four, so only 32 wires per
+    // state machine go to the host bridge.
+    rd: uint<32>,
+    // Pin outputs and directions after this state machine's writes: the
+    // merge is a chain from SM0 to SM3 (higher-numbered machines win).
+    chain_out: uint<16>,
+    chain_dir: uint<16>,
 }
 
 /// One state machine with its configuration registers and FIFOs.
@@ -99,6 +106,9 @@ entity slot(
     hold: bool,
     in_vec: uint<16>,
     irq: uint<8>,
+    rd_addr: uint<7>,
+    chain_out_in: uint<16>,
+    chain_dir_in: uint<16>,
 ) -> SlotOutputs {
     let n7: uint<7> = zext(n);
     let cfg_base: uint<7> = 48u7 +. (n7 << 2u7);
@@ -128,7 +138,11 @@ entity slot(
 
     let tx_push = if wr_addr == Some(40u7 +. n7) { Some(wr_data) } else { None };
     let tx = inst fifo4_held(clk, rst, restart, tx_push, write_held, sm_out.tx_pop);
-    let rx = inst fifo4(clk, rst, restart, sm_out.rx_push, rx_pop);
+    // The RX FIFO stores in latches too; its write data is held like the
+    // host's (hold_low acts as the master latch).
+    let rx_data = match sm_out.rx_push { Some(w) => w, None => 0u32 };
+    let rx_held = inst hold_low::<32>(clk, rx_data);
+    let rx = inst fifo4_held(clk, rst, restart, sm_out.rx_push, rx_held, rx_pop);
 
     let cfg = decode_config(clkdiv, execctrl, shiftctrl, pinctrl, codectrl);
     let sm_out = inst sm(clk, rst, cfg, SmInputs$(
@@ -144,7 +158,30 @@ entity slot(
         rx_full: rx.full,
     ));
 
-    SlotOutputs$(sm: sm_out, tx, rx, clkdiv, execctrl, shiftctrl, pinctrl, codectrl)
+    let cfg_base_rd: uint<7> = 48u7 +. (n7 << 2u7);
+    let rd = if rd_addr == 44u7 +. n7 {
+        rx_word(rx)
+    } else if rd_addr == cfg_base_rd {
+        clkdiv
+    } else if rd_addr == cfg_base_rd +. 1u7 {
+        execctrl
+    } else if rd_addr == cfg_base_rd +. 2u7 {
+        shiftctrl
+    } else if rd_addr == cfg_base_rd +. 3u7 {
+        pinctrl
+    } else if rd_addr == 64u7 +. n7 {
+        zext(sm_out.pc)
+    } else if rd_addr == 72u7 +. n7 {
+        codectrl
+    } else {
+        0u32
+    };
+
+    SlotOutputs$(
+        sm: sm_out, tx, rx, clkdiv, execctrl, shiftctrl, pinctrl, codectrl, rd,
+        chain_out: merge(chain_out_in, sm_out.out_mask, sm_out.out_val),
+        chain_dir: merge(chain_dir_in, sm_out.dir_mask, sm_out.dir_val),
+    )
 }
 
 pub struct Pads {
@@ -233,13 +270,13 @@ pub entity ferisc_core(
     let popped = host.read_done;
 
     let s0 = inst slot(clk, rst, 0u2, write, write_held, popped == Some(44u7), bit4(enable, 0u32), bit4(restart, 0u32),
-        q0, hold0, in_vec, irq);
+        q0, hold0, in_vec, irq, host.addr, pad_out, pad_dir);
     let s1 = inst slot(clk, rst, 1u2, write, write_held, popped == Some(45u7), bit4(enable, 1u32), bit4(restart, 1u32),
-        q1, hold1, in_vec, irq);
+        q1, hold1, in_vec, irq, host.addr, s0.chain_out, s0.chain_dir);
     let s2 = inst slot(clk, rst, 2u2, write, write_held, popped == Some(46u7), bit4(enable, 2u32), bit4(restart, 2u32),
-        q2, hold2, in_vec, irq);
+        q2, hold2, in_vec, irq, host.addr, s1.chain_out, s1.chain_dir);
     let s3 = inst slot(clk, rst, 3u2, write, write_held, popped == Some(47u7), bit4(enable, 3u32), bit4(restart, 3u32),
-        q3, hold3, in_vec, irq);
+        q3, hold3, in_vec, irq, host.addr, s2.chain_out, s2.chain_dir);
 
     // IRQ flags: sets win over clears in the same cycle.
     let host_clr: uint<8> = if wr_addr == Some(addr_irq()) { trunc(wr_data) } else { 0u8 };
@@ -254,16 +291,8 @@ pub entity ferisc_core(
     reg(clk) irq: uint<8> reset(rst: 0u8) = (irq & ~irq_clr) | irq_set;
 
     // Pins: higher-numbered state machines win.
-    let out0 = merge(pad_out, s0.sm.out_mask, s0.sm.out_val);
-    let out1 = merge(out0, s1.sm.out_mask, s1.sm.out_val);
-    let out2 = merge(out1, s2.sm.out_mask, s2.sm.out_val);
-    let out3 = merge(out2, s3.sm.out_mask, s3.sm.out_val);
-    let dir0 = merge(pad_dir, s0.sm.dir_mask, s0.sm.dir_val);
-    let dir1 = merge(dir0, s1.sm.dir_mask, s1.sm.dir_val);
-    let dir2 = merge(dir1, s2.sm.dir_mask, s2.sm.dir_val);
-    let dir3 = merge(dir2, s3.sm.dir_mask, s3.sm.dir_val);
-    reg(clk) pad_out: uint<16> reset(rst: 0u16) = out3;
-    reg(clk) pad_dir: uint<16> reset(rst: 0u16) = dir3;
+    reg(clk) pad_out: uint<16> reset(rst: 0u16) = s3.chain_out;
+    reg(clk) pad_dir: uint<16> reset(rst: 0u16) = s3.chain_dir;
 
     // Host register reads
     let a = host.addr;
@@ -272,15 +301,6 @@ pub entity ferisc_core(
         | bit_at(s0.rx.empty, 8u32) | bit_at(s1.rx.empty, 9u32) | bit_at(s2.rx.empty, 10u32) | bit_at(s3.rx.empty, 11u32)
         | bit_at(s0.tx.full, 16u32) | bit_at(s1.tx.full, 17u32) | bit_at(s2.tx.full, 18u32) | bit_at(s3.tx.full, 19u32)
         | bit_at(s0.tx.empty, 24u32) | bit_at(s1.tx.empty, 25u32) | bit_at(s2.tx.empty, 26u32) | bit_at(s3.tx.empty, 27u32);
-    let cfg_sel: uint<2> = trunc(a >> 2u7);
-    let cfg_slot = match cfg_sel { 0 => s0, 1 => s1, 2 => s2, _ => s3 };
-    let cfg_reg = match trunc::<uint<7>, uint<2>>(a) {
-        0 => cfg_slot.clkdiv,
-        1 => cfg_slot.execctrl,
-        2 => cfg_slot.shiftctrl,
-        _ => cfg_slot.pinctrl,
-    };
-    let low2: uint<2> = trunc(a);
     let rd_data = if a < 32u7 {
         zext(imem_rd_data)
     } else if a == addr_ctrl() {
@@ -295,18 +315,11 @@ pub entity ferisc_core(
         zext(in_vec)
     } else if a == addr_id() {
         id_value()
-    } else if a >= 44u7 && a < 48u7 {
-        rx_word(match low2 { 0 => s0.rx, 1 => s1.rx, 2 => s2.rx, _ => s3.rx })
-    } else if a >= 48u7 && a < 64u7 {
-        cfg_reg
-    } else if a >= 64u7 && a < 68u7 {
-        zext(match low2 { 0 => s0.sm.pc, 1 => s1.sm.pc, 2 => s2.sm.pc, _ => s3.sm.pc })
     } else if a == addr_imem_page() {
         zext(imem_page)
-    } else if a >= 72u7 && a < 76u7 {
-        match low2 { 0 => s0.codectrl, 1 => s1.codectrl, 2 => s2.codectrl, _ => s3.codectrl }
     } else {
-        0u32
+        // Registers of the state machines; each slot answers for its own.
+        s0.rd | s1.rd | s2.rd | s3.rd
     };
 
     let host = inst host_spi(clk, rst, host_sck, host_csn, host_mosi, rd_data);

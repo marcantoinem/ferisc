@@ -1,4 +1,3 @@
-use super::bits::write4;
 use super::ram::latch_ram;
 
 pub struct FifoStatus {
@@ -8,37 +7,10 @@ pub struct FifoStatus {
     full: bool,
 }
 
-/// Four-entry synchronous FIFO of 32-bit words.
+/// Four-entry FIFO of 32-bit words with latch storage.
 ///
 /// A push to a full FIFO is dropped. A pop of an empty FIFO does nothing.
 /// Push and pop in the same cycle are both honoured. `flush` empties it.
-pub entity fifo4(clk: clock, rst: bool, flush: bool, push: Option<uint<32>>, pop: bool) -> FifoStatus {
-    decl wr_ptr, rd_ptr;
-
-    let empty = wr_ptr == rd_ptr;
-    let full = (wr_ptr ^ rd_ptr) == 4u3;
-
-    let do_push = match push {
-        Some(_) => !full,
-        None => false,
-    };
-    let do_pop = pop && !empty;
-
-    let wr_addr: uint<2> = trunc(wr_ptr);
-    let rd_addr: uint<2> = trunc(rd_ptr);
-
-    reg(clk) mem: [uint<32>; 4] = write4(mem, do_push && !flush, wr_addr, push.unwrap_or(0u32));
-    let head = mem[rd_addr];
-
-    reg(clk) wr_ptr: uint<3> reset(rst: 0u3) =
-        if flush { 0u3 } else if do_push { wr_ptr +. 1u3 } else { wr_ptr };
-    reg(clk) rd_ptr: uint<3> reset(rst: 0u3) =
-        if flush { 0u3 } else if do_pop { rd_ptr +. 1u3 } else { rd_ptr };
-
-    FifoStatus$(head, empty, full)
-}
-
-/// Same FIFO with latch storage, for pushes whose data stays available.
 ///
 /// `push_held` must be `hold_low` of the pushed word.
 pub entity fifo4_held(
