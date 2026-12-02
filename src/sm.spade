@@ -4,6 +4,7 @@ use super::bits::rotl16;
 use super::bits::rotr16;
 use super::bits::group_mask;
 use super::bits::reverse32;
+use super::bits::reverse16;
 use super::bits::bit16;
 use super::bits::bit8;
 use super::bits::onehot8;
@@ -30,6 +31,20 @@ pub struct SmConfig {
     side_base: uint<4>,
     side_count: uint<3>,
     in_base: uint<4>,
+    // Line coder (CODECTRL)
+    tx_code: bool,
+    rx_code: bool,
+    nrzi: bool,
+    stuff_ones: bool,
+    // Reload the bit timer to half a period on every edge of the RX pin.
+    resync: bool,
+    // Manchester (IEEE 802.3): a bit is two half periods, !bit then bit.
+    manchester: bool,
+    // Run length that calls for a stuff bit; 0 disables stuffing.
+    stuff_len: uint<3>,
+    // Bit period in steps, minus one.
+    bit_steps: uint<5>,
+    crc_poly: uint<16>,
 }
 
 pub struct SmInputs {
@@ -58,6 +73,9 @@ pub struct SmOutputs {
     irq_clr: uint<8>,
     // The forced instruction completed this cycle.
     forced_done: bool,
+    // The line coder sampled a wrong stuff bit or a Manchester bit without
+    // its mid-bit transition.
+    stuff_err: bool,
 }
 
 // Opcodes
@@ -71,6 +89,13 @@ fn count_of(field: uint<5>) -> uint<6> {
     if field == 0u5 { 32u6 } else { zext(field) }
 }
 
+/// One step of a 16-bit CRC, most significant coefficient in bit 15.
+fn crc_step(crc: uint<16>, poly: uint<16>, d: bool) -> uint<16> {
+    let feedback = ((crc >> 15u16) == 1u16) != d;
+    let shifted = crc << 1u16;
+    if feedback { shifted ^ poly } else { shifted }
+}
+
 pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     // ---------------------------------------------------------------- timing
     let running = i.enable || i.forced.is_some();
@@ -82,7 +107,7 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
 
     let step = tick && running && !i.restart;
 
-    decl pc, x, y, osr, osr_count, isr, isr_count, delay;
+    decl pc, x, y, osr, osr_count, isr, isr_count, delay, crc, run, level, pace, half, last;
 
     let in_delay = delay != 0u5;
     let issue = step && !in_delay;
@@ -110,6 +135,37 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     let in_pins: uint<32> = zext(rotr16(i.in_vec, cfg.in_base));
     let osr_exhausted = osr_count >= cfg.pull_thresh;
     let status: uint<32> = if i.tx_empty { 4294967295u32 } else { 0u32 };
+
+    // ---------------------------------------------------------------- line coder
+    // With the coder on, `out pins`, `in pins` and `set pins` are line
+    // operations: they wait for the bit period since the previous one, and
+    // when a stuff bit is due it takes one bit period of its own first.
+    // In Manchester mode the period is half a bit, and the half that the
+    // instruction does not handle takes the extra period instead: the second
+    // half after a sent bit, the first half before a received bit.
+    let coded_out = cfg.tx_code && op == 3u3 && hi3 == 0u3;
+    let coded_in = cfg.rx_code && op == 2u3 && hi3 == 0u3;
+    let coded_set = (cfg.tx_code || cfg.rx_code) && op == 7u3 && hi3 == 0u3;
+    let coded = coded_out || coded_in || coded_set;
+    let manch = cfg.manchester;
+    let stuff_due = !manch && cfg.stuff_len != 0u3 && run >= cfg.stuff_len;
+    let manch_due = manch && (if coded_in { !half } else { half });
+    let extra_due = stuff_due || manch_due;
+    let pace_wait = pace != 0u5;
+    let slot = issue && coded && !pace_wait && extra_due;
+    let slot_drives = coded_out || (coded_set && cfg.tx_code);
+    let slot_checks = coded_in || (coded_set && cfg.rx_code);
+
+    let sample = (in_pins & 1u32) == 1u32;
+    // Line level of a stuff bit: the opposite level, or a zero data bit.
+    let stuff_line = if cfg.stuff_ones { cfg.nrzi && !level } else { !level };
+    // Line level of the extra period: a stuff bit, or the pending second half
+    // of a Manchester bit, kept in `level`.
+    let extra_line = if manch { level } else { stuff_line };
+    let stuff_err = (slot && slot_checks && !manch && sample != stuff_line)
+        || (issue && coded_in && !pace_wait && !extra_due && manch && sample == level);
+    // An edge of the RX pin since the previous step.
+    let edge = step && cfg.rx_code && cfg.resync && sample != last;
 
     // ---------------------------------------------------------------- JMP
     let jmp_taken = match hi3 {
@@ -139,8 +195,9 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     };
 
     // ---------------------------------------------------------------- IN
+    let rx_bit = if manch { sample } else if cfg.nrzi { sample == level } else { sample };
     let in_src = match hi3 {
-        0 => in_pins,
+        0 => if coded_in { if rx_bit { 1u32 } else { 0u32 } } else { in_pins },
         1 => x,
         2 => y,
         6 => isr,
@@ -157,6 +214,9 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     let out_stall = out_refill && i.tx_empty;
     let osr_src = if out_refill { i.tx_head } else { osr };
     let osr_count_src = if out_refill { 0u6 } else { osr_count };
+    // First bit a coded OUT shifts out, and the level it puts on the line.
+    let tx_bit = if cfg.out_right { (osr_src & 1u32) == 1u32 } else { (osr_src >> 31u32) == 1u32 };
+    let tx_line = if manch { !tx_bit } else if cfg.nrzi { tx_bit == level } else { tx_bit };
 
     // ---------------------------------------------------------------- shared rotator
     // IN and OUT never run in the same cycle, so one 32-bit rotator serves
@@ -184,12 +244,16 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     let pp_stall = if is_pull { pull_go && bit5 && i.tx_empty } else { push_go && bit5 && i.rx_full };
 
     // ---------------------------------------------------------------- MOV
+    // The CRC reads and loads in the order OUT sends it: at the top of the
+    // word for left shifts, bit-reversed at the bottom for right shifts.
+    let crc_view: uint<32> = if cfg.out_right { zext(reverse16(crc)) } else { zext(crc) << 16u32 };
     let mov_src_sel: uint<3> = trunc(instr);
     let mov_op: uint<2> = trunc(instr >> 3u16);
     let mov_raw = match mov_src_sel {
         0 => in_pins,
         1 => x,
         2 => y,
+        4 => crc_view,
         5 => status,
         6 => isr,
         7 => osr,
@@ -202,13 +266,14 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     };
 
     // ---------------------------------------------------------------- stall
-    let stall = match op {
+    let op_stall = match op {
         1 => !wait_ok,
         2 => in_stall,
         3 => out_stall,
         4 => pp_stall,
         _ => false,
     };
+    let stall = op_stall || (coded && (pace_wait || extra_due));
     let complete = issue && !stall;
 
     // Destination selector for OUT, MOV and SET.
@@ -272,10 +337,17 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     // ---------------------------------------------------------------- pins
     // OUT, MOV and SET drive one pin group per instruction, so they share
     // one mask generator and one rotator; side-set has its own.
-    let is_set = op == 7u3;
+    // An extra period ahead of a coded SET goes to the OUT group.
+    let code_pins = coded_out || (coded_set && cfg.tx_code && extra_due);
+    let code_line = if extra_due { extra_line } else { tx_line };
+    let is_set = op == 7u3 && !code_pins;
     let pin_base = if is_set { cfg.set_base } else { cfg.out_base };
     let pin_count: uint<5> = if is_set { zext(cfg.set_count) } else { cfg.out_count };
-    let pin_src: uint<16> = if is_set {
+    // The coder drives the level on the first pin and its complement on the
+    // second, for differential pairs.
+    let pin_src: uint<16> = if code_pins {
+        if code_line { 1u16 } else { 2u16 }
+    } else if is_set {
         zext(lo5)
     } else if op == 5u3 {
         trunc(mov_val)
@@ -295,7 +367,8 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
         7 => true,
         _ => false,
     };
-    let pin_upd: (uint<16>, uint<16>, uint<16>, uint<16>) = if !complete || !pin_dst_ok {
+    let pin_write = (complete && pin_dst_ok) || (slot && slot_drives);
+    let pin_upd: (uint<16>, uint<16>, uint<16>, uint<16>) = if !pin_write {
         (0u16, 0u16, 0u16, 0u16)
     } else {
         match dst {
@@ -349,6 +422,87 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
             delay
         };
 
+    // Line coder state
+    let code_done = complete && (coded_out || coded_in);
+    let set_done = complete && coded_set;
+    let code_bit = if coded_out { tx_bit } else { rx_bit };
+    let code_level = if coded_out { tx_line } else { sample };
+    let run_inc: uint<3> = trunc(run + 1u3);
+    let run_data: uint<3> = if cfg.stuff_ones {
+        if code_bit { run_inc } else { 0u3 }
+    } else {
+        if code_level == level { run_inc } else { 1u3 }
+    };
+    let crc_load: uint<16> = if cfg.out_right { reverse16(trunc(mov_val)) } else { trunc(mov_val >> 16u32) };
+    reg(clk) crc: uint<16> reset(rst: 0u16) =
+        if i.restart {
+            0u16
+        } else if complete && op == 5u3 && dst == 3u3 {
+            crc_load
+        } else if code_done {
+            crc_step(crc, cfg.crc_poly, code_bit)
+        } else {
+            crc
+        };
+    reg(clk) run: uint<3> reset(rst: 0u3) =
+        if i.restart || set_done {
+            0u3
+        } else if slot {
+            if cfg.stuff_ones { 0u3 } else { 1u3 }
+        } else if code_done {
+            run_data
+        } else {
+            run
+        };
+    reg(clk) level: bool reset(rst: false) =
+        if i.restart {
+            false
+        } else if slot {
+            if coded_in { sample } else { extra_line }
+        } else if set_done {
+            (lo5 & 1u5) == 1u5
+        } else if code_done {
+            // A sent Manchester bit keeps its second half here.
+            if manch && coded_out { tx_bit } else { code_level }
+        } else {
+            level
+        };
+    // A Manchester bit is half done: sent first half, or received first half.
+    reg(clk) half: bool reset(rst: false) =
+        if i.restart || set_done {
+            false
+        } else if slot && manch {
+            !half
+        } else if code_done && manch {
+            coded_out
+        } else {
+            half
+        };
+    reg(clk) last: bool reset(rst: false) =
+        if i.restart { false } else if step { sample } else { last };
+    // Steps left before the next line operation. An RX edge moves the next
+    // sample to the middle of the period that starts with it.
+    // The edge reached this step through the input synchronizer, so the
+    // reload is a little under half a period. An edge on a sample itself
+    // means the sample came at the very start of its period: one step more
+    // before the next one, so that the next edge falls between two samples
+    // and centres them again (else a slower transmitter keeps the samples
+    // on its edges, and one more slip loses a period).
+    let half_period: uint<5> = if cfg.bit_steps == 0u5 { 0u5 } else { (cfg.bit_steps -. 1u5) >> 1u5 };
+    let period_nudged: uint<5> = if edge && cfg.bit_steps != 31u5 { trunc(cfg.bit_steps + 1u5) } else { cfg.bit_steps };
+    reg(clk) pace: uint<5> reset(rst: 0u5) =
+        if i.restart {
+            0u5
+        } else if slot || (complete && coded) {
+            period_nudged
+        } else if edge {
+            half_period
+        } else if step && pace_wait {
+            pace -. 1u5
+        } else {
+            pace
+        };
+
     SmOutputs$(
         pc,
         out_mask,
@@ -360,5 +514,6 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
         irq_set,
         irq_clr,
         forced_done: complete && i.forced.is_some(),
+        stuff_err,
     )
 }

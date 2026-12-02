@@ -1,3 +1,4 @@
+pub mod coder;
 pub mod harness;
 
 use marlin::spade::prelude::*;

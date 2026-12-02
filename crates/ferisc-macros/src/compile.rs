@@ -12,7 +12,7 @@ use syn::{
     Lifetime, Pat, RangeLimits, Stmt, UnOp,
 };
 
-const REGISTERS: &[&str] = &["x", "y", "pins", "pindirs", "pc", "null", "status", "isr", "osr"];
+const REGISTERS: &[&str] = &["x", "y", "pins", "pindirs", "pc", "null", "crc", "status", "isr", "osr"];
 
 pub fn is_register(ident: &Ident) -> bool {
     REGISTERS.iter().any(|name| ident == name)
@@ -76,8 +76,8 @@ fn operand(enum_name: &str, expr: &Expr, allowed: &[&str], role: &str) -> syn::R
 const SET_DESTS: &[&str] = &["pins", "x", "y", "pindirs"];
 const OUT_DESTS: &[&str] = &["pins", "x", "y", "null", "pindirs", "pc", "isr"];
 const IN_SOURCES: &[&str] = &["pins", "x", "y", "null", "isr", "osr"];
-const MOV_DESTS: &[&str] = &["pins", "x", "y", "pc", "isr", "osr"];
-const MOV_SOURCES: &[&str] = &["pins", "x", "y", "null", "status", "isr", "osr"];
+const MOV_DESTS: &[&str] = &["pins", "x", "y", "crc", "pc", "isr", "osr"];
+const MOV_SOURCES: &[&str] = &["pins", "x", "y", "null", "crc", "status", "isr", "osr"];
 
 /// Side-set, delay and `push`/`pull` options of one statement.
 #[derive(Default)]

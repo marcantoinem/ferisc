@@ -56,6 +56,11 @@ pub fn reverse32(v: uint<32>) -> uint<32> {
     v.as_bits().reversed().as_uint()
 }
 
+/// Reverses the bit order of a 16-bit value.
+pub fn reverse16(v: uint<16>) -> uint<16> {
+    v.as_bits().reversed().as_uint()
+}
+
 /// Returns bit `i` of a GPIO vector.
 pub fn bit16(v: uint<16>, i: uint<4>) -> bool {
     ((v >> zext(i)) & 1u16) == 1u16

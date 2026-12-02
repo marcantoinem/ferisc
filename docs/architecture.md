@@ -103,6 +103,9 @@ step and the `in`.
 | `ISR` | 32 | 0 | Input shift register, emptied into the RX FIFO |
 | `isr_count` | 6 | 0 | Bits shifted into `ISR` since the last push |
 | `delay` | 5 | 0 | Remaining delay steps |
+| `crc` | 16 | 0 | Line coder: CRC register |
+| `run`, `level`, `pace` | 3, 1, 5 | 0 | Line coder: stuffing run, last line level, steps left in the bit period |
+| `half`, `last` | 1, 1 | 0 | Line coder: a Manchester bit is half done; level of the RX pin at the previous step |
 
 Program flow wraps without a jump: after executing the instruction at
 `wrap_top`, the next PC is `wrap_bottom` (unless the instruction jumped).
@@ -200,13 +203,15 @@ it stalls while the TX FIFO is empty; without block, an empty FIFO loads
 
 ### `mov destination, operation source`
 
-Sources: 0 `pins`, 1 `x`, 2 `y`, 3 `null`, 5 `status` (all ones when the
-TX FIFO is empty, else zeros), 6 `isr`, 7 `osr`. Code 4 reads zeros.
+Sources: 0 `pins`, 1 `x`, 2 `y`, 3 `null`, 4 `crc` (see the line coder),
+5 `status` (all ones when the TX FIFO is empty, else zeros), 6 `isr`,
+7 `osr`.
 
 Operations: 0 none, 1 `~` (invert), 2 `::` (bit reverse), 3 reserved (none).
 
-Destinations: 0 `pins` (OUT group), 1 `x`, 2 `y`, 5 `pc`, 6 `isr` (and
-`isr_count = 0`), 7 `osr` (and `osr_count = 0`). Codes 3 and 4 discard.
+Destinations: 0 `pins` (OUT group), 1 `x`, 2 `y`, 3 `crc` (see the line
+coder), 5 `pc`, 6 `isr` (and `isr_count = 0`), 7 `osr` (and
+`osr_count = 0`). Code 4 discards.
 
 ### `irq index` and `irq clear index`
 
@@ -217,6 +222,117 @@ host. The host sees all eight flags in the `IRQ` register.
 
 Destinations: 0 `pins` (SET group), 1 `x`, 2 `y`, 4 `pindirs` (SET group).
 `X` and `Y` are zero-extended. Other codes do nothing.
+
+## Line coder
+
+Each state machine has a line coder for the serial protocols that cannot be
+written with shifts alone: it inserts and removes stuff bits, codes NRZI or
+Manchester, drives a differential pair, keeps a CRC and can follow the
+transmitter's clock on reception. It is off after reset and is
+configured with `CODECTRL`:
+
+| Field | Meaning |
+| --- | --- |
+| `tx_code` | `out pins` sends coded bits |
+| `rx_code` | `in pins` receives coded bits |
+| `nrzi` | A zero toggles the line, a one keeps it (USB) |
+| `stuff_len` | Run length that calls for a stuff bit; 0 turns stuffing off |
+| `stuff_ones` | 0: a run of equal line levels takes a bit of the opposite level (CAN). 1: a run of ones takes a zero (USB, HDLC) |
+| `resync` | With `rx_code`: every edge of the first IN pin moves the next sample to the middle of the period that starts with it |
+| `manchester` | Manchester code (IEEE 802.3, 10BASE-T, DALI, RC5): each bit is two half periods, its complement then itself. `bit_steps` is then half a bit; `nrzi` and stuffing are ignored |
+| `bit_steps` | Bit period in steps, minus one |
+| `crc_poly` | CRC polynomial without its leading term, most significant coefficient in bit 15. Shorter CRCs sit at the top: CRC-15 of CAN is `0x4599 << 1` |
+
+With `tx_code` or `rx_code` set, three instructions become line operations:
+
+- `out pins, 1` (with `tx_code`) takes the next `OSR` bit, codes it and
+  drives the level on the first pin of the OUT group and its complement on
+  the second, so `out_count = 2` gives a differential pair.
+- `in pins, 1` (with `rx_code`) samples the first IN pin, decodes it and
+  shifts the data bit into `ISR`.
+- `set pins, v` writes a raw level, for the parts of a frame that are not
+  coded (delimiters, end of packet, flags). It then tells the coder that
+  the line is at bit 0 of `v` and that the run starts over. A receiver uses
+  it the same way with an empty SET group.
+
+A line operation waits until a whole bit period has passed since the
+previous one. The instructions between two of them (loop counters, FIFO
+access, CRC handling) therefore do not move the bit edges, as long as they
+fit in the period; no delay balancing is needed. The first line operation
+after a restart, or after a pause longer than a bit, runs at once.
+
+When a stuff bit is due, the next line operation first spends one bit
+period on it: a transmitter drives it, a receiver checks it and drops it.
+The program does not see that period, so bit counters and autopull work as
+on an unstuffed stream. Because `set pins` is a line operation too, a
+stuff bit that is due after the last data bit still goes out before the
+delimiter that follows. A received stuff bit with the wrong level sets IRQ
+flag `4 + n` for state machine `n`.
+
+### Resync
+
+A receiver without `resync` takes its samples a whole bit period apart from
+the first one, so a transmitter whose clock differs by a few percent moves
+the sample point out of the bit within a long frame. With `resync`, every
+edge of the first IN pin reloads the bit timer to just under half a period,
+so the next sample lands in the middle of the bit whatever the drift since
+the previous edge. Stuffing guarantees an edge every few bits (6 for CAN,
+7 for USB), and Manchester has one in every bit, which keeps the error from
+adding up. The edge that starts a frame, waited for with `wait`, sets the
+first sample point too. An edge seen on the very step of a sample means the
+sample came at the start of its period (a transmitter a little slower than
+the receiver): the next sample then comes one step later than usual, so the
+following edge falls between two samples and centres them again. This
+matters when a period is only a few steps, as in 10BASE-T (3 steps per half
+bit).
+
+### Manchester
+
+With `manchester`, a sent bit is the complement of the bit for half a bit
+period, then the bit itself: a one is a rising edge in the middle of the
+bit, a zero a falling edge. `out pins, 1` drives the first half; the second
+half is driven by the next line operation before its own, like a stuff bit,
+so a frame ends with `set pins` to send the second half of its last bit
+before the idle level. A receiver's `in pins, 1` samples the first half in
+a period of its own, then the second half, which is the bit; two equal
+halves (no transition in the middle) set IRQ flag `4 + n`. Use `resync` on
+reception: the transition in every bit keeps the samples centred. A state
+machine codes Manchester in one direction at a time.
+
+### CRC
+
+Every coded data bit, sent or received, also steps the CRC. Stuff bits and
+raw levels do not.
+
+- `mov crc, source` loads the CRC, for example `mov crc, null` or
+  `mov crc, ~null`. It takes the value from the position described below.
+- `mov destination, crc` reads it in the order `out` will send it, highest
+  coefficient first: in bits 31 to 16 when `OSR` shifts left, bit-reversed
+  in bits 15 to 0 when it shifts right. `mov osr, ~crc` gives the inverted
+  CRC of USB and HDLC. A receiver that runs the received CRC through the
+  coder can test the remainder with `mov x, crc`.
+
+The transmit and receive directions of one state machine share the coder
+state, so a link normally uses one state machine per direction. Restarting
+the state machine clears the state and keeps `CODECTRL`.
+
+A CAN transmitter for a bit stream that the host prepared (start of frame
+to data field), with the CRC-15 and stuffing done by the coder:
+
+```
+    set pins, 1        ; recessive
+    out x, 32          ; number of bits, minus one
+    mov crc, null
+bits:
+    out pins, 1
+    jmp x-- bits
+    mov osr, crc
+    set x, 14
+crcbits:
+    out pins, 1
+    jmp x-- crcbits
+    set pins, 1        ; CRC delimiter
+```
 
 ## Host interface
 
@@ -259,13 +375,14 @@ or of the previous word arrives; reading an RX FIFO pops it at that moment.
 | 0x33 + 4n | `PINCTRL[n]` | RW | `[3:0]` out_base, `[8:4]` out_count, `[12:9]` set_base, `[15:13]` set_count, `[19:16]` side_base, `[22:20]` side_count, `[27:24]` in_base |
 | 0x40 + n | `PC[n]` | R | Current PC of SM n |
 | 0x44 + n | `EXEC[n]` | W | Execute `[15:0]` as the next instruction of SM n |
+| 0x48 + n | `CODECTRL[n]` | RW | `[0]` tx_code, `[1]` rx_code, `[2]` nrzi, `[3]` stuff_ones, `[6:4]` stuff_len, `[7]` resync, `[12:8]` bit_steps, `[13]` manchester, `[31:16]` crc_poly |
 
 Reset values: `CTRL = 0`, `CLKDIV = 0`, `EXECCTRL` has `wrap_top = 31` and
 `wrap_bottom = 0`, `SHIFTCTRL` has both shift directions right and both
-thresholds 0 (32), `PINCTRL = 0`.
+thresholds 0 (32), `PINCTRL = 0`, `CODECTRL = 0`.
 
-Restarting a state machine clears its PC, X, Y, ISR, OSR, counters and
-delay, and empties both of its FIFOs. Configuration is kept.
+Restarting a state machine clears its PC, X, Y, ISR, OSR, counters, delay
+and line coder state, and empties both of its FIFOs. Configuration is kept.
 
 A forced instruction from `EXEC[n]` runs at the state machine's next step,
 even when the state machine is disabled, and replaces the instruction at
@@ -277,7 +394,7 @@ it completes.
 ## Typical host sequence
 
 1. Write the program into `INSTR[0..]` in one burst.
-2. Write `CLKDIV`, `EXECCTRL`, `SHIFTCTRL` and `PINCTRL` for each state machine used.
+2. Write `CLKDIV`, `EXECCTRL`, `SHIFTCTRL`, `PINCTRL` and, for coded protocols, `CODECTRL` for each state machine used.
 3. Optionally use `EXEC` to run setup instructions such as `set pindirs, 1` or `jmp start`.
 4. Set the enable bits in `CTRL`.
 5. Stream data through `TXF`/`RXF`, polling `FSTAT`.

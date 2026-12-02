@@ -35,7 +35,13 @@ fn flag(v: uint<32>, b: uint<32>) -> bool {
     ((v >> b) & 1u32) == 1u32
 }
 
-fn decode_config(clkdiv: uint<32>, execctrl: uint<32>, shiftctrl: uint<32>, pinctrl: uint<32>) -> SmConfig {
+fn decode_config(
+    clkdiv: uint<32>,
+    execctrl: uint<32>,
+    shiftctrl: uint<32>,
+    pinctrl: uint<32>,
+    codectrl: uint<32>,
+) -> SmConfig {
     SmConfig$(
         clkdiv: trunc(clkdiv),
         wrap_bottom: field(execctrl, 0u32),
@@ -54,6 +60,15 @@ fn decode_config(clkdiv: uint<32>, execctrl: uint<32>, shiftctrl: uint<32>, pinc
         side_base: field(pinctrl, 16u32),
         side_count: field(pinctrl, 20u32),
         in_base: field(pinctrl, 24u32),
+        tx_code: flag(codectrl, 0u32),
+        rx_code: flag(codectrl, 1u32),
+        nrzi: flag(codectrl, 2u32),
+        stuff_ones: flag(codectrl, 3u32),
+        resync: flag(codectrl, 7u32),
+        manchester: flag(codectrl, 13u32),
+        stuff_len: field(codectrl, 4u32),
+        bit_steps: field(codectrl, 8u32),
+        crc_poly: field(codectrl, 16u32),
     )
 }
 
@@ -65,6 +80,7 @@ pub struct SlotOutputs {
     execctrl: uint<32>,
     shiftctrl: uint<32>,
     pinctrl: uint<32>,
+    codectrl: uint<32>,
 }
 
 /// One state machine with its configuration registers and FIFOs.
@@ -95,6 +111,9 @@ entity slot(
     reg(clk) pinctrl: uint<32> reset(rst: 0u32) =
         if wr_addr == Some(cfg_base +. 3u7) { wr_data & 260046847u32 } else { pinctrl }; // 0x0F7FFFFF
 
+    reg(clk) codectrl: uint<32> reset(rst: 0u32) =
+        if wr_addr == Some(72u7 +. n7) { wr_data & 4294918143u32 } else { codectrl }; // 0xFFFF3FFF
+
     decl sm_out, exec_pending;
 
     let exec_write = if wr_addr == Some(68u7 +. n7) { Some(trunc(wr_data)) } else { None };
@@ -108,7 +127,7 @@ entity slot(
     let tx = inst fifo4_held(clk, rst, restart, tx_push, write_held, sm_out.tx_pop);
     let rx = inst fifo4(clk, rst, restart, sm_out.rx_push, rx_pop);
 
-    let cfg = decode_config(clkdiv, execctrl, shiftctrl, pinctrl);
+    let cfg = decode_config(clkdiv, execctrl, shiftctrl, pinctrl, codectrl);
     let sm_out = inst sm(clk, rst, cfg, SmInputs$(
         enable,
         restart,
@@ -121,7 +140,7 @@ entity slot(
         rx_full: rx.full,
     ));
 
-    SlotOutputs$(sm: sm_out, tx, rx, clkdiv, execctrl, shiftctrl, pinctrl)
+    SlotOutputs$(sm: sm_out, tx, rx, clkdiv, execctrl, shiftctrl, pinctrl, codectrl)
 }
 
 pub struct Pads {
@@ -190,7 +209,12 @@ pub entity ferisc_core(
     // IRQ flags: sets win over clears in the same cycle.
     let host_clr: uint<8> = if wr_addr == Some(addr_irq()) { trunc(wr_data) } else { 0u8 };
     let host_set: uint<8> = if wr_addr == Some(addr_irq_force()) { trunc(wr_data) } else { 0u8 };
-    let irq_set = s0.sm.irq_set | s1.sm.irq_set | s2.sm.irq_set | s3.sm.irq_set | host_set;
+    // A stuff error on state machine n raises flag 4 + n.
+    let stuff_set: uint<8> = trunc(
+        bit_at(s0.sm.stuff_err, 4u32) | bit_at(s1.sm.stuff_err, 5u32)
+        | bit_at(s2.sm.stuff_err, 6u32) | bit_at(s3.sm.stuff_err, 7u32)
+    );
+    let irq_set = s0.sm.irq_set | s1.sm.irq_set | s2.sm.irq_set | s3.sm.irq_set | host_set | stuff_set;
     let irq_clr = s0.sm.irq_clr | s1.sm.irq_clr | s2.sm.irq_clr | s3.sm.irq_clr | host_clr;
     reg(clk) irq: uint<8> reset(rst: 0u8) = (irq & ~irq_clr) | irq_set;
 
@@ -242,6 +266,8 @@ pub entity ferisc_core(
         cfg_reg
     } else if a >= 64u7 && a < 68u7 {
         zext(match low2 { 0 => s0.sm.pc, 1 => s1.sm.pc, 2 => s2.sm.pc, _ => s3.sm.pc })
+    } else if a >= 72u7 && a < 76u7 {
+        match low2 { 0 => s0.codectrl, 1 => s1.codectrl, 2 => s2.codectrl, _ => s3.codectrl }
     } else {
         0u32
     };

@@ -58,7 +58,7 @@ Ready-made programs live in `ferisc::programs`, one module per protocol:
 
 ## Instructions
 
-`x`, `y`, `pins`, `pindirs`, `pc`, `isr`, `osr`, `null` and `status` are the
+`x`, `y`, `pins`, `pindirs`, `pc`, `isr`, `osr`, `null`, `crc` and `status` are the
 registers. They cannot be used as names for anything else.
 
 | Rust | Instruction |

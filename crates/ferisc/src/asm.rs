@@ -279,6 +279,8 @@ mod tests {
         assert_eq!(one("pull"), 0b100_00000_1010_0000);
         assert_eq!(one("push iffull noblock"), 0b100_00000_0100_0000);
         assert_eq!(one("mov x, ~osr"), 0b101_00000_001_01_111);
+        assert_eq!(one("mov crc, ~null"), 0b101_00000_011_01_011);
+        assert_eq!(one("mov osr, crc"), 0b101_00000_111_00_100);
         assert_eq!(one("irq clear 3"), 0b110_00000_0100_0011);
         assert_eq!(one("set pindirs, 1 [7]"), 0b111_00111_100_00001);
         assert_eq!(one(".side_set 2\nnop side 3 [1]"), 0b101_11001_010_00_010);

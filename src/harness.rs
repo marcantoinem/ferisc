@@ -37,6 +37,9 @@ pub mod reg {
     pub const fn exec(sm: u8) -> u8 {
         0x44 + sm
     }
+    pub const fn codectrl(sm: u8) -> u8 {
+        0x48 + sm
+    }
 }
 
 pub const ID_VALUE: u32 = 0x4652_0002;
@@ -102,6 +105,42 @@ impl Shift {
     }
 }
 
+/// Line coder configuration of one state machine (`CODECTRL`).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Coder {
+    /// `out pins` sends coded bits.
+    pub tx: bool,
+    /// `in pins` receives coded bits.
+    pub rx: bool,
+    pub nrzi: bool,
+    /// Stuff after a run of ones instead of a run of equal levels.
+    pub stuff_ones: bool,
+    /// Move the next sample to mid-period on every edge of the RX pin.
+    pub resync: bool,
+    /// Manchester code (IEEE 802.3): `bit_steps` is then half a bit period.
+    pub manchester: bool,
+    /// Run length that calls for a stuff bit, 0 for no stuffing.
+    pub stuff_len: u8,
+    /// Bit period in state machine steps, 1 to 32.
+    pub bit_steps: u8,
+    /// CRC polynomial, top-aligned in 16 bits, without its leading term.
+    pub crc_poly: u16,
+}
+
+impl Coder {
+    pub fn codectrl(self) -> u32 {
+        u32::from(self.tx)
+            | u32::from(self.rx) << 1
+            | u32::from(self.nrzi) << 2
+            | u32::from(self.stuff_ones) << 3
+            | u32::from(self.stuff_len & 7) << 4
+            | u32::from(self.resync) << 7
+            | u32::from(self.bit_steps.max(1) - 1 & 31) << 8
+            | u32::from(self.manchester) << 13
+            | u32::from(self.crc_poly) << 16
+    }
+}
+
 /// Everything needed to start one state machine.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct SmSetup {
@@ -109,6 +148,7 @@ pub struct SmSetup {
     pub jmp_pin: u8,
     pub pins: Pins,
     pub shift: Shift,
+    pub coder: Coder,
 }
 
 /// SCK half period in system clock cycles (SCK = clk / 8).
@@ -231,6 +271,7 @@ impl<'a> Harness<'a> {
         self.write(reg::execctrl(sm), program.execctrl(setup.jmp_pin));
         self.write(reg::shiftctrl(sm), setup.shift.shiftctrl());
         self.write(reg::pinctrl(sm), pins.pinctrl());
+        self.write(reg::codectrl(sm), setup.coder.codectrl());
     }
 
     /// Runs one instruction on a state machine through `EXEC`.
