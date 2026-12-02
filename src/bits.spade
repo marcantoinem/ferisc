@@ -9,6 +9,15 @@ pub fn low_mask32(n: uint<6>) -> uint<32> {
     }
 }
 
+/// Mask with the low `count_of(field)` bits set (a 0 field means 32), as
+/// one comparison per bit so that it stays shallow.
+pub fn count_mask32(field: uint<5>) -> uint<32> {
+    [0u5, 1u5, 2u5, 3u5, 4u5, 5u5, 6u5, 7u5, 8u5, 9u5, 10u5, 11u5, 12u5, 13u5, 14u5, 15u5,
+     16u5, 17u5, 18u5, 19u5, 20u5, 21u5, 22u5, 23u5, 24u5, 25u5, 26u5, 27u5, 28u5, 29u5, 30u5, 31u5]
+        .map(fn |i| field == 0u5 || i < field)
+        .as_uint()
+}
+
 /// Mask with the low `n` bits set, for `n` in 0..=16.
 pub fn low_mask16(n: uint<5>) -> uint<16> {
     if n >= 16u5 {
@@ -44,6 +53,15 @@ pub fn rotr32(v: uint<32>, s: uint<5>) -> uint<32> {
     let c = if bit5(s, 2u5) { (b >> 4u32) | (b << 28u32) } else { b };
     let d = if bit5(s, 3u5) { (c >> 8u32) | (c << 24u32) } else { c };
     if bit5(s, 4u5) { (d >> 16u32) | (d << 16u32) } else { d }
+}
+
+/// Rotates a word left by `s` bits.
+pub fn rotl32(v: uint<32>, s: uint<5>) -> uint<32> {
+    let a = if bit5(s, 0u5) { (v << 1u32) | (v >> 31u32) } else { v };
+    let b = if bit5(s, 1u5) { (a << 2u32) | (a >> 30u32) } else { a };
+    let c = if bit5(s, 2u5) { (b << 4u32) | (b >> 28u32) } else { b };
+    let d = if bit5(s, 3u5) { (c << 8u32) | (c >> 24u32) } else { c };
+    if bit5(s, 4u5) { (d << 16u32) | (d >> 16u32) } else { d }
 }
 
 /// Mask of the pin group starting at `base` with `count` pins, wrapping modulo 16.

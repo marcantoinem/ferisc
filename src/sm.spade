@@ -1,5 +1,7 @@
 use super::bits::low_mask32;
+use super::bits::count_mask32;
 use super::bits::rotr32;
+use super::bits::rotl32;
 use super::bits::rotl16;
 use super::bits::rotr16;
 use super::bits::group_mask;
@@ -139,7 +141,7 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     let delay_val: uint<5> = sd & trunc(low_mask32(zext(delay_bits)));
 
     let cnt = count_of(lo5);
-    let cnt_mask = low_mask32(cnt);
+    let cnt_mask = count_mask32(lo5);
     let in_pins: uint<32> = zext(rotr16(i.in_vec, cfg.in_base));
     let osr_exhausted = osr_count >= cfg.pull_thresh;
     let status: uint<32> = if i.tx_empty { 4294967295u32 } else { 0u32 };
@@ -214,7 +216,10 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     };
     let in_data = in_src & cnt_mask;
     let in_count = sat_add32(isr_count, cnt);
-    let in_autopush = cfg.autopush && in_count >= cfg.push_thresh;
+    // `in_count >= push_thresh`, with the subtraction done on the registers
+    // so that only a comparison waits for the instruction.
+    let push_need: uint<6> = if isr_count >= cfg.push_thresh { 0u6 } else { cfg.push_thresh -. isr_count };
+    let in_autopush = cfg.autopush && cnt >= push_need;
     let in_stall = in_autopush && i.rx_full;
 
     // ---------------------------------------------------------------- OUT
@@ -241,7 +246,10 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     let rot = rotr32(rot_src, rot_amount);
 
     let in_isr = if cfg.in_right { rot } else { (rot & ~cnt_mask) | in_data };
-    let out_data = if cfg.out_right { osr_src & cnt_mask } else { rot & cnt_mask };
+    // The bits that OUT sends take their own short path (no rotation for
+    // right shifts, a dedicated left rotation otherwise) instead of the
+    // shared rotator, which also carries IN's source selection.
+    let out_data = if cfg.out_right { osr_src & cnt_mask } else { rotl32(osr_src, lo5) & cnt_mask };
     let out_osr = if cfg.out_right { rot } else { rot & ~cnt_mask };
     let out_count = sat_add32(osr_count_src, cnt);
 
@@ -290,30 +298,41 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     // ---------------------------------------------------------------- next PC
     // `jmp` stays in the current 32-word page; `out pc` and `mov pc` reach
     // any address.
+    // Every candidate is computed in parallel; the instruction and its
+    // condition only pick one at the end.
     let page: uint<3> = trunc(pc >> 5u8);
-    let pc_jump = match op {
-        0 => if jmp_taken { Some(page.concat(lo5)) } else { None },
-        3 => if dst == 5u3 { Some(trunc(out_data)) } else { None },
-        5 => if dst == 5u3 { Some(trunc(mov_val)) } else { None },
-        _ => None,
-    };
     let pc_seq = if i.forced.is_some() { pc } else if pc == cfg.wrap_top { cfg.wrap_bottom } else { pc +. 1u8 };
-    let pc_next = match pc_jump {
-        Some(target) => target,
-        None => pc_seq,
+    let jmp_target: uint<8> = page.concat(lo5);
+    let out_target: uint<8> = trunc(out_data);
+    let mov_target: uint<8> = trunc(mov_val);
+    let take_out = op == 3u3 && dst == 5u3;
+    let take_mov = op == 5u3 && dst == 5u3;
+    let take_jmp = op == 0u3 && jmp_taken;
+    let pc_next = if take_out {
+        out_target
+    } else if take_mov {
+        mov_target
+    } else if take_jmp {
+        jmp_target
+    } else {
+        pc_seq
     };
 
     // ---------------------------------------------------------------- X / Y
+    // `jmp x--` and `jmp y--` decrement from the registers alone, before the
+    // instruction is known, so the instruction only selects the result.
+    let x_dec = x -. 1u32;
+    let y_dec = y -. 1u32;
     let set_val: uint<32> = zext(lo5);
     let x_next = match op {
-        0 => if hi3 == 2u3 && x != 0u32 { x -. 1u32 } else { x },
+        0 => if hi3 == 2u3 && x != 0u32 { x_dec } else { x },
         3 => if dst == 1u3 { out_data } else { x },
         5 => if dst == 1u3 { mov_val } else { x },
         7 => if dst == 1u3 { set_val } else { x },
         _ => x,
     };
     let y_next = match op {
-        0 => if hi3 == 4u3 && y != 0u32 { y -. 1u32 } else { y },
+        0 => if hi3 == 4u3 && y != 0u32 { y_dec } else { y },
         3 => if dst == 2u3 { out_data } else { y },
         5 => if dst == 2u3 { mov_val } else { y },
         7 => if dst == 2u3 { set_val } else { y },
@@ -346,27 +365,31 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     };
 
     // ---------------------------------------------------------------- pins
-    // OUT, MOV and SET drive one pin group per instruction, so they share
-    // one mask generator and one rotator; side-set has its own.
+    // OUT, MOV and SET drive one pin group per instruction; side-set has
+    // its own. Each source is rotated to its group by the configuration
+    // alone, and the instruction only picks the result.
     // An extra period ahead of a coded SET goes to the OUT group.
     let code_pins = coded_out || (coded_set && cfg.tx_code && extra_due);
     let code_line = if extra_due { extra_line } else { tx_line };
     let is_set = op == 7u3 && !code_pins;
-    let pin_base = if is_set { cfg.set_base } else { cfg.out_base };
-    let pin_count: uint<5> = if is_set { zext(cfg.set_count) } else { cfg.out_count };
+    let set_group = group_mask(cfg.set_base, zext(cfg.set_count));
+    let out_group = group_mask(cfg.out_base, cfg.out_count);
+    let pin_group = if is_set { set_group } else { out_group };
     // The coder drives the level on the first pin and its complement on the
     // second, for differential pairs.
-    let pin_src: uint<16> = if code_pins {
-        if code_line { 1u16 } else { 2u16 }
+    let code_vals = rotl16(if code_line { 1u16 } else { 2u16 }, cfg.out_base);
+    let set_vals = rotl16(zext(lo5), cfg.set_base);
+    let mov_vals = rotl16(trunc(mov_val), cfg.out_base);
+    let out_vals = rotl16(trunc(out_data), cfg.out_base);
+    let pin_vals = if code_pins {
+        code_vals
     } else if is_set {
-        zext(lo5)
+        set_vals
     } else if op == 5u3 {
-        trunc(mov_val)
+        mov_vals
     } else {
-        trunc(out_data)
+        out_vals
     };
-    let pin_group = group_mask(pin_base, pin_count);
-    let pin_vals = rotl16(pin_src, pin_base);
 
     let side_group = group_mask(cfg.side_base, zext(side_bits));
     let side_vals = rotl16(zext(side_val), cfg.side_base);

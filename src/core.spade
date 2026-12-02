@@ -90,10 +90,6 @@ pub struct SlotOutputs {
     // machine, 0 otherwise: the core ORs the four, so only 32 wires per
     // state machine go to the host bridge.
     rd: uint<32>,
-    // Pin outputs and directions after this state machine's writes: the
-    // merge is a chain from SM0 to SM3 (higher-numbered machines win).
-    chain_out: uint<16>,
-    chain_dir: uint<16>,
 }
 
 /// One state machine with its configuration registers and FIFOs.
@@ -111,8 +107,6 @@ entity slot<#uint D, #uint AW>(
     in_vec: uint<16>,
     irq: uint<8>,
     rd_addr: uint<7>,
-    chain_out_in: uint<16>,
-    chain_dir_in: uint<16>,
 ) -> SlotOutputs {
     let n7: uint<7> = zext(n);
     let cfg_base: uint<7> = 48u7 +. (n7 << 2u7);
@@ -185,8 +179,6 @@ entity slot<#uint D, #uint AW>(
 
     SlotOutputs$(
         sm: sm_out, tx, rx, clkdiv, execctrl, shiftctrl, pinctrl, codectrl, rd,
-        chain_out: merge(chain_out_in, sm_out.out_mask, sm_out.out_val),
-        chain_dir: merge(chain_dir_in, sm_out.dir_mask, sm_out.dir_val),
     )
 }
 
@@ -200,6 +192,11 @@ pub struct Pads {
 
 fn merge(v: uint<16>, mask: uint<16>, val: uint<16>) -> uint<16> {
     (v & ~mask) | (val & mask)
+}
+
+/// Pin writes of two state machines as one (mask, value), `hi` winning.
+fn combine(lo_mask: uint<16>, lo_val: uint<16>, hi_mask: uint<16>, hi_val: uint<16>) -> (uint<16>, uint<16>) {
+    (lo_mask | hi_mask, (lo_val & lo_mask & ~hi_mask) | (hi_val & hi_mask))
 }
 
 fn bit_at(v: bool, s: uint<32>) -> uint<32> {
@@ -282,13 +279,13 @@ pub entity ferisc_core(
     // SM0 and SM1 (full-speed line protocols: 10BASE-T, USB) get 8-word
     // FIFOs, SM2 and SM3 4-word ones.
     let s0 = inst slot::<8, 3>(clk, 8u4, rst, 0u2, write, popped == Some(44u7), bit4(enable, 0u32), bit4(restart, 0u32),
-        q0, hold0, in_vec, irq, host.addr, pad_out, pad_dir);
+        q0, hold0, in_vec, irq, host.addr);
     let s1 = inst slot::<8, 3>(clk, 8u4, rst, 1u2, write, popped == Some(45u7), bit4(enable, 1u32), bit4(restart, 1u32),
-        q1, hold1, in_vec, irq, host.addr, s0.chain_out, s0.chain_dir);
+        q1, hold1, in_vec, irq, host.addr);
     let s2 = inst slot::<4, 2>(clk, 4u4, rst, 2u2, write, popped == Some(46u7), bit4(enable, 2u32), bit4(restart, 2u32),
-        q2, hold2, in_vec, irq, host.addr, s1.chain_out, s1.chain_dir);
+        q2, hold2, in_vec, irq, host.addr);
     let s3 = inst slot::<4, 2>(clk, 4u4, rst, 3u2, write, popped == Some(47u7), bit4(enable, 3u32), bit4(restart, 3u32),
-        q3, hold3, in_vec, irq, host.addr, s2.chain_out, s2.chain_dir);
+        q3, hold3, in_vec, irq, host.addr);
 
     // IRQ flags: sets win over clears in the same cycle.
     let host_clr: uint<8> = if wr_addr == Some(addr_irq()) { trunc(wr_data) } else { 0u8 };
@@ -302,9 +299,17 @@ pub entity ferisc_core(
     let irq_clr = s0.sm.irq_clr | s1.sm.irq_clr | s2.sm.irq_clr | s3.sm.irq_clr | host_clr;
     reg(clk) irq: uint<8> reset(rst: 0u8) = (irq & ~irq_clr) | irq_set;
 
-    // Pins: higher-numbered state machines win.
-    reg(clk) pad_out: uint<16> reset(rst: 0u16) = s3.chain_out;
-    reg(clk) pad_dir: uint<16> reset(rst: 0u16) = s3.chain_dir;
+    // Pins: higher-numbered state machines win. The writes are merged as a
+    // balanced tree rather than a chain through the four state machines,
+    // which keeps the path from any one of them to the pad registers short.
+    let (o01m, o01v) = combine(s0.sm.out_mask, s0.sm.out_val, s1.sm.out_mask, s1.sm.out_val);
+    let (o23m, o23v) = combine(s2.sm.out_mask, s2.sm.out_val, s3.sm.out_mask, s3.sm.out_val);
+    let (out_m, out_v) = combine(o01m, o01v, o23m, o23v);
+    let (d01m, d01v) = combine(s0.sm.dir_mask, s0.sm.dir_val, s1.sm.dir_mask, s1.sm.dir_val);
+    let (d23m, d23v) = combine(s2.sm.dir_mask, s2.sm.dir_val, s3.sm.dir_mask, s3.sm.dir_val);
+    let (dir_m, dir_v) = combine(d01m, d01v, d23m, d23v);
+    reg(clk) pad_out: uint<16> reset(rst: 0u16) = merge(pad_out, out_m, out_v);
+    reg(clk) pad_dir: uint<16> reset(rst: 0u16) = merge(pad_dir, dir_m, dir_v);
 
     // Host register reads
     let a = host.addr;
