@@ -3,12 +3,19 @@ name: ci
 # The layout jobs (gds, precheck, gl_test) take hours: on a pull request they
 # run only when it carries the `gds` label. Manual runs and master always
 # include them.
+# The gds job runs on the project's own runner (label `ferisc-gds`); a manual
+# run can send it to a GitHub-hosted runner instead when that machine is down.
 on:
   push:
     branches: [master]
   pull_request:
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
+    inputs:
+      hosted_gds:
+        description: Run the gds job on a GitHub-hosted runner (4 to 5 hours)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -64,7 +71,9 @@ jobs:
   gds:
     needs: rtl
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'gds')
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.hosted_gds && '"ubuntu-24.04"' || '["self-hosted", "ferisc-gds"]') }}
+    env:
+      GDS_THREADS: ${{ inputs.hosted_gds && 4 || 24 }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
@@ -74,9 +83,11 @@ jobs:
       # Magic DRC is single-threaded and takes about 1 h 30 on this design.
       # KLayout DRC with the IHP deck stays on; run Magic locally (`make gds`)
       # before a submission.
-      - name: Skip Magic DRC in CI
+      - name: Skip Magic DRC in CI and size the tools for this runner
         run: |
-          jq '.RUN_MAGIC_DRC = false' src/config.json > src/config.ci.json
+          jq --argjson threads "$GDS_THREADS" \
+            '.RUN_MAGIC_DRC = false | .OPENROAD_THREADS = $threads' \
+            src/config.json > src/config.ci.json
           mv src/config.ci.json src/config.json
       - name: Build IHP CMOS5L GDS
         uses: TinyTapeout/tt-gds-action@ihp-cmos5l
