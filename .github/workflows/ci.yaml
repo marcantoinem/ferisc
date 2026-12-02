@@ -1,0 +1,100 @@
+name: ci
+# Branches are covered by their pull request; pushes only run on master.
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # Compile Spade once; docs and gds take the generated Verilog as an artifact.
+  rtl:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-sim
+      - name: Compile Spade
+        run: nix develop .#sim -c make tt-sources
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rtl
+          path: src/ferisc.sv
+          if-no-files-found: error
+
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-sim
+      - name: Rust/Marlin and cocotb tests
+        run: |
+          nix develop .#sim -c make test
+          nix develop .#sim -c make -C test
+      - name: Upload waveforms and test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: |
+            build/ferisc.vcd
+            test/tb.fst
+            test/results.xml
+
+  docs:
+    needs: rtl
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: rtl
+          path: src
+      - name: Build datasheet
+        uses: TinyTapeout/tt-gds-action/docs@ihp-cmos5l
+
+  gds:
+    needs: rtl
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: rtl
+          path: src
+      - name: Build IHP CMOS5L GDS
+        uses: TinyTapeout/tt-gds-action@ihp-cmos5l
+        with:
+          pdk: ihp-sg13cmos5l
+          tools-ref: ihp-sg13cmos5l
+          librelane-version: 3.1.0.dev3
+
+  precheck:
+    needs: gds
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: TinyTapeout/tt-gds-action/precheck@ihp-cmos5l
+
+  gl_test:
+    needs: gds
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: TinyTapeout/tt-gds-action/gl_test@ihp-cmos5l
+
+  viewer:
+    needs: [gds, precheck, gl_test]
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - uses: TinyTapeout/tt-gds-action/viewer@ihp-cmos5l

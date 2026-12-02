@@ -1,0 +1,30 @@
+name: Set up the ferisc simulation shell
+description: Install Nix and restore the Nix store and the Spade compiler build from the cache
+runs:
+  using: composite
+  steps:
+    - uses: cachix/install-nix-action@v31
+    # The `sim` shell (Rust, Verilator, Icarus, cocotb, swim) without downloads.
+    - uses: nix-community/cache-nix-action@v6
+      with:
+        primary-key: nix-sim-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+        restore-prefixes-first-match: nix-sim-${{ runner.os }}-
+        gc-max-store-size-linux: 4G
+    # swim builds the Spade compiler and its Surfer plugin from source (about
+    # 9 minutes); cache the checkout and its Cargo target per compiler version.
+    - uses: actions/cache@v4
+      with:
+        path: |
+          build/spade
+          build/spadec
+          build/compiler_hash
+          build/translator_hash
+          ~/.cargo/registry
+          ~/.cargo/git
+        key: spade-${{ runner.os }}-${{ hashFiles('swim.lock', 'swim.toml', 'flake.lock') }}
+    # Verilated test models and the test crate's dependencies.
+    - uses: actions/cache@v4
+      with:
+        path: target
+        key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'flake.lock') }}-${{ hashFiles('src/**') }}
+        restore-keys: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'flake.lock') }}-
