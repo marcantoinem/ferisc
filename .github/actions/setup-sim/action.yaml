@@ -3,9 +3,13 @@ description: Install Nix and restore the Nix store and the Spade compiler build 
 runs:
   using: composite
   steps:
+    # The project's own runners keep Nix and its store on a volume, so both
+    # steps are only needed on GitHub-hosted runners.
     - uses: cachix/install-nix-action@v31
+      if: runner.environment == 'github-hosted'
     # The `sim` shell (Rust, Verilator, Icarus, cocotb, swim) without downloads.
     - uses: nix-community/cache-nix-action@v6
+      if: runner.environment == 'github-hosted'
       with:
         primary-key: nix-sim-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
         restore-prefixes-first-match: nix-sim-${{ runner.os }}-

@@ -3,8 +3,9 @@ name: ci
 # The layout jobs (gds, precheck, gl_test) take hours: on a pull request they
 # run only when it carries the `gds` label. Manual runs and master always
 # include them.
-# The gds job runs on the project's own runner (label `ferisc-gds`); a manual
-# run can send it to a GitHub-hosted runner instead when that machine is down.
+# Every job runs on the project's own runners (labels `ferisc-ci`, and
+# `ferisc-gds` for the layout), so CI uses no GitHub-hosted minutes. A manual
+# run can send all jobs to GitHub-hosted runners when that machine is down.
 on:
   push:
     branches: [master]
@@ -12,8 +13,8 @@ on:
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
     inputs:
-      hosted_gds:
-        description: Run the gds job on a GitHub-hosted runner (4 to 5 hours)
+      hosted:
+        description: Run on GitHub-hosted runners (the gds job then takes 4 to 5 hours)
         type: boolean
         default: false
 permissions:
@@ -24,7 +25,7 @@ concurrency:
 jobs:
   # Compile Spade once; docs and gds take the generated Verilog as an artifact.
   rtl:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted", "ferisc-ci"]') }}
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-sim
@@ -37,7 +38,7 @@ jobs:
           if-no-files-found: error
 
   test:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted", "ferisc-ci"]') }}
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-sim
@@ -58,7 +59,7 @@ jobs:
 
   docs:
     needs: rtl
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted", "ferisc-ci"]') }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
@@ -71,9 +72,9 @@ jobs:
   gds:
     needs: rtl
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'gds')
-    runs-on: ${{ fromJSON(inputs.hosted_gds && '"ubuntu-24.04"' || '["self-hosted", "ferisc-gds"]') }}
+    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted", "ferisc-gds"]') }}
     env:
-      GDS_THREADS: ${{ inputs.hosted_gds && 4 || 24 }}
+      GDS_THREADS: ${{ inputs.hosted && 4 || 24 }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
@@ -105,21 +106,86 @@ jobs:
 
   precheck:
     needs: gds
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted", "ferisc-ci"]') }}
     steps:
       - uses: TinyTapeout/tt-gds-action/precheck@ihp-cmos5l
+        if: runner.environment == 'github-hosted'
+      # The same steps as that action, without its Nix installer: it deletes
+      # /nix on a cache miss and needs systemd, while the project runners keep
+      # a single-user Nix on a volume.
+      - name: Checkout tt-support-tools
+        if: runner.environment != 'github-hosted'
+        uses: actions/checkout@v6
+        with:
+          repository: TinyTapeout/tt-support-tools
+          ref: ihp-sg13cmos5l
+          path: tt
+      - name: Download GDS artifact
+        if: runner.environment != 'github-hosted'
+        uses: actions/download-artifact@v7
+        with:
+          name: tt_submission
+      - name: Set up Python
+        if: runner.environment != 'github-hosted'
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        if: runner.environment != 'github-hosted'
+        working-directory: tt/precheck
+        run: pip install -r requirements.txt
+      # Same revision as tt-gds-action's install_sg13cmos5l.sh.
+      - name: Install ihp-sg13cmos5l PDK
+        if: runner.environment != 'github-hosted'
+        env:
+          PDK_ROOT: /home/runner/pdk
+        run: |
+          rev=2bbec755dc67ca3db0261c3d6163e15735d66710
+          mkdir -p "$PDK_ROOT"
+          git -C "$PDK_ROOT" init -q
+          git -C "$PDK_ROOT" fetch -q --depth 1 https://github.com/IHP-GmbH/IHP-Open-PDK.git "$rev"
+          git -C "$PDK_ROOT" checkout -q FETCH_HEAD
+          echo "IHP-Open-PDK $rev" > "$PDK_ROOT/ihp-sg13cmos5l/SOURCES"
+      - name: Run precheck
+        if: runner.environment != 'github-hosted'
+        working-directory: tt/precheck
+        env:
+          PDK: ihp-sg13cmos5l
+          PDK_ROOT: /home/runner/pdk
+        run: |
+          nix-build
+          nix-shell --run "python precheck.py --gds $GITHUB_WORKSPACE/tt_submission/*.gds* --tech $PDK"
+      - name: Test summary
+        if: always() && runner.environment != 'github-hosted'
+        uses: test-summary/action@v2.6
+        with:
+          paths: tt/precheck/reports/results.xml
+      - name: Capture test results
+        if: always() && runner.environment != 'github-hosted'
+        working-directory: tt/precheck
+        run: cat reports/results.md >> $GITHUB_STEP_SUMMARY
+      - name: Upload reports
+        if: always() && runner.environment != 'github-hosted'
+        uses: actions/upload-artifact@v7
+        with:
+          name: precheck_reports
+          path: tt/precheck/reports
 
   gl_test:
     needs: gds
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted", "ferisc-ci"]') }}
     steps:
       - uses: actions/checkout@v6
+      # The action downloads Icarus with wget, missing from the runner image.
+      - name: Install wget
+        if: runner.environment != 'github-hosted'
+        run: command -v wget || (sudo apt-get update -q && sudo apt-get install -y -q wget)
       - uses: TinyTapeout/tt-gds-action/gl_test@ihp-cmos5l
 
   viewer:
     needs: [gds, precheck, gl_test]
     if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted", "ferisc-ci"]') }}
     permissions:
       contents: read
       pages: write
