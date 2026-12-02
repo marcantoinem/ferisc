@@ -61,6 +61,9 @@ make gds
 It uses `./pdk` unless `PDK_ROOT` is set. Each run gets a timestamped directory
 under `runs/`, with GDS and signoff reports in `final/`. Set `RUN_TAG` to choose
 a run name; existing runs are preserved. GitHub CI also packages the submission.
+On a pull request, the label `gds` runs the layout and the gate-level
+simulation in CI; the label `precheck` also runs the Tiny Tapeout precheck,
+which takes several hours. A manual run has a checkbox for the precheck.
 
 After hardening, run the Tiny Tapeout layout precheck and gate-level simulation
 against that run:
