@@ -1,8 +1,8 @@
 {
   "PL_TARGET_DENSITY_PCT": 50,
   "CLOCK_PERIOD": 20,
-  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
-  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
+  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25,
+  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.15,
   "RUN_LINTER": 1,
   "LINTER_INCLUDE_PDK_MODELS": 1,
   "CLOCK_PORT": "clk",
@@ -32,5 +32,32 @@
     "dir::spade.vlt"
   ],
   "OPENROAD_THREADS": 4,
-  "SYNTH_CORNER": "nom_slow_1p08V_125C"
+  "SYNTH_CORNER": "nom_slow_1p08V_125C",
+  "RUN_POST_GRT_DESIGN_REPAIR": 1,
+  "RUN_POST_GRT_RESIZER_TIMING": 1,
+  "DESIGN_REPAIR_MAX_SLEW_PCT": 50,
+  "DESIGN_REPAIR_MAX_CAP_PCT": 50,
+  "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 40,
+  "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 40,
+  "MAX_TRANSITION_CONSTRAINT": 1.5,
+  "LAYERS_RC": {
+    "*": {
+      "Metal2": {
+        "res": 0.0022,
+        "cap": 0.0003
+      },
+      "Metal3": {
+        "res": 0.0015,
+        "cap": 0.00025
+      },
+      "Metal4": {
+        "res": 0.0012,
+        "cap": 0.00022
+      }
+    }
+  },
+  "VERILOG_DEFINES": [
+    "FERISC_IHP_CELLS"
+  ],
+  "RSZ_DONT_TOUCH_RX": "en_delay"
 }
