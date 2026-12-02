@@ -83,10 +83,13 @@ jobs:
       # Magic DRC is single-threaded and takes about 1 h 30 on this design.
       # KLayout DRC with the IHP deck stays on; run Magic locally (`make gds`)
       # before a submission.
-      # The runner image ships without apt package lists; the action's apt
-      # cache step needs them to resolve its packages.
-      - name: Refresh apt package lists
-        run: sudo apt-get update -q
+      # The self-hosted runner image is much smaller than GitHub's: it ships
+      # without apt package lists (the action's apt cache step needs them) and
+      # without the cairo library that tt_tool's PNG rendering loads.
+      - name: Install what the runner image lacks
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libcairo2
       - name: Skip Magic DRC in CI and size the tools for this runner
         run: |
           jq --argjson threads "$GDS_THREADS" \
