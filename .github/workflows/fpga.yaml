@@ -8,13 +8,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
-      - uses: ./.github/actions/prepare-rtl
-      # Only src/ferisc.sv is needed from here on: drop the Spade build and
-      # the Nix store so the Tiny Tapeout tools have the disk to themselves.
-      - name: Release Nix and build space
-        run: |
-          rm -rf build target
-          nix store gc
-          df -h /
+      - uses: ./.github/actions/setup-sim
+      - name: Compile Spade
+        run: nix develop .#sim -c make tt-sources
       - name: Build TT ASIC Sim bitstream (ICE40UP5K)
         uses: TinyTapeout/tt-gds-action/fpga/ice40up5k@ihp-cmos5l

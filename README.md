@@ -1,8 +1,6 @@
 # ferisc
 
-[![gds](../../actions/workflows/gds.yaml/badge.svg)](../../actions/workflows/gds.yaml)
-[![test](../../actions/workflows/test.yaml/badge.svg)](../../actions/workflows/test.yaml)
-[![docs](../../actions/workflows/docs.yaml/badge.svg)](../../actions/workflows/docs.yaml)
+[![ci](../../actions/workflows/ci.yaml/badge.svg)](../../actions/workflows/ci.yaml)
 
 ## Development
 
