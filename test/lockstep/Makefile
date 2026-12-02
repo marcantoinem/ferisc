@@ -24,8 +24,8 @@ $(BUILD)/ref.sv: $(REF) $(REF_RAM)
 	{ echo '`define FERISC_FLOP_RAM'; cat $(REF) $(wildcard $(REF_RAM)); echo; echo '`undef FERISC_FLOP_RAM'; } \
 	| sed -e 's/\\ferisc::/\\ref::/g' -e 's/\\std::/\\refstd::/g' -e 's/\\core::/\\refcore::/g' \
 	      -e 's/tt_um_marcantoinem_ferisc/ref_top/g' -e 's/pynq_top/ref_pynq_top/g' \
-	      -e 's/clk_wiz_200/ref_clk_wiz_200/g' -e 's/ferisc_latch_ram/ref_latch_ram/g' \
-	      -e 's/ferisc_hold_low/ref_hold_low/g' > $@
+	      -e 's/clk_wiz_200/ref_clk_wiz_200/g' \
+	      -e 's/ferisc_\(latch_ram\|hold_low\|gate_delay\)/ref_\1/g' > $@
 
 $(BUILD)/lockstep.vvp: tb.sv $(BUILD)/ref.sv $(SRC)/ferisc.sv $(SRC)/ferisc_ram.sv
 	$(IVERILOG) -g2012 -s tb -o $@ $(SRC)/ferisc.sv $(SRC)/ferisc_ram.sv $(BUILD)/ref.sv tb.sv

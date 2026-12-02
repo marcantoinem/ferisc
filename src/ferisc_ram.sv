@@ -49,12 +49,16 @@ module ferisc_latch_ram #(
             wire sel = we && (addr == i);
 
             // Clock gate: the enable is latched while the clock is low, so
-            // the gated clock cannot glitch.
+            // the gated clock cannot glitch. The enable latch opens on the
+            // same clock edge that closes the gate, so the enable is delayed
+            // before it reaches the gate (see ferisc_gate_delay).
             reg en;
             always_latch begin
                 if (!clk) en = sel;
             end
-            wire gclk = clk & en;
+            wire en_late;
+            ferisc_gate_delay en_delay (.a(en), .x(en_late));
+            wire gclk = clk & en_late;
 
             reg [WIDTH-1:0] bits;
             always_latch begin
@@ -88,3 +92,22 @@ module ferisc_hold_low #(
 endmodule
 
 `default_nettype wire
+
+// Delay on a clock-gate enable. On silicon the enable must still hold its old
+// value when the falling clock edge reaches the gate, whatever the clock skew
+// between the enable latch and the gate; the hold-repair step of the flow
+// does not pad clock-gating checks, so the delay is built in. With
+// FERISC_IHP_CELLS it is three IHP delay cells; otherwise it is a wire.
+module ferisc_gate_delay (
+    input wire a,
+    output wire x
+);
+`ifdef FERISC_IHP_CELLS
+    wire mid0, mid1;
+    (* keep *) sg13cmos5l_dlygate4sd3_1 d0 (.A(a), .X(mid0));
+    (* keep *) sg13cmos5l_dlygate4sd3_1 d1 (.A(mid0), .X(mid1));
+    (* keep *) sg13cmos5l_dlygate4sd3_1 d2 (.A(mid1), .X(x));
+`else
+    assign x = a;
+`endif
+endmodule
