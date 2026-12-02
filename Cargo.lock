@@ -141,7 +141,6 @@ name = "ferisc-test"
 version = "0.1.0"
 dependencies = [
  "marlin",
- "snafu",
 ]
 
 [[package]]
@@ -296,9 +295,9 @@ dependencies = [
 
 [[package]]
 name = "marlin"
-version = "0.20.3"
+version = "0.21.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4c6d6303a5576c46d75884aa5e9bdedea088ccfab1b0bae3b5801565ef78de36"
+checksum = "eb6c0bea955764a1bb02059db696c206d289db22b5b7485f6626750708e370c2"
 dependencies = [
  "marlin-spade",
  "marlin-verilator",
@@ -306,9 +305,9 @@ dependencies = [
 
 [[package]]
 name = "marlin-spade"
-version = "0.20.3"
+version = "0.21.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f7fdffebde88f6b68d20b806bb87663db8c7fc5a2fbcc2a2cc9b71f2ce11abb3"
+checksum = "b74c40318993dee820983f1900454d27b5bf14bfafd669e3f1538045ec511a74"
 dependencies = [
  "camino",
  "glob",
@@ -322,9 +321,9 @@ dependencies = [
 
 [[package]]
 name = "marlin-spade-macro"
-version = "0.20.3"
+version = "0.21.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dd5a99cfed5db634f5cce7e6a5c0cad049a9be6dc56248231759c2901e3d005d"
+checksum = "7245ef1163c9fcfd2aa098ad15ccee8dff83f5e7499c74e22b15818856bb0a40"
 dependencies = [
  "camino",
  "marlin-verilator",
@@ -338,9 +337,9 @@ dependencies = [
 
 [[package]]
 name = "marlin-verilator"
-version = "0.20.3"
+version = "0.21.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8ef97e9a56e339f9f586be46e44f37b1c973d86cef7595c34856751d216bd6fc"
+checksum = "649278d4af672cad9d1f0fd432ddc773071beb2458b9a85ca995f2ded613409d"
 dependencies = [
  "boxcar",
  "camino",
@@ -354,9 +353,9 @@ dependencies = [
 
 [[package]]
 name = "marlin-verilator-stable"
-version = "2.0.0"
+version = "4.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e96b1b2170fb0963a13e66a7927adbb29f46193247ad718273cff7e1e368b6aa"
+checksum = "72dbb7253c4a0564d2990e82f6430ed1654fb65df4fa39d984c326714b040a4e"
 dependencies = [
  "libloading",
  "snafu",
@@ -364,9 +363,9 @@ dependencies = [
 
 [[package]]
 name = "marlin-verilog-macro-builder"
-version = "0.20.3"
+version = "0.21.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "792d59b04594796a46feea173aa219b4379948a484df66a22d2404851722e4a9"
+checksum = "bdfc3885f980587da1ea69eb5c2b5752ff90b56401e0810be03c37f45e60cc4e"
 dependencies = [
  "marlin-verilator",
  "proc-macro2",
