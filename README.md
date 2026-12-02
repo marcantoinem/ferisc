@@ -6,13 +6,31 @@
 
 ## Development
 
+ferisc is a programmable protocol engine for the Jane Street protocol
+emulator ASIC competition: four state machines run protocol programs (UART,
+SPI, I2C, ...) loaded by the host over SPI. The ISA, pin map and register map
+are in [docs/architecture.md](docs/architecture.md).
+
+| Path | Content |
+| --- | --- |
+| `src/sm.spade` | One state machine: decode, shift registers, pins, stalls |
+| `src/core.spade` | Four state machines, program memory, FIFOs, IRQ flags, register map |
+| `src/host.spade` | Host SPI bridge |
+| `src/asm.rs` | Assembler (`ferisc_test::asm::assemble`) |
+| `src/harness.rs` | Cycle-level harness that speaks the host protocol |
+| `tests/integration.rs` | Whole-chip tests: UART TX/RX, SPI master, FIFOs, IRQs |
+| `test/` | cocotb smoke test, also run on the gate-level netlist |
+
 ```sh
-nix develop
-make test        # Simulate osp_unit with Rust/Marlin
-make tt-test     # Test the Tiny Tapeout interface with cocotb/Icarus
-make waveform    # Open build/osp_unit.vcd in Surfer
-make tt-sources  # Compile Spade and export src/ferisc.sv for Tiny Tapeout
+nix develop .#sim  # Light shell: Spade, Verilator, Icarus, cocotb, Rust
+make test          # Assembler unit tests and whole-chip Rust/Marlin tests
+make tt-test       # Test the Tiny Tapeout interface with cocotb/Icarus
+make waveform      # Open build/ferisc.vcd in Surfer
+make tt-sources    # Compile Spade and export src/ferisc.sv for Tiny Tapeout
 ```
+
+The `sim` shell is what CI uses. The default shell (`nix develop`) adds the
+full physical-design toolchain below.
 
 ## ASIC tools and CI
 

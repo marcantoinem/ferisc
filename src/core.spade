@@ -1,0 +1,245 @@
+use std::mem::clocked_memory;
+use std::mem::read_memory;
+
+use super::sm::sm;
+use super::sm::SmConfig;
+use super::sm::SmInputs;
+use super::sm::SmOutputs;
+use super::fifo::fifo4;
+use super::fifo::FifoStatus;
+use super::host::host_spi;
+
+// Register addresses (docs/architecture.md)
+fn addr_ctrl() -> uint<7> { 32u7 }
+fn addr_fstat() -> uint<7> { 33u7 }
+fn addr_irq() -> uint<7> { 34u7 }
+fn addr_irq_force() -> uint<7> { 35u7 }
+fn addr_padout() -> uint<7> { 36u7 }
+fn addr_padin() -> uint<7> { 37u7 }
+fn addr_id() -> uint<7> { 38u7 }
+fn id_value() -> uint<32> { 1179779074u32 } // 0x46520002
+
+fn reset_execctrl() -> uint<32> { 7936u32 } // wrap_top = 31
+fn reset_shiftctrl() -> uint<32> { 12u32 } // both shift directions right
+
+fn thresh(field: uint<5>) -> uint<6> {
+    if field == 0u5 { 32u6 } else { zext(field) }
+}
+
+fn field<#uint N>(v: uint<32>, lsb: uint<32>) -> uint<N> {
+    trunc(v >> lsb)
+}
+
+fn flag(v: uint<32>, b: uint<32>) -> bool {
+    ((v >> b) & 1u32) == 1u32
+}
+
+fn decode_config(clkdiv: uint<32>, execctrl: uint<32>, shiftctrl: uint<32>, pinctrl: uint<32>) -> SmConfig {
+    SmConfig$(
+        clkdiv: trunc(clkdiv),
+        wrap_bottom: field(execctrl, 0u32),
+        wrap_top: field(execctrl, 8u32),
+        jmp_pin: field(execctrl, 16u32),
+        autopush: flag(shiftctrl, 0u32),
+        autopull: flag(shiftctrl, 1u32),
+        in_right: flag(shiftctrl, 2u32),
+        out_right: flag(shiftctrl, 3u32),
+        push_thresh: thresh(field(shiftctrl, 8u32)),
+        pull_thresh: thresh(field(shiftctrl, 16u32)),
+        out_base: field(pinctrl, 0u32),
+        out_count: field(pinctrl, 4u32),
+        set_base: field(pinctrl, 9u32),
+        set_count: field(pinctrl, 13u32),
+        side_base: field(pinctrl, 16u32),
+        side_count: field(pinctrl, 20u32),
+        in_base: field(pinctrl, 24u32),
+    )
+}
+
+pub struct SlotOutputs {
+    sm: SmOutputs,
+    tx: FifoStatus,
+    rx: FifoStatus,
+    clkdiv: uint<32>,
+    execctrl: uint<32>,
+    shiftctrl: uint<32>,
+    pinctrl: uint<32>,
+}
+
+/// One state machine with its configuration registers and FIFOs.
+entity slot(
+    clk: clock,
+    rst: bool,
+    n: uint<2>,
+    write: Option<(uint<7>, uint<32>)>,
+    rx_pop: bool,
+    enable: bool,
+    restart: bool,
+    fetched: uint<16>,
+    in_vec: uint<16>,
+    irq: uint<8>,
+) -> SlotOutputs {
+    let n7: uint<7> = zext(n);
+    let cfg_base: uint<7> = 48u7 +. (n7 << 2u7);
+    let wr_addr = match write { Some((a, _)) => Some(a), None => None };
+    let wr_data = match write { Some((_, d)) => d, None => 0u32 };
+
+    reg(clk) clkdiv: uint<32> reset(rst: 0u32) =
+        if wr_addr == Some(cfg_base) { wr_data & 65535u32 } else { clkdiv };
+    reg(clk) execctrl: uint<32> reset(rst: reset_execctrl()) =
+        if wr_addr == Some(cfg_base +. 1u7) { wr_data & 991007u32 } else { execctrl }; // 0x000F1F1F
+    reg(clk) shiftctrl: uint<32> reset(rst: reset_shiftctrl()) =
+        if wr_addr == Some(cfg_base +. 2u7) { wr_data & 2039567u32 } else { shiftctrl }; // 0x001F1F0F
+    reg(clk) pinctrl: uint<32> reset(rst: 0u32) =
+        if wr_addr == Some(cfg_base +. 3u7) { wr_data & 260046847u32 } else { pinctrl }; // 0x0F7FFFFF
+
+    decl sm_out, exec_pending;
+
+    let exec_write = if wr_addr == Some(68u7 +. n7) { Some(trunc(wr_data)) } else { None };
+    reg(clk) exec_pending: Option<uint<16>> reset(rst: None) =
+        match exec_write {
+            Some(i) => Some(i),
+            None => if sm_out.forced_done || restart { None } else { exec_pending },
+        };
+
+    let tx_push = if wr_addr == Some(40u7 +. n7) { Some(wr_data) } else { None };
+    let tx = inst fifo4(clk, rst, restart, tx_push, sm_out.tx_pop);
+    let rx = inst fifo4(clk, rst, restart, sm_out.rx_push, rx_pop);
+
+    let cfg = decode_config(clkdiv, execctrl, shiftctrl, pinctrl);
+    let sm_out = inst sm(clk, rst, cfg, SmInputs$(
+        enable,
+        restart,
+        fetched,
+        forced: exec_pending,
+        in_vec,
+        irq,
+        tx_head: tx.head,
+        tx_empty: tx.empty,
+        rx_full: rx.full,
+    ));
+
+    SlotOutputs$(sm: sm_out, tx, rx, clkdiv, execctrl, shiftctrl, pinctrl)
+}
+
+pub struct Pads {
+    out: uint<16>,
+    dir: uint<16>,
+    miso: bool,
+}
+
+fn merge(v: uint<16>, mask: uint<16>, val: uint<16>) -> uint<16> {
+    (v & ~mask) | (val & mask)
+}
+
+fn bit_at(v: bool, s: uint<32>) -> uint<32> {
+    if v { 1u32 << s } else { 0u32 }
+}
+
+fn rx_word(f: FifoStatus) -> uint<32> {
+    if f.empty { 0u32 } else { f.head }
+}
+
+fn bit4(v: uint<4>, i: uint<32>) -> bool {
+    ((zext::<4, 32>(v) >> i) & 1u32) == 1u32
+}
+
+/// The ferisc core: four state machines, shared program memory and host bridge.
+pub entity ferisc_core(
+    clk: clock,
+    rst: bool,
+    in_vec: uint<16>,
+    host_sck: bool,
+    host_csn: bool,
+    host_mosi: bool,
+) -> Pads {
+    decl host, s0, s1, s2, s3, irq, enable, pad_out, pad_dir;
+
+    let write = host.write;
+    let wr_addr = match write { Some((a, _)) => Some(a), None => None };
+    let wr_data = match write { Some((_, d)) => d, None => 0u32 };
+
+    // Program memory: 32 x 16 bit, written by the host only.
+    let imem_addr: uint<5> = trunc(wr_addr.unwrap_or(0u7));
+    let imem_we = match wr_addr { Some(a) => a < 32u7, None => false };
+    let imem = inst clocked_memory::<32, 1, 5, uint<16>>(clk, [(imem_we, imem_addr, trunc(wr_data))]);
+
+    let ctrl_write = wr_addr == Some(addr_ctrl());
+    let restart: uint<4> = if ctrl_write { trunc(wr_data >> 4u32) } else { 0u4 };
+    reg(clk) enable: uint<4> reset(rst: 0u4) =
+        if ctrl_write { trunc(wr_data) } else { enable };
+
+    let popped = host.read_done;
+
+    let s0 = inst slot(clk, rst, 0u2, write, popped == Some(44u7), bit4(enable, 0u32), bit4(restart, 0u32),
+        inst read_memory(imem, s0.sm.pc), in_vec, irq);
+    let s1 = inst slot(clk, rst, 1u2, write, popped == Some(45u7), bit4(enable, 1u32), bit4(restart, 1u32),
+        inst read_memory(imem, s1.sm.pc), in_vec, irq);
+    let s2 = inst slot(clk, rst, 2u2, write, popped == Some(46u7), bit4(enable, 2u32), bit4(restart, 2u32),
+        inst read_memory(imem, s2.sm.pc), in_vec, irq);
+    let s3 = inst slot(clk, rst, 3u2, write, popped == Some(47u7), bit4(enable, 3u32), bit4(restart, 3u32),
+        inst read_memory(imem, s3.sm.pc), in_vec, irq);
+
+    // IRQ flags: sets win over clears in the same cycle.
+    let host_clr: uint<8> = if wr_addr == Some(addr_irq()) { trunc(wr_data) } else { 0u8 };
+    let host_set: uint<8> = if wr_addr == Some(addr_irq_force()) { trunc(wr_data) } else { 0u8 };
+    let irq_set = s0.sm.irq_set | s1.sm.irq_set | s2.sm.irq_set | s3.sm.irq_set | host_set;
+    let irq_clr = s0.sm.irq_clr | s1.sm.irq_clr | s2.sm.irq_clr | s3.sm.irq_clr | host_clr;
+    reg(clk) irq: uint<8> reset(rst: 0u8) = (irq & ~irq_clr) | irq_set;
+
+    // Pins: higher-numbered state machines win.
+    let out0 = merge(pad_out, s0.sm.out_mask, s0.sm.out_val);
+    let out1 = merge(out0, s1.sm.out_mask, s1.sm.out_val);
+    let out2 = merge(out1, s2.sm.out_mask, s2.sm.out_val);
+    let out3 = merge(out2, s3.sm.out_mask, s3.sm.out_val);
+    let dir0 = merge(pad_dir, s0.sm.dir_mask, s0.sm.dir_val);
+    let dir1 = merge(dir0, s1.sm.dir_mask, s1.sm.dir_val);
+    let dir2 = merge(dir1, s2.sm.dir_mask, s2.sm.dir_val);
+    let dir3 = merge(dir2, s3.sm.dir_mask, s3.sm.dir_val);
+    reg(clk) pad_out: uint<16> reset(rst: 0u16) = out3;
+    reg(clk) pad_dir: uint<16> reset(rst: 0u16) = dir3;
+
+    // Host register reads
+    let a = host.addr;
+    let fstat =
+        bit_at(s0.rx.full, 0u32) | bit_at(s1.rx.full, 1u32) | bit_at(s2.rx.full, 2u32) | bit_at(s3.rx.full, 3u32)
+        | bit_at(s0.rx.empty, 8u32) | bit_at(s1.rx.empty, 9u32) | bit_at(s2.rx.empty, 10u32) | bit_at(s3.rx.empty, 11u32)
+        | bit_at(s0.tx.full, 16u32) | bit_at(s1.tx.full, 17u32) | bit_at(s2.tx.full, 18u32) | bit_at(s3.tx.full, 19u32)
+        | bit_at(s0.tx.empty, 24u32) | bit_at(s1.tx.empty, 25u32) | bit_at(s2.tx.empty, 26u32) | bit_at(s3.tx.empty, 27u32);
+    let cfg_sel: uint<2> = trunc(a >> 2u7);
+    let cfg_slot = match cfg_sel { 0 => s0, 1 => s1, 2 => s2, _ => s3 };
+    let cfg_reg = match trunc::<uint<7>, uint<2>>(a) {
+        0 => cfg_slot.clkdiv,
+        1 => cfg_slot.execctrl,
+        2 => cfg_slot.shiftctrl,
+        _ => cfg_slot.pinctrl,
+    };
+    let low2: uint<2> = trunc(a);
+    let rd_data = if a < 32u7 {
+        zext(inst read_memory(imem, trunc(a)))
+    } else if a == addr_ctrl() {
+        zext(enable)
+    } else if a == addr_fstat() {
+        fstat
+    } else if a == addr_irq() {
+        zext(irq)
+    } else if a == addr_padout() {
+        zext(pad_dir.concat(pad_out))
+    } else if a == addr_padin() {
+        zext(in_vec)
+    } else if a == addr_id() {
+        id_value()
+    } else if a >= 44u7 && a < 48u7 {
+        rx_word(match low2 { 0 => s0.rx, 1 => s1.rx, 2 => s2.rx, _ => s3.rx })
+    } else if a >= 48u7 && a < 64u7 {
+        cfg_reg
+    } else if a >= 64u7 && a < 68u7 {
+        zext(match low2 { 0 => s0.sm.pc, 1 => s1.sm.pc, 2 => s2.sm.pc, _ => s3.sm.pc })
+    } else {
+        0u32
+    };
+
+    let host = inst host_spi(clk, rst, host_sck, host_csn, host_mosi, rd_data);
+
+    Pads$(out: pad_out, dir: pad_dir, miso: host.miso)
+}

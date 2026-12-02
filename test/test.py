@@ -1,35 +1,89 @@
-"""Exercise the same external interface on RTL and the IHP gate netlist."""
+"""Smoke test of the Tiny Tapeout interface, run on RTL and on the IHP gate netlist.
+
+It talks to ferisc through the host SPI pins only, so it exercises the same
+path as the demo board: reset state, the ID register, program load, and one
+instruction executed through EXEC.
+"""
 
 import cocotb
-from cocotb.triggers import Timer
+from cocotb.clock import Clock
+from cocotb.triggers import ClockCycles
+
+SCK, CSN, MOSI = 0, 1, 2
+HALF = 4  # SCK half period in system clocks
+
+REG_CTRL = 0x20
+REG_ID = 0x26
+REG_PINCTRL0 = 0x33
+REG_EXEC0 = 0x44
+ID_VALUE = 0x46520002
 
 
-async def tick(dut):
-    dut.clk.value = 0
-    await Timer(10, unit="ns")
-    dut.clk.value = 1
-    await Timer(10, unit="ns")
+def host_pins(dut, sck, csn, mosi):
+    other = int(dut.ui_in.value) & ~0b111
+    dut.ui_in.value = other | sck << SCK | csn << CSN | mosi << MOSI
 
 
-def check_outputs(dut, gpio):
-    assert int(dut.uo_out.value) == gpio
-    assert int(dut.uio_out.value) == 0
-    assert int(dut.uio_oe.value) == 0, "bidirectional pins must remain inputs"
+async def spi_byte(dut, out):
+    got = 0
+    for bit in range(7, -1, -1):
+        mosi = (out >> bit) & 1
+        host_pins(dut, 0, 0, mosi)
+        await ClockCycles(dut.clk, HALF)
+        got = got << 1 | (int(dut.uo_out.value) >> 7)
+        host_pins(dut, 1, 0, mosi)
+        await ClockCycles(dut.clk, HALF)
+    return got
+
+
+async def transaction(dut, write, addr, words):
+    host_pins(dut, 0, 0, 0)
+    await ClockCycles(dut.clk, HALF)
+    await spi_byte(dut, (0x80 if write else 0) | addr)
+    result = []
+    for word in words:
+        value = 0
+        for shift in (24, 16, 8, 0):
+            value = value << 8 | await spi_byte(dut, (word >> shift) & 0xFF)
+        result.append(value)
+    host_pins(dut, 0, 1, 0)
+    await ClockCycles(dut.clk, 2 * HALF)
+    return result
+
+
+async def reset(dut):
+    cocotb.start_soon(Clock(dut.clk, 16, unit="ns").start())  # ~60 MHz
+    dut.ena.value = 1
+    dut.ui_in.value = 1 << CSN
+    dut.uio_in.value = 0
+    dut.rst_n.value = 0
+    await ClockCycles(dut.clk, 5)
+    dut.rst_n.value = 1
+    await ClockCycles(dut.clk, 5)
 
 
 @cocotb.test()
-async def startup_and_reset(dut):
-    # The ROM's initial UP instruction must restart after each synchronous reset.
-    # Its long repeat loop keeps the four GPIOs high throughout this smoke test.
-    dut.ena.value = 1
-    for inputs in (0x00, 0xFF, 0xA5):
-        dut.ui_in.value = inputs
-        dut.uio_in.value = inputs ^ 0xFF
-        dut.rst_n.value = 0
-        for _ in range(3):
-            await tick(dut)
-            check_outputs(dut, 0)
-        dut.rst_n.value = 1
-        for _ in range(64):
-            await tick(dut)
-            check_outputs(dut, 0x0F)
+async def reset_and_id(dut):
+    await reset(dut)
+    assert int(dut.uio_oe.value) == 0, "bidirectional pins start as inputs"
+    assert int(dut.uio_out.value) == 0
+    assert int(dut.uo_out.value) & 0x7F == 0
+    (ident,) = await transaction(dut, False, REG_ID, [0])
+    assert ident == ID_VALUE, hex(ident)
+    (ctrl,) = await transaction(dut, False, REG_CTRL, [0])
+    assert ctrl == 0
+
+
+@cocotb.test()
+async def program_and_exec(dut):
+    await reset(dut)
+    program = [0xE081, 0xA042, 0x0001]  # set pindirs, 1 / nop / jmp 1
+    await transaction(dut, True, 0x00, program)
+    assert await transaction(dut, False, 0x00, [0, 0, 0]) == program
+
+    # SET group: GPIO 3, one pin. Drive it out and high through EXEC.
+    await transaction(dut, True, REG_PINCTRL0, [3 << 9 | 1 << 13])
+    await transaction(dut, True, REG_EXEC0, [0xE081])  # set pindirs, 1
+    await transaction(dut, True, REG_EXEC0, [0xE001])  # set pins, 1
+    assert int(dut.uio_oe.value) == 0b1000
+    assert int(dut.uio_out.value) == 0b1000
