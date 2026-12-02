@@ -8,11 +8,12 @@ use marlin::{
     spade::prelude::*,
     verilator::tracing::{TraceFile, Waveform},
 };
-use snafu::Whatever;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-fn with_chip(f: impl FnOnce(Harness<'_>)) -> Result<(), Whatever> {
+type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+fn with_chip(f: impl FnOnce(Harness<'_>)) -> TestResult {
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
     let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
     f(Harness::new(chip));
@@ -20,8 +21,7 @@ fn with_chip(f: impl FnOnce(Harness<'_>)) -> Result<(), Whatever> {
 }
 
 #[test]
-#[snafu::report]
-fn reset_state_and_id() -> Result<(), Whatever> {
+fn reset_state_and_id() -> TestResult {
     with_chip(|mut h| {
         assert_eq!(h.uio_oe(), 0, "all bidirectional pins start as inputs");
         assert_eq!(h.uio_out(), 0);
@@ -36,8 +36,7 @@ fn reset_state_and_id() -> Result<(), Whatever> {
 }
 
 #[test]
-#[snafu::report]
-fn program_memory_roundtrip() -> Result<(), Whatever> {
+fn program_memory_roundtrip() -> TestResult {
     with_chip(|mut h| {
         let words: Vec<u32> = (0..32u32).map(|i| (i * 0x1357 + 0x2468) & 0xFFFF).collect();
         h.write_burst(0, &words);
@@ -51,8 +50,7 @@ fn program_memory_roundtrip() -> Result<(), Whatever> {
 }
 
 #[test]
-#[snafu::report]
-fn exec_drives_pins() -> Result<(), Whatever> {
+fn exec_drives_pins() -> TestResult {
     with_chip(|mut h| {
         h.write(reg::pinctrl(0), Pins { set_base: 2, set_count: 3, ..Pins::default() }.pinctrl());
         let set = |src: &str| assemble(src).unwrap().instructions[0];
@@ -71,8 +69,7 @@ fn exec_drives_pins() -> Result<(), Whatever> {
 }
 
 #[test]
-#[snafu::report]
-fn x_y_loops_and_fifos() -> Result<(), Whatever> {
+fn x_y_loops_and_fifos() -> TestResult {
     // Pulls a count n, then n + 1 words, and pushes back the last one.
     let program = assemble(
         "
@@ -105,8 +102,7 @@ fn x_y_loops_and_fifos() -> Result<(), Whatever> {
 }
 
 #[test]
-#[snafu::report]
-fn fifo_order_and_capacity() -> Result<(), Whatever> {
+fn fifo_order_and_capacity() -> TestResult {
     // Echo: pull a word, push it back.
     let program = assemble("pull\nmov isr, osr\npush").unwrap();
     with_chip(|mut h| {
@@ -170,8 +166,7 @@ fn decode_uart(samples: &[bool], bit: usize) -> Vec<u8> {
 }
 
 #[test]
-#[snafu::report]
-fn uart_tx() -> Result<(), Whatever> {
+fn uart_tx() -> TestResult {
     let program = uart_tx_program();
     let samples = Rc::new(RefCell::new(Vec::new()));
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
@@ -196,8 +191,7 @@ fn uart_tx() -> Result<(), Whatever> {
 }
 
 #[test]
-#[snafu::report]
-fn uart_rx() -> Result<(), Whatever> {
+fn uart_rx() -> TestResult {
     let program = assemble(
         "
         ; 8N1 UART receiver, 8 steps per bit, RX on the IN pin, flags framing errors on IRQ 4.
@@ -257,8 +251,7 @@ fn uart_rx() -> Result<(), Whatever> {
 }
 
 #[test]
-#[snafu::report]
-fn spi_master_loopback() -> Result<(), Whatever> {
+fn spi_master_loopback() -> TestResult {
     let program = assemble(
         "
         ; SPI mode 0 master, 8-bit frames: MOSI = OUT pin, SCK = side-set, MISO = IN pin.
@@ -310,8 +303,7 @@ fn spi_master_loopback() -> Result<(), Whatever> {
 }
 
 #[test]
-#[snafu::report]
-fn irq_handshake_between_machines() -> Result<(), Whatever> {
+fn irq_handshake_between_machines() -> TestResult {
     // SM0 waits for IRQ 1, then sets pin GPIO 8. SM1 delays, then raises IRQ 1.
     let waiter = assemble("wait 1 irq 1\nset pins, 1\nhang: jmp hang").unwrap();
     let raiser = assemble("set x, 20\nloop: jmp x-- loop\nirq 1\nhang: jmp hang").unwrap();
@@ -340,8 +332,7 @@ fn irq_handshake_between_machines() -> Result<(), Whatever> {
 }
 
 #[test]
-#[snafu::report]
-fn waveform() -> Result<(), Whatever> {
+fn waveform() -> TestResult {
     // Keeps a VCD of the UART transmitter for Surfer (`make waveform`).
     std::fs::create_dir_all("build").ok();
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
