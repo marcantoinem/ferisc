@@ -24,7 +24,10 @@ pub entity tt_um_marcantoinem_ferisc(
     reg(clk) rst initial(true) = !rst_n;
 
     let general_in: uint<5> = trunc(ui_in >> 3u8);
-    let in_vec: uint<16> = zext(general_in.concat(uio_in));
+    // The general inputs are asynchronous to the clock: two flops bring them
+    // into the clock domain before any state machine or the host samples them.
+    reg(clk) in_meta: uint<16> = zext(general_in.concat(uio_in));
+    reg(clk) in_vec: uint<16> = in_meta;
     let sck = (ui_in & 1u8) == 1u8;
     let csn = (ui_in & 2u8) == 2u8;
     let mosi = (ui_in & 4u8) == 4u8;

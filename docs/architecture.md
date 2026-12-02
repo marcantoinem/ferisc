@@ -86,9 +86,11 @@ FIFO) and when it has a delay. During a stall the side-set value is still
 driven. During delay cycles nothing changes.
 
 Pin writes become visible on the pads one system clock after the step that
-issued them. Inputs are used as sampled by the step; ferisc adds no
-synchronizer, so the program must tolerate one cycle of metastability
-margin (the pads are registered by Tiny Tapeout's I/O ring).
+issued them. The general inputs pass through a two-flop synchronizer before
+any state machine or the host reads them, so a step sees the value a pad had
+two system clocks earlier. A program that drives a pin and samples the reply
+(an SPI master, for example) must leave that round trip between the output
+step and the `in`.
 
 ## State machine registers
 

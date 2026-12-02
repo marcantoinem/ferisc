@@ -255,8 +255,10 @@ fn spi_master_loopback() -> TestResult {
     let program = assemble(
         "
         ; SPI mode 0 master, 8-bit frames: MOSI = OUT pin, SCK = side-set, MISO = IN pin.
+        ; MISO goes through the two-flop input synchroniser, so the bit is
+        ; sampled one clock later than the bare SCK half period would allow.
         .side_set 1
-            out pins, 1   side 0 [1]
+            out pins, 1   side 0 [2]
             in pins, 1    side 1 [1]
         ",
     )
@@ -294,7 +296,7 @@ fn spi_master_loopback() -> TestResult {
             h.write(reg::txf(0), b << 24); // MSB first from the top of OSR
         }
         h.enable(1);
-        h.ticks(200);
+        h.ticks(300);
         assert_eq!(*edges.borrow(), 32, "8 clocks per byte, then SCK idles low");
         assert_eq!((h.uo() >> 2) & 1, 0, "SCK idles low while stalled on autopull");
         let got: Vec<u32> = (0..4).map(|_| h.read(reg::rxf(0))).collect();
