@@ -1,0 +1,90 @@
+// Latch-based register file for the program memory and the TX FIFOs.
+//
+// Seen from the clock edges it behaves exactly like
+//
+//     always @(posedge clk) if (we) mem[addr] <= data;
+//
+// with every word readable at once on `q` (word i at q[i*WIDTH +: WIDTH]).
+// It stores each bit in a latch instead of a flip-flop, which is about a
+// third of the area once the hold mux, tie cell and hold buffer of a flop
+// are counted.
+//
+// Timing of a write requested in cycle N:
+//   - `we` and `addr` are sampled by a per-word clock gate at the end of
+//     cycle N, like a flip-flop would;
+//   - the word's latches are transparent during the high phase of cycle
+//     N + 1 and capture `data_held`.
+// `data_held` must therefore be stable from before the end of cycle N to
+// the middle of cycle N + 1: connect it to a `ferisc_hold_low` of the
+// write data. That latch and the word latches form a master/slave pair,
+// so no path borrows time. `data` is only used by the flip-flop model.
+//
+// Define FERISC_FLOP_RAM to get the plain flip-flop implementation (FPGA).
+`default_nettype none
+
+module ferisc_latch_ram #(
+    parameter int WORDS = 32,
+    parameter int AW = 5,
+    parameter int WIDTH = 16
+) (
+    input  wire                   clk,
+    input  wire                   we,
+    input  wire [AW-1:0]          addr,
+    input  wire [WIDTH-1:0]       data,
+    input  wire [WIDTH-1:0]       data_held,
+    output wire [WORDS*WIDTH-1:0] q
+);
+`ifdef FERISC_FLOP_RAM
+    reg [WORDS*WIDTH-1:0] mem;
+    always @(posedge clk) begin
+        if (we) mem[addr*WIDTH +: WIDTH] <= data;
+    end
+    assign q = mem;
+    wire unused = &{1'b0, data_held};
+`else
+    wire unused = &{1'b0, data};
+    genvar i;
+    generate
+        for (i = 0; i < WORDS; i = i + 1) begin : word
+            wire sel = we && (addr == i);
+
+            // Clock gate: the enable is latched while the clock is low, so
+            // the gated clock cannot glitch.
+            reg en;
+            always_latch begin
+                if (!clk) en = sel;
+            end
+            wire gclk = clk & en;
+
+            reg [WIDTH-1:0] bits;
+            always_latch begin
+                if (gclk) bits = data_held;
+            end
+            assign q[i*WIDTH +: WIDTH] = bits;
+        end
+    endgenerate
+`endif
+endmodule
+
+// Master latch for the write data of `ferisc_latch_ram`: transparent while
+// the clock is low, holding while it is high.
+module ferisc_hold_low #(
+    parameter int WIDTH = 32
+) (
+    input  wire             clk,
+    input  wire [WIDTH-1:0] d,
+    output wire [WIDTH-1:0] q
+);
+`ifdef FERISC_FLOP_RAM
+    assign q = d;
+    wire unused = &{1'b0, clk};
+`else
+    reg [WIDTH-1:0] held;
+    always_latch begin
+        if (!clk) held = d;
+    end
+    assign q = held;
+`endif
+endmodule
+
+`default_nettype wire

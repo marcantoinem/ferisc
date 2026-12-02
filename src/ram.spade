@@ -1,0 +1,40 @@
+use std::ports::new_mut_wire;
+use std::ports::read_mut_wire;
+
+// Implemented in src/ferisc_ram.sv.
+#[no_mangle(all)]
+extern entity ferisc_latch_ram<#uint WORDS, #uint AW, #uint WIDTH>(
+    clk: clock,
+    we: bool,
+    addr: uint<AW>,
+    data: uint<WIDTH>,
+    data_held: uint<WIDTH>,
+    q: inv [uint<WIDTH>; WORDS],
+);
+
+#[no_mangle(all)]
+extern entity ferisc_hold_low<#uint WIDTH>(clk: clock, d: uint<WIDTH>, q: inv uint<WIDTH>);
+
+/// Holds write data for `latch_ram`: follows `d` while the clock is low and
+/// keeps it while the clock is high.
+pub entity hold_low<#uint WIDTH>(clk: clock, d: uint<WIDTH>) -> uint<WIDTH> {
+    let q = inst new_mut_wire();
+    let _ = inst ferisc_hold_low::<WIDTH>(clk, d, q);
+    inst read_mut_wire(q)
+}
+
+/// Register file with one write port and all words readable at once.
+///
+/// Behaves like a register array written with `data` when `we`, but stores
+/// the bits in latches. `data_held` must be `hold_low` of `data`.
+pub entity latch_ram<#uint WORDS, #uint AW, #uint WIDTH>(
+    clk: clock,
+    we: bool,
+    addr: uint<AW>,
+    data: uint<WIDTH>,
+    data_held: uint<WIDTH>,
+) -> [uint<WIDTH>; WORDS] {
+    let q = inst new_mut_wire();
+    let _ = inst ferisc_latch_ram::<WORDS, AW, WIDTH>(clk, we, addr, data, data_held, q);
+    inst read_mut_wire(q)
+}

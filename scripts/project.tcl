@@ -4,6 +4,7 @@ set out [file join $root build vivado]
 set inputs [file join $out inputs]
 set sources [list \
     [file join $root build spade.sv] \
+    [file join $root src ferisc_ram.sv] \
     [file join $root constraints pynq_z2.xdc] \
     [file normalize [info script]]]
 
@@ -33,11 +34,14 @@ file delete -force [file join $inputs project.tcl]
 create_project -force pynq_z2 $out -part xc7z020clg400-1
 file mkdir $inputs
 # Use stable project-local inputs so timestamp-only changes cannot stale runs.
-foreach source [lrange $sources 0 1] {
+foreach source [lrange $sources 0 2] {
     file copy -force $source [file join $inputs [file tail $source]]
 }
 set_property target_language Verilog [current_project]
 add_files [file join $inputs spade.sv]
+add_files [file join $inputs ferisc_ram.sv]
+# FPGAs have no use for latch storage: build the memories from flip-flops.
+set_property verilog_define {FERISC_FLOP_RAM} [current_fileset]
 add_files -fileset constrs_1 [file join $inputs pynq_z2.xdc]
 create_ip -name clk_wiz -vendor xilinx.com -library ip -version 6.0 \
     -module_name clk_wiz_200
