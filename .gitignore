@@ -17,6 +17,7 @@ gds_render.png
 pdk/
 __pycache__/
 test/sim_build/
+test/lockstep/build*/
 test/results.xml
 test/tb.fst
 test/tb.vcd

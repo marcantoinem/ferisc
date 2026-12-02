@@ -19,11 +19,13 @@ are in [docs/architecture.md](docs/architecture.md).
 | `src/harness.rs` | Cycle-level harness that speaks the host protocol |
 | `tests/integration.rs` | Whole-chip tests: UART TX/RX, SPI master, FIFOs, IRQs |
 | `test/` | cocotb smoke test, also run on the gate-level netlist |
+| `test/lockstep/` | Random-traffic comparison of the latch memories against the flop memories, or against another build |
 
 ```sh
 nix develop .#sim  # Light shell: Spade, Verilator, Icarus, cocotb, Rust
 make test          # Assembler unit tests and whole-chip Rust/Marlin tests
 make tt-test       # Test the Tiny Tapeout interface with cocotb/Icarus
+make tt-lockstep   # Compare the ASIC (latch) and FPGA (flop) memories cycle by cycle
 make waveform      # Open build/ferisc.vcd in Surfer
 make tt-sources    # Compile Spade and export src/ferisc.sv for Tiny Tapeout
 ```
