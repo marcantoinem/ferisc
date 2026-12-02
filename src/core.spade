@@ -1,5 +1,4 @@
-use std::mem::clocked_memory;
-use std::mem::read_memory;
+use super::bits::write32;
 
 use super::sm::sm;
 use super::sm::SmConfig;
@@ -162,7 +161,7 @@ pub entity ferisc_core(
     // Program memory: 32 x 16 bit, written by the host only.
     let imem_addr: uint<5> = trunc(wr_addr.unwrap_or(0u7));
     let imem_we = match wr_addr { Some(a) => a < 32u7, None => false };
-    let imem = inst clocked_memory::<32, 1, 5, uint<16>>(clk, [(imem_we, imem_addr, trunc(wr_data))]);
+    reg(clk) imem: [uint<16>; 32] = write32(imem, imem_we, imem_addr, trunc(wr_data));
 
     let ctrl_write = wr_addr == Some(addr_ctrl());
     let restart: uint<4> = if ctrl_write { trunc(wr_data >> 4u32) } else { 0u4 };
@@ -172,13 +171,13 @@ pub entity ferisc_core(
     let popped = host.read_done;
 
     let s0 = inst slot(clk, rst, 0u2, write, popped == Some(44u7), bit4(enable, 0u32), bit4(restart, 0u32),
-        inst read_memory(imem, s0.sm.pc), in_vec, irq);
+        imem[s0.sm.pc], in_vec, irq);
     let s1 = inst slot(clk, rst, 1u2, write, popped == Some(45u7), bit4(enable, 1u32), bit4(restart, 1u32),
-        inst read_memory(imem, s1.sm.pc), in_vec, irq);
+        imem[s1.sm.pc], in_vec, irq);
     let s2 = inst slot(clk, rst, 2u2, write, popped == Some(46u7), bit4(enable, 2u32), bit4(restart, 2u32),
-        inst read_memory(imem, s2.sm.pc), in_vec, irq);
+        imem[s2.sm.pc], in_vec, irq);
     let s3 = inst slot(clk, rst, 3u2, write, popped == Some(47u7), bit4(enable, 3u32), bit4(restart, 3u32),
-        inst read_memory(imem, s3.sm.pc), in_vec, irq);
+        imem[s3.sm.pc], in_vec, irq);
 
     // IRQ flags: sets win over clears in the same cycle.
     let host_clr: uint<8> = if wr_addr == Some(addr_irq()) { trunc(wr_data) } else { 0u8 };
@@ -216,7 +215,7 @@ pub entity ferisc_core(
     };
     let low2: uint<2> = trunc(a);
     let rd_data = if a < 32u7 {
-        zext(inst read_memory(imem, trunc(a)))
+        zext(imem[trunc::<uint<7>, uint<5>>(a)])
     } else if a == addr_ctrl() {
         zext(enable)
     } else if a == addr_fstat() {
