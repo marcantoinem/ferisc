@@ -1,10 +1,12 @@
-use super::bits::write32;
+use super::ram::hold_low;
+use super::ram::latch_ram;
 
 use super::sm::sm;
 use super::sm::SmConfig;
 use super::sm::SmInputs;
 use super::sm::SmOutputs;
 use super::fifo::fifo4;
+use super::fifo::fifo4_held;
 use super::fifo::FifoStatus;
 use super::host::host_spi;
 
@@ -71,6 +73,7 @@ entity slot(
     rst: bool,
     n: uint<2>,
     write: Option<(uint<7>, uint<32>)>,
+    write_held: uint<32>,
     rx_pop: bool,
     enable: bool,
     restart: bool,
@@ -102,7 +105,7 @@ entity slot(
         };
 
     let tx_push = if wr_addr == Some(40u7 +. n7) { Some(wr_data) } else { None };
-    let tx = inst fifo4(clk, rst, restart, tx_push, sm_out.tx_pop);
+    let tx = inst fifo4_held(clk, rst, restart, tx_push, write_held, sm_out.tx_pop);
     let rx = inst fifo4(clk, rst, restart, sm_out.rx_push, rx_pop);
 
     let cfg = decode_config(clkdiv, execctrl, shiftctrl, pinctrl);
@@ -158,10 +161,15 @@ pub entity ferisc_core(
     let wr_addr = match write { Some((a, _)) => Some(a), None => None };
     let wr_data = match write { Some((_, d)) => d, None => 0u32 };
 
-    // Program memory: 32 x 16 bit, written by the host only.
+    // Host write data held for the latch memories (program memory, TX FIFOs).
+    let write_held = inst hold_low::<32>(clk, wr_data);
+
+    // Program memory: 32 x 16 bit, written by the host only. Latch storage.
     let imem_addr: uint<5> = trunc(wr_addr.unwrap_or(0u7));
     let imem_we = match wr_addr { Some(a) => a < 32u7, None => false };
-    reg(clk) imem: [uint<16>; 32] = write32(imem, imem_we, imem_addr, trunc(wr_data));
+    let imem: [uint<16>; 32] = inst latch_ram::<32, 5, 16>(
+        clk, imem_we, imem_addr, trunc(wr_data), trunc(write_held)
+    );
 
     let ctrl_write = wr_addr == Some(addr_ctrl());
     let restart: uint<4> = if ctrl_write { trunc(wr_data >> 4u32) } else { 0u4 };
@@ -170,13 +178,13 @@ pub entity ferisc_core(
 
     let popped = host.read_done;
 
-    let s0 = inst slot(clk, rst, 0u2, write, popped == Some(44u7), bit4(enable, 0u32), bit4(restart, 0u32),
+    let s0 = inst slot(clk, rst, 0u2, write, write_held, popped == Some(44u7), bit4(enable, 0u32), bit4(restart, 0u32),
         imem[s0.sm.pc], in_vec, irq);
-    let s1 = inst slot(clk, rst, 1u2, write, popped == Some(45u7), bit4(enable, 1u32), bit4(restart, 1u32),
+    let s1 = inst slot(clk, rst, 1u2, write, write_held, popped == Some(45u7), bit4(enable, 1u32), bit4(restart, 1u32),
         imem[s1.sm.pc], in_vec, irq);
-    let s2 = inst slot(clk, rst, 2u2, write, popped == Some(46u7), bit4(enable, 2u32), bit4(restart, 2u32),
+    let s2 = inst slot(clk, rst, 2u2, write, write_held, popped == Some(46u7), bit4(enable, 2u32), bit4(restart, 2u32),
         imem[s2.sm.pc], in_vec, irq);
-    let s3 = inst slot(clk, rst, 3u2, write, popped == Some(47u7), bit4(enable, 3u32), bit4(restart, 3u32),
+    let s3 = inst slot(clk, rst, 3u2, write, write_held, popped == Some(47u7), bit4(enable, 3u32), bit4(restart, 3u32),
         imem[s3.sm.pc], in_vec, irq);
 
     // IRQ flags: sets win over clears in the same cycle.

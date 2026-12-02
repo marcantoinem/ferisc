@@ -1,4 +1,5 @@
 mod bits;
+mod ram;
 mod fifo;
 mod sm;
 mod host;

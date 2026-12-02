@@ -15,6 +15,7 @@ VERILOG_SOURCES += $(CURDIR)/gate_level_netlist.v
 SIM_BUILD = sim_build/gl
 else
 VERILOG_SOURCES += $(abspath ../src/ferisc.sv)
+VERILOG_SOURCES += $(abspath ../src/ferisc_ram.sv)
 SIM_BUILD = sim_build/rtl
 endif
 

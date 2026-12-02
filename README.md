@@ -14,6 +14,7 @@ are in [docs/architecture.md](docs/architecture.md).
 | `src/sm.spade` | One state machine: decode, shift registers, pins, stalls |
 | `src/core.spade` | Four state machines, program memory, FIFOs, IRQ flags, register map |
 | `src/host.spade` | Host SPI bridge |
+| `src/ferisc_ram.sv` | Latch storage for the program memory and TX FIFOs (`src/ram.spade` wraps it) |
 | `src/asm.rs` | Assembler (`ferisc_test::asm::assemble`) |
 | `src/harness.rs` | Cycle-level harness that speaks the host protocol |
 | `tests/integration.rs` | Whole-chip tests: UART TX/RX, SPI master, FIFOs, IRQs |
