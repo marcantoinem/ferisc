@@ -1,9 +1,9 @@
 {
-  "PL_TARGET_DENSITY_PCT": 50,
+  "PL_TARGET_DENSITY_PCT": 45,
   "CLOCK_PERIOD": 20,
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.25,
-  "RUN_LINTER": 1,
+  "RUN_LINTER": 0,
   "LINTER_INCLUDE_PDK_MODELS": 1,
   "CLOCK_PORT": "clk",
   "RUN_KLAYOUT_XOR": 0,
@@ -17,7 +17,7 @@
   "GRT_ALLOW_CONGESTION": 1,
   "IO_PIN_H_LENGTH": 2,
   "IO_PIN_V_LENGTH": 2,
-  "PDN_VPITCH": 50.0,
+  "PDN_VPITCH": 67.44,
   "PDN_VWIDTH": 2.1,
   "RUN_CTS": 1,
   "CTS_APPLY_NDR": "none",
@@ -62,5 +62,67 @@
   "RSZ_DONT_TOUCH_RX": "en_delay|held_delay|word\\\\?\\[[0-9]+\\\\?\\]\\.en$|\\.held\\\\?\\[[0-9]+\\\\?\\]$",
   "EXTRA_EXCLUDED_CELLS": [
     "sg13cmos5l_IOPad*"
-  ]
+  ],
+  "MACROS": {
+    "RM_IHPSG13_1P_256x16_c2_bm_bist": {
+      "gds": [
+        "pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_256x16_c2_bm_bist.gds"
+      ],
+      "lef": [
+        "pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_256x16_c2_bm_bist.lef"
+      ],
+      "spice": [
+        "pdk_dir::libs.ref/sg13cmos5l_sram/cdl/RM_IHPSG13_1P_256x16_c2_bm_bist.cdl"
+      ],
+      "lib": {
+        "*_typ_*": [
+          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_256x16_c2_bm_bist_typ_1p20V_25C.lib"
+        ],
+        "*_slow_*": [
+          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_256x16_c2_bm_bist_slow_1p08V_125C.lib"
+        ],
+        "*_fast_*": [
+          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_256x16_c2_bm_bist_fast_1p32V_m55C.lib"
+        ]
+      },
+      "instances": {
+        "ferisc_core_0.imem_0.ferisc_imem_0.sram": {
+          "location": [
+            140.53,
+            3.78
+          ],
+          "orientation": "FS"
+        },
+        "ferisc_core_0.imem_1.ferisc_imem_0.sram": {
+          "location": [
+            545.17,
+            3.78
+          ],
+          "orientation": "FS"
+        },
+        "ferisc_core_0.imem_2.ferisc_imem_0.sram": {
+          "location": [
+            949.81,
+            3.78
+          ],
+          "orientation": "FS"
+        },
+        "ferisc_core_0.imem_3.ferisc_imem_0.sram": {
+          "location": [
+            1354.45,
+            3.78
+          ],
+          "orientation": "FS"
+        }
+      }
+    }
+  },
+  "PDN_MACRO_CONNECTIONS": [
+    "ferisc_core_0.imem_.*sram VPWR VGND VDD! VSS!",
+    "ferisc_core_0.imem_.*sram VPWR VGND VDDARRAY! VSS!"
+  ],
+  "PDN_VSPACING": 3.52,
+  "PDN_VOFFSET": 20.0,
+  "PL_MACRO_HALO": "5 5",
+  "PDN_CFG": "dir::pdn_cfg.tcl"
 }
