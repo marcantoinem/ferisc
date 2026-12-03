@@ -5,7 +5,7 @@ use super::sm::SmConfig;
 use super::sm::SmInputs;
 use super::sm::SmOutputs;
 use super::ram::hold_low;
-use super::fifo::fifo4_held;
+use super::fifo::fifo_held;
 use super::fifo::FifoStatus;
 use super::host::host_spi;
 
@@ -17,7 +17,7 @@ fn addr_irq_force() -> uint<7> { 35u7 }
 fn addr_padout() -> uint<7> { 36u7 }
 fn addr_padin() -> uint<7> { 37u7 }
 fn addr_id() -> uint<7> { 38u7 }
-fn id_value() -> uint<32> { 1179779076u32 } // 0x46520004
+fn id_value() -> uint<32> { 1179779077u32 } // 0x46520005
 fn addr_imem_page() -> uint<7> { 76u7 }
 fn reset_imem_page() -> uint<8> { 240u8 } // page 0, all state machines
 fn addr_host_cfg() -> uint<7> { 77u7 }
@@ -97,8 +97,9 @@ pub struct SlotOutputs {
 }
 
 /// One state machine with its configuration registers and FIFOs.
-entity slot(
+entity slot<#uint D, #uint AW>(
     clk: clock,
+    depth: uint<4>,
     rst: bool,
     n: uint<2>,
     write: Option<(uint<7>, uint<32>)>,
@@ -139,16 +140,15 @@ entity slot(
             None => if sm_out.forced_done || restart { None } else { exec_pending },
         };
 
-    // TX and RX FIFOs: 4-word latch FIFOs on the state machine side with a
-    // 64 + 64 word SRAM ring behind them (src/fifo.spade).
+    // TX and RX FIFOs: D-word latch FIFOs (src/fifo.spade).
     let tx_push = if wr_addr == Some(40u7 +. n7) { Some(wr_data) } else { None };
     // Write data are held by a master latch in each slot (hold_low), close
     // to the word latches it feeds.
     let tx_held = inst hold_low::<32>(clk, wr_data);
-    let tx = inst fifo4_held(clk, rst, restart, tx_push, tx_held, sm_out.tx_pop);
+    let tx = inst fifo_held::<D, AW>(clk, rst, depth, restart, tx_push, tx_held, sm_out.tx_pop);
     let rx_data = match sm_out.rx_push { Some(w) => w, None => 0u32 };
     let rx_held = inst hold_low::<32>(clk, rx_data);
-    let rx = inst fifo4_held(clk, rst, restart, sm_out.rx_push, rx_held, rx_pop);
+    let rx = inst fifo_held::<D, AW>(clk, rst, depth, restart, sm_out.rx_push, rx_held, rx_pop);
 
     let cfg = decode_config(clkdiv, execctrl, shiftctrl, pinctrl, codectrl);
     let sm_out = inst sm(clk, rst, cfg, SmInputs$(
@@ -279,13 +279,15 @@ pub entity ferisc_core(
 
     let popped = host.read_done;
 
-    let s0 = inst slot(clk, rst, 0u2, write, popped == Some(44u7), bit4(enable, 0u32), bit4(restart, 0u32),
+    // SM0 and SM1 (full-speed line protocols: 10BASE-T, USB) get 8-word
+    // FIFOs, SM2 and SM3 4-word ones.
+    let s0 = inst slot::<8, 3>(clk, 8u4, rst, 0u2, write, popped == Some(44u7), bit4(enable, 0u32), bit4(restart, 0u32),
         q0, hold0, in_vec, irq, host.addr, pad_out, pad_dir);
-    let s1 = inst slot(clk, rst, 1u2, write, popped == Some(45u7), bit4(enable, 1u32), bit4(restart, 1u32),
+    let s1 = inst slot::<8, 3>(clk, 8u4, rst, 1u2, write, popped == Some(45u7), bit4(enable, 1u32), bit4(restart, 1u32),
         q1, hold1, in_vec, irq, host.addr, s0.chain_out, s0.chain_dir);
-    let s2 = inst slot(clk, rst, 2u2, write, popped == Some(46u7), bit4(enable, 2u32), bit4(restart, 2u32),
+    let s2 = inst slot::<4, 2>(clk, 4u4, rst, 2u2, write, popped == Some(46u7), bit4(enable, 2u32), bit4(restart, 2u32),
         q2, hold2, in_vec, irq, host.addr, s1.chain_out, s1.chain_dir);
-    let s3 = inst slot(clk, rst, 3u2, write, popped == Some(47u7), bit4(enable, 3u32), bit4(restart, 3u32),
+    let s3 = inst slot::<4, 2>(clk, 4u4, rst, 3u2, write, popped == Some(47u7), bit4(enable, 3u32), bit4(restart, 3u32),
         q3, hold3, in_vec, irq, host.addr, s2.chain_out, s2.chain_dir);
 
     // IRQ flags: sets win over clears in the same cycle.

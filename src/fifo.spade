@@ -7,15 +7,16 @@ pub struct FifoStatus {
     full: bool,
 }
 
-/// Four-entry FIFO of 32-bit words with latch storage.
+/// FIFO of D 32-bit words with latch storage, D = 2^AW = `depth`, at most 8.
 ///
 /// A push to a full FIFO is dropped. A pop of an empty FIFO does nothing.
 /// Push and pop in the same cycle are both honoured. `flush` empties it.
 ///
 /// `push_held` must be `hold_low` of the pushed word.
-pub entity fifo4_held(
+pub entity fifo_held<#uint D, #uint AW>(
     clk: clock,
     rst: bool,
+    depth: uint<4>,
     flush: bool,
     push: Option<uint<32>>,
     push_held: uint<32>,
@@ -23,8 +24,10 @@ pub entity fifo4_held(
 ) -> FifoStatus {
     decl wr_ptr, rd_ptr;
 
-    let empty = wr_ptr == rd_ptr;
-    let full = (wr_ptr ^ rd_ptr) == 4u3;
+    // Pointers count modulo 16; the word index is their low AW bits.
+    let count = wr_ptr -. rd_ptr;
+    let empty = count == 0u4;
+    let full = count == depth;
 
     let do_push = match push {
         Some(_) => !full,
@@ -32,18 +35,18 @@ pub entity fifo4_held(
     };
     let do_pop = pop && !empty;
 
-    let wr_addr: uint<2> = trunc(wr_ptr);
-    let rd_addr: uint<2> = trunc(rd_ptr);
+    let wr_addr: uint<AW> = trunc(wr_ptr);
+    let rd_addr: uint<AW> = trunc(rd_ptr);
 
-    let mem: [uint<32>; 4] = inst latch_ram::<4, 2, 32>(
+    let mem: [uint<32>; D] = inst latch_ram::<D, AW, 32>(
         clk, do_push && !flush, wr_addr, push.unwrap_or(0u32), push_held
     );
     let head = mem[rd_addr];
 
-    reg(clk) wr_ptr: uint<3> reset(rst: 0u3) =
-        if flush { 0u3 } else if do_push { wr_ptr +. 1u3 } else { wr_ptr };
-    reg(clk) rd_ptr: uint<3> reset(rst: 0u3) =
-        if flush { 0u3 } else if do_pop { rd_ptr +. 1u3 } else { rd_ptr };
+    reg(clk) wr_ptr: uint<4> reset(rst: 0u4) =
+        if flush { 0u4 } else if do_push { wr_ptr +. 1u4 } else { wr_ptr };
+    reg(clk) rd_ptr: uint<4> reset(rst: 0u4) =
+        if flush { 0u4 } else if do_pop { rd_ptr +. 1u4 } else { rd_ptr };
 
     FifoStatus$(head, empty, full)
 }

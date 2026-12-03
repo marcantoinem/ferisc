@@ -16,7 +16,7 @@ REG_CTRL = 0x20
 REG_ID = 0x26
 REG_PINCTRL0 = 0x33
 REG_EXEC0 = 0x44
-ID_VALUE = 0x46520004
+ID_VALUE = 0x46520005
 
 
 def host_pins(dut, sck, csn, mosi):

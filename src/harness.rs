@@ -45,7 +45,11 @@ pub mod reg {
     pub const HOST_CFG: u8 = 0x4D;
 }
 
-pub const ID_VALUE: u32 = 0x4652_0004;
+pub const ID_VALUE: u32 = 0x4652_0005;
+
+/// Depth of the TX and RX FIFOs of each state machine (the `slot` generics in
+/// src/core.spade).
+pub const FIFO_DEPTHS: [u32; 4] = [8, 8, 4, 4];
 
 /// Pin groups of one state machine (`PINCTRL`).
 #[derive(Debug, Clone, Copy, Default)]

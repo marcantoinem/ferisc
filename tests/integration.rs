@@ -4,7 +4,7 @@
 use ferisc::asm::assemble;
 use ferisc::{code, instr, programs};
 use ferisc_test::Chip;
-use ferisc_test::harness::{Harness, ID_VALUE, Pins, Shift, SmSetup, reg};
+use ferisc_test::harness::{FIFO_DEPTHS, Harness, ID_VALUE, Pins, Shift, SmSetup, reg};
 use marlin::{
     spade::prelude::*,
     verilator::tracing::{TraceFile, Waveform},
@@ -182,20 +182,30 @@ fn fifo_order_and_capacity() -> TestResult {
         isr = osr;
         push();
     };
-    with_chip(|mut h| {
-        h.load(&program);
-        h.configure(1, &program, SmSetup::default());
-        for w in 0..6u32 {
-            h.write(reg::txf(1), 100 + w);
-        }
-        assert_ne!(h.read(reg::FSTAT) & (1 << 17), 0, "TX FIFO 1 full after 4 words");
-        h.enable(0b10);
-        h.ticks(40);
-        // 4 words fit in TX, the SM moves them to RX (4 deep) while draining.
-        let got: Vec<u32> = (0..4).map(|_| h.read(reg::rxf(1))).collect();
-        assert_eq!(got, vec![100, 101, 102, 103]);
-        assert_eq!(h.read(reg::rxf(1)), 0, "empty RX FIFO reads 0");
-    })
+    for sm in 0..4u8 {
+        let depth = FIFO_DEPTHS[sm as usize];
+        let full_bit = 1 << (16 + sm);
+        with_chip(|mut h| {
+            h.load(&program);
+            h.configure(sm, &program, SmSetup::default());
+            for w in 0..depth - 1 {
+                h.write(reg::txf(sm), 100 + w);
+            }
+            assert_eq!(h.read(reg::FSTAT) & full_bit, 0, "TX FIFO {sm} not full yet");
+            for w in depth - 1..depth + 2 {
+                h.write(reg::txf(sm), 100 + w);
+            }
+            assert_ne!(h.read(reg::FSTAT) & full_bit, 0, "TX FIFO {sm} full");
+            h.enable(1 << sm);
+            h.ticks(80);
+            // TX empties into RX (as deep) while the state machine drains it;
+            // the words pushed while TX was full were dropped.
+            let got: Vec<u32> = (0..depth).map(|_| h.read(reg::rxf(sm))).collect();
+            assert_eq!(got, (100..100 + depth).collect::<Vec<u32>>(), "SM{sm}");
+            assert_eq!(h.read(reg::rxf(sm)), 0, "empty RX FIFO {sm} reads 0");
+        })?;
+    }
+    Ok(())
 }
 
 #[test]
@@ -206,9 +216,11 @@ fn fifo_stream_and_burst_reads() -> TestResult {
         h.configure(2, &program, SmSetup::default());
         h.enable(0b100);
         let mut next = 0u32;
+        // With the SM echoing, TX and RX together take 1.5 times a FIFO's
+        // depth (6 words for SM2's 4-word FIFOs).
+        let chunk = FIFO_DEPTHS[2] * 3 / 2;
         for round in 0..8u32 {
-            // 4 words in TX, 4 in RX: 6 fit with the SM echoing.
-            let words: Vec<u32> = (0..6).map(|i| round << 16 | i).collect();
+            let words: Vec<u32> = (0..chunk).map(|i| round << 16 | i).collect();
             for &w in &words {
                 h.write(reg::txf(2), w);
             }
@@ -220,8 +232,8 @@ fn fifo_stream_and_burst_reads() -> TestResult {
                 }
             } else {
                 // Burst read: the FIFO address does not auto-increment.
-                assert_eq!(h.read_burst(reg::rxf(2), 6), words, "burst from word {next}");
-                next += 6;
+                assert_eq!(h.read_burst(reg::rxf(2), chunk as usize), words, "burst from word {next}");
+                next += chunk;
             }
         }
         assert_eq!(h.read(reg::FSTAT) & (1 << 10), 1 << 10, "RX FIFO 2 empty");
@@ -469,8 +481,8 @@ fn host_quad_mode() -> TestResult {
         assert_eq!(h.read(reg::clkdiv(0)), 0x1234);
         let words: Vec<u32> = (0..40u32).map(|i| i.wrapping_mul(0x9E37_79B9)).collect();
         h.enable(0b1000);
-        // Streams in bursts of 4 words (the FIFOs are 4 deep).
-        for chunk in words.chunks(4) {
+        // Streams in bursts of 8 words (the FIFOs are 8 deep).
+        for chunk in words.chunks(8) {
             h.write_burst(reg::txf(3), chunk);
             h.ticks(20);
             assert_eq!(h.read_burst(reg::rxf(3), chunk.len()), chunk);
