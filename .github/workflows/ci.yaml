@@ -202,10 +202,15 @@ jobs:
     runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted"]') }}
     steps:
       - uses: actions/checkout@v6
-      # The action downloads Icarus with wget, missing from the runner image.
-      - name: Install wget
+      # The action downloads Icarus with wget and runs the test with make, both
+      # missing from the runner image.
+      - name: Install wget and make
         if: runner.environment != 'github-hosted'
-        run: command -v wget || (sudo apt-get update -q && sudo apt-get install -y -q wget)
+        run: |
+          if ! command -v wget || ! command -v make; then
+            sudo apt-get update -q
+            sudo apt-get install -y -q --no-install-recommends wget make
+          fi
       - uses: TinyTapeout/tt-gds-action/gl_test@ihp-cmos5l
 
   viewer:
