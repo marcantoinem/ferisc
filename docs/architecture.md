@@ -110,7 +110,7 @@ step and the `in`.
 | `ISR` | 32 | 0 | Input shift register, emptied into the RX FIFO |
 | `isr_count` | 6 | 0 | Bits shifted into `ISR` since the last push |
 | `delay` | 5 | 0 | Remaining delay steps |
-| `crc` | 16 | 0 | Line coder: CRC register |
+| `crc` | 32 | 0 | Line coder: CRC register (top 16 bits unless `crc32`) |
 | `run`, `level`, `pace` | 3, 1, 5 | 0 | Line coder: stuffing run, last line level, steps left in the bit period |
 | `half`, `last` | 1, 1 | 0 | Line coder: a Manchester bit is half done; level of the RX pin at the previous step |
 
@@ -259,6 +259,7 @@ configured with `CODECTRL`:
 | `manchester` | Manchester code (IEEE 802.3, 10BASE-T, DALI, RC5): each bit is two half periods, its complement then itself. `bit_steps` is then half a bit; `nrzi` and stuffing are ignored |
 | `bit_steps` | Bit period in steps, minus one |
 | `crc_poly` | CRC polynomial without its leading term, most significant coefficient in bit 15. Shorter CRCs sit at the top: CRC-15 of CAN is `0x4599 << 1` |
+| `crc32` | 32-bit CRC of IEEE 802.3 (Ethernet FCS, zip, HDLC-32), polynomial `0x04C11DB7`; `crc_poly` is then ignored |
 
 With `tx_code` or `rx_code` set, three instructions become line operations:
 
@@ -325,9 +326,15 @@ raw levels do not.
   `mov crc, ~null`. It takes the value from the position described below.
 - `mov destination, crc` reads it in the order `out` will send it, highest
   coefficient first: in bits 31 to 16 when `OSR` shifts left, bit-reversed
-  in bits 15 to 0 when it shifts right. `mov osr, ~crc` gives the inverted
-  CRC of USB and HDLC. A receiver that runs the received CRC through the
-  coder can test the remainder with `mov x, crc`.
+  in bits 15 to 0 when it shifts right (the whole word, plain or reversed,
+  with `crc32`). `mov osr, ~crc` gives the inverted CRC of USB and HDLC. A
+  receiver that runs the received CRC through the coder can test the
+  remainder with `mov x, crc`.
+- Ethernet FCS: `crc32`, bytes sent LSB first (`OSR` shifting right),
+  `mov crc, ~null` after the SFD, `mov osr, ~crc` then 32 `out pins, 1`
+  after the data. A receiver that also runs the FCS through the coder ends
+  with the residue `0xC704DD7B`, which `mov` reads bit-reversed
+  (`0xDEBB20E3`) when shifting right.
 
 The transmit and receive directions of one state machine share the coder
 state, so a link normally uses one state machine per direction. Restarting
@@ -400,7 +407,7 @@ or of the previous word arrives; reading an RX FIFO pops it at that moment.
 | 0x33 + 4n | `PINCTRL[n]` | RW | `[3:0]` out_base, `[8:4]` out_count, `[12:9]` set_base, `[15:13]` set_count, `[19:16]` side_base, `[22:20]` side_count, `[27:24]` in_base |
 | 0x40 + n | `PC[n]` | R | Current PC of SM n |
 | 0x44 + n | `EXEC[n]` | W | Execute `[15:0]` as the next instruction of SM n |
-| 0x48 + n | `CODECTRL[n]` | RW | `[0]` tx_code, `[1]` rx_code, `[2]` nrzi, `[3]` stuff_ones, `[6:4]` stuff_len, `[7]` resync, `[12:8]` bit_steps, `[13]` manchester, `[31:16]` crc_poly |
+| 0x48 + n | `CODECTRL[n]` | RW | `[0]` tx_code, `[1]` rx_code, `[2]` nrzi, `[3]` stuff_ones, `[6:4]` stuff_len, `[7]` resync, `[12:8]` bit_steps, `[13]` manchester, `[14]` crc32, `[31:16]` crc_poly |
 | 0x4C | `IMEM_PAGE` | RW | `[2:0]` page seen at `INSTR`, `[7:4]` state machines whose memory `INSTR` writes; reads come from the lowest one. Reset `0xF0` |
 | 0x4D | `HOST_CFG` | RW | `[0]` quad mode for the next transactions. Reset 0 |
 

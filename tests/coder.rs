@@ -4,7 +4,7 @@
 use ferisc::Program;
 use ferisc::asm::assemble;
 use ferisc_test::Chip;
-use ferisc_test::coder::{LineCode, Stuff, bytes_msb_first, crc, lsb_first, manchester_decode, manchester_encode, msb_first};
+use ferisc_test::coder::{CRC32_POLY, LineCode, Stuff, bytes_msb_first, crc, crc_wide, lsb_first, manchester_decode, manchester_encode, msb_first};
 use ferisc_test::harness::{Coder, Harness, Pins, Shift, SmSetup, reg};
 use marlin::spade::prelude::*;
 use std::cell::RefCell;
@@ -65,7 +65,7 @@ fn codectrl_register() -> TestResult {
     with_chip(|mut h| {
         assert_eq!(h.read(reg::codectrl(0)), 0, "the coder is off after reset");
         h.write(reg::codectrl(2), 0xFFFF_FFFF);
-        assert_eq!(h.read(reg::codectrl(2)), 0xFFFF_3FFF);
+        assert_eq!(h.read(reg::codectrl(2)), 0xFFFF_7FFF);
         assert_eq!(h.read(reg::codectrl(1)), 0);
         assert_eq!(usb_coder(true, 11).codectrl(), 0x8005_0A6D);
     })
@@ -525,6 +525,28 @@ fn manchester_rx() -> TestResult {
         assert_eq!(manchester_decode(&broken), Err(index));
         let (_, irq) = run_rx(coder, "null", false, broken, true, count)?;
         assert_eq!(irq, 1 << 7, "seed {seed}: Manchester error");
+    }
+    Ok(())
+}
+
+#[test]
+fn ethernet_rx_crc32() -> TestResult {
+    // 10BASE-T style: Manchester, bytes LSB first, FCS = inverted CRC-32
+    // sent highest term first. After the FCS the register holds the 802.3
+    // residue 0xC704DD7B; `mov isr, crc` with right shifts reads it reversed.
+    let coder = Coder { rx: true, manchester: true, resync: true, bit_steps: 5, crc32: true, ..Coder::default() };
+    for (seed, len) in [(1u64, 6usize), (2, 11)] {
+        let frame: Vec<u8> = random_bits(seed + 600, 8 * len).chunks(8)
+            .map(|b| b.iter().rev().fold(0u8, |a, &x| a << 1 | u8::from(x))).collect();
+        let mut bits = lsb_first(&frame);
+        bits[0] = true; // the line falls when the frame starts
+        let fcs = !crc_wide(32, CRC32_POLY, 0xFFFF_FFFF, &bits);
+        bits.extend(msb_first(fcs, 32));
+        let reg = crc_wide(32, CRC32_POLY, 0xFFFF_FFFF, &bits);
+        assert_eq!(reg, 0xC704_DD7B);
+        let (words, irq) = run_rx(coder, "~null", true, manchester_encode(&bits), true, bits.len())?;
+        assert_eq!(*words.last().unwrap(), reg.reverse_bits(), "seed {seed}: CRC-32 residue");
+        assert_eq!(irq, 0);
     }
     Ok(())
 }

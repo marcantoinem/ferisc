@@ -128,6 +128,8 @@ pub struct Coder {
     pub bit_steps: u8,
     /// CRC polynomial, top-aligned in 16 bits, without its leading term.
     pub crc_poly: u16,
+    /// CRC-32 of IEEE 802.3 (polynomial 0x04C11DB7) instead of `crc_poly`.
+    pub crc32: bool,
 }
 
 impl Coder {
@@ -140,6 +142,7 @@ impl Coder {
             | u32::from(self.resync) << 7
             | u32::from(self.bit_steps.max(1) - 1 & 31) << 8
             | u32::from(self.manchester) << 13
+            | u32::from(self.crc32) << 14
             | u32::from(self.crc_poly) << 16
     }
 }

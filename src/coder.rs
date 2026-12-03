@@ -113,18 +113,26 @@ pub fn manchester_decode(halves: &[bool]) -> Result<Vec<bool>, usize> {
 /// Bit-serial CRC of up to 16 bits: `poly` without its leading term, `width`
 /// bits wide, register starting at `init`, bits fed in the order given.
 pub fn crc(width: u32, poly: u16, init: u16, bits: &[bool]) -> u16 {
-    let top = 1u32 << (width - 1);
-    let mask = (1u32 << width) - 1;
-    let mut reg = u32::from(init);
+    crc_wide(width, u32::from(poly), u32::from(init), bits) as u16
+}
+
+/// `crc` for up to 32 bits.
+pub fn crc_wide(width: u32, poly: u32, init: u32, bits: &[bool]) -> u32 {
+    let top = 1u64 << (width - 1);
+    let mask = (1u64 << width) - 1;
+    let mut reg = u64::from(init);
     for &bit in bits {
         let feedback = (reg & top != 0) != bit;
         reg = (reg << 1) & mask;
         if feedback {
-            reg ^= u32::from(poly);
+            reg ^= u64::from(poly);
         }
     }
-    reg as u16
+    reg as u32
 }
+
+/// IEEE 802.3 CRC-32 polynomial without its leading term.
+pub const CRC32_POLY: u32 = 0x04C1_1DB7;
 
 /// Bits of `value`, most significant of `width` first.
 pub fn msb_first(value: u32, width: u32) -> Vec<bool> {
@@ -173,6 +181,10 @@ mod tests {
         // CRC-16/X-25 (HDLC), same conventions.
         let hdlc = crc(16, 0x1021, 0xFFFF, &lsb_first(text));
         assert_eq!((!hdlc).reverse_bits(), 0x906E);
+        // CRC-32 of 802.3 (and zip): LSB first, register starts at ones,
+        // sent inverted, highest term first: as a reflected number, 0xCBF43926.
+        let reg = crc_wide(32, CRC32_POLY, 0xFFFF_FFFF, &lsb_first(text));
+        assert_eq!((!reg).reverse_bits(), 0xCBF4_3926);
         // CRC-5/USB over the 11 token bits of address 0x15, endpoint 0xE:
         // the USB specification's example gives 0x17.
         let token = bits("10101000 111");

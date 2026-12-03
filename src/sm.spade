@@ -4,7 +4,6 @@ use super::bits::rotl16;
 use super::bits::rotr16;
 use super::bits::group_mask;
 use super::bits::reverse32;
-use super::bits::reverse16;
 use super::bits::bit16;
 use super::bits::bit8;
 use super::bits::onehot8;
@@ -44,7 +43,10 @@ pub struct SmConfig {
     stuff_len: uint<3>,
     // Bit period in steps, minus one.
     bit_steps: uint<5>,
-    crc_poly: uint<16>,
+    // CRC polynomial without its leading term, top-aligned in 32 bits.
+    crc_poly: uint<32>,
+    // 32-bit CRC; otherwise the register keeps only its top 16 bits.
+    crc32: bool,
 }
 
 pub struct SmInputs {
@@ -94,10 +96,11 @@ fn count_of(field: uint<5>) -> uint<6> {
     if field == 0u5 { 32u6 } else { zext(field) }
 }
 
-/// One step of a 16-bit CRC, most significant coefficient in bit 15.
-fn crc_step(crc: uint<16>, poly: uint<16>, d: bool) -> uint<16> {
-    let feedback = ((crc >> 15u16) == 1u16) != d;
-    let shifted = crc << 1u16;
+/// One step of a CRC of up to 32 bits, most significant coefficient in bit
+/// 31 (shorter CRCs sit at the top).
+fn crc_step(crc: uint<32>, poly: uint<32>, d: bool) -> uint<32> {
+    let feedback = ((crc >> 31u32) == 1u32) != d;
+    let shifted = crc << 1u32;
     if feedback { shifted ^ poly } else { shifted }
 }
 
@@ -251,7 +254,7 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     // ---------------------------------------------------------------- MOV
     // The CRC reads and loads in the order OUT sends it: at the top of the
     // word for left shifts, bit-reversed at the bottom for right shifts.
-    let crc_view: uint<32> = if cfg.out_right { zext(reverse16(crc)) } else { zext(crc) << 16u32 };
+    let crc_view: uint<32> = if cfg.out_right { reverse32(crc) } else { crc };
     let mov_src_sel: uint<3> = trunc(instr);
     let mov_op: uint<2> = trunc(instr >> 3u16);
     let mov_raw = match mov_src_sel {
@@ -441,10 +444,11 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     } else {
         if code_level == level { run_inc } else { 1u3 }
     };
-    let crc_load: uint<16> = if cfg.out_right { reverse16(trunc(mov_val)) } else { trunc(mov_val >> 16u32) };
-    reg(clk) crc: uint<16> reset(rst: 0u16) =
+    let crc_load_raw: uint<32> = if cfg.out_right { reverse32(mov_val) } else { mov_val };
+    let crc_load = if cfg.crc32 { crc_load_raw } else { crc_load_raw & 4294901760u32 }; // 0xFFFF0000
+    reg(clk) crc: uint<32> reset(rst: 0u32) =
         if i.restart {
-            0u16
+            0u32
         } else if complete && op == 5u3 && dst == 3u3 {
             crc_load
         } else if code_done {
