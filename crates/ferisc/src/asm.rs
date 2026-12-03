@@ -112,6 +112,7 @@ pub fn assemble(source: &str) -> Result<Program, AsmError> {
         side_count,
         labels,
         origin: 0,
+        config: Default::default(),
     })
 }
 

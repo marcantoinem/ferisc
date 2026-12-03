@@ -4,9 +4,9 @@ use crate::program;
 
 /// Transmitter, `steps_per_bit` steps per bit (2 to 33).
 ///
-/// TX is the first pin of both the OUT and SET groups. The host pushes one
-/// byte per word; drive the line high (`instr!(set(pins, 1))`) before enabling.
-#[program]
+/// TX is the OUT and SET pin. The host pushes one byte per word; drive the
+/// line high (`instr!(set(pins, 1))`) before enabling.
+#[program(out_count = 1, set_count = 1)]
 pub fn tx(steps_per_bit: u8) {
     assert!((2..=33).contains(&steps_per_bit), "uart::tx: 2 to 33 steps per bit");
     let hold = steps_per_bit - 2;

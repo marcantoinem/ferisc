@@ -4,7 +4,8 @@
 use ferisc::{instr, programs};
 use ferisc_test::Chip;
 use ferisc_test::coder::{LineCode, bytes_msb_first, crc, lsb_first, msb_first};
-use ferisc_test::harness::{Coder, Harness, Pins, Shift, SmSetup, reg};
+use ferisc::config::Pins;
+use ferisc_test::harness::{Harness, SmSetup, reg};
 use marlin::spade::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -63,15 +64,10 @@ fn can_bus<'a>(chip: Chip<'a>) -> CanBus<'a> {
         chip.ui_in = (chip.ui_in & !0b1000) | (u8::from(bus) << 3);
     }));
 
-    let coder = Coder { stuff_len: 5, bit_steps: 10, crc_poly: 0x4599 << 1, ..Coder::default() };
-    let tx_pins = Pins { out_base: 8, out_count: 1, set_base: 8, set_count: 1, in_base: 8, ..Pins::default() };
-    let tx_shift = Shift { autopull: true, out_right: false, in_right: false, ..Shift::default() };
     h.load_into(0b01, &tx);
-    h.configure(0, &tx, SmSetup { clkdiv: 4, pins: tx_pins, shift: tx_shift, coder: Coder { tx: true, ..coder }, ..SmSetup::default() });
-    let rx_pins = Pins { out_base: 9, out_count: 1, set_base: 9, set_count: 1, in_base: 8, ..Pins::default() };
-    let rx_shift = Shift { autopush: true, in_right: false, out_right: true, ..Shift::default() };
+    h.configure(0, &tx, SmSetup { clkdiv: 4, pins: Pins { out_base: 8, set_base: 8, in_base: 8, ..Pins::default() } });
     h.load_into(0b10, &rx);
-    h.configure(1, &rx, SmSetup { clkdiv: 4, pins: rx_pins, shift: rx_shift, coder: Coder { rx: true, ..coder }, ..SmSetup::default() });
+    h.configure(1, &rx, SmSetup { clkdiv: 4, pins: Pins { out_base: 9, set_base: 9, in_base: 8, ..Pins::default() } });
 
     // Both TX pins recessive.
     h.exec(0, instr!(set(pins, 1)));
@@ -219,11 +215,8 @@ fn hdlc_frames() -> TestResult {
     // 25 clocks per step, 4 steps per bit: 500 kbit/s, slow enough for the
     // host to queue the payload while the opening flag goes out.
     let period = 100;
-    let pins = Pins { out_base: 8, out_count: 1, set_base: 8, set_count: 1, ..Pins::default() };
-    let shift = Shift { autopull: true, out_right: true, ..Shift::default() };
-    let coder = Coder { tx: true, stuff_ones: true, stuff_len: 5, bit_steps: 4, crc_poly: 0x1021, ..Coder::default() };
     h.load(&program);
-    h.configure(2, &program, SmSetup { clkdiv: 24, pins, shift, coder, ..SmSetup::default() });
+    h.configure(2, &program, SmSetup { clkdiv: 24, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
     h.exec(2, instr!(set(pins, 1)));
     h.ticks(60);
     let sink = samples.clone();
@@ -254,17 +247,14 @@ fn hdlc_frames() -> TestResult {
 
 #[test]
 fn usb_low_speed_data_packets() -> TestResult {
-    let program = programs::usb::tx();
+    let program = programs::usb::tx(11);
     let samples = Rc::new(RefCell::new(Vec::new()));
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
     let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
     let mut h = Harness::new(chip);
     let period = 33;
-    let pins = Pins { out_base: 8, out_count: 2, set_base: 8, set_count: 2, ..Pins::default() };
-    let shift = Shift { autopull: true, out_right: true, ..Shift::default() };
-    let coder = Coder { tx: true, nrzi: true, stuff_ones: true, stuff_len: 6, bit_steps: 11, crc_poly: 0x8005, ..Coder::default() };
     h.load(&program);
-    h.configure(0, &program, SmSetup { clkdiv: 2, pins, shift, coder, ..SmSetup::default() });
+    h.configure(0, &program, SmSetup { clkdiv: 2, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
     h.exec(0, instr!(set(pins, 1))); // idle J
     let sink = samples.clone();
     h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push(chip.uo_out & 3)));

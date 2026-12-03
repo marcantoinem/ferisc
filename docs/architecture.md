@@ -445,7 +445,7 @@ it completes.
 ## Typical host sequence
 
 1. Write the program into `INSTR[0..]` in one burst.
-2. Write `CLKDIV`, `EXECCTRL`, `SHIFTCTRL`, `PINCTRL` and, for coded protocols, `CODECTRL` for each state machine used.
+2. Write `CLKDIV`, `EXECCTRL`, `SHIFTCTRL`, `PINCTRL` and, for coded protocols, `CODECTRL` for each state machine used. A program built with the `ferisc` crate carries everything but the pins and the clock divider: `Program::registers` gives the five values.
 3. Optionally use `EXEC` to run setup instructions such as `set pindirs, 1` or `jmp start`.
 4. Set the enable bits in `CTRL`.
 5. Stream data through `TXF`/`RXF`, polling `FSTAT`.

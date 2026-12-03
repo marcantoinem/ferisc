@@ -9,7 +9,7 @@ assembly file, and no string to parse.
 use ferisc::program;
 
 /// 8N1 UART transmitter, 8 steps per bit.
-#[program]
+#[program(out_count = 1, set_count = 1)]
 fn uart_tx() {
     loop {
         pull();                    // wait for a byte from the host
@@ -54,7 +54,7 @@ assert_ne!(spi_master(1).instructions, spi_master(4).instructions);
 ```
 
 Ready-made programs live in `ferisc::programs`, one module per protocol:
-`programs::uart::tx(8)`, `programs::spi::master(3, 2)`.
+`programs::uart::tx(8)`, `programs::spi::master(3, 2, 8)`.
 
 ## Instructions
 
@@ -183,6 +183,58 @@ the address within the page of the jump).
 Mistakes in the shape of the program (an unknown register, a condition the
 hardware does not have) are compile errors.
 
+## State machine setup
+
+A program also says how its state machine must be set up, with options of
+`#[program(...)]`, or statements at the start of `code!`. They end up in
+[`Program::config`](crate::Program::config):
+
+| Option | Register | Meaning |
+| --- | --- | --- |
+| `side_set = n` | `PINCTRL` | side-set bits on every instruction, 0 to 5 |
+| `out_count = n` | `PINCTRL` | pins in the OUT group, 0 to 16 |
+| `set_count = n` | `PINCTRL` | pins in the SET group, 0 to 5 |
+| `shift(..)` | `SHIFTCTRL` | `autopush`, `autopull`, `in_right`, `out_right`, `push_threshold = n`, `pull_threshold = n` |
+| `coder(..)` | `CODECTRL` | the line coder: `tx`, `rx`, `nrzi`, `stuff_ones`, `resync`, `manchester`, `crc32`, `stuff_len = n`, `bit_steps = n`, `crc_poly = p` |
+
+`shift(..)` and `coder(..)` start from the reset values (both directions
+right, thresholds 32, coder off), and a bare name sets a flag;
+`shift = value` and `coder = value` take a whole
+[`Shift`](crate::config::Shift) or [`Coder`](crate::config::Coder) instead.
+Values are build-time Rust, so they can use the function's parameters:
+
+```rust
+use ferisc::program;
+
+/// Bit-stuffed frames: a zero after five ones, CRC-16 0x1021.
+#[program(
+    out_count = 1,
+    set_count = 1,
+    shift(autopull),
+    coder(tx, stuff_ones, stuff_len = 5, bit_steps = steps, crc_poly = 0x1021),
+)]
+fn framer(steps: u8) {
+    loop {
+        out(pins, 1);
+    }
+}
+
+assert_eq!(framer(4).config.coder.codectrl(), 0x1021_0359);
+```
+
+The host adds what depends on the board: the first GPIO of each pin group
+and the `jmp pin` ([`Pins`](crate::config::Pins)), and the clock divider.
+[`Program::registers`](crate::Program::registers) then gives the values of
+`CLKDIV`, `EXECCTRL`, `SHIFTCTRL`, `PINCTRL` and `CODECTRL`:
+
+```rust
+use ferisc::config::Pins;
+
+let program = ferisc::programs::uart::tx(8);
+let registers = program.registers(5, Pins { out_base: 8, set_base: 8, ..Pins::default() });
+assert_eq!(registers.pinctrl, 8 | 1 << 4 | 8 << 9 | 1 << 13);
+```
+
 ## Without a function
 
 `code!` builds a program in place and `instr!` encodes one instruction, for
@@ -201,9 +253,11 @@ assert_eq!(instr!(set(pins, 1)), 0xE001);
 
 let clocked = code! {
     side_set = 1;
+    shift(autopull);
     nop().side(1);
 };
 assert_eq!(clocked.side_count, 1);
+assert!(clocked.config.shift.autopull);
 ```
 
 [`Program::relocated`](crate::Program::relocated) moves a program to another

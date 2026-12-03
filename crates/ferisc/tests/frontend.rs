@@ -2,6 +2,7 @@
 //! ways must give the same machine code and the same wrap addresses.
 
 use ferisc::asm::assemble;
+use ferisc::config::{Coder, Config, Pins, Shift};
 use ferisc::{Program, code, fragment, instr, program, programs};
 
 #[track_caller]
@@ -345,7 +346,7 @@ fn protocol_programs() {
         .wrap
         ",
     );
-    same(programs::spi::master(3, 2), ".side_set 1\nout pins, 1 side 0 [2]\nin pins, 1 side 1 [1]");
+    same(programs::spi::master(3, 2, 8), ".side_set 1\nout pins, 1 side 0 [2]\nin pins, 1 side 1 [1]");
 }
 
 /// The line coder programs, against the assembler versions they replace.
@@ -430,7 +431,7 @@ fn line_coder_programs() {
         ",
     );
     same(
-        programs::usb::tx(),
+        programs::usb::tx(11),
         "
         .wrap_target
             out x, 32
@@ -457,15 +458,58 @@ fn line_coder_programs() {
 }
 
 #[test]
+fn programs_carry_their_setup() {
+    // Everything but the board's pins and the clock divider comes with the program.
+    let hdlc = programs::hdlc::tx().registers(24, Pins { out_base: 8, set_base: 8, ..Pins::default() });
+    assert_eq!(hdlc.clkdiv, 24);
+    assert_eq!(hdlc.codectrl, 0x1021_0359, "tx_code, stuff_ones, stuff_len 5, 4 steps per bit, CRC 0x1021");
+    assert_eq!(hdlc.shiftctrl, 0b1110, "autopull, both directions right");
+    assert_eq!(hdlc.pinctrl, 8 | 1 << 4 | 8 << 9 | 1 << 13, "OUT and SET: one pin at GPIO 8");
+    assert_eq!(programs::usb::tx(11).config.coder.codectrl(), 0x8005_0A6D);
+    let spi = programs::spi::master(3, 2, 12).registers(0, Pins { out_base: 9, side_base: 10, in_base: 9, jmp_pin: 3, ..Pins::default() });
+    assert_eq!(spi.shiftctrl, 0b0011 | 12 << 8 | 12 << 16, "autopush, autopull, both left, 12-bit frames");
+    assert_eq!(spi.pinctrl, 9 | 1 << 4 | 10 << 16 | 1 << 20 | 9 << 24, "side-set width from side_set = 1");
+    assert_eq!(spi.execctrl >> 16, 3, "jmp pin");
+
+    // `code!` takes the same options as statements, before the program.
+    let bits = 8;
+    let program = code! {
+        side_set = 1;
+        out_count = 2;
+        shift(autopull, out_right = false, pull_threshold = bits);
+        coder(tx, nrzi, bit_steps = 4);
+        nop().side(0);
+    };
+    let expected = Config {
+        shift: Shift { autopull: true, out_right: false, pull_threshold: 8, ..Shift::default() },
+        coder: Coder { tx: true, nrzi: true, bit_steps: 4, ..Coder::default() },
+        out_count: 2,
+        set_count: 0,
+    };
+    assert_eq!(program.config, expected);
+    assert_eq!(program.relocated(4).config, expected);
+    // A whole value works too.
+    let coder = Coder { rx: true, bit_steps: 10, ..Coder::default() };
+    assert_eq!(code! { coder = coder; nop(); }.config.coder, coder);
+    assert_eq!(code! { nop(); }.config, Config::default(), "reset values");
+}
+
+#[test]
+#[should_panic(expected = "set_count must be at most 5")]
+fn setup_values_are_checked() {
+    code! { set_count = 6; nop(); };
+}
+
+#[test]
 fn listing_round_trips() {
     for program in [
         programs::uart::tx(8),
         programs::uart::rx(8, 4),
-        programs::spi::master(3, 2),
+        programs::spi::master(3, 2, 8),
         programs::can::tx(),
         programs::can::rx(1),
         programs::hdlc::tx(),
-        programs::usb::tx(),
+        programs::usb::tx(11),
         unrolled(3, false),
     ] {
         let again = assemble(&program.to_string()).unwrap();

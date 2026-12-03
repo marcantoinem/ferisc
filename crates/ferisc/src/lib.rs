@@ -8,6 +8,7 @@ extern crate self as ferisc;
 
 pub mod asm;
 pub mod builder;
+pub mod config;
 pub mod isa;
 mod program;
 pub mod programs;

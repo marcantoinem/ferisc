@@ -9,10 +9,15 @@ use crate::program;
 /// sees its inputs two system clocks late (input synchroniser), so the low
 /// phase must cover the device's output delay plus those two clocks.
 ///
-/// Frame size and bit order come from the shift configuration: use autopull
-/// and autopush with both thresholds at the frame size.
-#[program(side_set = 1)]
-pub fn master(low_steps: u8, high_steps: u8) {
+/// Frames of `bits` bits (1 to 32), most significant bit first, with
+/// autopull and autopush: the host queues one frame per word, at the top,
+/// and reads the received frame at the bottom of a word.
+#[program(
+    side_set = 1,
+    out_count = 1,
+    shift(autopush, autopull, in_right = false, out_right = false, push_threshold = bits, pull_threshold = bits),
+)]
+pub fn master(low_steps: u8, high_steps: u8, bits: u8) {
     assert!((1..=16).contains(&low_steps) && (1..=16).contains(&high_steps), "spi::master: phases of 1 to 16 steps");
     loop {
         out(pins, 1).side(0).delay(low_steps - 1);

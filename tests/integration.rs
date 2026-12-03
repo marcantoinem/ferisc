@@ -3,7 +3,8 @@
 
 use ferisc::{Program, code, instr, programs};
 use ferisc_test::Chip;
-use ferisc_test::harness::{FIFO_DEPTHS, Harness, ID_VALUE, Pins, Shift, SmSetup, reg};
+use ferisc::config::Pins;
+use ferisc_test::harness::{FIFO_DEPTHS, Harness, ID_VALUE, SmSetup, reg};
 use marlin::{
     spade::prelude::*,
     verilator::tracing::{TraceFile, Waveform},
@@ -89,6 +90,7 @@ fn long_program_and_far_jumps() -> TestResult {
     // SM0 runs code past word 31: a counted loop in page 1 sets GPIO 8, then
     // `out pc, 8` jumps to word 100 (page 3), which clears it and waits.
     let program = code! {
+        set_count = 1;
         x = 3;
         for _ in 1..36 {
             nop();
@@ -107,8 +109,7 @@ fn long_program_and_far_jumps() -> TestResult {
     assert_eq!(program.instructions[100], instr!(set(pins, 0)));
     with_chip(|mut h| {
         h.load(&program);
-        h.write(reg::pinctrl(0), Pins { set_base: 8, set_count: 1, ..Pins::default() }.pinctrl());
-        h.write(reg::execctrl(0), 0xFF00);
+        h.configure(0, &program, SmSetup { pins: Pins { set_base: 8, ..Pins::default() }, ..SmSetup::default() });
         h.enable(1);
         h.ticks(100);
         assert_eq!(h.uo() & 1, 1, "reached the code in page 1");
@@ -140,14 +141,21 @@ fn host_access_to_a_running_memory() -> TestResult {
 
 #[test]
 fn exec_drives_pins() -> TestResult {
+    // Only the SET group matters: the instructions go through EXEC.
+    let set_group = |count: u8, base: u8| {
+        let program = code! { set_count = count; nop(); };
+        (program, SmSetup { pins: Pins { set_base: base, ..Pins::default() }, ..SmSetup::default() })
+    };
     with_chip(|mut h| {
-        h.write(reg::pinctrl(0), Pins { set_base: 2, set_count: 3, ..Pins::default() }.pinctrl());
+        let (program, setup) = set_group(3, 2);
+        h.configure(0, &program, setup);
         h.exec(0, instr!(set(pindirs, 0b101)));
         assert_eq!(h.uio_oe(), 0b1_0100);
         h.exec(0, instr!(set(pins, 0b111)));
         assert_eq!(h.uio_out(), 0b1_1100);
         // GPIO 8 to 14 are the dedicated outputs.
-        h.write(reg::pinctrl(0), Pins { set_base: 12, set_count: 5, ..Pins::default() }.pinctrl());
+        let (program, setup) = set_group(5, 12);
+        h.configure(0, &program, setup);
         h.exec(0, instr!(set(pins, 0b10011)));
         // Bits wrap modulo 16: GPIO 12, 13, 14, 15, 0.
         assert_eq!(h.uo(), 0b011_0000);
@@ -311,9 +319,8 @@ fn uart_tx() -> TestResult {
     let mut h = Harness::new(chip);
 
     // TX on GPIO 8 (uo[0]); 2 cycles per step => 16 cycles per bit.
-    let pins = Pins { out_base: 8, out_count: 1, set_base: 8, set_count: 1, ..Pins::default() };
     h.load(&program);
-    h.configure(2, &program, SmSetup { clkdiv: 1, pins, ..SmSetup::default() });
+    h.configure(2, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
     h.exec(2, instr!(set(pins, 1))); // idle high
     assert_eq!(h.uo() & 1, 1);
     for byte in [0x55u32, 0xA3, 0x00, 0xFF] {
@@ -333,9 +340,8 @@ fn uart_rx() -> TestResult {
     let program = programs::uart::rx(8, 4);
     with_chip(|mut h| {
         // RX on GPIO 8 = ui_in[3]; 3 cycles per step => 24 cycles per bit.
-        let pins = Pins { in_base: 8, ..Pins::default() };
         h.load(&program);
-        h.configure(3, &program, SmSetup { clkdiv: 2, jmp_pin: 8, pins, ..SmSetup::default() });
+        h.configure(3, &program, SmSetup { clkdiv: 2, pins: Pins { in_base: 8, jmp_pin: 8, ..Pins::default() } });
 
         // Line idle high, then the frames.
         let bit = 24u64;
@@ -373,20 +379,12 @@ fn uart_rx() -> TestResult {
 fn spi_master_loopback() -> TestResult {
     // SCK low for 3 steps and high for 2. MISO goes through the two-flop input
     // synchroniser, so the low phase is one step longer than a bare half period.
-    let program = programs::spi::master(3, 2);
+    let program = programs::spi::master(3, 2, 8);
     with_chip(|mut h| {
         // MOSI on GPIO 9 (uo[1]), SCK on GPIO 10 (uo[2]), MISO on GPIO 9 (ui[4]).
-        let pins = Pins { out_base: 9, out_count: 1, side_base: 10, in_base: 9, ..Pins::default() };
-        let shift = Shift {
-            autopush: true,
-            autopull: true,
-            in_right: false,
-            out_right: false,
-            push_threshold: 8,
-            pull_threshold: 8,
-        };
+        let pins = Pins { out_base: 9, side_base: 10, in_base: 9, ..Pins::default() };
         h.load(&program);
-        h.configure(0, &program, SmSetup { pins, shift, ..SmSetup::default() });
+        h.configure(0, &program, SmSetup { pins, ..SmSetup::default() });
 
         // Wire MOSI back to MISO, and count SCK rising edges.
         let edges = Rc::new(RefCell::new(0u32));
@@ -419,6 +417,7 @@ fn spi_master_loopback() -> TestResult {
 fn irq_handshake_between_machines() -> TestResult {
     // SM0 waits for IRQ 1, then sets pin GPIO 8. SM1 delays, then raises IRQ 1.
     let waiter = code! {
+        set_count = 1;
         wait(irq(1));
         set(pins, 1);
         loop {}
@@ -435,7 +434,7 @@ fn irq_handshake_between_machines() -> TestResult {
         let raiser = raiser.relocated(offset);
         h.load(&waiter);
         h.load(&raiser);
-        h.write(reg::pinctrl(0), Pins { set_base: 8, set_count: 1, ..Pins::default() }.pinctrl());
+        h.configure(0, &waiter, SmSetup { pins: Pins { set_base: 8, ..Pins::default() }, ..SmSetup::default() });
         // SM1 starts at its own code.
         h.exec(1, u16::from(offset)); // jmp offset
         h.enable(0b11);

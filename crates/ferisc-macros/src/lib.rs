@@ -8,48 +8,131 @@ use quote::quote;
 use syn::parse::{Parse, ParseStream};
 use syn::{Block, Expr, FnArg, Ident, ItemFn, Pat, ReturnType, Stmt, Token};
 
-/// `#[program]` and `#[program(side_set = n)]`.
-struct ProgramArgs {
-    side_set: Option<Expr>,
+/// Program options: the side-set width and the state machine settings of
+/// `ferisc::config::Config`.
+const OPTIONS: [&str; 5] = ["side_set", "out_count", "set_count", "shift", "coder"];
+
+/// Fields of `ferisc::config::Shift` and `Coder`; flags first.
+const SHIFT_FIELDS: (&[&str], &[&str]) =
+    (&["autopush", "autopull", "in_right", "out_right"], &["push_threshold", "pull_threshold"]);
+const CODER_FIELDS: (&[&str], &[&str]) = (
+    &["tx", "rx", "nrzi", "stuff_ones", "resync", "manchester", "crc32"],
+    &["stuff_len", "bit_steps", "crc_poly"],
+);
+
+enum OptionValue {
+    /// `name = value`
+    Value(Expr),
+    /// `shift(out_right, autopull, pull_threshold = 8)`: the default with
+    /// these fields changed, a bare flag meaning `true`.
+    Fields(Vec<(Ident, Option<Expr>)>),
 }
 
-impl Parse for ProgramArgs {
+/// Options of a program, each at most once.
+#[derive(Default)]
+struct Options(Vec<(Ident, OptionValue)>);
+
+fn is_option(name: &Ident) -> bool {
+    OPTIONS.iter().any(|option| name == option)
+}
+
+impl Options {
+    /// One option, after its name: `= value` or `(fields)`.
+    fn parse_one(&mut self, name: Ident, input: ParseStream) -> syn::Result<()> {
+        if !is_option(&name) {
+            return Err(syn::Error::new(
+                name.span(),
+                format!("unknown option `{name}`, expected one of {}", OPTIONS.join(", ")),
+            ));
+        }
+        if self.0.iter().any(|(seen, _)| *seen == name) {
+            return Err(syn::Error::new(name.span(), format!("`{name}` is given twice")));
+        }
+        let value = if input.peek(syn::token::Paren) {
+            let (flags, values) = match name.to_string().as_str() {
+                "shift" => SHIFT_FIELDS,
+                "coder" => CODER_FIELDS,
+                _ => return Err(syn::Error::new(name.span(), format!("write `{name} = value`"))),
+            };
+            let content;
+            syn::parenthesized!(content in input);
+            let mut fields = Vec::new();
+            while !content.is_empty() {
+                let field: Ident = content.parse()?;
+                let value = if content.peek(Token![=]) {
+                    content.parse::<Token![=]>()?;
+                    Some(content.parse::<Expr>()?)
+                } else {
+                    None
+                };
+                let known = |list: &[&str]| list.iter().any(|known| field == known);
+                if !known(flags) && !known(values) {
+                    let all: Vec<&str> = flags.iter().chain(values).copied().collect();
+                    return Err(syn::Error::new(
+                        field.span(),
+                        format!("`{name}` has no field `{field}`, expected one of {}", all.join(", ")),
+                    ));
+                }
+                if value.is_none() && !known(flags) {
+                    return Err(syn::Error::new(field.span(), format!("give `{field}` a value: `{field} = n`")));
+                }
+                fields.push((field, value));
+                if !content.is_empty() {
+                    content.parse::<Token![,]>()?;
+                }
+            }
+            OptionValue::Fields(fields)
+        } else {
+            input.parse::<Token![=]>()?;
+            OptionValue::Value(input.parse()?)
+        };
+        self.0.push((name, value));
+        Ok(())
+    }
+
+    fn get(&self, name: &str) -> Option<&OptionValue> {
+        self.0.iter().find(|(option, _)| option == name).map(|(_, value)| value)
+    }
+}
+
+/// `#[program]`, `#[program(side_set = 1, out_count = 1, shift(autopull))]`.
+impl Parse for Options {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        let mut side_set = None;
+        let mut options = Options::default();
         while !input.is_empty() {
             let name: Ident = input.parse()?;
-            if name != "side_set" {
-                return Err(syn::Error::new(name.span(), "unknown option, expected `side_set = n`"));
-            }
-            input.parse::<Token![=]>()?;
-            side_set = Some(input.parse()?);
+            options.parse_one(name, input)?;
             if !input.is_empty() {
                 input.parse::<Token![,]>()?;
             }
         }
-        Ok(ProgramArgs { side_set })
+        Ok(options)
     }
 }
 
-/// Body of `code!`: an optional `side_set = n;` then statements.
+/// Body of `code!`: options as statements (`side_set = 1;`,
+/// `shift(autopull);`), then the program.
 struct Inline {
-    side_set: Option<Expr>,
+    options: Options,
     stmts: Vec<Stmt>,
 }
 
 impl Parse for Inline {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        let mut side_set = None;
-        if input.peek(Ident) && input.peek2(Token![=]) && !input.peek2(Token![==]) {
+        let mut options = Options::default();
+        while input.peek(Ident)
+            && (input.peek2(Token![=]) && !input.peek2(Token![==]) || input.peek2(syn::token::Paren))
+        {
             let name: Ident = input.fork().parse()?;
-            if name == "side_set" {
-                input.parse::<Ident>()?;
-                input.parse::<Token![=]>()?;
-                side_set = Some(input.parse()?);
-                input.parse::<Token![;]>()?;
+            let fields = input.peek2(syn::token::Paren);
+            if !is_option(&name) || fields && name != "shift" && name != "coder" {
+                break;
             }
+            input.parse::<Ident>()?;
+            options.parse_one(name, input)?;
+            input.parse::<Token![;]>()?;
         }
-        Ok(Inline { side_set, stmts: Block::parse_within(input)? })
+        Ok(Inline { options, stmts: Block::parse_within(input)? })
     }
 }
 
@@ -75,12 +158,48 @@ fn check_signature(function: &ItemFn) -> syn::Result<()> {
     Ok(())
 }
 
-fn program_expr(name: &str, side_set: Option<Expr>, stmts: &[Stmt]) -> syn::Result<proc_macro2::TokenStream> {
+fn program_expr(name: &str, options: &Options, stmts: &[Stmt]) -> syn::Result<proc_macro2::TokenStream> {
     let builder = compile::builder_ident();
     let body = compile::body(stmts, true)?;
-    let side_set = side_set.map_or_else(|| quote!(0u8), |expr| quote!(#expr));
+    let side_set = match options.get("side_set") {
+        Some(OptionValue::Value(expr)) => quote!(#expr),
+        _ => quote!(0u8),
+    };
+    // `Shift` and `Coder` are in scope in their values.
+    let settings = [("shift", quote!(Shift)), ("coder", quote!(Coder))].map(|(option, ty)| {
+        let field = Ident::new(option, proc_macro2::Span::call_site());
+        let value = match options.get(option)? {
+            OptionValue::Value(value) => quote! {{
+                #[allow(unused_imports)]
+                use ::ferisc::config::{Coder, Shift};
+                #value
+            }},
+            OptionValue::Fields(fields) => {
+                let fields = fields.iter().map(|(field, value)| {
+                    let value = value.as_ref().map_or_else(|| quote!(true), |value| quote!(#value));
+                    quote!(__ferisc_setting.#field = #value;)
+                });
+                quote! {{
+                    let mut __ferisc_setting = ::ferisc::config::#ty::default();
+                    #(#fields)*
+                    __ferisc_setting
+                }}
+            }
+        };
+        Some(quote!(__ferisc_program.config.#field = #value;))
+    });
+    let counts = ["out_count", "set_count"].map(|option| {
+        let Some(OptionValue::Value(value)) = options.get(option) else { return None };
+        let field = Ident::new(option, proc_macro2::Span::call_site());
+        Some(quote! {
+            __ferisc_program.config.#field = __ferisc_program.config_value(#value, #option);
+        })
+    });
+    let (settings, counts) = (settings.iter().flatten(), counts.iter().flatten());
     Ok(quote! {{
         let mut __ferisc_program = ::ferisc::Builder::new(#side_set);
+        #(#settings)*
+        #(#counts)*
         {
             let #builder: &mut ::ferisc::Builder = &mut __ferisc_program;
             #body
@@ -99,12 +218,12 @@ fn program_expr(name: &str, side_set: Option<Expr>, stmts: &[Stmt]) -> syn::Resu
 /// See the `ferisc` crate documentation for the language.
 #[proc_macro_attribute]
 pub fn program(args: TokenStream, item: TokenStream) -> TokenStream {
-    let args = syn::parse_macro_input!(args as ProgramArgs);
+    let args = syn::parse_macro_input!(args as Options);
     let function = syn::parse_macro_input!(item as ItemFn);
     let expand = || -> syn::Result<proc_macro2::TokenStream> {
         check_signature(&function)?;
         let ItemFn { attrs, vis, sig, block } = &function;
-        let body = program_expr(&sig.ident.to_string(), args.side_set.clone(), &block.stmts)?;
+        let body = program_expr(&sig.ident.to_string(), &args, &block.stmts)?;
         let (ident, generics, inputs) = (&sig.ident, &sig.generics, &sig.inputs);
         let where_clause = &sig.generics.where_clause;
         Ok(quote! {
@@ -144,10 +263,10 @@ pub fn fragment(args: TokenStream, item: TokenStream) -> TokenStream {
 }
 
 /// An expression that builds a [`Program`] from the statements it is given:
-/// `code! { pull(); out(pins, 8); }`. Start with `side_set = n;` to use
-/// side-set.
+/// `code! { pull(); out(pins, 8); }`. Program options come first, as
+/// statements: `side_set = 1; out_count = 1;`.
 #[proc_macro]
 pub fn code(input: TokenStream) -> TokenStream {
-    let Inline { side_set, stmts } = syn::parse_macro_input!(input as Inline);
-    program_expr("code!", side_set, &stmts).unwrap_or_else(syn::Error::into_compile_error).into()
+    let Inline { options, stmts } = syn::parse_macro_input!(input as Inline);
+    program_expr("code!", &options, &stmts).unwrap_or_else(syn::Error::into_compile_error).into()
 }

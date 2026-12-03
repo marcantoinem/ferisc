@@ -2,15 +2,19 @@
 
 use crate::program;
 
-/// Transmitter, 4 steps per bit.
+/// Transmitter, 4 steps per bit, with stuffing after five ones and the
+/// CRC-16 (polynomial 0x1021) in the line coder.
 ///
-/// `CODECTRL`: `tx_code`, stuffing after runs of ones, stuff length 5, CRC
-/// polynomial 0x1021, 4 steps per bit. `SHIFTCTRL`: OSR shifts right with
-/// autopull. OUT and SET are the data pin, which idles high. The host queues
+/// OUT and SET are the data pin, which idles high. The host queues
 /// the number of payload bits, minus one, then the payload, first bit at the
 /// bottom of each word; the first payload word must be queued before the
 /// opening flag ends.
-#[program]
+#[program(
+    out_count = 1,
+    set_count = 1,
+    shift(autopull),
+    coder(tx, stuff_ones, stuff_len = 5, bit_steps = 4, crc_poly = 0x1021),
+)]
 pub fn tx() {
     loop {
         out(x, 32);

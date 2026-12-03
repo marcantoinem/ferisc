@@ -1,22 +1,26 @@
 //! Classical CAN node, base frames: a transmitter and a receiver that
 //! acknowledges, on two state machines.
 //!
-//! Both use the line coder (`CODECTRL`): stuff length 5 with runs of equal
-//! levels, CRC polynomial `0x4599 << 1`, 10 steps per bit; `tx_code` on the
-//! transmitter, `rx_code` on the receiver.
+//! Both use the line coder: stuffing after 5 equal levels, CRC-15
+//! (polynomial `0x4599 << 1`), 10 steps per bit. The bit rate is the step
+//! rate divided by 10: `CLKDIV` 5 gives 1 Mbit/s at 60 MHz.
 
 use crate::program;
 
 /// Transmitter: OUT and SET are the TX pin, IN is the RX pin.
 ///
-/// `SHIFTCTRL`: OSR shifts left with autopull, ISR shifts left. The host
-/// queues the number of bits from start of frame to the end of the data
+/// The host queues the number of bits from start of frame to the end of the data
 /// field, minus one, then those bits, first bit at the top of each word. The
 /// coder adds the stuff bits and the CRC. One word comes back per frame: 0
 /// when a receiver acknowledged it, 1 otherwise. It does not arbitrate. The
 /// CRC needs no seed: sending it through the coder leaves the register at
 /// zero.
-#[program]
+#[program(
+    out_count = 1,
+    set_count = 1,
+    shift(autopull, out_right = false, in_right = false),
+    coder(tx, stuff_len = 5, bit_steps = 10, crc_poly = 0x4599 << 1),
+)]
 pub fn tx() {
     loop {
         // ACK delimiter, end of frame and intermission, with the delays here
@@ -42,12 +46,16 @@ pub fn tx() {
 /// Receiver: IN is the RX pin, OUT and SET are the TX pin, used for the
 /// acknowledge only.
 ///
-/// `SHIFTCTRL`: ISR shifts left with autopush at 32, OSR shifts right. It
-/// returns every bit from start of frame to the end of the CRC, destuffed,
+/// It returns every bit from start of frame to the end of the CRC, destuffed,
 /// and drives the ACK slot dominant when the CRC matches. On a CRC error it
 /// raises IRQ flag `crc_error_irq` instead and lets the ACK slot pass. Remote
 /// frames and data lengths above 8 are not handled.
-#[program]
+#[program(
+    out_count = 1,
+    set_count = 1,
+    shift(autopush, in_right = false),
+    coder(rx, stuff_len = 5, bit_steps = 10, crc_poly = 0x4599 << 1),
+)]
 pub fn rx(crc_error_irq: u8) {
     loop {
         set(pins, 1); // recessive; the coder starts from an idle bus

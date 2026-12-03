@@ -3,17 +3,22 @@
 
 use crate::program;
 
-/// Data packet transmitter: SYNC, PID, payload, CRC-16 and end of packet.
+/// Data packet transmitter: SYNC, PID, payload, CRC-16 and end of packet,
+/// `bit_steps` steps per bit (1 to 32). The line coder does NRZI, stuffing
+/// after six ones and the CRC-16 (polynomial 0x8005). 1.5 Mbit/s is 40
+/// clocks per bit at 60 MHz: for example 10 steps per bit with `CLKDIV` 3.
 ///
-/// `CODECTRL`: `tx_code`, NRZI, stuffing after runs of ones, stuff length 6,
-/// CRC polynomial 0x8005; 1.5 Mbit/s is 40 clocks per bit at 60 MHz, for
-/// example 10 steps per bit with `CLKDIV` 3. `SHIFTCTRL`: OSR shifts right with
-/// autopull. The first OUT/SET pin is D-, the second is D+. The host queues
+/// The first OUT/SET pin is D-, the second is D+. The host queues
 /// the number of payload bits, minus one, then SYNC (0x80), the PID and the
 /// payload, first bit at the bottom of each word. The payload cannot be
 /// empty.
-#[program]
-pub fn tx() {
+#[program(
+    out_count = 2,
+    set_count = 2,
+    shift(autopull),
+    coder(tx, nrzi, stuff_ones, stuff_len = 6, bit_steps = bit_steps, crc_poly = 0x8005),
+)]
+pub fn tx(bit_steps: u8) {
     loop {
         out(x, 32);
         y = 15;

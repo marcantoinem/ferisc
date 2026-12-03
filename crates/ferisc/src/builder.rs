@@ -5,6 +5,7 @@
 use crate::isa::{
     Cond, InSource, Instr, MEMORY_WORDS, MovDest, MovOp, MovSource, Op, OutDest, PAGE_WORDS, SetDest, WaitSource,
 };
+use crate::config::Config;
 use crate::program::Program;
 use std::collections::HashMap;
 use std::fmt;
@@ -62,6 +63,8 @@ struct Item {
 
 #[derive(Debug)]
 pub struct Builder {
+    /// State machine settings for the program, checked by [`Builder::finish`].
+    pub config: Config,
     side_count: u8,
     items: Vec<Item>,
     /// Index of the instruction each label points at (`items.len()` = the end).
@@ -107,6 +110,7 @@ impl Builder {
     /// A builder for a program with `side_set` side-set bits (0 to 5).
     pub fn new(side_set: impl Value) -> Self {
         let mut builder = Builder {
+            config: Config::default(),
             side_count: 0,
             items: Vec::new(),
             labels: Vec::new(),
@@ -126,6 +130,15 @@ impl Builder {
     /// Names the source statement being built, for error messages.
     pub fn at(&mut self, context: &'static str) {
         self.context = context;
+    }
+
+    /// A build-time value for a [`Config`] field, 0 to 255.
+    #[doc(hidden)]
+    pub fn config_value(&mut self, value: impl Value, what: &str) -> u8 {
+        let context = std::mem::replace(&mut self.context, "program options");
+        let value = self.small(value, what);
+        self.context = context;
+        value
     }
 
     fn error(&mut self, message: impl fmt::Display) {
@@ -396,6 +409,10 @@ impl Builder {
                 }
             }
         }
+        self.context = "program options";
+        for problem in self.config.problems() {
+            self.error(problem);
+        }
         if !self.errors.is_empty() {
             return Err(BuildError { messages: self.errors });
         }
@@ -409,6 +426,7 @@ impl Builder {
             wrap_top: (end.max(1) - 1) as u8,
             labels,
             origin: 0,
+            config: self.config,
         })
     }
 }

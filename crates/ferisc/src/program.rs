@@ -1,5 +1,6 @@
 //! An assembled program and what the host needs to load and start it.
 
+use crate::config::{Config, Pins, Registers};
 use crate::isa::{Instr, MEMORY_WORDS, Op, PAGE_WORDS};
 use std::collections::HashMap;
 use std::fmt;
@@ -13,12 +14,37 @@ pub struct Program {
     pub labels: HashMap<String, u8>,
     /// Address of the first instruction: 0 unless [`Program::relocated`].
     pub origin: u8,
+    /// The state machine settings the program expects.
+    pub config: Config,
 }
 
 impl Program {
     /// `EXECCTRL` value with this program's wrap settings and the given jmp pin.
     pub fn execctrl(&self, jmp_pin: u8) -> u32 {
         u32::from(self.wrap_bottom) | u32::from(self.wrap_top) << 8 | u32::from(jmp_pin & 15) << 16
+    }
+
+    /// `PINCTRL` value: the program's group sizes at the given pins.
+    pub fn pinctrl(&self, pins: Pins) -> u32 {
+        u32::from(pins.out_base & 15)
+            | u32::from(self.config.out_count & 31) << 4
+            | u32::from(pins.set_base & 15) << 9
+            | u32::from(self.config.set_count & 7) << 13
+            | u32::from(pins.side_base & 15) << 16
+            | u32::from(self.side_count & 7) << 20
+            | u32::from(pins.in_base & 15) << 24
+    }
+
+    /// The control registers of a state machine that runs this program on
+    /// the given pins, one step every `clkdiv + 1` system clock cycles.
+    pub fn registers(&self, clkdiv: u16, pins: Pins) -> Registers {
+        Registers {
+            clkdiv: u32::from(clkdiv),
+            execctrl: self.execctrl(pins.jmp_pin),
+            shiftctrl: self.config.shift.shiftctrl(),
+            pinctrl: self.pinctrl(pins),
+            codectrl: self.config.coder.codectrl(),
+        }
     }
 
     pub fn label(&self, name: &str) -> u8 {
@@ -75,6 +101,7 @@ impl Program {
             wrap_top: self.wrap_top + offset,
             labels: self.labels.iter().map(|(name, address)| (name.clone(), address + offset)).collect(),
             origin: self.origin + offset,
+            config: self.config,
         }
     }
 

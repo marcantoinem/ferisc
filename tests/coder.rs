@@ -4,7 +4,8 @@
 use ferisc::{Program, code};
 use ferisc_test::Chip;
 use ferisc_test::coder::{CRC32_POLY, LineCode, Stuff, bytes_msb_first, crc, crc_wide, lsb_first, manchester_decode, manchester_encode, msb_first};
-use ferisc_test::harness::{Coder, Harness, Pins, Shift, SmSetup, reg};
+use ferisc::config::{Coder, Pins};
+use ferisc_test::harness::{Harness, SmSetup, reg};
 use marlin::spade::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -71,8 +72,12 @@ fn codectrl_register() -> TestResult {
 }
 
 /// Sends a bit count, then that many bits and their CRC-15, bit-stuffed.
-fn can_tx_program() -> Program {
+fn can_tx_program(bit_steps: u8) -> Program {
     code! {
+        out_count = 1;
+        set_count = 1;
+        shift(autopull, out_right = false);
+        coder = can_coder(true, bit_steps);
         set(pins, 1); // recessive; also clears the coder
         out(x, 32); // number of bits, minus one
         crc = null;
@@ -93,15 +98,13 @@ fn can_tx_program() -> Program {
 /// Runs the CAN transmit program on `bits` and returns the line, one sample
 /// per system clock, from the start of the first bit.
 fn run_can_tx(bits: &[bool], clkdiv: u16, bit_steps: u8) -> Result<Vec<bool>, Box<dyn std::error::Error>> {
-    let program = can_tx_program();
+    let program = can_tx_program(bit_steps);
     let samples = Rc::new(RefCell::new(Vec::new()));
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
     let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
     let mut h = Harness::new(chip);
-    let pins = Pins { out_base: 8, out_count: 1, set_base: 8, set_count: 1, ..Pins::default() };
-    let shift = Shift { autopull: true, out_right: false, ..Shift::default() };
     h.load(&program);
-    h.configure(0, &program, SmSetup { clkdiv, pins, shift, coder: can_coder(true, bit_steps), ..SmSetup::default() });
+    h.configure(0, &program, SmSetup { clkdiv, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
     h.write(reg::txf(0), bits.len() as u32 - 1);
     let words = pack(bits, false);
     assert!(words.len() <= 3, "the test preloads the FIFO");
@@ -183,6 +186,10 @@ fn usb_tx_nrzi_stuffing_and_crc() -> TestResult {
     // USB low-speed data packet: SYNC and PID, payload, CRC-16, end of
     // packet. First OUT/SET pin is D-, second is D+.
     let program = code! {
+        out_count = 2;
+        set_count = 2;
+        shift(autopull);
+        coder = usb_coder(true, 11);
         set(pins, 1); // J; also clears the coder
         out(x, 32); // payload bits, minus one
         y = 15;
@@ -228,10 +235,8 @@ fn usb_tx_nrzi_stuffing_and_crc() -> TestResult {
         let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
         let mut h = Harness::new(chip);
         // 3 clocks per step, 11 steps per bit: 33 clocks, 1.5 Mbit/s at 50 MHz.
-        let pins = Pins { out_base: 8, out_count: 2, set_base: 8, set_count: 2, ..Pins::default() };
-        let shift = Shift { autopull: true, out_right: true, ..Shift::default() };
         h.load(&program);
-        h.configure(1, &program, SmSetup { clkdiv: 2, pins, shift, coder: usb_coder(true, 11), ..SmSetup::default() });
+        h.configure(1, &program, SmSetup { clkdiv: 2, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
         h.write(reg::txf(1), payload.len() as u32 * 8 - 1);
         let head_and_payload = [lsb_first(&[0x80, 0xC3]), lsb_first(payload)].concat();
         for word in pack(&head_and_payload, true) {
@@ -282,6 +287,8 @@ fn run_rx_at(
     level_clocks: f64,
 ) -> Result<(Vec<u32>, u32), Box<dyn std::error::Error>> {
     let program = code! {
+        shift(autopush, autopull, in_right = right, out_right = right);
+        coder = coder;
         set(pins, idle); // no SET pins: only tells the coder the idle level
         out(x, 32); // number of bits, minus one
         if seed_ones {
@@ -303,10 +310,8 @@ fn run_rx_at(
     let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
     let mut h = Harness::new(chip);
     // RX on GPIO 8 = ui_in[3]; 2 clocks per step, 5 steps per bit.
-    let pins = Pins { in_base: 8, ..Pins::default() };
-    let shift = Shift { autopush: true, autopull: true, in_right: right, out_right: right, ..Shift::default() };
     h.load(&program);
-    h.configure(3, &program, SmSetup { clkdiv: 1, pins, shift, coder, ..SmSetup::default() });
+    h.configure(3, &program, SmSetup { clkdiv: 1, pins: Pins { in_base: 8, ..Pins::default() } });
     h.write(reg::txf(3), count as u32 - 1);
     let levels = line.len();
     let start = h.cycle + 400;
@@ -433,6 +438,10 @@ fn resync_follows_a_transmitter_with_another_clock() -> TestResult {
 
 fn manchester_tx_program() -> Program {
     code! {
+        out_count = 2;
+        set_count = 1;
+        shift(autopull, out_right = false);
+        coder(tx, manchester, bit_steps = 5);
         set(pins, 1); // idle high; also clears the coder
         out(x, 32); // number of bits, minus one
         for _ in 0..=x {
@@ -455,11 +464,8 @@ fn manchester_tx() -> TestResult {
         let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
         let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
         let mut h = Harness::new(chip);
-        let pins = Pins { out_base: 8, out_count: 2, set_base: 8, set_count: 1, ..Pins::default() };
-        let shift = Shift { autopull: true, out_right: false, ..Shift::default() };
-        let coder = Coder { tx: true, manchester: true, bit_steps: 5, ..Coder::default() };
         h.load(&program);
-        h.configure(0, &program, SmSetup { clkdiv: 1, pins, shift, coder, ..SmSetup::default() });
+        h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
         h.write(reg::txf(0), count as u32 - 1);
         let words = pack(&bits, false);
         assert!(words.len() <= 3, "the test preloads the FIFO");

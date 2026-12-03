@@ -3,6 +3,7 @@
 
 use crate::Chip;
 use ferisc::Program;
+use ferisc::config::Pins;
 use marlin::spade::prelude::*;
 
 pub mod reg {
@@ -51,114 +52,12 @@ pub const ID_VALUE: u32 = 0x4652_0005;
 /// src/core.spade).
 pub const FIFO_DEPTHS: [u32; 4] = [8, 8, 4, 4];
 
-/// Pin groups of one state machine (`PINCTRL`).
-#[derive(Debug, Clone, Copy, Default)]
-pub struct Pins {
-    pub out_base: u8,
-    pub out_count: u8,
-    pub set_base: u8,
-    pub set_count: u8,
-    pub side_base: u8,
-    pub side_count: u8,
-    pub in_base: u8,
-}
-
-impl Pins {
-    pub fn pinctrl(self) -> u32 {
-        u32::from(self.out_base & 15)
-            | u32::from(self.out_count & 31) << 4
-            | u32::from(self.set_base & 15) << 9
-            | u32::from(self.set_count & 7) << 13
-            | u32::from(self.side_base & 15) << 16
-            | u32::from(self.side_count & 7) << 20
-            | u32::from(self.in_base & 15) << 24
-    }
-}
-
-/// Shift configuration of one state machine (`SHIFTCTRL`).
-#[derive(Debug, Clone, Copy)]
-pub struct Shift {
-    pub autopush: bool,
-    pub autopull: bool,
-    pub in_right: bool,
-    pub out_right: bool,
-    /// 1 to 32
-    pub push_threshold: u8,
-    /// 1 to 32
-    pub pull_threshold: u8,
-}
-
-impl Default for Shift {
-    fn default() -> Self {
-        Shift {
-            autopush: false,
-            autopull: false,
-            in_right: true,
-            out_right: true,
-            push_threshold: 32,
-            pull_threshold: 32,
-        }
-    }
-}
-
-impl Shift {
-    pub fn shiftctrl(self) -> u32 {
-        u32::from(self.autopush)
-            | u32::from(self.autopull) << 1
-            | u32::from(self.in_right) << 2
-            | u32::from(self.out_right) << 3
-            | u32::from(self.push_threshold & 31) << 8
-            | u32::from(self.pull_threshold & 31) << 16
-    }
-}
-
-/// Line coder configuration of one state machine (`CODECTRL`).
-#[derive(Debug, Clone, Copy, Default)]
-pub struct Coder {
-    /// `out pins` sends coded bits.
-    pub tx: bool,
-    /// `in pins` receives coded bits.
-    pub rx: bool,
-    pub nrzi: bool,
-    /// Stuff after a run of ones instead of a run of equal levels.
-    pub stuff_ones: bool,
-    /// Move the next sample to mid-period on every edge of the RX pin.
-    pub resync: bool,
-    /// Manchester code (IEEE 802.3): `bit_steps` is then half a bit period.
-    pub manchester: bool,
-    /// Run length that calls for a stuff bit, 0 for no stuffing.
-    pub stuff_len: u8,
-    /// Bit period in state machine steps, 1 to 32.
-    pub bit_steps: u8,
-    /// CRC polynomial, top-aligned in 16 bits, without its leading term.
-    pub crc_poly: u16,
-    /// CRC-32 of IEEE 802.3 (polynomial 0x04C11DB7) instead of `crc_poly`.
-    pub crc32: bool,
-}
-
-impl Coder {
-    pub fn codectrl(self) -> u32 {
-        u32::from(self.tx)
-            | u32::from(self.rx) << 1
-            | u32::from(self.nrzi) << 2
-            | u32::from(self.stuff_ones) << 3
-            | u32::from(self.stuff_len & 7) << 4
-            | u32::from(self.resync) << 7
-            | u32::from(self.bit_steps.max(1) - 1 & 31) << 8
-            | u32::from(self.manchester) << 13
-            | u32::from(self.crc32) << 14
-            | u32::from(self.crc_poly) << 16
-    }
-}
-
-/// Everything needed to start one state machine.
+/// What the board decides for one state machine: where its pin groups sit
+/// and its clock divider. Everything else comes with the program.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct SmSetup {
     pub clkdiv: u16,
-    pub jmp_pin: u8,
     pub pins: Pins,
-    pub shift: Shift,
-    pub coder: Coder,
 }
 
 /// SCK half period in system clock cycles (SCK = clk / 8).
@@ -323,15 +222,14 @@ impl<'a> Harness<'a> {
         self.write(reg::IMEM_PAGE, 0xF0);
     }
 
-    /// Configures a state machine for `program` and points it at `start`.
+    /// Writes the control registers of state machine `sm` for `program`.
     pub fn configure(&mut self, sm: u8, program: &Program, setup: SmSetup) {
-        let mut pins = setup.pins;
-        pins.side_count = program.side_count;
-        self.write(reg::clkdiv(sm), u32::from(setup.clkdiv));
-        self.write(reg::execctrl(sm), program.execctrl(setup.jmp_pin));
-        self.write(reg::shiftctrl(sm), setup.shift.shiftctrl());
-        self.write(reg::pinctrl(sm), pins.pinctrl());
-        self.write(reg::codectrl(sm), setup.coder.codectrl());
+        let r = program.registers(setup.clkdiv, setup.pins);
+        self.write(reg::clkdiv(sm), r.clkdiv);
+        self.write(reg::execctrl(sm), r.execctrl);
+        self.write(reg::shiftctrl(sm), r.shiftctrl);
+        self.write(reg::pinctrl(sm), r.pinctrl);
+        self.write(reg::codectrl(sm), r.codectrl);
     }
 
     /// Runs one instruction on a state machine through `EXEC`.
