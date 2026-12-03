@@ -40,6 +40,11 @@ programs, not fixed logic, so new protocols can be loaded after fabrication.
 | `uo[7]` | Host SPI MISO |
 | `uio[7:0]` | Bidirectional, GPIO 0 to 7 |
 
+In host quad mode (`HOST_CFG[0]`), `ui[5:3]` carry host data lanes 3 to 1
+in and `uo[6:4]` carry them out instead of GPIO output 12 to 14. The state
+machines still see `ui[5:3]` as GPIO inputs 8 to 10, so programs must not
+use them while quad mode is on.
+
 ### GPIO numbering
 
 State machines see a 16-bit GPIO space. Input and output vectors are
@@ -351,8 +356,16 @@ crcbits:
 The host (the RP2350 on the Tiny Tapeout demo board) talks to ferisc over
 SPI mode 0, most significant bit first. The SPI pins pass through
 two-flop synchronizers in the system clock domain, so SCK must stay at or
-below an eighth of the system clock (6.25 MHz at 50 MHz). MISO changes a few
+below an eighth of the system clock (7.5 MHz at 60 MHz). MISO changes a few
 system clocks after each rising SCK edge.
+
+Quad mode, for streaming protocols such as 10BASE-T (10 Mbit/s, more than
+single-lane SPI carries): after `HOST_CFG[0]` is set, the following
+transactions keep the command byte on MOSI alone, then move 4 bits per SCK
+edge, most significant nibble first: lane 0 is MOSI / MISO, lanes 3 to 1
+are `ui[5:3]` in and `uo[6:4]` out. A word takes 8 SCK cycles instead of
+32, about 30 Mbit/s at 7.5 MHz. The mode changes only between transactions;
+writing 0 to `HOST_CFG` (in quad mode) goes back to single lane.
 
 A transaction is one command byte followed by 32-bit words:
 
@@ -378,7 +391,7 @@ or of the previous word arrives; reading an RX FIFO pops it at that moment.
 | 0x23 | `IRQ_FORCE` | W | Write 1 to set IRQ flags |
 | 0x24 | `PADOUT` | R | `[15:0]` GPIO outputs, `[31:16]` GPIO directions |
 | 0x25 | `PADIN` | R | `[15:0]` GPIO inputs |
-| 0x26 | `ID` | R | `0x46520003` ("FR", version 3) |
+| 0x26 | `ID` | R | `0x46520004` ("FR", version 4) |
 | 0x28 + n | `TXF[n]` | W | Push to the TX FIFO of SM n (dropped when full) |
 | 0x2C + n | `RXF[n]` | R | Pop from the RX FIFO of SM n (0 when empty) |
 | 0x30 + 4n | `CLKDIV[n]` | RW | `[15:0]` clock divider |
@@ -389,6 +402,7 @@ or of the previous word arrives; reading an RX FIFO pops it at that moment.
 | 0x44 + n | `EXEC[n]` | W | Execute `[15:0]` as the next instruction of SM n |
 | 0x48 + n | `CODECTRL[n]` | RW | `[0]` tx_code, `[1]` rx_code, `[2]` nrzi, `[3]` stuff_ones, `[6:4]` stuff_len, `[7]` resync, `[12:8]` bit_steps, `[13]` manchester, `[31:16]` crc_poly |
 | 0x4C | `IMEM_PAGE` | RW | `[2:0]` page seen at `INSTR`, `[7:4]` state machines whose memory `INSTR` writes; reads come from the lowest one. Reset `0xF0` |
+| 0x4D | `HOST_CFG` | RW | `[0]` quad mode for the next transactions. Reset 0 |
 
 Reset values: `CTRL = 0`, `CLKDIV = 0`, `EXECCTRL` has `wrap_top = 31` and
 `wrap_bottom = 0`, `SHIFTCTRL` has both shift directions right and both
@@ -401,6 +415,13 @@ the state machine is disabled when its timing matters.
 
 Restarting a state machine clears its PC, X, Y, ISR, OSR, counters, delay
 and line coder state, and empties both of its FIFOs. Configuration is kept.
+
+### FIFOs
+
+Each state machine has a 4-word TX and a 4-word RX FIFO in latches, which
+it pulls from and pushes to in one cycle. For streams faster than single
+lane SPI (10BASE-T), use quad mode and keep the FIFOs topped up with
+bursts: 4 words are 12.8 us at 10 Mbit/s.
 
 A forced instruction from `EXEC[n]` runs at the state machine's next step,
 even when the state machine is disabled, and replaces the instruction at

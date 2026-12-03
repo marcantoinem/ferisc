@@ -18,7 +18,7 @@ repository.
    inputs and low.
 2. From the RP2350, talk SPI mode 0 on `ui[0]` (SCK), `ui[1]` (CS, active
    low), `ui[2]` (MOSI) and `uo[7]` (MISO), with SCK at most clk / 8.
-3. Read register `0x26`: it returns `0x46520003`.
+3. Read register `0x26`: it returns `0x46520004`.
 4. Write a program to addresses `0x00` to `0x1F`, configure a state machine
    (`0x30` to `0x3F`), and enable it in `CTRL` (`0x20`).
 

@@ -1,10 +1,10 @@
-use super::ram::hold_low;
 use super::ram::imem;
 
 use super::sm::sm;
 use super::sm::SmConfig;
 use super::sm::SmInputs;
 use super::sm::SmOutputs;
+use super::ram::hold_low;
 use super::fifo::fifo4_held;
 use super::fifo::FifoStatus;
 use super::host::host_spi;
@@ -17,9 +17,10 @@ fn addr_irq_force() -> uint<7> { 35u7 }
 fn addr_padout() -> uint<7> { 36u7 }
 fn addr_padin() -> uint<7> { 37u7 }
 fn addr_id() -> uint<7> { 38u7 }
-fn id_value() -> uint<32> { 1179779075u32 } // 0x46520003
+fn id_value() -> uint<32> { 1179779076u32 } // 0x46520004
 fn addr_imem_page() -> uint<7> { 76u7 }
 fn reset_imem_page() -> uint<8> { 240u8 } // page 0, all state machines
+fn addr_host_cfg() -> uint<7> { 77u7 }
 
 fn reset_execctrl() -> uint<32> { 7936u32 } // wrap_top = 31
 fn reset_shiftctrl() -> uint<32> { 12u32 } // both shift directions right
@@ -98,7 +99,6 @@ entity slot(
     rst: bool,
     n: uint<2>,
     write: Option<(uint<7>, uint<32>)>,
-    write_held: uint<32>,
     rx_pop: bool,
     enable: bool,
     restart: bool,
@@ -136,10 +136,13 @@ entity slot(
             None => if sm_out.forced_done || restart { None } else { exec_pending },
         };
 
+    // TX and RX FIFOs: 4-word latch FIFOs on the state machine side with a
+    // 64 + 64 word SRAM ring behind them (src/fifo.spade).
     let tx_push = if wr_addr == Some(40u7 +. n7) { Some(wr_data) } else { None };
-    let tx = inst fifo4_held(clk, rst, restart, tx_push, write_held, sm_out.tx_pop);
-    // The RX FIFO stores in latches too; its write data is held like the
-    // host's (hold_low acts as the master latch).
+    // Write data are held by a master latch in each slot (hold_low), close
+    // to the word latches it feeds.
+    let tx_held = inst hold_low::<32>(clk, wr_data);
+    let tx = inst fifo4_held(clk, rst, restart, tx_push, tx_held, sm_out.tx_pop);
     let rx_data = match sm_out.rx_push { Some(w) => w, None => 0u32 };
     let rx_held = inst hold_low::<32>(clk, rx_data);
     let rx = inst fifo4_held(clk, rst, restart, sm_out.rx_push, rx_held, rx_pop);
@@ -187,7 +190,9 @@ entity slot(
 pub struct Pads {
     out: uint<16>,
     dir: uint<16>,
-    miso: bool,
+    // Host MISO lanes; [3:1] replace uo[6:4] when `quad` is set.
+    miso: uint<4>,
+    quad: bool,
 }
 
 fn merge(v: uint<16>, mask: uint<16>, val: uint<16>) -> uint<16> {
@@ -221,14 +226,16 @@ pub entity ferisc_core(
     let wr_addr = match write { Some((a, _)) => Some(a), None => None };
     let wr_data = match write { Some((_, d)) => d, None => 0u32 };
 
-    // Host write data held for the latch memories (program memory, TX FIFOs).
-    let write_held = inst hold_low::<32>(clk, wr_data);
-
     // Program memory: one 256 x 16 bit SRAM per state machine. The host sees
     // 32 words at 0..31: page IMEM_PAGE[2:0] of the memories selected by
     // IMEM_PAGE[7:4]. Writes go to every selected memory, reads come from the
     // lowest selected one. A host access takes the memory port for one cycle,
     // so that state machine waits one cycle.
+    // HOST_CFG: [0] quad mode for the following transactions.
+    reg(clk) host_cfg: uint<32> reset(rst: 0u32) =
+        if wr_addr == Some(addr_host_cfg()) { wr_data & 1u32 } else { host_cfg };
+    let quad = host_cfg == 1u32;
+
     reg(clk) imem_page: uint<8> reset(rst: reset_imem_page()) =
         if wr_addr == Some(addr_imem_page()) { trunc(wr_data) } else { imem_page };
     let page: uint<3> = trunc(imem_page);
@@ -269,13 +276,13 @@ pub entity ferisc_core(
 
     let popped = host.read_done;
 
-    let s0 = inst slot(clk, rst, 0u2, write, write_held, popped == Some(44u7), bit4(enable, 0u32), bit4(restart, 0u32),
+    let s0 = inst slot(clk, rst, 0u2, write, popped == Some(44u7), bit4(enable, 0u32), bit4(restart, 0u32),
         q0, hold0, in_vec, irq, host.addr, pad_out, pad_dir);
-    let s1 = inst slot(clk, rst, 1u2, write, write_held, popped == Some(45u7), bit4(enable, 1u32), bit4(restart, 1u32),
+    let s1 = inst slot(clk, rst, 1u2, write, popped == Some(45u7), bit4(enable, 1u32), bit4(restart, 1u32),
         q1, hold1, in_vec, irq, host.addr, s0.chain_out, s0.chain_dir);
-    let s2 = inst slot(clk, rst, 2u2, write, write_held, popped == Some(46u7), bit4(enable, 2u32), bit4(restart, 2u32),
+    let s2 = inst slot(clk, rst, 2u2, write, popped == Some(46u7), bit4(enable, 2u32), bit4(restart, 2u32),
         q2, hold2, in_vec, irq, host.addr, s1.chain_out, s1.chain_dir);
-    let s3 = inst slot(clk, rst, 3u2, write, write_held, popped == Some(47u7), bit4(enable, 3u32), bit4(restart, 3u32),
+    let s3 = inst slot(clk, rst, 3u2, write, popped == Some(47u7), bit4(enable, 3u32), bit4(restart, 3u32),
         q3, hold3, in_vec, irq, host.addr, s2.chain_out, s2.chain_dir);
 
     // IRQ flags: sets win over clears in the same cycle.
@@ -317,12 +324,16 @@ pub entity ferisc_core(
         id_value()
     } else if a == addr_imem_page() {
         zext(imem_page)
+    } else if a == addr_host_cfg() {
+        host_cfg
     } else {
         // Registers of the state machines; each slot answers for its own.
         s0.rd | s1.rd | s2.rd | s3.rd
     };
 
-    let host = inst host_spi(clk, rst, host_sck, host_csn, host_mosi, rd_data);
+    // Quad mode data lanes 3..1 come in on ui[5:3], already synchronised in in_vec[10:8].
+    let lanes_in: uint<3> = trunc(in_vec >> 8u16);
+    let host = inst host_spi(clk, rst, host_sck, host_csn, host_mosi, lanes_in, quad, rd_data);
 
-    Pads$(out: pad_out, dir: pad_dir, miso: host.miso)
+    Pads$(out: pad_out, dir: pad_dir, miso: host.miso, quad: host.quad)
 }

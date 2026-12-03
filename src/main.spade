@@ -34,8 +34,12 @@ pub entity tt_um_marcantoinem_ferisc(
 
     let pads = inst ferisc_core(clk, rst, in_vec, sck, csn, mosi);
 
-    let uo_low: uint<7> = trunc(pads.out >> 8u16);
-    let miso: uint<1> = if pads.miso { 1u1 } else { 0u1 };
+    let gpio_hi: uint<7> = trunc(pads.out >> 8u16);
+    // Host quad mode takes uo[6:4] (GPIO12..14) for MISO lanes 3..1.
+    let gpio_lo: uint<4> = trunc(gpio_hi);
+    let lanes_out: uint<3> = trunc(pads.miso >> 1u4);
+    let uo_low: uint<7> = if pads.quad { lanes_out.concat(gpio_lo) } else { gpio_hi };
+    let miso: uint<1> = trunc(pads.miso);
     set uo_out = miso.concat(uo_low);
     set uio_out = trunc(pads.out);
     set uio_oe = trunc(pads.dir);

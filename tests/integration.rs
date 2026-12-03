@@ -198,6 +198,64 @@ fn fifo_order_and_capacity() -> TestResult {
     })
 }
 
+#[test]
+fn fifo_stream_and_burst_reads() -> TestResult {
+    let program = assemble("pull\nmov isr, osr\npush").unwrap();
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(2, &program, SmSetup::default());
+        h.enable(0b100);
+        let mut next = 0u32;
+        for round in 0..8u32 {
+            // 4 words in TX, 4 in RX: 6 fit with the SM echoing.
+            let words: Vec<u32> = (0..6).map(|i| round << 16 | i).collect();
+            for &w in &words {
+                h.write(reg::txf(2), w);
+            }
+            h.ticks(200);
+            if round % 2 == 0 {
+                for &w in &words {
+                    assert_eq!(h.read(reg::rxf(2)), w, "word {next}");
+                    next += 1;
+                }
+            } else {
+                // Burst read: the FIFO address does not auto-increment.
+                assert_eq!(h.read_burst(reg::rxf(2), 6), words, "burst from word {next}");
+                next += 6;
+            }
+        }
+        assert_eq!(h.read(reg::FSTAT) & (1 << 10), 1 << 10, "RX FIFO 2 empty");
+    })
+}
+
+#[test]
+fn fifo_flush_on_restart() -> TestResult {
+    let program = assemble("pull\nmov isr, osr\npush").unwrap();
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup::default());
+        for w in 0..20u32 {
+            h.write(reg::txf(0), w);
+        }
+        h.enable(0b1);
+        h.ticks(20);
+        h.enable(0);
+        for w in 0..20u32 {
+            h.write(reg::txf(0), 50 + w);
+        }
+        h.restart(0b1, 0);
+        h.ticks(10);
+        let fstat = h.read(reg::FSTAT);
+        assert_eq!(fstat & (1 << 24 | 1 << 8), 1 << 24 | 1 << 8, "both FIFOs of SM0 empty");
+        assert_eq!(h.read(reg::rxf(0)), 0);
+        // Still works after the flush.
+        h.write(reg::txf(0), 7);
+        h.enable(0b1);
+        h.ticks(50);
+        assert_eq!(h.read(reg::rxf(0)), 7);
+    })
+}
+
 /// Decodes 8N1 frames from a sampled line, `bit` system cycles per bit.
 fn decode_uart(samples: &[bool], bit: usize) -> Vec<u8> {
     let mut bytes = Vec::new();
@@ -396,4 +454,30 @@ fn waveform() -> TestResult {
         }
     }
     Ok(())
+}
+
+#[test]
+fn host_quad_mode() -> TestResult {
+    let program = assemble("pull\nmov isr, osr\npush").unwrap();
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(3, &program, SmSetup::default());
+        h.set_quad(true);
+        assert_eq!(h.read(reg::ID), ID_VALUE);
+        assert_eq!(h.read(reg::HOST_CFG), 1);
+        h.write(reg::clkdiv(0), 0x1234);
+        assert_eq!(h.read(reg::clkdiv(0)), 0x1234);
+        let words: Vec<u32> = (0..40u32).map(|i| i.wrapping_mul(0x9E37_79B9)).collect();
+        h.enable(0b1000);
+        // Streams in bursts of 4 words (the FIFOs are 4 deep).
+        for chunk in words.chunks(4) {
+            h.write_burst(reg::txf(3), chunk);
+            h.ticks(20);
+            assert_eq!(h.read_burst(reg::rxf(3), chunk.len()), chunk);
+        }
+        // GPIO12..14 come back once quad mode is off.
+        h.set_quad(false);
+        assert_eq!(h.read(reg::HOST_CFG), 0);
+        assert_eq!(h.read(reg::ID), ID_VALUE);
+    })
 }

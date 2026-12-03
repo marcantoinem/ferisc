@@ -24,7 +24,7 @@ pub entity pynq_top(
     let rst = !locked_sync;
 
     let pads = inst ferisc_core(clk_200, rst, 0u16, ja_sck, ja_csn, ja_mosi);
-    set ja_miso = pads.miso;
+    set ja_miso = (pads.miso & 1u4) == 1u4; // no quad lanes on the FPGA board
     set leds_4bits_tri_o = trunc(pads.out >> 8u16);
     set rgbleds_6bits_tri_o = 0u6;
 }

@@ -42,9 +42,10 @@ pub mod reg {
     }
     /// `[2:0]` page of 32 words seen at 0..31, `[7:4]` state machines.
     pub const IMEM_PAGE: u8 = 0x4C;
+    pub const HOST_CFG: u8 = 0x4D;
 }
 
-pub const ID_VALUE: u32 = 0x4652_0003;
+pub const ID_VALUE: u32 = 0x4652_0004;
 
 /// Pin groups of one state machine (`PINCTRL`).
 #[derive(Debug, Clone, Copy, Default)]
@@ -164,11 +165,15 @@ pub struct Harness<'a> {
     pub external: Option<Box<dyn FnMut(&mut Chip<'a>, u64) + 'a>>,
     /// Called after every rising edge, for sampling outputs.
     pub monitor: Option<Box<dyn FnMut(&Chip<'a>, u64) + 'a>>,
+    /// Data words go on 4 lanes (HOST_CFG[0] set).
+    pub quad: bool,
+    /// Last value written to HOST_CFG.
+    pub host_cfg: u32,
 }
 
 impl<'a> Harness<'a> {
     pub fn new(chip: Chip<'a>) -> Self {
-        let mut h = Harness { chip, cycle: 0, external: None, monitor: None };
+        let mut h = Harness { chip, cycle: 0, external: None, monitor: None, quad: false, host_cfg: 0 };
         h.chip.ena = 1;
         h.chip.ui_in = 0b010; // CS high
         h.chip.uio_in = 0;
@@ -206,6 +211,30 @@ impl<'a> Harness<'a> {
         self.chip.ui_in = (self.chip.ui_in & !0b111) | host;
     }
 
+    /// One 32-bit word in quad mode: 8 nibbles, MSB first. Lane 0 is
+    /// MOSI/MISO, lanes 3..1 are ui[5:3] and uo[6:4].
+    fn spi_quad_word(&mut self, out: u32) -> u32 {
+        let mut input = 0u32;
+        for n in (0..8).rev() {
+            let nib = (out >> (4 * n)) & 15;
+            self.chip.ui_in = (self.chip.ui_in & !0b0011_1000) | ((nib as u8 >> 1) << 3);
+            self.set_host_pins(false, false, nib & 1 == 1);
+            self.ticks(SPI_HALF_PERIOD);
+            let uo = u32::from(self.chip.uo_out);
+            input = input << 4 | ((uo >> 4) & 7) << 1 | uo >> 7;
+            self.set_host_pins(true, false, nib & 1 == 1);
+            self.ticks(SPI_HALF_PERIOD);
+        }
+        input
+    }
+
+    /// Switches the host link between single and quad mode.
+    pub fn set_quad(&mut self, on: bool) {
+        self.host_cfg = self.host_cfg & !1 | u32::from(on);
+        self.write(reg::HOST_CFG, self.host_cfg);
+        self.quad = on;
+    }
+
     /// One SPI byte, MSB first, mode 0. Returns the byte read on MISO.
     fn spi_byte(&mut self, out: u8) -> u8 {
         let mut input = 0u8;
@@ -230,10 +259,15 @@ impl<'a> Harness<'a> {
         self.spi_byte(u8::from(write) << 7 | (addr & 0x7F));
         let mut read = Vec::with_capacity(words.len());
         for &word in words {
-            let mut value = 0u32;
-            for byte in word.to_be_bytes() {
-                value = value << 8 | u32::from(self.spi_byte(byte));
-            }
+            let value = if self.quad {
+                self.spi_quad_word(word)
+            } else {
+                let mut value = 0u32;
+                for byte in word.to_be_bytes() {
+                    value = value << 8 | u32::from(self.spi_byte(byte));
+                }
+                value
+            };
             read.push(value);
         }
         self.set_host_pins(false, false, false);

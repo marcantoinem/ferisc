@@ -11,7 +11,10 @@ pub struct HostBus {
     read_req: Option<uint<7>>,
     // A read of the given address finished; FIFO reads pop here.
     read_done: Option<uint<7>>,
-    miso: bool,
+    // MISO lanes: [0] is MISO; [3:1] are used in quad mode only.
+    miso: uint<4>,
+    // The current transaction runs in quad mode.
+    quad: bool,
 }
 
 // FIFO registers do not auto-increment so that bursts stream through them.
@@ -23,7 +26,21 @@ pub fn is_fifo_addr(addr: uint<7>) -> bool {
 ///
 /// Protocol: one command byte (bit 7 = write, bits 6..0 = address) followed by
 /// 32-bit words. See docs/architecture.md.
-pub entity host_spi(clk: clock, rst: bool, sck: bool, csn: bool, mosi: bool, rd_data: uint<32>) -> HostBus {
+///
+/// Quad mode (`quad_cfg`, sampled while CS is high): the command byte still
+/// goes on MOSI alone, then each SCK edge carries 4 data bits, MSB nibble
+/// first, on `lanes_in` [3:1] + MOSI [0] and on MISO lanes [3:1] + MISO [0].
+/// `lanes_in` must already be synchronised to `clk`.
+pub entity host_spi(
+    clk: clock,
+    rst: bool,
+    sck: bool,
+    csn: bool,
+    mosi: bool,
+    lanes_in: uint<3>,
+    quad_cfg: bool,
+    rd_data: uint<32>,
+) -> HostBus {
     let sck_s = inst sync2_bool(clk, sck);
     let cs_s = inst sync2_bool(clk, !csn);
     let mosi_s = inst sync2_bool(clk, mosi);
@@ -31,11 +48,21 @@ pub entity host_spi(clk: clock, rst: bool, sck: bool, csn: bool, mosi: bool, rd_
     reg(clk) sck_prev reset(rst: false) = sck_s;
     let rise = sck_s && !sck_prev && cs_s;
 
-    decl in_data, bitcnt, shift, addr, is_write, load_pending, miso_sr;
+    decl in_data, bitcnt, shift, addr, is_write, load_pending, miso_sr, quad;
 
-    let shifted: uint<32> = trunc((zext::<32, 33>(shift) << 1u33) | (if mosi_s { 1u33 } else { 0u33 }));
+    // The mode is fixed for a whole transaction.
+    reg(clk) quad: bool reset(rst: false) = if !cs_s { quad_cfg } else { quad };
+    let mosi_bit: uint<1> = if mosi_s { 1u1 } else { 0u1 };
+    let nibble: uint<4> = lanes_in.concat(mosi_bit);
+    let quad_data = quad && in_data;
+
+    let shifted: uint<32> = if quad_data {
+        trunc((zext::<32, 36>(shift) << 4u36) | zext(nibble))
+    } else {
+        trunc((zext::<32, 33>(shift) << 1u33) | zext(mosi_bit))
+    };
     let cmd_done = rise && !in_data && bitcnt == 7u5;
-    let word_done = rise && in_data && bitcnt == 31u5;
+    let word_done = rise && in_data && bitcnt == (if quad { 7u5 } else { 31u5 });
 
     let cmd: uint<8> = trunc(shifted);
     let cmd_addr: uint<7> = trunc(shifted);
@@ -63,7 +90,7 @@ pub entity host_spi(clk: clock, rst: bool, sck: bool, csn: bool, mosi: bool, rd_
         } else if load_pending {
             rd_data
         } else if rise && in_data {
-            trunc(zext::<32, 33>(miso_sr) << 1u33)
+            if quad { trunc(zext::<32, 36>(miso_sr) << 4u36) } else { trunc(zext::<32, 33>(miso_sr) << 1u33) }
         } else {
             miso_sr
         };
@@ -79,6 +106,8 @@ pub entity host_spi(clk: clock, rst: bool, sck: bool, csn: bool, mosi: bool, rd_
             None
         },
         read_done: if word_done && !is_write { Some(addr) } else { None },
-        miso: (miso_sr >> 31u32) == 1u32,
+        // Single mode: bit 31 on lane 0. Quad mode: bits 31..28 on lanes 3..0.
+        miso: if quad { trunc(miso_sr >> 28u32) } else { trunc(miso_sr >> 31u32) },
+        quad,
     )
 }
