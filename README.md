@@ -42,18 +42,17 @@ full physical-design toolchain below.
 librelane --version
 ```
 
-The default development shell also supplies the full LibreLane 3.1.0.dev3 toolchain, matching
-[Tiny Tapeout's CMOS5L flow](https://github.com/TinyTapeout/tt-gds-action/tree/ihp-cmos5l).
-The target PDK is **ihp-sg13cmos5l**, not SG13G2. For local hardening, use
-[tt-support-tools on its ihp-sg13cmos5l branch](https://github.com/TinyTapeout/tt-support-tools/tree/ihp-sg13cmos5l)
-and the PDK revision in the action's `install_sg13cmos5l.sh`. The PDK is installed
-separately; entering the shell does not download it. For a matching local setup:
+The default development shell also supplies the full LibreLane toolchain.
+The target PDK is **ihp-sg13cmos5l**, not SG13G2. CI uses Tiny Tapeout's
+[tt-gds-action at the ttihp27a shuttle tag](https://github.com/TinyTapeout/tt-gds-action/tree/ttihp27a),
+which takes tt-support-tools from its main branch and installs the PDK with ciel.
+The PDK is installed separately; entering the shell does not download it. For a
+matching local setup:
 
 ```sh
-git clone --branch ihp-sg13cmos5l https://github.com/TinyTapeout/tt-support-tools tt
-git clone https://github.com/IHP-GmbH/IHP-Open-PDK pdk
-git -C pdk checkout 2bbec755dc67ca3db0261c3d6163e15735d66710
-printf 'IHP-Open-PDK 2bbec755dc67ca3db0261c3d6163e15735d66710\n' > pdk/ihp-sg13cmos5l/SOURCES
+git clone https://github.com/TinyTapeout/tt-support-tools tt
+pip install ciel==3.3.0
+PDK_ROOT="$PWD/pdk" ciel enable --pdk ihp-sg13cmos5l e73adb4045731ddec21634146d536380057f6a26
 make gds
 ```
 

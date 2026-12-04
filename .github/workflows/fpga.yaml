@@ -12,4 +12,4 @@ jobs:
       - name: Compile Spade
         run: nix develop .#sim -c make tt-sources
       - name: Build TT ASIC Sim bitstream (ICE40UP5K)
-        uses: TinyTapeout/tt-gds-action/fpga/ice40up5k@ihp-cmos5l
+        uses: TinyTapeout/tt-gds-action/fpga/ice40up5k@ttihp27a

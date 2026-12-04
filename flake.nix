@@ -3,7 +3,7 @@
 
   inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
-  inputs.librelane.url = "github:librelane/librelane/3.1.0.dev3";
+  inputs.librelane.url = "github:librelane/librelane/3.1.0.dev8";
 
   nixConfig = {
     extra-substituters = [ "https://nix-cache.fossi-foundation.org" ];

@@ -6,7 +6,7 @@ if [[ ! -f tt/tt_tool.py || ! -d "$PDK_ROOT/ihp-sg13cmos5l" ]]; then
     echo "Install the CMOS5L support tools and PDK first; see README.md." >&2
     exit 1
 fi
-python tt/tt_tool.py --ihp --create-user-config
+python tt/tt_tool.py --pdk ihp-sg13cmos5l --create-user-config
 run_tag="${RUN_TAG:-$(date -u +%Y%m%dT%H%M%SZ)}"
 run_dir="$PWD/runs/$run_tag"
 if [[ -e "$run_dir" ]]; then

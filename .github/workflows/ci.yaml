@@ -73,7 +73,7 @@ jobs:
           name: rtl
           path: src
       - name: Build datasheet
-        uses: TinyTapeout/tt-gds-action/docs@ihp-cmos5l
+        uses: TinyTapeout/tt-gds-action/docs@ttihp27a
 
   gds:
     needs: rtl
@@ -84,6 +84,10 @@ jobs:
     runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted", "ferisc-gds"]') }}
     env:
       GDS_THREADS: ${{ inputs.hosted && 4 || 24 }}
+      # The ttihp27a action no longer exports PDK_ROOT, so LibreLane would put
+      # the PDK in ~/.ciel. On the self-hosted runners LibreLane's container is
+      # started by the host Docker daemon, which only sees /home/runner/pdk.
+      PDK_ROOT: /home/runner/pdk/ciel
     steps:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
@@ -107,18 +111,16 @@ jobs:
             src/config.json > src/config.ci.json
           mv src/config.ci.json src/config.json
       - name: Build IHP CMOS5L GDS
-        uses: TinyTapeout/tt-gds-action@ihp-cmos5l
+        uses: TinyTapeout/tt-gds-action@ttihp27a
         with:
           pdk: ihp-sg13cmos5l
-          tools-ref: ihp-sg13cmos5l
-          librelane-version: 3.1.0.dev3
 
   precheck:
     needs: gds
     if: inputs.precheck || contains(github.event.pull_request.labels.*.name, 'precheck')
     runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted"]') }}
     steps:
-      - uses: TinyTapeout/tt-gds-action/precheck@ihp-cmos5l
+      - uses: TinyTapeout/tt-gds-action/precheck@ttihp27a
         if: runner.environment == 'github-hosted'
       # The same steps as that action, without its Nix installer: it deletes
       # /nix on a cache miss and needs systemd, while the project runners keep
@@ -128,7 +130,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: TinyTapeout/tt-support-tools
-          ref: ihp-sg13cmos5l
+          ref: main
           path: tt
       # precheck.py runs the IHP deck without a run mode, and its "DRC
       # connectivity setup" then never finishes on this tile; with
@@ -141,7 +143,7 @@ jobs:
           from pathlib import Path
           p = Path("precheck.py")
           old = 'libs.tech/klayout/tech/drc/ihp-sg13cmos5l.drc",\n    )'
-          new = 'libs.tech/klayout/tech/drc/ihp-sg13cmos5l.drc",\n        {"run_mode": "deep"},\n    )'
+          new = 'libs.tech/klayout/tech/drc/ihp-sg13cmos5l.drc",\n        extra_vars={"run_mode": "deep"},\n    )'
           s = p.read_text()
           assert s.count(old) == 1, "precheck.py changed, check the IHP DRC call"
           p.write_text(s.replace(old, new))
@@ -160,24 +162,20 @@ jobs:
         if: runner.environment != 'github-hosted'
         working-directory: tt/precheck
         run: pip install -r requirements.txt
-      # Same revision as tt-gds-action's install_sg13cmos5l.sh.
+      # Same version and installer as tt-gds-action/precheck@ttihp27a.
       - name: Install ihp-sg13cmos5l PDK
         if: runner.environment != 'github-hosted'
         env:
-          PDK_ROOT: /home/runner/pdk
+          PDK_ROOT: /home/runner/pdk/ciel
         run: |
-          rev=2bbec755dc67ca3db0261c3d6163e15735d66710
-          mkdir -p "$PDK_ROOT"
-          git -C "$PDK_ROOT" init -q
-          git -C "$PDK_ROOT" fetch -q --depth 1 https://github.com/IHP-GmbH/IHP-Open-PDK.git "$rev"
-          git -C "$PDK_ROOT" checkout -q FETCH_HEAD
-          echo "IHP-Open-PDK $rev" > "$PDK_ROOT/ihp-sg13cmos5l/SOURCES"
+          pip install -q ciel==3.3.0
+          ciel enable --pdk ihp-sg13cmos5l e73adb4045731ddec21634146d536380057f6a26
       - name: Run precheck
         if: runner.environment != 'github-hosted'
         working-directory: tt/precheck
         env:
           PDK: ihp-sg13cmos5l
-          PDK_ROOT: /home/runner/pdk
+          PDK_ROOT: /home/runner/pdk/ciel
         run: |
           nix-build
           nix-shell --run "python precheck.py --gds $GITHUB_WORKSPACE/tt_submission/*.gds* --tech $PDK"
@@ -202,16 +200,62 @@ jobs:
     runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted"]') }}
     steps:
       - uses: actions/checkout@v6
-      # The action downloads Icarus with wget and runs the test with make, both
-      # missing from the runner image.
-      - name: Install wget and make
+      - uses: TinyTapeout/tt-gds-action/gl_test@ttihp27a
+        if: runner.environment == 'github-hosted'
+      # The same steps as that action on the project runners. The action
+      # enables the PDK with ciel in /home/runner/pdk, which on these runners
+      # still holds the git checkout used by the older workflow (ciel refuses to
+      # replace it), so the PDK goes to /home/runner/pdk/ciel like the gds job.
+      - name: Download GDS artifact
         if: runner.environment != 'github-hosted'
+        uses: actions/download-artifact@v7
+        with:
+          name: tt_submission
+          path: tt_submission
+      - name: Set up Python
+        if: runner.environment != 'github-hosted'
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install the PDK, Icarus and cocotb
+        if: runner.environment != 'github-hosted'
+        env:
+          PDK_ROOT: /home/runner/pdk/ciel
         run: |
-          if ! command -v wget || ! command -v make; then
-            sudo apt-get update -q
-            sudo apt-get install -y -q --no-install-recommends wget make
-          fi
-      - uses: TinyTapeout/tt-gds-action/gl_test@ihp-cmos5l
+          pip install -q ciel==3.3.0 -r test/requirements.txt
+          ciel enable --pdk ihp-sg13cmos5l "$(jq -r .PDK_VERSION tt_submission/pdk.json)"
+          # The runner image ships without wget and make.
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends wget make
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get install -y -q ./iverilog_13.0-1_amd64.deb
+      - name: Run the gate-level test
+        if: runner.environment != 'github-hosted'
+        env:
+          PDK_ROOT: /home/runner/pdk/ciel
+        run: |
+          cp tt_submission/*.v test/gate_level_netlist.v
+          cd test
+          rm -f tb.vcd tb.fst results.xml
+          make clean
+          GATES=yes make
+          # make succeeds even when a test fails.
+          test -f results.xml
+          ! grep -E '<(failure|error)' results.xml
+      - name: Upload waveform and test results
+        if: always() && runner.environment != 'github-hosted'
+        uses: actions/upload-artifact@v7
+        with:
+          name: gatelevel_test_results
+          path: |
+            test/tb.vcd
+            test/tb.fst
+            test/results.xml
+      - name: Test summary
+        if: always() && runner.environment != 'github-hosted'
+        uses: test-summary/action@v2.6
+        with:
+          paths: test/results.xml
 
   viewer:
     needs: [gds, gl_test]
@@ -225,4 +269,4 @@ jobs:
       group: github-pages
       cancel-in-progress: false
     steps:
-      - uses: TinyTapeout/tt-gds-action/viewer@ihp-cmos5l
+      - uses: TinyTapeout/tt-gds-action/viewer@ttihp27a
