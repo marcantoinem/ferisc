@@ -470,6 +470,9 @@ fn programs_carry_their_setup() {
     assert_eq!(spi.shiftctrl, 0b0011 | 12 << 8 | 12 << 16, "autopush, autopull, both left, 12-bit frames");
     assert_eq!(spi.pinctrl, 9 | 1 << 4 | 10 << 16 | 1 << 20 | 9 << 24, "side-set width from side_set = 1");
     assert_eq!(spi.execctrl >> 16, 3, "jmp pin");
+    let rx = programs::ethernet::rx(1, 0);
+    assert_eq!(rx.config.jmp_irq, Some(5), "the receiver's line error flag");
+    assert_eq!(rx.registers(0, Pins { jmp_pin: 3, ..Pins::default() }).execctrl >> 16, 5 | 1 << 4, "jmp pin tests IRQ flag 5");
 
     // `code!` takes the same options as statements, before the program.
     let bits = 8;
@@ -517,6 +520,8 @@ fn listing_round_trips() {
         programs::can::rx(1),
         programs::hdlc::tx(),
         programs::usb::tx(11),
+        programs::ethernet::tx(),
+        programs::ethernet::rx(1, 0),
         unrolled(3, false),
     ] {
         let again = assemble(&program.to_string()).unwrap();

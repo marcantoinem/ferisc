@@ -350,9 +350,9 @@ the state machine clears the state and keeps `CODECTRL`.
 `ferisc::programs` (in `crates/ferisc/src/programs/`, written with the Rust
 frontend of [frontend.md](frontend.md)) holds complete programs: a CAN node
 whose receiver checks the CRC and acknowledges, a USB low-speed data packet
-transmitter and an HDLC framer. The core of a CAN transmitter, for a bit
-stream that the host prepared (start of frame to data field), with the
-CRC-15 and stuffing done by the coder:
+transmitter, an HDLC framer and a 10BASE-T Ethernet node (below). The core
+of a CAN transmitter, for a bit stream that the host prepared (start of
+frame to data field), with the CRC-15 and stuffing done by the coder:
 
 ```rust
 set(pins, 1);          // recessive
@@ -368,6 +368,35 @@ for _ in 0..=x {
 }
 set(pins, 1);          // CRC delimiter
 ```
+
+### 10BASE-T
+
+`programs::ethernet` is a 10BASE-T node (IEEE 802.3 clause 14) on two
+state machines at full speed (`CLKDIV` 0, 60 MHz: 6 steps per bit):
+
+| Program | Pins | Role |
+| --- | --- | --- |
+| `tx()` | OUT and SET: TD+, TD- (two GPIO outputs) | Preamble and start frame delimiter, the frame, the CRC-32 frame check sequence, end of transmission, 9.6 us gap; a 100 ns link pulse every 16 ms while idle |
+| `rx(sm, frame_irq)` | IN: a comparator on RD+/RD- that reads 0 when idle | Finds the start frame delimiter, returns the frame and its frame check sequence, raises `frame_irq` |
+
+The pairs go through the usual isolation transformers. The host streams
+frames through the FIFOs in quad mode, in bursts of 4 words (a word lasts
+3.2 us on the line):
+
+- Transmit: the number of frame bits minus one, then the frame from the
+  destination address to the end of the payload (at least 60 bytes),
+  bytes in order, each word little-endian. The program adds the rest.
+- Receive: the frame and its frame check sequence in the same order, 32
+  bits per word, then a last word with the remaining bits at its top, then
+  a word `n`: the frame is the first `n / 8` bytes. The count word is the
+  word `n` at index `(n + 1) / 32 + 1` of the frame, which lets the host
+  find it without reading `FSTAT` between words. The host checks the frame
+  check sequence (the CRC-32 over the frame and FCS is `0xC704DD7B`).
+
+The receiver ends a frame on the first bit without a mid-bit transition
+(the end of transmission): its line coder raises IRQ flag `4 + sm`, which
+the receiver polls with `jmp pin` (`jmp_irq`) after every bit. That bit is
+the one bit after the frame check sequence in the last word.
 
 ## Host interface
 

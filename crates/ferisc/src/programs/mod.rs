@@ -5,6 +5,7 @@
 //! `CLKDIV + 1` system clock cycles.
 
 pub mod can;
+pub mod ethernet;
 pub mod hdlc;
 pub mod spi;
 pub mod uart;

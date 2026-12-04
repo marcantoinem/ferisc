@@ -23,6 +23,7 @@ functions compiled to ferisc machine code, see
 | `tests/integration.rs` | Whole-chip tests: UART TX/RX, SPI master, FIFOs and their FDEBUG flags, IRQs and `jmp pin` on an IRQ flag |
 | `tests/coder.rs` | Line coder against the reference model in `src/coder.rs`: CAN and USB low-speed framing, both directions |
 | `tests/protocols.rs` | The programs of `ferisc::programs` on the whole chip: CAN node (transmitter and acknowledging receiver), USB low-speed data packets, HDLC frames |
+| `tests/ethernet.rs` | 10BASE-T at 60 MHz: the transmitter's line against 802.3, link pulses, the receiver on generated lines with clock drift, transmitter to receiver |
 | `test/` | cocotb smoke test, also run on the gate-level netlist |
 | `test/lockstep/` | Random-traffic comparison of the latch memories against the flop memories, or against another build |
 
