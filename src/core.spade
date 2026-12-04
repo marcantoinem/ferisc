@@ -17,7 +17,7 @@ fn addr_irq_force() -> uint<7> { 35u7 }
 fn addr_padout() -> uint<7> { 36u7 }
 fn addr_padin() -> uint<7> { 37u7 }
 fn addr_id() -> uint<7> { 38u7 }
-fn id_value() -> uint<32> { 1179779077u32 } // 0x46520005
+fn id_value() -> uint<32> { 1179779078u32 } // 0x46520006
 fn addr_imem_page() -> uint<7> { 76u7 }
 fn reset_imem_page() -> uint<8> { 240u8 } // page 0, all state machines
 fn addr_host_cfg() -> uint<7> { 77u7 }
@@ -49,6 +49,7 @@ fn decode_config(
         wrap_bottom: field(execctrl, 0u32),
         wrap_top: field(execctrl, 8u32),
         jmp_pin: field(execctrl, 16u32),
+        jmp_irq: flag(execctrl, 20u32),
         autopush: flag(shiftctrl, 0u32),
         autopull: flag(shiftctrl, 1u32),
         in_right: flag(shiftctrl, 2u32),
@@ -116,7 +117,7 @@ entity slot<#uint D, #uint AW>(
     reg(clk) clkdiv: uint<32> reset(rst: 0u32) =
         if wr_addr == Some(cfg_base) { wr_data & 65535u32 } else { clkdiv };
     reg(clk) execctrl: uint<32> reset(rst: reset_execctrl()) =
-        if wr_addr == Some(cfg_base +. 1u7) { wr_data & 1048575u32 } else { execctrl }; // 0x000FFFFF
+        if wr_addr == Some(cfg_base +. 1u7) { wr_data & 2097151u32 } else { execctrl }; // 0x001FFFFF
     reg(clk) shiftctrl: uint<32> reset(rst: reset_shiftctrl()) =
         if wr_addr == Some(cfg_base +. 2u7) { wr_data & 2039567u32 } else { shiftctrl }; // 0x001F1F0F
     reg(clk) pinctrl: uint<32> reset(rst: 0u32) =

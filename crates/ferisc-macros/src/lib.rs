@@ -10,7 +10,7 @@ use syn::{Block, Expr, FnArg, Ident, ItemFn, Pat, ReturnType, Stmt, Token};
 
 /// Program options: the side-set width and the state machine settings of
 /// `ferisc::config::Config`.
-const OPTIONS: [&str; 5] = ["side_set", "out_count", "set_count", "shift", "coder"];
+const OPTIONS: [&str; 6] = ["side_set", "out_count", "set_count", "jmp_irq", "shift", "coder"];
 
 /// Fields of `ferisc::config::Shift` and `Coder`; flags first.
 const SHIFT_FIELDS: (&[&str], &[&str]) =
@@ -195,7 +195,13 @@ fn program_expr(name: &str, options: &Options, stmts: &[Stmt]) -> syn::Result<pr
             __ferisc_program.config.#field = __ferisc_program.config_value(#value, #option);
         })
     });
-    let (settings, counts) = (settings.iter().flatten(), counts.iter().flatten());
+    let jmp_irq = match options.get("jmp_irq") {
+        Some(OptionValue::Value(value)) => Some(quote! {
+            __ferisc_program.config.jmp_irq = ::core::option::Option::Some(__ferisc_program.config_value(#value, "jmp_irq"));
+        }),
+        _ => None,
+    };
+    let (settings, counts) = (settings.iter().flatten(), counts.iter().flatten().chain(&jmp_irq));
     Ok(quote! {{
         let mut __ferisc_program = ::ferisc::Builder::new(#side_set);
         #(#settings)*

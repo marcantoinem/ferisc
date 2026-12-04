@@ -163,8 +163,14 @@ are the number of delay steps after the instruction completes.
 | 3 | `!y` | `Y == 0` |
 | 4 | `y--` | `Y != 0`, and `Y` is decremented in every case |
 | 5 | `x!=y` | `X != Y` |
-| 6 | `pin` | input GPIO `jmp_pin` is 1 |
+| 6 | `pin` | input GPIO `jmp_pin` is 1; with `jmp_irq`, IRQ flag `jmp_pin[2:0]` is set, and the jump clears it |
 | 7 | `!osre` | `osr_count < pull_threshold` |
+
+With `jmp_irq` (`EXECCTRL[20]`), `jmp pin` polls an event instead of a
+pin: an IRQ flag set by another state machine, by the host through
+`IRQ_FORCE`, or by the state machine's own line coder (flag `4 + n`). The
+program decides where it checks, so its timing stays exact, and a taken
+jump consumes the event like `wait 1 irq`.
 
 ### `wait polarity, source, index`
 
@@ -285,7 +291,8 @@ The program does not see that period, so bit counters and autopull work as
 on an unstuffed stream. Because `set pins` is a line operation too, a
 stuff bit that is due after the last data bit still goes out before the
 delimiter that follows. A received stuff bit with the wrong level sets IRQ
-flag `4 + n` for state machine `n`.
+flag `4 + n` for state machine `n`, which the program can test with
+`jmp pin` and `jmp_irq`.
 
 ### Resync
 
@@ -402,11 +409,11 @@ or of the previous word arrives; reading an RX FIFO pops it at that moment.
 | 0x23 | `IRQ_FORCE` | W | Write 1 to set IRQ flags |
 | 0x24 | `PADOUT` | R | `[15:0]` GPIO outputs, `[31:16]` GPIO directions |
 | 0x25 | `PADIN` | R | `[15:0]` GPIO inputs |
-| 0x26 | `ID` | R | `0x46520005` ("FR", version 5) |
+| 0x26 | `ID` | R | `0x46520006` ("FR", version 6) |
 | 0x28 + n | `TXF[n]` | W | Push to the TX FIFO of SM n (dropped when full) |
 | 0x2C + n | `RXF[n]` | R | Pop from the RX FIFO of SM n (0 when empty) |
 | 0x30 + 4n | `CLKDIV[n]` | RW | `[15:0]` clock divider |
-| 0x31 + 4n | `EXECCTRL[n]` | RW | `[7:0]` wrap_bottom, `[15:8]` wrap_top, `[19:16]` jmp_pin |
+| 0x31 + 4n | `EXECCTRL[n]` | RW | `[7:0]` wrap_bottom, `[15:8]` wrap_top, `[19:16]` jmp_pin, `[20]` jmp_irq: `jmp pin` tests IRQ flag `jmp_pin[2:0]` |
 | 0x32 + 4n | `SHIFTCTRL[n]` | RW | `[0]` autopush, `[1]` autopull, `[2]` in_shiftdir, `[3]` out_shiftdir, `[12:8]` push_threshold, `[20:16]` pull_threshold (0 means 32) |
 | 0x33 + 4n | `PINCTRL[n]` | RW | `[3:0]` out_base, `[8:4]` out_count, `[12:9]` set_base, `[15:13]` set_count, `[19:16]` side_base, `[22:20]` side_count, `[27:24]` in_base |
 | 0x40 + n | `PC[n]` | R | Current PC of SM n |

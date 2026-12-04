@@ -19,9 +19,14 @@ pub struct Program {
 }
 
 impl Program {
-    /// `EXECCTRL` value with this program's wrap settings and the given jmp pin.
+    /// `EXECCTRL` value with this program's wrap settings and the given jmp
+    /// pin, or the program's `jmp_irq` flag.
     pub fn execctrl(&self, jmp_pin: u8) -> u32 {
-        u32::from(self.wrap_bottom) | u32::from(self.wrap_top) << 8 | u32::from(jmp_pin & 15) << 16
+        let jmp = match self.config.jmp_irq {
+            Some(flag) => u32::from(flag & 7) | 1 << 4,
+            None => u32::from(jmp_pin & 15),
+        };
+        u32::from(self.wrap_bottom) | u32::from(self.wrap_top) << 8 | jmp << 16
     }
 
     /// `PINCTRL` value: the program's group sizes at the given pins.

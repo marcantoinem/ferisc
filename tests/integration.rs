@@ -414,6 +414,36 @@ fn spi_master_loopback() -> TestResult {
 }
 
 #[test]
+fn jmp_on_an_irq_flag() -> TestResult {
+    // Every turn checks IRQ flag 3 and pushes a word when it was set.
+    let program = code! {
+        jmp_irq = 3;
+        loop {
+            if jmp_pin() {
+                isr = !null;
+                push();
+            }
+        }
+    };
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(2, &program, SmSetup { pins: Pins { jmp_pin: 9, ..Pins::default() }, ..SmSetup::default() });
+        h.enable(0b100);
+        h.ticks(20);
+        assert_eq!(h.read(reg::FSTAT) & 1 << 10, 1 << 10, "no event yet");
+        h.write(reg::IRQ_FORCE, 1 << 3);
+        h.ticks(20);
+        assert_eq!(h.read(reg::IRQ), 0, "the taken jump cleared the flag");
+        assert_eq!(h.read(reg::rxf(2)), u32::MAX, "one event");
+        assert_eq!(h.read(reg::FSTAT) & 1 << 10, 1 << 10, "only one");
+        h.write(reg::IRQ_FORCE, 1 << 2);
+        h.ticks(20);
+        assert_eq!(h.read(reg::IRQ), 1 << 2, "another flag is left alone");
+        assert_eq!(h.read(reg::FSTAT) & 1 << 10, 1 << 10, "and does not jump");
+    })
+}
+
+#[test]
 fn irq_handshake_between_machines() -> TestResult {
     // SM0 waits for IRQ 1, then sets pin GPIO 8. SM1 delays, then raises IRQ 1.
     let waiter = code! {

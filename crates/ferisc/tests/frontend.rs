@@ -485,6 +485,7 @@ fn programs_carry_their_setup() {
         coder: Coder { tx: true, nrzi: true, bit_steps: 4, ..Coder::default() },
         out_count: 2,
         set_count: 0,
+        jmp_irq: None,
     };
     assert_eq!(program.config, expected);
     assert_eq!(program.relocated(4).config, expected);
@@ -498,6 +499,12 @@ fn programs_carry_their_setup() {
 #[should_panic(expected = "set_count must be at most 5")]
 fn setup_values_are_checked() {
     code! { set_count = 6; nop(); };
+}
+
+#[test]
+#[should_panic(expected = "jmp_irq must be at most 7")]
+fn jmp_irq_is_checked() {
+    code! { jmp_irq = 8; nop(); };
 }
 
 #[test]

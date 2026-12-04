@@ -46,7 +46,7 @@ pub mod reg {
     pub const HOST_CFG: u8 = 0x4D;
 }
 
-pub const ID_VALUE: u32 = 0x4652_0005;
+pub const ID_VALUE: u32 = 0x4652_0006;
 
 /// Depth of the TX and RX FIFOs of each state machine (the `slot` generics in
 /// src/core.spade).

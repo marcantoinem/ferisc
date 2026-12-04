@@ -17,6 +17,9 @@ pub struct SmConfig {
     wrap_bottom: uint<8>,
     wrap_top: uint<8>,
     jmp_pin: uint<4>,
+    // `jmp pin` tests IRQ flag jmp_pin[2:0] instead of a GPIO, and a taken
+    // jump clears it.
+    jmp_irq: bool,
     autopush: bool,
     autopull: bool,
     in_right: bool,
@@ -178,6 +181,7 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     let edge = step && cfg.rx_code && cfg.resync && sample != last;
 
     // ---------------------------------------------------------------- JMP
+    let jmp_flag: uint<3> = trunc(cfg.jmp_pin);
     let jmp_taken = match hi3 {
         0 => true,
         1 => x == 0u32,
@@ -185,7 +189,7 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
         3 => y == 0u32,
         4 => y != 0u32,
         5 => x != y,
-        6 => bit16(i.in_vec, cfg.jmp_pin),
+        6 => if cfg.jmp_irq { bit8(i.irq, jmp_flag) } else { bit16(i.in_vec, cfg.jmp_pin) },
         _ => !osr_exhausted,
     };
 
@@ -423,6 +427,8 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
         onehot8(irq_index)
     } else if complete && op == 1u3 && wait_src == 2u2 && bit7 {
         onehot8(wait_index3)
+    } else if complete && op == 0u3 && hi3 == 6u3 && cfg.jmp_irq && jmp_taken {
+        onehot8(jmp_flag)
     } else {
         0u8
     };

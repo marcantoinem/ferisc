@@ -194,6 +194,7 @@ A program also says how its state machine must be set up, with options of
 | `side_set = n` | `PINCTRL` | side-set bits on every instruction, 0 to 5 |
 | `out_count = n` | `PINCTRL` | pins in the OUT group, 0 to 16 |
 | `set_count = n` | `PINCTRL` | pins in the SET group, 0 to 5 |
+| `jmp_irq = n` | `EXECCTRL` | `jmp pin` tests IRQ flag `n` (0 to 7) instead of a GPIO, and a taken jump clears it |
 | `shift(..)` | `SHIFTCTRL` | `autopush`, `autopull`, `in_right`, `out_right`, `push_threshold = n`, `pull_threshold = n` |
 | `coder(..)` | `CODECTRL` | the line coder: `tx`, `rx`, `nrzi`, `stuff_ones`, `resync`, `manchester`, `crc32`, `stuff_len = n`, `bit_steps = n`, `crc_poly = p` |
 

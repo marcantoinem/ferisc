@@ -92,6 +92,9 @@ pub struct Config {
     pub out_count: u8,
     /// Pins in the SET group, 0 to 5.
     pub set_count: u8,
+    /// `jmp pin` tests this IRQ flag, 0 to 7, instead of a GPIO, and a
+    /// taken jump clears it.
+    pub jmp_irq: Option<u8>,
 }
 
 impl Config {
@@ -114,6 +117,7 @@ impl Config {
         );
         check(self.out_count <= 16, "out_count must be at most 16");
         check(self.set_count <= 5, "set_count must be at most 5");
+        check(self.jmp_irq.is_none_or(|flag| flag <= 7), "jmp_irq must be at most 7");
         problems
     }
 }
