@@ -5,7 +5,7 @@
 //! (polynomial `0x4599 << 1`), 10 steps per bit. The bit rate is the step
 //! rate divided by 10: `CLKDIV` 5 gives 1 Mbit/s at 60 MHz.
 
-use crate::program;
+use crate::prelude::*;
 
 /// Transmitter: OUT and SET are the TX pin, IN is the RX pin.
 ///
@@ -26,20 +26,20 @@ pub fn tx() {
         // ACK delimiter, end of frame and intermission, with the delays here
         // and at the end.
         set(pins, 1).delay(31);
-        out(x, 32).delay(31);
+        shift_out(x, 32).delay(31);
         for _ in 0..=x {
-            out(pins, 1);
+            shift_out(pins, 1);
         }
         osr = crc;
         x = 14;
         for _ in 0..=x {
-            out(pins, 1);
+            shift_out(pins, 1);
         }
         set(pins, 1); // CRC delimiter, after a stuff bit that is still due
         set(pins, 1).delay(5); // ACK slot: recessive, then to its middle
-        in_(pins, 1);
+        shift_in(pins, 1);
         push().delay(31);
-        out(null, 32).delay(31); // drop the rest of the CRC word
+        shift_out(null, 32).delay(31); // drop the rest of the CRC word
     }
 }
 
@@ -63,19 +63,19 @@ pub fn rx(crc_error_irq: u8) {
         wait(pin(0) == 0).delay(4); // start of frame, then to the sample point
         x = 18; // SOF, identifier, RTR, IDE, r0, DLC
         for _ in 0..=x {
-            in_(pins, 1);
+            shift_in(pins, 1);
         }
         osr = isr;
-        out(y, 4); // DLC
-        // The CRC, then eight more bits per data byte.
+        shift_out(y, 4); // DLC
+        // Data field and CRC: 15 + 8 × DLC bits, counted as 15 bits, then 8
+        // more per data byte.
         x = 14;
-        while {
+        for _ in 0..=y {
             for _ in 0..=x {
-                in_(pins, 1);
+                shift_in(pins, 1);
             }
             x = 7;
-            dec(y)
-        } {}
+        }
         set(pins, 1); // in the CRC delimiter, after a last stuff bit
         push();
         x = crc;
@@ -84,7 +84,7 @@ pub fn rx(crc_error_irq: u8) {
             #[delay(8)]
             pins = null;
         } else {
-            irq(crc_error_irq).delay(30); // 32 steps with the jump back
+            irq_set(crc_error_irq).delay(30); // 32 steps with the jump back
         }
     }
 }

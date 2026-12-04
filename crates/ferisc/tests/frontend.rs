@@ -22,15 +22,15 @@ fn every_instruction() {
             set(pindirs, 1).delay(7);
             x = 31;
             y = 0;
-            out(pins, 8);
-            out(x, 32);
-            out(pc, 5);
-            out(pindirs, 1);
-            out(null, 3);
-            out(isr, 4);
-            in_(pins, 1);
-            in_(osr, 32);
-            in_(null, 7);
+            shift_out(pins, 8);
+            shift_out(x, 32);
+            shift_out(pc, 5);
+            shift_out(pindirs, 1);
+            shift_out(null, 3);
+            shift_out(isr, 4);
+            shift_in(pins, 1);
+            shift_in(osr, 32);
+            shift_in(null, 7);
             push();
             push().if_full();
             push().noblock();
@@ -47,7 +47,7 @@ fn every_instruction() {
             wait(pin(2));
             wait(!gpio(15));
             wait(irq(7) == 1);
-            irq(4);
+            irq_set(4);
             irq_clear(3);
             nop();
         },
@@ -130,7 +130,7 @@ fn final_loop_wraps_for_free() {
         "top: pull\njmp !x done\njmp top\ndone: push",
     );
     // An idle loop is one jump to itself.
-    same(code! { irq(0); loop {} }, "irq 0\n.wrap_target\nhang: jmp hang\n.wrap");
+    same(code! { irq_set(0); loop {} }, "irq 0\n.wrap_target\nhang: jmp hang\n.wrap");
 }
 
 #[test]
@@ -140,10 +140,10 @@ fn counted_and_conditional_loops() {
             x = 7;
             #[delay(2)]
             for _ in 0..=x {
-                out(pins, 1);
+                shift_out(pins, 1);
             }
             while dec(y) {
-                in_(pins, 1);
+                shift_in(pins, 1);
             }
             while { nop(); x != y } {}
             while x != 0 {
@@ -151,7 +151,7 @@ fn counted_and_conditional_loops() {
             }
             while { nop(); jmp_pin().delay(1) } {}
             while { nop(); !jmp_pin() } {}
-            irq(0);
+            irq_set(0);
         },
         "
             set x, 7
@@ -190,7 +190,7 @@ fn if_else() {
             if jmp_pin() {
                 push();
             } else {
-                irq(4);
+                irq_set(4);
             }
             if x != 0 {
                 x = 1;
@@ -199,7 +199,7 @@ fn if_else() {
                 x = 2;
             }
             if !osr_empty() {
-                out(pins, 1);
+                shift_out(pins, 1);
             } else if dec(y) {
                 nop();
             }
@@ -240,7 +240,7 @@ fn break_continue_and_labels() {
         'frame: loop {
             pull();
             'bits: loop {
-                out(pins, 1);
+                shift_out(pins, 1);
                 if osr_empty() {
                     continue 'frame;
                 }
@@ -250,7 +250,7 @@ fn break_continue_and_labels() {
                 #[delay(3)]
                 continue;
             }
-            irq(1);
+            irq_set(1);
             return;
         }
     };
@@ -277,7 +277,7 @@ fn break_continue_and_labels() {
 /// Shifts one bit out with the clock low, then raises the clock.
 #[fragment]
 fn clock_bit(hold: u8) {
-    out(pins, 1).side(0).delay(hold);
+    shift_out(pins, 1).side(0).delay(hold);
     nop().side(1).delay(hold);
 }
 
@@ -290,9 +290,9 @@ fn unrolled(bits: usize, lsb_first: bool) {
         clock_bit(if bit == 0 { 3 } else { 1 });
     }
     match lsb_first {
-        true => irq(0).side(0),
+        true => irq_set(0).side(0),
         false => {
-            irq(1).side(0);
+            irq_set(1).side(0);
         }
     }
     if bits > 2 {
@@ -309,6 +309,19 @@ fn build_time_values_unroll_and_select() {
     let long = unrolled(3, false);
     assert_eq!(long.len(), 9);
     assert_eq!(long.instructions[7], assemble(".side_set 1\nirq 1 side 0").unwrap().instructions[0]);
+    // Match guards pick an arm at build time too.
+    let pick = |n: u8| {
+        code! {
+            match n {
+                n if n > 2 => irq_set(2),
+                0 | 1 => irq_set(1),
+                _ => irq_set(0),
+            }
+        }
+    };
+    same(pick(5), "irq 2");
+    same(pick(1), "irq 1");
+    same(pick(2), "irq 0");
 }
 
 #[test]
@@ -532,7 +545,7 @@ fn listing_round_trips() {
 
 #[test]
 fn relocation() {
-    let hang = code! { x = 20; while { dec(x) } {} irq(1); loop {} };
+    let hang = code! { x = 20; while { dec(x) } {} irq_set(1); loop {} };
     let moved = hang.relocated(3);
     assert_eq!(moved.instructions, assemble("nop\nnop\nnop\nset x, 20\nl: jmp x-- l\nirq 1\nh: jmp h").unwrap().instructions[3..]);
     assert_eq!((moved.wrap_bottom, moved.wrap_top, moved.origin), (6, 6, 3));
@@ -570,7 +583,7 @@ fn jumps_stay_in_their_page() {
     let error = b.finish().unwrap_err();
     assert!(error.to_string().contains("leaves the 32-word page"), "{error}");
     // Within page 1 the target field holds the offset in the page.
-    let program = code! { for _ in 0..33 { nop(); } x = 3; while { dec(x) } {} irq(1); };
+    let program = code! { for _ in 0..33 { nop(); } x = 3; while { dec(x) } {} irq_set(1); };
     assert_eq!(program.instructions[34], assemble("jmp x-- 2").unwrap().instructions[0], "{program}");
     // Relocation keeps each target in its jump's page.
     assert_eq!(program.relocated(8).instructions[34], program.instructions[34] + 8);

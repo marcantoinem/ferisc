@@ -1,6 +1,6 @@
 //! SPI, clocked by the side-set pin.
 
-use crate::program;
+use crate::prelude::*;
 
 /// Mode 0 master: MOSI is the OUT pin, SCK the side-set pin, MISO the IN
 /// pin. SCK stays low for `low_steps` and high for `high_steps` (1 to 16 each).
@@ -20,7 +20,7 @@ use crate::program;
 pub fn master(low_steps: u8, high_steps: u8, bits: u8) {
     assert!((1..=16).contains(&low_steps) && (1..=16).contains(&high_steps), "spi::master: phases of 1 to 16 steps");
     loop {
-        out(pins, 1).side(0).delay(low_steps - 1);
-        in_(pins, 1).side(1).delay(high_steps - 1);
+        shift_out(pins, 1).side(0).delay(low_steps - 1);
+        shift_in(pins, 1).side(1).delay(high_steps - 1);
     }
 }

@@ -27,6 +27,18 @@ macro_rules! value {
 }
 value!(u8, u16, u32, u64, usize, i8, i16, i32, i64, isize, bool);
 
+/// What a `#[fragment]` function returns: its instructions, emitted where
+/// a program calls it.
+pub trait Fragment {
+    fn emit(self, builder: &mut Builder);
+}
+
+impl<F: FnOnce(&mut Builder)> Fragment for F {
+    fn emit(self, builder: &mut Builder) {
+        self(builder)
+    }
+}
+
 /// A position in the program, bound at most once with [`Builder::bind`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Label(usize);

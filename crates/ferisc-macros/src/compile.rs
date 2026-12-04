@@ -7,6 +7,7 @@
 use proc_macro2::{Span, TokenStream, TokenTree};
 use quote::{ToTokens, format_ident, quote};
 use syn::visit::Visit;
+use syn::visit_mut::VisitMut;
 use syn::{
     Attribute, BinOp, Block, Expr, ExprBlock, ExprCall, ExprForLoop, ExprIf, ExprLoop, ExprMatch, ExprWhile, Ident,
     Lifetime, Pat, RangeLimits, Stmt, UnOp,
@@ -71,6 +72,103 @@ fn operand(enum_name: &str, expr: &Expr, allowed: &[&str], role: &str) -> syn::R
         Some(name) => variant(enum_name, &name, allowed, expr, role),
         None => error(expr, format!("expected {role}: one of {}", allowed.join(", "))),
     }
+}
+
+/// Is `expr` a builtin call followed by methods, `pull().if_empty()`,
+/// possibly negated?
+fn builtin_chain(expr: &Expr) -> bool {
+    match expr {
+        Expr::MethodCall(call) => builtin_chain(&call.receiver),
+        Expr::Paren(paren) => builtin_chain(&paren.expr),
+        Expr::Unary(unary) if matches!(unary.op, UnOp::Not(_)) => builtin_chain(&unary.expr),
+        Expr::Call(call) => call_name(call).is_some_and(|name| BUILTINS.contains(&name.as_str())),
+        _ => false,
+    }
+}
+
+/// Are all the methods of a builtin chain methods of `Step` or `Condition`?
+/// An unknown one is reported once, by the statement itself.
+fn known_methods(expr: &Expr) -> bool {
+    match expr {
+        Expr::MethodCall(call) => STEP_METHODS.contains(&call.method.to_string().as_str()) && known_methods(&call.receiver),
+        Expr::Paren(paren) => known_methods(&paren.expr),
+        Expr::Unary(unary) => known_methods(&unary.expr),
+        _ => true,
+    }
+}
+
+/// Spells the builtins of an expression `::ferisc::builtins::name`, each
+/// name keeping its place in the source.
+struct Qualify;
+
+impl Qualify {
+    fn path(ident: &Ident) -> Expr {
+        syn::parse_quote!(::ferisc::builtins::#ident)
+    }
+}
+
+impl VisitMut for Qualify {
+    fn visit_expr_mut(&mut self, expr: &mut Expr) {
+        match expr {
+            Expr::Path(path) if path.qself.is_none() => {
+                if let Some(ident) = path.path.get_ident().filter(|ident| is_register(ident)) {
+                    *expr = Qualify::path(ident);
+                }
+            }
+            _ => syn::visit_mut::visit_expr_mut(self, expr),
+        }
+    }
+
+    fn visit_expr_call_mut(&mut self, call: &mut ExprCall) {
+        let builtin = match &*call.func {
+            Expr::Path(path) if path.qself.is_none() => {
+                path.path.get_ident().filter(|ident| BUILTINS.contains(&ident.to_string().as_str())).cloned()
+            }
+            _ => None,
+        };
+        // `wait(pin(0) == 0)`: Rust's `==` gives a `bool`, so the level goes
+        // through a method of `WaitOn` instead.
+        if builtin.as_ref().is_some_and(|ident| ident == "wait")
+            && let Some(Expr::Binary(binary)) = call.args.first_mut()
+            && matches!(binary.op, BinOp::Eq(_))
+        {
+            let (on, level) = (&binary.left, &binary.right);
+            call.args[0] = syn::parse_quote!(#on.__level(#level));
+        }
+        match builtin {
+            Some(ident) => *call.func = Qualify::path(&ident),
+            None => self.visit_expr_mut(&mut call.func),
+        }
+        for arg in &mut call.args {
+            self.visit_expr_mut(arg);
+        }
+    }
+}
+
+/// The builtin call of a statement or of a condition as Rust reads it, on
+/// the items of `ferisc::builtins`, for rust-analyzer alone: this is where
+/// it finds the parameters to show while the arguments are typed. rustc
+/// never sees it, so it costs a build nothing and cannot fail one.
+fn editor_view(expr: &Expr) -> TokenStream {
+    let call = match expr {
+        Expr::If(node) => &*node.cond,
+        Expr::While(node) => match &*node.cond {
+            Expr::Block(ExprBlock { label: None, block, .. }) if node.body.stmts.is_empty() => {
+                match block.stmts.last() {
+                    Some(Stmt::Expr(test, None)) => test,
+                    _ => return TokenStream::new(),
+                }
+            }
+            test => test,
+        },
+        other => other,
+    };
+    if !builtin_chain(call) || !known_methods(call) {
+        return TokenStream::new();
+    }
+    let mut call = call.clone();
+    Qualify.visit_expr_mut(&mut call);
+    quote!(#[cfg(rust_analyzer)] let _ = || #call;)
 }
 
 const SET_DESTS: &[&str] = &["pins", "x", "y", "pindirs"];
@@ -297,16 +395,59 @@ struct Compiler {
 }
 
 /// Compiles a function body. `top_level` lets a final `loop` use the hardware wrap.
-pub fn body(stmts: &[Stmt], top_level: bool) -> syn::Result<TokenStream> {
+///
+/// A statement that does not compile becomes its error, and the others are
+/// compiled all the same: the function keeps its signature for its callers,
+/// every error is reported at once, and an editor keeps documenting and
+/// completing the rest of the body while a line is being typed.
+pub fn body(stmts: &[Stmt], top_level: bool) -> TokenStream {
     let mut compiler =
         Compiler { builder: builder_ident(), frames: Vec::new(), labels: 0, exit: Ident::new("__ferisc_exit", Span::mixed_site()) };
     let (builder, exit) = (compiler.builder.clone(), compiler.exit.clone());
-    let code = compiler.stmts(stmts, top_level)?;
-    Ok(quote! {
+    let code = compiler.stmts(stmts, top_level);
+    let mut refs = TokenStream::new();
+    for stmt in stmts {
+        builtin_refs(stmt.to_token_stream(), &mut refs);
+    }
+    // The references come last: an editor looks for the call around an
+    // argument in the first place the argument appears.
+    quote! {
         let #exit = #builder.label();
         #code
         #builder.bind(#exit);
-    })
+        #[allow(clippy::let_underscore_untyped)]
+        { #refs }
+    }
+}
+
+/// Builtin instructions and conditions, documented in `ferisc::builtins`.
+pub const BUILTINS: &[&str] = &[
+    "shift_out", "shift_in", "set", "pull", "push", "wait", "irq_set", "irq_clear", "nop", "reverse", "pin",
+    "gpio", "irq", "dec", "jmp_pin", "osr_empty",
+];
+/// Methods (and attributes) of `ferisc::builtins::Step`.
+const STEP_METHODS: &[&str] = &["side", "delay", "if_full", "if_empty", "noblock"];
+
+/// `let _ = ::ferisc::builtins::name;` for every builtin named in `tokens`,
+/// with the span of the name: an editor then shows the builtin's
+/// documentation on hover and can go to its definition.
+pub fn builtin_refs(tokens: TokenStream, out: &mut TokenStream) {
+    for tree in tokens {
+        match tree {
+            TokenTree::Ident(ident) => {
+                let name = ident.to_string();
+                if name == "side" || name == "delay" {
+                    out.extend(quote!(let _: fn(_, u32) -> _ = ::ferisc::builtins::Step::#ident;));
+                } else if STEP_METHODS.contains(&name.as_str()) {
+                    out.extend(quote!(let _ = ::ferisc::builtins::Step::#ident;));
+                } else if BUILTINS.contains(&name.as_str()) || is_register(&ident) {
+                    out.extend(quote!(#[allow(unused_imports)] use ::ferisc::builtins::#ident as _;));
+                }
+            }
+            TokenTree::Group(group) => builtin_refs(group.stream(), out),
+            _ => {}
+        }
+    }
 }
 
 /// Does a loop body leave the loop (named `name`, if it has a name)?
@@ -356,18 +497,25 @@ impl Compiler {
         quote!(#builder.at(#text);)
     }
 
-    fn stmts(&mut self, stmts: &[Stmt], top_level: bool) -> syn::Result<TokenStream> {
+    fn stmts(&mut self, stmts: &[Stmt], top_level: bool) -> TokenStream {
         let mut out = TokenStream::new();
         for (index, stmt) in stmts.iter().enumerate() {
             let last = top_level && index + 1 == stmts.len();
-            out.extend(self.stmt(stmt, last)?);
+            if let Stmt::Expr(expr, _) = stmt {
+                out.extend(editor_view(expr));
+            }
+            let depth = self.frames.len();
+            out.extend(self.stmt(stmt, last).unwrap_or_else(|error| {
+                self.frames.truncate(depth);
+                error.into_compile_error()
+            }));
         }
-        Ok(out)
+        out
     }
 
-    fn block(&mut self, block: &Block) -> syn::Result<TokenStream> {
-        let code = self.stmts(&block.stmts, false)?;
-        Ok(quote!({ #code }))
+    fn block(&mut self, block: &Block) -> TokenStream {
+        let code = self.stmts(&block.stmts, false);
+        quote!({ #code })
     }
 
     fn stmt(&mut self, stmt: &Stmt, last: bool) -> syn::Result<TokenStream> {
@@ -426,7 +574,7 @@ impl Compiler {
             }
             Expr::Block(ExprBlock { label: None, block, .. }) => {
                 no_mods(&mods, "a block")?;
-                self.block(block)
+                Ok(self.block(block))
             }
             Expr::Block(ExprBlock { label: Some(label), block, .. }) => {
                 no_mods(&mods, "a block")?;
@@ -434,7 +582,6 @@ impl Compiler {
                 self.frames.push(Frame { name: Some(label.name.ident.to_string()), end: end.clone(), next: None, unrolled: false });
                 let code = self.block(block);
                 self.frames.pop();
-                let code = code?;
                 Ok(quote! { let #end = #builder.label(); #code #builder.bind(#end); })
             }
             Expr::Break(node) => {
@@ -508,8 +655,19 @@ impl Compiler {
                 match base {
                     Expr::Call(call) => self.call(call, expr, mods),
                     Expr::Assign(_) => self.expr(base, mods, false),
+                    // `pull().something`: let Rust report the unknown method
+                    // on `Step`, which also lets an editor complete it.
+                    Expr::MethodCall(call) if builtin_chain(&call.receiver) => {
+                        let method = &call.method;
+                        Ok(quote!(let _ = |__ferisc_step: ::ferisc::builtins::Step| __ferisc_step.#method();))
+                    }
                     _ => error(expr, "not a ferisc statement"),
                 }
+            }
+            // `pull().noblo` while typing: the same, for an editor to complete.
+            Expr::Field(field) if builtin_chain(&field.base) => {
+                let member = &field.member;
+                Ok(quote!(let _ = |__ferisc_step: ::ferisc::builtins::Step| __ferisc_step.#member;))
             }
             Expr::Macro(node) => {
                 no_mods(&mods, "a Rust macro")?;
@@ -564,15 +722,15 @@ impl Compiler {
                 let value = args[1];
                 quote!(#builder.set(#dest, #value))
             }
-            "out" => {
-                arity(2, "out(destination, bits)")?;
-                let dest = operand("OutDest", args[0], OUT_DESTS, "an `out` destination")?;
+            "shift_out" => {
+                arity(2, "shift_out(destination, bits)")?;
+                let dest = operand("OutDest", args[0], OUT_DESTS, "a `shift_out` destination")?;
                 let count = args[1];
                 quote!(#builder.out(#dest, #count))
             }
-            "in_" => {
-                arity(2, "in_(source, bits)")?;
-                let source = operand("InSource", args[0], IN_SOURCES, "an `in_` source")?;
+            "shift_in" => {
+                arity(2, "shift_in(source, bits)")?;
+                let source = operand("InSource", args[0], IN_SOURCES, "a `shift_in` source")?;
                 let count = args[1];
                 quote!(#builder.input(#source, #count))
             }
@@ -597,8 +755,8 @@ impl Compiler {
                 let (polarity, source, index) = wait_condition(args[0])?;
                 quote!(#builder.wait(#polarity, #source, #index))
             }
-            "irq" | "irq_clear" => {
-                arity(1, "irq(flag)")?;
+            "irq_set" | "irq_clear" => {
+                arity(1, &format!("{name}(flag)"))?;
                 let (clear, index) = (name == "irq_clear", args[0]);
                 quote!(#builder.irq(#clear, #index))
             }
@@ -610,12 +768,20 @@ impl Compiler {
                 return error(call, format!("`{name}` is a condition: use it in `if`, `while` or `for`"));
             }
             "reverse" | "pin" | "gpio" => return error(call, format!("`{name}(..)` is not a statement")),
+            "out" | "in_" | "irq" => {
+                let new = match name {
+                    "out" => "shift_out",
+                    "in_" => "shift_in",
+                    _ => "irq_set",
+                };
+                let hint = if name == "irq" { "; `irq(n)` names a flag in `wait(irq(n))`" } else { "" };
+                return error(&call.func, format!("`{name}` is now `{new}`{hint}"));
+            }
             _ => {
                 if !mods.is_empty() {
                     return error(whole, "`side` and `delay` apply to one instruction, not to a fragment");
                 }
-                let (function, args) = (&call.func, call.args.iter());
-                return Ok(quote! { #function(#(#args,)* #builder); });
+                return Ok(quote! { ::ferisc::Fragment::emit(#call, #builder); });
             }
         };
         Ok(quote! { #at #code #chain; })
@@ -633,7 +799,6 @@ impl Compiler {
         self.frames.push(Frame { name: name.clone(), end: end.clone(), next: Some(top.clone()), unrolled: false });
         let body = self.block(&node.body);
         self.frames.pop();
-        let body = body?;
         let export = name.map(|name| quote!(#builder.name(#top, #name);));
         if wraps {
             return Ok(quote! {
@@ -682,7 +847,7 @@ impl Compiler {
             self.frames.push(Frame { name, end: self.exit.clone(), next: None, unrolled: true });
             let body = self.block(&node.body);
             self.frames.pop();
-            let (body, label, test) = (body?, &node.label, &node.cond);
+            let (label, test) = (&node.label, &node.cond);
             return Ok(quote!(#label while #test #body));
         };
         if let Some(side) = mods.side {
@@ -695,11 +860,13 @@ impl Compiler {
         let next = if do_while.is_some() || !condition.negated { check.clone() } else { top.clone() };
         self.frames.push(Frame { name: name.clone(), end: end.clone(), next: Some(next), unrolled: false });
         let body = match do_while {
-            Some((stmts, _)) => self.stmts(stmts, false).map(|code| quote!({ #code })),
+            Some((stmts, _)) => {
+                let code = self.stmts(stmts, false);
+                quote!({ #code })
+            }
             None => self.block(&node.body),
         };
         self.frames.pop();
-        let body = body?;
         let at = self.at(quote!(while #test));
         let (cond, chain, side) = (&condition.cond, condition.mods.chain(), condition.mods.side_chain());
         let export = name.map(|name| quote!(#builder.name(#top, #name);));
@@ -777,7 +944,7 @@ impl Compiler {
             self.frames.push(Frame { name, end: self.exit.clone(), next: None, unrolled: true });
             let body = self.block(&node.body);
             self.frames.pop();
-            let (body, label, pat, range) = (body?, &node.label, &node.pat, &node.expr);
+            let (label, pat, range) = (&node.label, &node.pat, &node.expr);
             return Ok(quote!(#label for #pat in #range #body));
         };
         if !matches!(&*node.pat, Pat::Wild(_)) {
@@ -787,7 +954,6 @@ impl Compiler {
         self.frames.push(Frame { name: name.clone(), end: end.clone(), next: Some(check.clone()), unrolled: false });
         let body = self.block(&node.body);
         self.frames.pop();
-        let body = body?;
         let range = &node.expr;
         let at = self.at(quote!(for _ in #range));
         let cond = cond(if counter == "x" { "XDec" } else { "YDec" });
@@ -824,10 +990,10 @@ impl Compiler {
             other => Block { brace_token: Default::default(), stmts: vec![Stmt::Expr(other.clone(), None)] },
         });
         let Some(condition) = condition(&node.cond)? else {
-            let then = self.block(&node.then_branch)?;
+            let then = self.block(&node.then_branch);
             let otherwise = match &otherwise {
                 Some(block) => {
-                    let code = self.block(block)?;
+                    let code = self.block(block);
                     Some(quote!(else #code))
                 }
                 None => None,
@@ -846,15 +1012,15 @@ impl Compiler {
         let at = self.at(quote!(if #test));
         let (cond, chain, side) = (&condition.cond, condition.mods.chain(), condition.mods.side_chain());
         if let Some(target) = self.lone_jump(taken)? {
-            let fallthrough = self.block(fallthrough)?;
+            let fallthrough = self.block(fallthrough);
             return Ok(quote! {
                 #at #builder.jmp(#cond, #target) #chain;
                 #fallthrough
             });
         }
         let (then, end) = (self.label(), self.label());
-        let fallthrough = self.block(fallthrough)?;
-        let taken = self.block(taken)?;
+        let fallthrough = self.block(fallthrough);
+        let taken = self.block(taken);
         Ok(quote! {
             let #then = #builder.label();
             let #end = #builder.label();
@@ -874,14 +1040,15 @@ impl Compiler {
         let mut arms = TokenStream::new();
         for arm in &node.arms {
             let body = match &*arm.body {
-                Expr::Block(ExprBlock { label: None, block, .. }) => self.block(block)?,
+                Expr::Block(ExprBlock { label: None, block, .. }) => self.block(block),
                 other => {
-                    let code = self.stmt(&Stmt::Expr(other.clone(), None), false)?;
+                    let code = self.stmts(&[Stmt::Expr(other.clone(), None)], false);
                     quote!({ #code })
                 }
             };
-            let (pat, guard) = (&arm.pat, arm.guard.as_ref().map(|(token, guard)| quote!(#token #guard)));
-            arms.extend(quote!(#pat #guard => #body,));
+            // The pattern includes its `if` guard.
+            let pat = &arm.pat;
+            arms.extend(quote!(#pat => #body,));
         }
         let scrutinee = &node.expr;
         Ok(quote!(match #scrutinee { #arms }))

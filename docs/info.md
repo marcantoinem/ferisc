@@ -213,7 +213,7 @@ pub fn tx(steps_per_bit: u8) {
         set(pins, 0).delay(hold);  // start bit
         x = 7;
         for _ in 0..=x {
-            out(pins, 1).delay(hold);
+            shift_out(pins, 1).delay(hold);
         }
         set(pins, 1).delay(hold);  // stop bit
     }

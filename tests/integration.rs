@@ -98,7 +98,7 @@ fn long_program_and_far_jumps() -> TestResult {
         while { dec(x) } {} // word 36
         set(pins, 1);
         pull();
-        out(pc, 8);
+        shift_out(pc, 8);
         for _ in 40..100 {
             nop();
         }
@@ -170,7 +170,7 @@ fn x_y_loops_and_fifos() -> TestResult {
     let program = code! {
         loop {
             pull();
-            out(y, 32); // y = n
+            shift_out(y, 32); // y = n
             for _ in 0..=y {
                 pull();
                 x = osr;
@@ -512,7 +512,7 @@ fn irq_handshake_between_machines() -> TestResult {
     let raiser = code! {
         x = 20;
         for _ in 0..=x {}
-        irq(1);
+        irq_set(1);
         loop {}
     };
     with_chip(|mut h| {

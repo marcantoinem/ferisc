@@ -1,7 +1,7 @@
 //! USB low-speed: data packets with NRZI and bit stuffing on a differential
 //! pair.
 
-use crate::program;
+use crate::prelude::*;
 
 /// Data packet transmitter: SYNC, PID, payload, CRC-16 and end of packet,
 /// `bit_steps` steps per bit (1 to 32). The line coder does NRZI, stuffing
@@ -20,24 +20,24 @@ use crate::program;
 )]
 pub fn tx(bit_steps: u8) {
     loop {
-        out(x, 32);
+        shift_out(x, 32);
         y = 15;
         for _ in 0..=y {
-            out(pins, 1); // SYNC and PID, outside the CRC
+            shift_out(pins, 1); // SYNC and PID, outside the CRC
         }
         crc = !null;
         for _ in 0..=x {
-            out(pins, 1);
+            shift_out(pins, 1);
         }
         osr = !crc;
         y = 15;
         for _ in 0..=y {
-            out(pins, 1);
+            shift_out(pins, 1);
         }
         // SE0 for two bits, after a stuff bit that is still due, then J.
         set(pins, 0);
         set(pins, 0);
         set(pins, 1);
-        out(null, 32); // drop the rest of the CRC word
+        shift_out(null, 32); // drop the rest of the CRC word
     }
 }

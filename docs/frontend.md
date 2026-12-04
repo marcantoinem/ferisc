@@ -2,23 +2,23 @@
 
 ferisc programs are Rust functions. `#[ferisc::program]` turns a function
 into one that returns the assembled [`Program`](crate::Program): machine
-code, wrap addresses and side-set width, ready to load. There is no separate
-assembly file, and no string to parse.
+code, wrap addresses, side-set width and the state machine setup, ready to
+load. There is no separate assembly file, and no string to parse.
 
 ```rust
-use ferisc::program;
+use ferisc::prelude::*;
 
 /// 8N1 UART transmitter, 8 steps per bit.
 #[program(out_count = 1, set_count = 1)]
 fn uart_tx() {
     loop {
-        pull();                    // wait for a byte from the host
-        set(pins, 0).delay(6);     // start bit
+        pull();                          // wait for a byte from the host
+        set(pins, 0).delay(6);           // start bit
         x = 7;
-        for _ in 0..=x {           // 8 data bits, least significant first
-            out(pins, 1).delay(6);
+        for _ in 0..=x {                 // 8 data bits, least significant first
+            shift_out(pins, 1).delay(6);
         }
-        set(pins, 1).delay(6);     // stop bit
+        set(pins, 1).delay(6);           // stop bit
     }
 }
 
@@ -36,49 +36,115 @@ is the same:
 - Everything else is ordinary Rust, evaluated **while the program is built**:
   function parameters, `let`, arithmetic, `if`, `match`, `for`.
 
-So a program can take parameters, and one function covers a family of
-programs:
+## Editor support
+
+Start a module of programs with `use ferisc::prelude::*;`. It brings the
+macros and the builtin instructions in scope, so an editor with
+rust-analyzer completes `shift_out`, `pull`, `.delay` and the others inside
+a program. Hovering a builtin, a register (`x`, `pins`, `osr`, ...), a
+method (`.side`, `.noblock`, ...) or a program option (`out_count`,
+`autopull`, ...) shows its documentation, with the registers and pins it
+reads and writes; "go to definition" opens it in
+[`ferisc::builtins`](crate::builtins), which is the reference for every
+builtin. Registers are not in the prelude, so that the rest of the module
+can still name a variable `x`; they are documented on hover all the same.
+
+While the arguments of a builtin or a `#[fragment]` call are typed, the
+editor shows its parameters (`shift_out(dest, bits)`, `clock_bit(hold)`).
+A statement the macros reject is reported on that statement alone: the rest
+of the function keeps its hover and completion, and every error shows at
+once. After changing the macros themselves, run rust-analyzer's "Rebuild
+proc macros and build scripts" command: until then the editor keeps
+expanding programs with the old ones.
+
+## Writing a program, step by step
+
+A program definition has four parts:
 
 ```rust
-use ferisc::program;
+use ferisc::prelude::*;
 
-#[program(side_set = 1)]
-fn spi_master(half_period: u8) {
+/// 1. Documentation: what the program does, which pins are which, what the
+///    host writes to the TX FIFO and reads from the RX FIFO.
+#[program(
+    // 2. Options: what the state machine must be set up with (see
+    //    "State machine setup" below). Pin group sizes, shift directions,
+    //    autopull/autopush, the line coder.
+    out_count = 1,
+    shift(autopull, out_right = false),
+)]
+// 3. Parameters: build-time values. Any Rust type, used in delays, counts,
+//    `if`/`match` decided at build time, option values.
+fn bits_out(steps_per_bit: u8) {
+    // Build-time Rust: checks and computed constants.
+    assert!(steps_per_bit >= 1, "at least one step per bit");
+    let hold = steps_per_bit - 1;
+    // 4. Body: the instructions. A final `loop` is free (hardware wrap).
     loop {
-        out(pins, 1).side(0).delay(half_period - 1);
-        in_(pins, 1).side(1).delay(half_period - 1);
+        shift_out(pins, 1).delay(hold); // autopull refills OSR from the TX FIFO
     }
 }
 
-assert_ne!(spi_master(1).instructions, spi_master(4).instructions);
+let program = bits_out(4);
+assert_eq!(program.config.out_count, 1);
+assert_eq!(program.len(), 1);
 ```
 
+Then the host side: [`Program::registers`](crate::Program::registers) adds
+the board's pin numbers and the clock divider and gives the control register
+values; the instructions go to the state machine's program memory.
+
+To write the body, think in terms of the state machine's registers:
+
+| Register | What it is | Filled by | Used by |
+| --- | --- | --- | --- |
+| [`x`](crate::builtins::x), [`y`](crate::builtins::y) | 32-bit scratch, loop counters | `x = 7`, `x = osr`, `shift_out(x, n)` | `for _ in 0..=x`, `x == 0`, `x != y`, `dec(x)` |
+| [`osr`](crate::builtins::osr) | output shift register | `pull()`, autopull, `osr = x` | `shift_out(dest, n)` |
+| [`isr`](crate::builtins::isr) | input shift register | `shift_in(source, n)`, `isr = x` | `push()`, autopush, `x = isr` |
+| [`pins`](crate::builtins::pins) | a pin group | | `set(pins, v)`: SET; `shift_out(pins, n)`, `pins = x`: OUT; `shift_in(pins, n)`, `x = pins`, `wait(pin(n))`: IN |
+| [`pindirs`](crate::builtins::pindirs) | pin directions | | `set(pindirs, v)`: SET group; `shift_out(pindirs, n)`: OUT group |
+| [`pc`](crate::builtins::pc) | program counter | `pc = x`, `shift_out(pc, n)`: computed jump | |
+| [`null`](crate::builtins::null) | zero / nowhere | | `isr = null`, `shift_in(null, n)`, `shift_out(null, n)` |
+| [`crc`](crate::builtins::crc) | line coder CRC | `crc = null` (seed), coded bits | `osr = crc`, `x = crc` |
+| [`status`](crate::builtins::status) | all ones while the TX FIFO is empty | | `y = status` |
+
+Data flows one way: host → TX FIFO → `OSR` → pins (or `X`, `Y`, ...), and
+pins → `ISR` → RX FIFO → host. Every instruction takes one step, plus its
+delay, plus any stall (a FIFO that is empty or full, a `wait`).
+
 Ready-made programs live in `ferisc::programs`, one module per protocol:
-`programs::uart::tx(8)`, `programs::spi::master(3, 2, 8)`.
+`programs::uart::tx(8)`, `programs::spi::master(3, 2, 8)`; they are worked
+examples of all of the above.
 
 ## Instructions
 
 `x`, `y`, `pins`, `pindirs`, `pc`, `isr`, `osr`, `null`, `crc` and `status` are the
 registers. They cannot be used as names for anything else.
 
-| Rust | Instruction |
-| --- | --- |
-| `x = 7;` `y = n;` | `set x, 7`: a build-time value from 0 to 31 |
-| `set(pins, 1);` `set(pindirs, 1);` | `set` on the SET pin group |
-| `x = osr;` `pins = y;` `pc = x;` | `mov` between registers (`pins` is the OUT group) |
-| `x = !osr;` | `mov x, ~osr` |
-| `x = reverse(osr);` | `mov x, ::osr` |
-| `out(pins, 8);` | `out pins, 8` |
-| `in_(pins, 1);` | `in pins, 1` |
-| `pull();` `push();` | blocking `pull` and `push` |
-| `pull().if_empty();` `push().if_full();` | only past the threshold |
-| `pull().noblock();` `push().noblock();` | do not stall |
-| `wait(pin(0) == 0);` | `wait 0 pin 0`; also `gpio(n)` and `irq(n)` |
-| `wait(irq(1));` `wait(!pin(2));` | wait for 1, wait for 0 |
-| `irq(4);` `irq_clear(4);` | set and clear an IRQ flag |
-| `nop();` | `mov y, y` |
+| Rust | Instruction | Reads | Writes |
+| --- | --- | --- | --- |
+| `x = 7;` `y = n;` | `set x, 7`: a build-time value from 0 to 31 | | `X` / `Y` |
+| `set(pins, 1);` `set(pindirs, 1);` | `set` | | SET pins / directions |
+| `x = osr;` `pins = y;` `pc = x;` | `mov` (`pins` is OUT as a destination, IN as a source) | source | destination |
+| `x = !osr;` `x = reverse(osr);` | `mov x, ~osr`, `mov x, ::osr` | source | destination |
+| `shift_out(pins, 8);` | `out pins, 8` | `OSR` (TX FIFO with autopull) | OUT pins, `OSR` |
+| `shift_in(pins, 1);` | `in pins, 1` | IN pins | `ISR` (RX FIFO with autopush) |
+| `pull();` | `pull` (blocking) | TX FIFO | `OSR` |
+| `push();` | `push` (blocking) | `ISR` | RX FIFO, clears `ISR` |
+| `pull().if_empty();` `push().if_full();` | only past the threshold | | |
+| `pull().noblock();` `push().noblock();` | do not stall | | |
+| `wait(pin(0) == 0);` | `wait 0 pin 0`; also `gpio(n)` and `irq(n)` | IN pin, GPIO, IRQ flag | clears a waited IRQ flag |
+| `wait(irq(1));` `wait(!pin(2));` | wait for 1, wait for 0 | | |
+| `irq_set(4);` `irq_clear(4);` | `irq 4`, `irq clear 4` | | IRQ flag |
+| `nop();` | `mov y, y` | | |
 
-Side-set and delay follow the instruction: `out(pins, 1).side(0).delay(3);`.
+The names pair up: `shift_out`/`shift_in` move bits out of `OSR` and into
+`ISR`, `pull`/`push` fill `OSR` and empty `ISR`, `irq_set`/`irq_clear`
+change a flag that `irq(n)` names in `wait`. Each one is documented in
+[`ferisc::builtins`](crate::builtins). The old spellings `out`, `in_` and
+`irq(n);` give a compile error that names the new one.
+
+Side-set and delay follow the instruction: `shift_out(pins, 1).side(0).delay(3);`.
 They can also be written as attributes, which is how an assignment or a loop
 takes them:
 
@@ -141,12 +207,12 @@ shows the result.
 Anything that does not touch a register is left to Rust:
 
 ```rust
-use ferisc::{fragment, program};
+use ferisc::prelude::*;
 
 /// One clock pulse with a data bit; `hold` extra steps per phase.
 #[fragment]
 fn clock_bit(hold: u8) {
-    out(pins, 1).side(0).delay(hold);
+    shift_out(pins, 1).side(0).delay(hold);
     nop().side(1).delay(hold);
 }
 
@@ -159,7 +225,7 @@ fn burst(bits: usize, slow: bool) {
         clock_bit(hold);
     }
     if slow {                // decided now: no jump
-        irq(0).side(0);
+        irq_set(0).side(0);
     }
 }
 
@@ -205,7 +271,7 @@ right, thresholds 32, coder off), and a bare name sets a flag;
 Values are build-time Rust, so they can use the function's parameters:
 
 ```rust
-use ferisc::program;
+use ferisc::prelude::*;
 
 /// Bit-stuffed frames: a zero after five ones, CRC-16 0x1021.
 #[program(
@@ -216,7 +282,7 @@ use ferisc::program;
 )]
 fn framer(steps: u8) {
     loop {
-        out(pins, 1);
+        shift_out(pins, 1);
     }
 }
 

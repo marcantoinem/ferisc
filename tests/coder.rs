@@ -79,18 +79,18 @@ fn can_tx_program(bit_steps: u8) -> Program {
         shift(autopull, out_right = false);
         coder = can_coder(true, bit_steps);
         set(pins, 1); // recessive; also clears the coder
-        out(x, 32); // number of bits, minus one
+        shift_out(x, 32); // number of bits, minus one
         crc = null;
         for _ in 0..=x {
-            out(pins, 1);
+            shift_out(pins, 1);
         }
         osr = crc;
         x = 14;
         for _ in 0..=x {
-            out(pins, 1);
+            shift_out(pins, 1);
         }
         set(pins, 1); // CRC delimiter, after a stuff bit that is still due
-        irq(0);
+        irq_set(0);
         loop {}
     }
 }
@@ -191,24 +191,24 @@ fn usb_tx_nrzi_stuffing_and_crc() -> TestResult {
         shift(autopull);
         coder = usb_coder(true, 11);
         set(pins, 1); // J; also clears the coder
-        out(x, 32); // payload bits, minus one
+        shift_out(x, 32); // payload bits, minus one
         y = 15;
         for _ in 0..=y {
-            out(pins, 1); // SYNC and PID, outside the CRC
+            shift_out(pins, 1); // SYNC and PID, outside the CRC
         }
         crc = !null;
         for _ in 0..=x {
-            out(pins, 1);
+            shift_out(pins, 1);
         }
         osr = !crc;
         y = 15;
         for _ in 0..=y {
-            out(pins, 1);
+            shift_out(pins, 1);
         }
         set(pins, 0); // SE0, after a stuff bit that is still due
         set(pins, 0);
         set(pins, 1); // J
-        irq(0);
+        irq_set(0);
         loop {}
     };
     let mut payloads: Vec<Vec<u8>> = vec![
@@ -290,7 +290,7 @@ fn run_rx_at(
         shift(autopush, autopull, in_right = right, out_right = right);
         coder = coder;
         set(pins, idle); // no SET pins: only tells the coder the idle level
-        out(x, 32); // number of bits, minus one
+        shift_out(x, 32); // number of bits, minus one
         if seed_ones {
             crc = !null;
         } else {
@@ -298,7 +298,7 @@ fn run_rx_at(
         }
         wait(pin(0) == !idle).delay(1); // first edge, then to the middle of the bit
         for _ in 0..=x {
-            in_(pins, 1);
+            shift_in(pins, 1);
         }
         set(pins, idle); // takes a stuff bit that is still due
         push();
@@ -443,12 +443,12 @@ fn manchester_tx_program() -> Program {
         shift(autopull, out_right = false);
         coder(tx, manchester, bit_steps = 5);
         set(pins, 1); // idle high; also clears the coder
-        out(x, 32); // number of bits, minus one
+        shift_out(x, 32); // number of bits, minus one
         for _ in 0..=x {
-            out(pins, 1);
+            shift_out(pins, 1);
         }
         set(pins, 1); // after the second half of the last bit
-        irq(0);
+        irq_set(0);
         loop {}
     }
 }

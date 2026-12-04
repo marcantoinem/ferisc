@@ -13,7 +13,7 @@
 //! the preamble and start frame delimiter; the transmitter adds the frame
 //! check sequence, and the receiver passes it on to the host.
 
-use crate::{fragment, program};
+use crate::prelude::*;
 
 /// TD+ high, TD- low: the positive level of the pair.
 const HIGH: u8 = 0b01;
@@ -31,9 +31,9 @@ pub const LINK_PULSE_STEPS: u32 = 960_000;
 #[fragment]
 fn load_isr(mantissa: u8, shift: u8) {
     x = mantissa;
-    in_(x, 5);
+    shift_in(x, 5);
     if shift > 0 {
-        in_(null, shift);
+        shift_in(null, shift);
     }
 }
 
@@ -76,7 +76,7 @@ pub fn tx() {
             set(pins, IDLE);
             x = isr;
         }
-        out(x, 32);
+        shift_out(x, 32);
         // Preamble and start frame delimiter: 1010...1011, written as raw
         // half bits. A 1 is low then high, a 0 high then low.
         set(pins, LOW);
@@ -91,11 +91,11 @@ pub fn tx() {
         crc = !null;
         y = 31;
         for _ in 0..=x {
-            out(pins, 1);
+            shift_out(pins, 1);
         }
         osr = !crc;
         for _ in 0..=y {
-            out(pins, 1);
+            shift_out(pins, 1);
         }
         // After the second half of the last bit: positive, then idle.
         set(pins, HIGH).delay(15);
@@ -133,10 +133,10 @@ pub fn rx(sm: u8, frame_irq: u8) {
         // of the delimiter. ISR starts each pair at all ones, so that pair
         // reads all ones in X.
         while {
-            in_(pins, 1);
+            shift_in(pins, 1);
             x = isr;
             isr = !null;
-            in_(pins, 1); // the next 0, or the first frame bit
+            shift_in(pins, 1); // the next 0, or the first frame bit
             if jmp_pin() {
                 continue 'frame; // a Manchester error: not in step with a preamble
             }
@@ -146,7 +146,7 @@ pub fn rx(sm: u8, frame_irq: u8) {
         // bit, and the frame ends with the first bit without its mid-bit
         // transition, the end of transmission.
         while {
-            in_(pins, 1);
+            shift_in(pins, 1);
             if jmp_pin() {
                 break;
             }
@@ -156,6 +156,6 @@ pub fn rx(sm: u8, frame_irq: u8) {
         push();
         isr = !x; // the bits received, minus one
         push();
-        irq(frame_irq);
+        irq_set(frame_irq);
     }
 }

@@ -1,6 +1,6 @@
 //! 8N1 UART: one start bit, 8 data bits least significant first, one stop bit.
 
-use crate::program;
+use crate::prelude::*;
 
 /// Transmitter, `steps_per_bit` steps per bit (2 to 33).
 ///
@@ -16,7 +16,7 @@ pub fn tx(steps_per_bit: u8) {
         set(pins, 0).delay(hold);
         x = 7;
         for _ in 0..=x {
-            out(pins, 1).delay(hold);
+            shift_out(pins, 1).delay(hold);
         }
         // Stop bit: at least this instruction, its delay, and the `pull`.
         set(pins, 1).delay(hold);
@@ -38,12 +38,12 @@ pub fn rx(steps_per_bit: u8, framing_error_irq: u8) {
         x = 7;
         #[delay(steps_per_bit - 2)]
         for _ in 0..=x {
-            in_(pins, 1);
+            shift_in(pins, 1);
         }
         if jmp_pin() {
             push();
         } else {
-            irq(framing_error_irq);
+            irq_set(framing_error_irq);
             wait(pin(0) == 1);
         }
     }

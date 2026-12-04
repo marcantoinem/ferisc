@@ -160,7 +160,7 @@ fn check_signature(function: &ItemFn) -> syn::Result<()> {
 
 fn program_expr(name: &str, options: &Options, stmts: &[Stmt]) -> syn::Result<proc_macro2::TokenStream> {
     let builder = compile::builder_ident();
-    let body = compile::body(stmts, true)?;
+    let body = compile::body(stmts, true);
     let side_set = match options.get("side_set") {
         Some(OptionValue::Value(expr)) => quote!(#expr),
         _ => quote!(0u8),
@@ -202,7 +202,10 @@ fn program_expr(name: &str, options: &Options, stmts: &[Stmt]) -> syn::Result<pr
         _ => None,
     };
     let (settings, counts) = (settings.iter().flatten(), counts.iter().flatten().chain(&jmp_irq));
+    // Option names point at their documentation, for hover in an editor.
+    let option_refs = options.0.iter().map(|(name, _)| quote!(let _ = ::ferisc::builtins::options::#name;));
     Ok(quote! {{
+        { #(#option_refs)* }
         let mut __ferisc_program = ::ferisc::Builder::new(#side_set);
         #(#settings)*
         #(#counts)*
@@ -228,7 +231,7 @@ pub fn program(args: TokenStream, item: TokenStream) -> TokenStream {
     let function = syn::parse_macro_input!(item as ItemFn);
     let expand = || -> syn::Result<proc_macro2::TokenStream> {
         check_signature(&function)?;
-        let ItemFn { attrs, vis, sig, block } = &function;
+        let ItemFn { attrs, vis, sig, block, .. } = &function;
         let body = program_expr(&sig.ident.to_string(), &args, &block.stmts)?;
         let (ident, generics, inputs) = (&sig.ident, &sig.generics, &sig.inputs);
         let where_clause = &sig.generics.where_clause;
@@ -252,16 +255,19 @@ pub fn fragment(args: TokenStream, item: TokenStream) -> TokenStream {
             return Err(syn::Error::new(proc_macro2::Span::call_site(), "`#[fragment]` takes no option"));
         }
         check_signature(&function)?;
-        let ItemFn { attrs, vis, sig, block } = &function;
+        let ItemFn { attrs, vis, sig, block, .. } = &function;
         let builder = compile::builder_ident();
-        let body = compile::body(&block.stmts, false)?;
+        let body = compile::body(&block.stmts, false);
         let (ident, generics, inputs) = (&sig.ident, &sig.generics, &sig.inputs);
         let where_clause = &sig.generics.where_clause;
-        let comma = (!inputs.is_empty() && !inputs.trailing_punct()).then(|| quote!(,));
+        // The signature stays the one written, so that an editor shows its
+        // parameters at a call; the builder comes with the call instead.
         Ok(quote! {
             #(#attrs)*
-            #vis fn #ident #generics (#inputs #comma #builder: &mut ::ferisc::Builder) #where_clause {
-                #body
+            #vis fn #ident #generics (#inputs) -> impl ::ferisc::Fragment #where_clause {
+                move |#builder: &mut ::ferisc::Builder| {
+                    #body
+                }
             }
         })
     };
@@ -269,7 +275,7 @@ pub fn fragment(args: TokenStream, item: TokenStream) -> TokenStream {
 }
 
 /// An expression that builds a [`Program`] from the statements it is given:
-/// `code! { pull(); out(pins, 8); }`. Program options come first, as
+/// `code! { pull(); shift_out(pins, 8); }`. Program options come first, as
 /// statements: `side_set = 1; out_count = 1;`.
 #[proc_macro]
 pub fn code(input: TokenStream) -> TokenStream {

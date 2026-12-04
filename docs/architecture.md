@@ -355,18 +355,18 @@ of a CAN transmitter, for a bit stream that the host prepared (start of
 frame to data field), with the CRC-15 and stuffing done by the coder:
 
 ```rust
-set(pins, 1);          // recessive
-out(x, 32);            // number of bits, minus one
+set(pins, 1);      // recessive
+shift_out(x, 32);  // number of bits, minus one
 crc = null;
 for _ in 0..=x {
-    out(pins, 1);
+    shift_out(pins, 1);
 }
 osr = crc;
 x = 14;
 for _ in 0..=x {
-    out(pins, 1);
+    shift_out(pins, 1);
 }
-set(pins, 1);          // CRC delimiter
+set(pins, 1);      // CRC delimiter
 ```
 
 ### 10BASE-T

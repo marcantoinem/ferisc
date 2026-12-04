@@ -1,6 +1,6 @@
 //! HDLC framing: flag, bit-stuffed payload, CRC-16/X-25, flag.
 
-use crate::program;
+use crate::prelude::*;
 
 /// Transmitter, 4 steps per bit, with stuffing after five ones and the
 /// CRC-16 (polynomial 0x1021) in the line coder.
@@ -17,25 +17,25 @@ use crate::program;
 )]
 pub fn tx() {
     loop {
-        out(x, 32);
+        shift_out(x, 32);
         // Opening flag: 0, six ones, 0.
         set(pins, 0);
         set(pins, 1).delay(23);
         set(pins, 0);
         crc = !null;
         for _ in 0..=x {
-            out(pins, 1);
+            shift_out(pins, 1);
         }
         osr = !crc;
         x = 15;
         for _ in 0..=x {
-            out(pins, 1);
+            shift_out(pins, 1);
         }
         // Closing flag, after a stuff bit that is still due.
         set(pins, 0);
         set(pins, 1).delay(23);
         set(pins, 0);
         set(pins, 1); // idle
-        out(null, 32); // drop the rest of the CRC word
+        shift_out(null, 32); // drop the rest of the CRC word
     }
 }
