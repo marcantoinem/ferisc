@@ -71,7 +71,10 @@ module ferisc_latch_ram #(
 endmodule
 
 // Master latch for the write data of `ferisc_latch_ram`: transparent while
-// the clock is low, holding while it is high.
+// the clock is low, holding while it is high. It opens on the falling clock
+// edge, while the word latches close on the falling edge of their gated
+// clock, a gate later: the output is delayed so the new data cannot race
+// into the word being closed (see ferisc_data_delay).
 module ferisc_hold_low #(
     parameter int WIDTH = 32
 ) (
@@ -87,7 +90,7 @@ module ferisc_hold_low #(
     always_latch begin
         if (!clk) held = d;
     end
-    assign q = held;
+    ferisc_data_delay #(.WIDTH(WIDTH)) held_delay (.a(held), .x(q));
 `endif
 endmodule
 
@@ -107,6 +110,29 @@ module ferisc_gate_delay (
     (* keep *) sg13cmos5l_dlygate4sd3_1 d0 (.A(a), .X(mid0));
     (* keep *) sg13cmos5l_dlygate4sd3_1 d1 (.A(mid0), .X(mid1));
     (* keep *) sg13cmos5l_dlygate4sd3_1 d2 (.A(mid1), .X(x));
+`else
+    assign x = a;
+`endif
+endmodule
+
+// Delay on the master latch output. Routed parasitics take about 0.25 ns off
+// the master-to-word hold checks in the fast corner compared with what the
+// hold-repair step sees, so a fixed delay keeps those checks positive
+// whatever the routing. With FERISC_IHP_CELLS it is one IHP delay cell per
+// bit; otherwise it is a wire.
+module ferisc_data_delay #(
+    parameter int WIDTH = 32
+) (
+    input  wire [WIDTH-1:0] a,
+    output wire [WIDTH-1:0] x
+);
+`ifdef FERISC_IHP_CELLS
+    genvar i;
+    generate
+        for (i = 0; i < WIDTH; i = i + 1) begin : bit_delay
+            (* keep *) sg13cmos5l_dlygate4sd3_1 d0 (.A(a[i]), .X(x[i]));
+        end
+    endgenerate
 `else
     assign x = a;
 `endif
