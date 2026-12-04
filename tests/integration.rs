@@ -256,6 +256,63 @@ fn fifo_stream_and_burst_reads() -> TestResult {
 }
 
 #[test]
+fn fifo_debug_flags() -> TestResult {
+    let program = echo();
+    let depth = FIFO_DEPTHS[1];
+    with_chip(|mut h| {
+        assert_eq!(h.read(reg::FDEBUG), 0);
+        h.load(&program);
+        h.configure(1, &program, SmSetup::default());
+        // A read of an empty RX FIFO: the 0 is not data.
+        assert_eq!(h.read(reg::rxf(1)), 0);
+        assert_eq!(h.read(reg::FDEBUG), 1 << 1, "RX underflow on SM1");
+        // A write to a full TX FIFO is dropped.
+        for w in 0..=depth {
+            h.write(reg::txf(1), 100 + w);
+        }
+        assert_eq!(h.read(reg::FDEBUG), 1 << 1 | 1 << 17, "TX overflow on SM1");
+        h.write(reg::FDEBUG, 1 << 1 | 1 << 17);
+        assert_eq!(h.read(reg::FDEBUG), 0, "write 1 to clear");
+        // Echoing empties TX into RX, then `pull` waits on the empty TX FIFO.
+        h.enable(0b10);
+        h.ticks(100);
+        assert_eq!(h.read(reg::FDEBUG), 1 << 25, "TX stall on SM1");
+        h.write(reg::FDEBUG, 1 << 25);
+        // One more word: RX is full, so `push` waits.
+        h.write(reg::txf(1), 200);
+        h.ticks(50);
+        assert_eq!(h.read(reg::FDEBUG) & 1 << 9, 1 << 9, "RX stall on SM1");
+        let got: Vec<u32> = (0..=depth).map(|_| h.read(reg::rxf(1))).collect();
+        let mut expected: Vec<u32> = (100..100 + depth).collect();
+        expected.push(200);
+        assert_eq!(got, expected, "nothing lost");
+    })
+}
+
+#[test]
+fn empty_read_keeps_a_word_pushed_meanwhile() -> TestResult {
+    // Pushes all ones `x + 1` steps after pulling `x`: in the middle of the
+    // host read that follows the enable.
+    let program = code! {
+        pull();
+        x = osr;
+        for _ in 0..=x {}
+        isr = !null;
+        push();
+        loop {}
+    };
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup::default());
+        h.write(reg::txf(0), 150);
+        h.enable(0b1);
+        assert_eq!(h.read(reg::rxf(0)), 0, "empty when the read started");
+        assert_eq!(h.read(reg::FDEBUG) & 1, 1, "RX underflow on SM0");
+        assert_eq!(h.read(reg::rxf(0)), u32::MAX, "the word pushed during the read is still there");
+    })
+}
+
+#[test]
 fn fifo_flush_on_restart() -> TestResult {
     let program = echo();
     with_chip(|mut h| {

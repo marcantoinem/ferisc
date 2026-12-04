@@ -14,6 +14,10 @@ pub mod reg {
     pub const PADOUT: u8 = 0x24;
     pub const PADIN: u8 = 0x25;
     pub const ID: u8 = 0x26;
+    /// Sticky FIFO events, write 1 to clear: `[3:0]` host read an empty RX
+    /// FIFO, `[11:8]` RX stall or drop, `[19:16]` host write to a full TX
+    /// FIFO, `[27:24]` TX stall.
+    pub const FDEBUG: u8 = 0x27;
     pub const fn txf(sm: u8) -> u8 {
         0x28 + sm
     }

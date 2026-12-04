@@ -17,6 +17,7 @@ fn addr_irq_force() -> uint<7> { 35u7 }
 fn addr_padout() -> uint<7> { 36u7 }
 fn addr_padin() -> uint<7> { 37u7 }
 fn addr_id() -> uint<7> { 38u7 }
+fn addr_fdebug() -> uint<7> { 39u7 }
 fn id_value() -> uint<32> { 1179779078u32 } // 0x46520006
 fn addr_imem_page() -> uint<7> { 76u7 }
 fn reset_imem_page() -> uint<8> { 240u8 } // page 0, all state machines
@@ -221,7 +222,7 @@ pub entity ferisc_core(
     host_csn: bool,
     host_mosi: bool,
 ) -> Pads {
-    decl host, s0, s1, s2, s3, irq, enable, pad_out, pad_dir;
+    decl host, s0, s1, s2, s3, irq, enable, pad_out, pad_dir, read_empty;
 
     let write = host.write;
     let wr_addr = match write { Some((a, _)) => Some(a), None => None };
@@ -275,7 +276,9 @@ pub entity ferisc_core(
     reg(clk) enable: uint<4> reset(rst: 0u4) =
         if ctrl_write { trunc(wr_data) } else { enable };
 
-    let popped = host.read_done;
+    // A read of an empty RX FIFO returns 0 and does not pop: a word that
+    // arrives while that 0 goes out stays for the next read.
+    let popped = if read_empty { None } else { host.read_done };
 
     // SM0 and SM1 (full-speed line protocols: 10BASE-T, USB) get 8-word
     // FIFOs, SM2 and SM3 4-word ones.
@@ -314,6 +317,24 @@ pub entity ferisc_core(
 
     // Host register reads
     let a = host.addr;
+    let rx_empty_at_a = (a == 44u7 && s0.rx.empty) || (a == 45u7 && s1.rx.empty)
+        || (a == 46u7 && s2.rx.empty) || (a == 47u7 && s3.rx.empty);
+    reg(clk) read_empty: bool reset(rst: false) = if host.load { rx_empty_at_a } else { read_empty };
+
+    // FDEBUG: sticky FIFO events, write 1 to clear; events win over clears.
+    let (under, read_at): (bool, uint<7>) = match host.read_done {
+        Some(r) => (read_empty, r),
+        None => (false, 0u7),
+    };
+    let fdebug_set =
+        bit_at(under && read_at == 44u7, 0u32) | bit_at(under && read_at == 45u7, 1u32)
+        | bit_at(under && read_at == 46u7, 2u32) | bit_at(under && read_at == 47u7, 3u32)
+        | bit_at(s0.sm.rx_stall, 8u32) | bit_at(s1.sm.rx_stall, 9u32) | bit_at(s2.sm.rx_stall, 10u32) | bit_at(s3.sm.rx_stall, 11u32)
+        | bit_at(wr_addr == Some(40u7) && s0.tx.full, 16u32) | bit_at(wr_addr == Some(41u7) && s1.tx.full, 17u32)
+        | bit_at(wr_addr == Some(42u7) && s2.tx.full, 18u32) | bit_at(wr_addr == Some(43u7) && s3.tx.full, 19u32)
+        | bit_at(s0.sm.tx_stall, 24u32) | bit_at(s1.sm.tx_stall, 25u32) | bit_at(s2.sm.tx_stall, 26u32) | bit_at(s3.sm.tx_stall, 27u32);
+    let fdebug_clr = if wr_addr == Some(addr_fdebug()) { wr_data } else { 0u32 };
+    reg(clk) fdebug: uint<32> reset(rst: 0u32) = (fdebug & ~fdebug_clr) | fdebug_set;
     let fstat =
         bit_at(s0.rx.full, 0u32) | bit_at(s1.rx.full, 1u32) | bit_at(s2.rx.full, 2u32) | bit_at(s3.rx.full, 3u32)
         | bit_at(s0.rx.empty, 8u32) | bit_at(s1.rx.empty, 9u32) | bit_at(s2.rx.empty, 10u32) | bit_at(s3.rx.empty, 11u32)
@@ -333,6 +354,8 @@ pub entity ferisc_core(
         zext(in_vec)
     } else if a == addr_id() {
         id_value()
+    } else if a == addr_fdebug() {
+        fdebug
     } else if a == addr_imem_page() {
         zext(imem_page)
     } else if a == addr_host_cfg() {

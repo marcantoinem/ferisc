@@ -396,7 +396,11 @@ MISO  [ 0      ] [read data, MSB first ............... ] ...
 Bit 7 of the command is 1 for a write. The address increments after each
 word, except for FIFO addresses, so the whole program can be written in one
 transaction. A read captures its register when the last bit of the command
-or of the previous word arrives; reading an RX FIFO pops it at that moment.
+or of the previous word arrives. A read of an RX FIFO pops it when its own
+last bit arrives, unless the FIFO was empty at the capture: the read then
+returns 0, pops nothing (a word pushed meanwhile waits for the next read)
+and sets the underflow flag of `FDEBUG`, which tells that 0 apart from
+data.
 
 ### Register map
 
@@ -410,6 +414,7 @@ or of the previous word arrives; reading an RX FIFO pops it at that moment.
 | 0x24 | `PADOUT` | R | `[15:0]` GPIO outputs, `[31:16]` GPIO directions |
 | 0x25 | `PADIN` | R | `[15:0]` GPIO inputs |
 | 0x26 | `ID` | R | `0x46520006` ("FR", version 6) |
+| 0x27 | `FDEBUG` | RW | Sticky FIFO events, write 1 to clear: `[3:0]` the host read an empty RX FIFO (got 0, not data), `[11:8]` the SM waited on a full RX FIFO or dropped a `push noblock`, `[19:16]` the host wrote to a full TX FIFO (word dropped), `[27:24]` the SM waited on an empty TX FIFO |
 | 0x28 + n | `TXF[n]` | W | Push to the TX FIFO of SM n (dropped when full) |
 | 0x2C + n | `RXF[n]` | R | Pop from the RX FIFO of SM n (0 when empty) |
 | 0x30 + 4n | `CLKDIV[n]` | RW | `[15:0]` clock divider |
@@ -440,7 +445,9 @@ Each state machine has a TX and an RX FIFO in latches, which it pulls from
 and pushes to in one cycle. SM0 and SM1, meant for the full-speed line
 protocols (10BASE-T, USB), have 8-word FIFOs; SM2 and SM3 have 4-word ones. For streams faster than single
 lane SPI (10BASE-T), use quad mode and keep the FIFOs topped up with
-bursts: 8 words are 25.6 us at 10 Mbit/s.
+bursts: 8 words are 25.6 us at 10 Mbit/s. `FDEBUG` then tells the host
+whether a burst came too early (an RX read found the FIFO empty) or too
+late (a state machine waited, or a TX write was dropped).
 
 A forced instruction from `EXEC[n]` runs at the state machine's next step,
 even when the state machine is disabled, and replaces the instruction at

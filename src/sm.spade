@@ -88,6 +88,11 @@ pub struct SmOutputs {
     // The line coder sampled a wrong stuff bit or a Manchester bit without
     // its mid-bit transition.
     stuff_err: bool,
+    // Waited on a full RX FIFO (`in` with autopush, blocking `push`), or
+    // dropped a word (`push noblock`).
+    rx_stall: bool,
+    // Waited on an empty TX FIFO (`out` with autopull, blocking `pull`).
+    tx_stall: bool,
 }
 
 // Opcodes
@@ -557,5 +562,7 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
         irq_clr,
         forced_done: complete && i.forced.is_some(),
         stuff_err,
+        rx_stall: issue && ((op == 2u3 && in_stall) || (op == 4u3 && !is_pull && push_go && i.rx_full)),
+        tx_stall: issue && ((op == 3u3 && out_stall) || (op == 4u3 && is_pull && pull_go && bit5 && i.tx_empty)),
     )
 }

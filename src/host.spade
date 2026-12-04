@@ -9,6 +9,8 @@ pub struct HostBus {
     // The bridge will load the value of this address into MISO in the next
     // cycle (memories with a registered read start here).
     read_req: Option<uint<7>>,
+    // MISO takes the value of `addr` in this cycle.
+    load: bool,
     // A read of the given address finished; FIFO reads pop here.
     read_done: Option<uint<7>>,
     // MISO lanes: [0] is MISO; [3:1] are used in quad mode only.
@@ -105,6 +107,7 @@ pub entity host_spi(
         } else {
             None
         },
+        load: load_pending,
         read_done: if word_done && !is_write { Some(addr) } else { None },
         // Single mode: bit 31 on lane 0. Quad mode: bits 31..28 on lanes 3..0.
         miso: if quad { trunc(miso_sr >> 28u32) } else { trunc(miso_sr >> 31u32) },
