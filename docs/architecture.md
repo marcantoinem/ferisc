@@ -488,10 +488,11 @@ system clocks after each rising SCK edge.
 
 Quad mode, for streaming protocols such as 10BASE-T (10 Mbit/s, more than
 single-lane SPI carries): after `HOST_CFG[0]` is set, the following
-transactions keep the command byte on MOSI alone, then move 4 bits per SCK
-edge, most significant nibble first: lane 0 is MOSI / MISO, lanes 3 to 1
-are `ui[5:3]` in and `uo[6:4]` out. A word takes 8 SCK cycles instead of
-32, about 30 Mbit/s at 7.5 MHz. The mode changes only between transactions;
+transactions move 4 bits per SCK edge, the command byte included, most
+significant nibble first: lane 0 is MOSI / MISO, lanes 3 to 1 are
+`ui[5:3]` in and `uo[6:4]` out. The command takes 2 SCK cycles instead of
+8 and a word 8 instead of 32, about 30 Mbit/s at 7.5 MHz; a one-word
+transaction takes 10 SCK cycles instead of 40. The mode changes only between transactions;
 writing 0 to `HOST_CFG` (in quad mode) goes back to single lane.
 
 A transaction is one command byte followed by 32-bit words:

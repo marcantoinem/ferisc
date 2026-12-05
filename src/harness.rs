@@ -76,7 +76,7 @@ pub struct Harness<'a> {
     pub external: Option<Box<dyn FnMut(&mut Chip<'a>, u64) + 'a>>,
     /// Called after every rising edge, for sampling outputs.
     pub monitor: Option<Box<dyn FnMut(&Chip<'a>, u64) + 'a>>,
-    /// Data words go on 4 lanes (HOST_CFG[0] set).
+    /// The command byte and data words go on 4 lanes (HOST_CFG[0] set).
     pub quad: bool,
     /// SCK half period in system clock cycles, [`SPI_HALF_PERIOD`] unless
     /// a test runs the host link faster (3: SCK = clk / 6).
@@ -125,11 +125,12 @@ impl<'a> Harness<'a> {
         self.chip.ui_in = (self.chip.ui_in & !0b111) | host;
     }
 
-    /// One 32-bit word in quad mode: 8 nibbles, MSB first. Lane 0 is
-    /// MOSI/MISO, lanes 3..1 are ui[5:3] and uo[6:4].
-    fn spi_quad_word(&mut self, out: u32) -> u32 {
+    /// `nibbles` nibbles of `out` in quad mode, MSB first: 8 for a word, 2
+    /// for the command byte. Lane 0 is MOSI/MISO, lanes 3..1 are ui[5:3] and
+    /// uo[6:4].
+    fn spi_quad(&mut self, out: u32, nibbles: u32) -> u32 {
         let mut input = 0u32;
-        for n in (0..8).rev() {
+        for n in (0..nibbles).rev() {
             let nib = (out >> (4 * n)) & 15;
             self.chip.ui_in = (self.chip.ui_in & !0b0011_1000) | ((nib as u8 >> 1) << 3);
             self.set_host_pins(false, false, nib & 1 == 1);
@@ -170,11 +171,16 @@ impl<'a> Harness<'a> {
         self.ticks(self.spi_half_period);
         self.set_host_pins(false, false, false);
         self.ticks(self.spi_half_period);
-        self.spi_byte(u8::from(write) << 7 | (addr & 0x7F));
+        let command = u8::from(write) << 7 | (addr & 0x7F);
+        if self.quad {
+            self.spi_quad(u32::from(command), 2);
+        } else {
+            self.spi_byte(command);
+        }
         let mut read = Vec::with_capacity(words.len());
         for &word in words {
             let value = if self.quad {
-                self.spi_quad_word(word)
+                self.spi_quad(word, 8)
             } else {
                 let mut value = 0u32;
                 for byte in word.to_be_bytes() {

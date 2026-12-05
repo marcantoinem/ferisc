@@ -4,7 +4,7 @@
 use ferisc::{Program, code, instr, program, programs};
 use ferisc_test::Chip;
 use ferisc::config::Pins;
-use ferisc_test::harness::{FIFO_DEPTHS, Harness, ID_VALUE, SmSetup, reg};
+use ferisc_test::harness::{FIFO_DEPTHS, Harness, ID_VALUE, SPI_HALF_PERIOD, SmSetup, reg};
 use marlin::{
     spade::prelude::*,
     verilator::tracing::{TraceFile, Waveform},
@@ -687,7 +687,12 @@ fn host_quad_mode() -> TestResult {
         h.load(&program);
         h.configure(3, &program, SmSetup::default());
         h.set_quad(true);
+        let start = h.cycle;
         assert_eq!(h.read(reg::ID), ID_VALUE);
+        // The command byte goes on 4 lanes too: 2 + 8 SCK cycles, plus the
+        // CS edges.
+        let sck = (h.cycle - start) as usize / (2 * SPI_HALF_PERIOD);
+        assert_eq!(sck, 2 + 8 + 2, "a one-word quad read");
         assert_eq!(h.read(reg::HOST_CFG), 1);
         h.write(reg::clkdiv(0), 0x1234);
         assert_eq!(h.read(reg::clkdiv(0)), 0x1234);

@@ -143,7 +143,8 @@ transaction is a command byte, `[7]` 1 for a write and `[6:0]` the address,
 then 32-bit words. The address increments after each word, except on FIFO
 addresses. A read returns the register as it was when the last bit of the
 command (or of the previous word) arrived. In quad mode (`HOST_CFG[0] = 1`)
-the command byte stays on MOSI and the words move 4 bits per SCK edge.
+everything moves 4 bits per SCK edge, most significant nibble first: the
+command byte in 2 edges, each word in 8.
 
 | Address | Name | Access | Content |
 | --- | --- | --- | --- |

@@ -29,9 +29,9 @@ pub fn is_fifo_addr(addr: uint<7>) -> bool {
 /// Protocol: one command byte (bit 7 = write, bits 6..0 = address) followed by
 /// 32-bit words. See docs/architecture.md.
 ///
-/// Quad mode (`quad_cfg`, sampled while CS is high): the command byte still
-/// goes on MOSI alone, then each SCK edge carries 4 data bits, MSB nibble
-/// first, on `lanes_in` [3:1] + MOSI [0] and on MISO lanes [3:1] + MISO [0].
+/// Quad mode (`quad_cfg`, sampled while CS is high): each SCK edge carries 4
+/// bits, MSB nibble first, the command byte included (2 edges), on
+/// `lanes_in` [3:1] + MOSI [0] and on MISO lanes [3:1] + MISO [0].
 /// `lanes_in` must already be synchronised to `clk`.
 pub entity host_spi(
     clk: clock,
@@ -56,14 +56,12 @@ pub entity host_spi(
     reg(clk) quad: bool reset(rst: false) = if !cs_s { quad_cfg } else { quad };
     let mosi_bit: uint<1> = if mosi_s { 1u1 } else { 0u1 };
     let nibble: uint<4> = lanes_in.concat(mosi_bit);
-    let quad_data = quad && in_data;
-
-    let shifted: uint<32> = if quad_data {
+    let shifted: uint<32> = if quad {
         trunc((zext::<32, 36>(shift) << 4u36) | zext(nibble))
     } else {
         trunc((zext::<32, 33>(shift) << 1u33) | zext(mosi_bit))
     };
-    let cmd_done = rise && !in_data && bitcnt == 7u5;
+    let cmd_done = rise && !in_data && bitcnt == (if quad { 1u5 } else { 7u5 });
     let word_done = rise && in_data && bitcnt == (if quad { 7u5 } else { 31u5 });
 
     let cmd: uint<8> = trunc(shifted);
