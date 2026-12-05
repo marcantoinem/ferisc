@@ -320,9 +320,10 @@ fn i2c_decode(trace: &[(bool, bool)]) -> Vec<I2cEvent> {
     events
 }
 
-/// The controller on SM0 (SDA GPIO 0, SCL GPIO 1) and the three parts of a
-/// target on SM1 to SM3 (SDA GPIO 2, SCL GPIO 3), wired to one bus with
-/// pull-ups. An external device stretches the clock after every ACK bit.
+/// The controller on SM0 (SDA GPIO 0, SCL GPIO 1) and a target on SM1 with
+/// its START/STOP monitor on SM3 (SDA GPIO 2, SCL GPIO 3), wired to one bus
+/// with pull-ups. An external device stretches the clock after every ACK
+/// bit.
 #[test]
 fn i2c_controller_and_target_share_a_bus() -> TestResult {
     use ferisc::programs::i2c;
@@ -360,24 +361,20 @@ fn i2c_controller_and_target_share_a_bus() -> TestResult {
     }));
 
     let controller = i2c::controller(4);
-    let (monitor, write, read) = (i2c::monitor(0, 2), i2c::target_write(0), i2c::target_read(1));
+    let (monitor, target) = (i2c::monitor(0, 2), i2c::target(ADDRESS, 0));
     h.load_into(0b0001, &controller);
-    h.load_into(0b0010, &write);
-    h.load_into(0b0100, &read);
+    h.load_into(0b0010, &target);
     h.load_into(0b1000, &monitor);
     let bus = |sda: u8| Pins { set_base: sda, out_base: sda, in_base: sda, jmp_pin: sda, ..Pins::default() };
     // 5 clocks per step: a bit is 100 clocks.
     h.configure(0, &controller, SmSetup { clkdiv: 4, pins: bus(0) });
-    h.configure(1, &write, SmSetup { clkdiv: 0, pins: bus(2) });
-    h.configure(2, &read, SmSetup { clkdiv: 0, pins: bus(2) });
+    h.configure(1, &target, SmSetup { clkdiv: 0, pins: bus(2) });
     h.configure(3, &monitor, SmSetup { clkdiv: 0, pins: Pins { in_base: 2, jmp_pin: 3, ..Pins::default() } });
-    for sm in 0..3 {
+    for sm in 0..2 {
         h.exec(sm, instr!(set(pins, 0)));
         h.exec(sm, instr!(set(pindirs, 0)));
     }
-    h.write(reg::txf(1), u32::from(ADDRESS));
-    h.write(reg::txf(2), u32::from(ADDRESS));
-    h.enable(0b1111);
+    h.enable(0b1011);
     h.ticks(100);
 
     let run = |h: &mut Harness<'_>, words: &[u32]| -> Vec<u32> {
@@ -420,7 +417,7 @@ fn i2c_controller_and_target_share_a_bus() -> TestResult {
     // A register read: write the register number, repeated START, read
     // three bytes.
     for byte in [0x3C, 0xC3, 0x00] {
-        h.write(reg::txf(2), byte);
+        h.write(reg::txf(1), byte);
     }
     let replies = run(
         &mut h,
@@ -439,7 +436,8 @@ fn i2c_controller_and_target_share_a_bus() -> TestResult {
         [Start, Byte(w, true), Byte(0x05, true), Start, Byte(w | 1, true), Byte(0x3C, true), Byte(0xC3, true), Byte(0x00, false), Stop]
     );
     assert_eq!(h.read(reg::rxf(1)), 0x05);
-    assert_eq!(h.read(reg::FSTAT) >> 8 & 0b110, 0b110, "both target FIFOs empty");
+    assert_eq!(h.read(reg::FSTAT) >> 8 & 0b10, 0b10, "the target took nothing more");
+    assert_eq!(h.read(reg::FSTAT) >> 24 & 0b10, 0b10, "and sent every queued byte");
 
     // Back to back: the target still follows.
     let replies = run(&mut h, &[i2c::write(true, w, false), i2c::write(false, 0x77, true)]);

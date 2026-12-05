@@ -1,5 +1,5 @@
 //! I2C (also SMBus, PMBus): a controller (master) on one state machine, and a
-//! target (slave) on three.
+//! target (slave) on two.
 //!
 //! Both lines are open drain, so they must sit on the bidirectional GPIOs 0
 //! to 7, with pull-up resistors on the board. The programs drive a line low
@@ -104,18 +104,15 @@ pub const fn read(last: bool, stop: bool) -> u32 {
 /// START and STOP detector for the target: IN starts at SDA, `jmp_pin` is
 /// SCL. Runs at full speed or close to it (`CLKDIV` up to a few tens).
 ///
-/// On a START it raises IRQ flags `start_irq` and `start_irq + 1`, one for
-/// each half of the target; on a STOP it raises `stop_irq`, which the host
-/// can watch to know that a transaction is over.
+/// On a START it raises IRQ flag `start_irq` for the [`target`]; on a STOP
+/// it raises `stop_irq`, which the host can watch to know that a
+/// transaction is over.
 #[program]
 pub fn monitor(start_irq: u8, stop_irq: u8) {
-    assert!(start_irq < 7, "i2c::monitor: start_irq is 0 to 6");
     loop {
         wait(pin(0) == 0); // SDA falls...
         if jmp_pin() {
-            // ...while SCL is high
-            irq_set(start_irq);
-            irq_set(start_irq + 1);
+            irq_set(start_irq); // ...while SCL is high
         }
         wait(pin(0) == 1); // SDA rises...
         if jmp_pin() {
@@ -147,86 +144,97 @@ fn acknowledge() {
     wait(pin(1) == 0);
 }
 
-/// `Y = address << 1 | read`, from the 7-bit address the host queues first.
+/// `Y = value` (0 to 255), from ISR, which it clears.
 #[fragment]
-fn load_address(read: u8) {
-    pull();
-    shift_in(osr, 7);
-    y = read;
-    shift_in(y, 1);
-    y = isr;
+fn load_y(value: u8) {
+    if value < 32 {
+        y = value;
+    } else {
+        isr = null;
+        x = value >> 5;
+        shift_in(x, 3);
+        x = value & 31;
+        shift_in(x, 5);
+        y = isr;
+    }
 }
 
-/// Target, write half: takes the bytes a controller writes to the target.
-/// SET is SDA (one pin), IN starts at SDA, `jmp_pin` tests IRQ flag
-/// `start_irq` of the [`monitor`].
+/// Where the read half of [`target`] starts: page 1, which the write half
+/// runs into.
+const READ: u8 = 32;
+
+/// Target (slave) with the 7-bit address `address`: SET and OUT are SDA (one
+/// pin), IN starts at SDA, and `jmp_pin` tests IRQ flag `start_irq` of the
+/// [`monitor`], which runs on a second state machine.
 ///
-/// The host first queues the 7-bit address of the target. For every write
-/// transaction to that address, the program acknowledges the address and
-/// each byte and returns the bytes, one per word. It holds no clock, so the
-/// host must keep the RX FIFO from filling up (8 bytes on SM0 and SM1);
-/// the monitor's STOP flag tells when a transaction ends. After a repeated
-/// START, the address is checked again.
-#[program(set_count = 1, jmp_irq = start_irq, shift(in_right = false))]
-pub fn target_write(start_irq: u8) {
-    load_address(0);
-    loop {
+/// For a write to its address, the program acknowledges the address and
+/// each byte and returns the bytes, one per word; the monitor's STOP flag
+/// tells the host when the transaction ends. A START seen between two bits
+/// (a repeated START, or a STOP and a new START) means an address byte
+/// follows, which is checked again. For a read, it sends the bytes the host
+/// queued, one per word in bits 7 to 0, until the controller does not
+/// acknowledge one. The program holds no clock: the host keeps the RX FIFO
+/// from filling up and queues each byte to read before the controller asks
+/// for it.
+///
+/// Page 0 has the address check and the write half; a read match runs on
+/// into page 1 (`place`), and the read half returns to address 0 with
+/// `mov pc, null`. Load it at address 0.
+#[program(set_count = 1, out_count = 1, jmp_irq = start_irq, shift(in_right = false, out_right = false))]
+pub fn target(address: u8, start_irq: u8) {
+    assert!(address < 128, "i2c::target: 7-bit address");
+    // Page 0, until a read for this target: then run on into page 1.
+    while {
+        load_y(address << 1); // the address byte of a write
         wait(irq(start_irq));
-        receive_byte();
-        'address: loop {
+        'frame: loop {
+            receive_byte();
             x = isr;
             if x != y {
-                break 'address; // another target, or a read
+                break 'frame; // a read, another target, or nothing
             }
             loop {
                 acknowledge();
                 set(pindirs, 0);
-                receive_byte();
-                if jmp_pin() {
-                    continue 'address; // repeated START: that was an address
+                isr = null;
+                x = 7;
+                for _ in 0..=x {
+                    wait(pin(1) == 0);
+                    if jmp_pin() {
+                        // A START (repeated, or after a STOP): an address
+                        // byte follows.
+                        continue 'frame;
+                    }
+                    wait(pin(1) == 1);
+                    shift_in(pins, 1);
                 }
                 push();
             }
         }
-    }
-}
-
-/// Target, read half: sends the bytes a controller reads from the target.
-/// SET and OUT are SDA (one pin), IN starts at SDA, `jmp_pin` is SDA, and it waits
-/// for IRQ flag `start_irq` of the [`monitor`] (its `start_irq + 1`).
-///
-/// The host first queues the 7-bit address of the target, then the bytes to
-/// send, one per word in bits 7 to 0. The next byte must be queued before
-/// the controller reads it: the program holds no clock, and sends from the
-/// TX FIFO as soon as the previous byte is acknowledged. A read ends when
-/// the controller does not acknowledge a byte.
-#[program(set_count = 1, out_count = 1, shift(in_right = false, out_right = false))]
-pub fn target_read(start_irq: u8) {
-    load_address(1);
+        if dec(x) {} // a read is the write address + 1
+        x != y
+    } {}
+    place(READ);
+    acknowledge();
     loop {
-        wait(irq(start_irq));
-        receive_byte();
-        x = isr;
-        if x != y {
-            continue; // another target, or a write
-        }
-        acknowledge();
-        loop {
-            pull();
-            osr = !osr; // a 1 releases SDA: direction 0
-            shift_out(null, 24);
-            x = 7;
-            for _ in 0..=x {
-                shift_out(pindirs, 1);
-                wait(pin(1) == 1);
-                wait(pin(1) == 0);
-            }
-            set(pindirs, 0); // release SDA for the controller's ACK
+        pull();
+        osr = !osr; // a 1 releases SDA: direction 0
+        shift_out(null, 24);
+        x = 7;
+        for _ in 0..=x {
+            shift_out(pindirs, 1);
             wait(pin(1) == 1);
-            if jmp_pin() {
-                break; // NACK: the read is over
-            }
             wait(pin(1) == 0);
         }
+        set(pindirs, 0); // release SDA for the controller's ACK
+        wait(pin(1) == 1);
+        isr = null;
+        shift_in(pins, 1);
+        x = isr;
+        wait(pin(1) == 0);
+        if x != 0 {
+            break; // NACK: the read is over
+        }
     }
+    pc = null;
 }

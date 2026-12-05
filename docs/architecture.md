@@ -413,7 +413,7 @@ in its page.
 | UART 8N1 | `uart::tx`, `uart::rx` | 1 each | 6, 9 | TX, RX | UART decoder, generated line |
 | SPI mode 0 | `spi::master` | 1 | 2 | MOSI, SCK (side-set), MISO | MOSI looped back to MISO |
 | I2C controller | `i2c::controller` | 1 | 29 | SDA, SCL open drain (GPIO 0 to 7) | bus decoder, clock stretching |
-| I2C target | `i2c::monitor`, `target_write`, `target_read` | 3 | 9, 29, 31 | SDA, SCL open drain | the controller on the same bus |
+| I2C target | `i2c::monitor`, `i2c::target` | 2 | 9, 54 | SDA, SCL open drain | the controller on the same bus |
 | 1-Wire controller | `onewire::controller` | 1 | 26 | one open-drain pin | DS18B20-like device: READ ROM, CRC-8 |
 | WS2812 LEDs | `ws2812::tx` | 1 | 4 | side-set | pulse widths |
 | PS/2 device to host | `ps2::rx` | 1 | 7 | DATA, CLK inputs | keyboard frames, parity error |
@@ -438,8 +438,8 @@ hardware:
   controller's START and STOP flags, the 1-Wire reset flag, the SWD read
   or write command), so the host never has to wait for the line.
 - Several state machines on one bus that signal each other through IRQ
-  flags: the I2C target's monitor raises START for the write and the read
-  half, which test it with `wait irq` or `jmp pin` and `jmp_irq`; the USB
+  flags: the I2C target's monitor raises START, which the target waits
+  for at idle and tests between bits with `jmp pin` and `jmp_irq`; the USB
   receiver polls the end of packet flag of its detector the same way.
 - Computed jumps: the quadrature counter jumps through a 16-entry table
   with `mov pc, isr`, indexed by the previous and the new pin state. The
