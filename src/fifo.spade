@@ -13,14 +13,15 @@ pub struct FifoStatus {
 /// A push to a full FIFO is dropped. A pop of an empty FIFO does nothing.
 /// Push and pop in the same cycle are both honoured. `flush` empties it.
 ///
-/// `push_held` must be `hold_low` of the pushed word.
+/// Words are written in order, which the latch storage relies on: two pushes
+/// in a row go to words of different parity (`D` is even, and a flush stops
+/// the push of its cycle).
 pub entity fifo_held<#uint D, #uint AW>(
     clk: clock,
     rst: bool,
     depth: uint<4>,
     flush: bool,
     push: Option<uint<32>>,
-    push_held: uint<32>,
     pop: bool,
 ) -> FifoStatus {
     decl wr_ptr, rd_ptr;
@@ -39,14 +40,16 @@ pub entity fifo_held<#uint D, #uint AW>(
     let wr_addr: uint<AW> = trunc(wr_ptr);
     let rd_addr: uint<AW> = trunc(rd_ptr);
 
+    // The storage keeps the parity of the next word to write in a register
+    // of its own, so it gets the next value of the write pointer.
+    let wr_next = if flush { 0u4 } else if do_push { wr_ptr +. 1u4 } else { wr_ptr };
     let mem: [uint<32>; D] = inst latch_ram::<D, AW, 32>(
-        clk, do_push && !flush, wr_addr, push.unwrap_or(0u32), push_held
+        clk, do_push && !flush, wr_addr, (wr_next & 1u4) == 1u4, push.unwrap_or(0u32)
     );
     // The word latches clock earlier than the flops that read the head.
     let head = inst read_port::<D, AW, 32>(mem, rd_addr);
 
-    reg(clk) wr_ptr: uint<4> reset(rst: 0u4) =
-        if flush { 0u4 } else if do_push { wr_ptr +. 1u4 } else { wr_ptr };
+    reg(clk) wr_ptr: uint<4> reset(rst: 0u4) = wr_next;
     reg(clk) rd_ptr: uint<4> reset(rst: 0u4) =
         if flush { 0u4 } else if do_pop { rd_ptr +. 1u4 } else { rd_ptr };
 

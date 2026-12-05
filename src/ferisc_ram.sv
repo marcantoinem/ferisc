@@ -1,4 +1,4 @@
-// Latch-based register file for the program memory and the TX FIFOs.
+// Latch-based storage of the FIFOs.
 //
 // Seen from the clock edges it behaves exactly like
 //
@@ -13,11 +13,27 @@
 //   - `we` and `addr` are sampled by a per-word clock gate at the end of
 //     cycle N, like a flip-flop would;
 //   - the word's latches are transparent during the high phase of cycle
-//     N + 1 and capture `data_held`.
-// `data_held` must therefore be stable from before the end of cycle N to
-// the middle of cycle N + 1: connect it to a `ferisc_hold_low` of the
-// write data. That latch and the word latches form a master/slave pair,
-// so no path borrows time. `data` is only used by the flip-flop model.
+//     N + 1 and capture the write data, which a master latch has held since
+//     the end of cycle N.
+//
+// A single master latch would open again, for the next write, on the same
+// clock edge that closes the word: a race that only delay cells on the data
+// can win, with a margin that depends on the clock skew between the two.
+// A FIFO writes its words in order, so there are two banks of master
+// latches instead, one for the even words and one for the odd ones, and
+// only the bank of the word that `addr` points at follows `data`. Two
+// writes in a row never use the same bank: the bank that a closing word
+// reads keeps its value for at least another whole cycle, whatever the
+// skew. So the module asks two things of its user:
+//   - `odd_next` is the low bit that `addr` takes at the next clock edge.
+//     The module keeps it in a register of its own, `bank_odd`, which gates
+//     the master latches through delay cells that the flow may not touch:
+//     the flow could not buffer a net shared with other logic in front of
+//     them;
+//   - a write to an even word is never followed, in the next cycle, by a
+//     write to another even word, and the same for odd words.
+// The bank enable is delayed like the word enables (see ferisc_gate_delay):
+// it must not change before the rising clock edge has closed the bank.
 //
 // Define FERISC_FLOP_RAM to get the plain flip-flop implementation (FPGA).
 `default_nettype none
@@ -30,8 +46,8 @@ module ferisc_latch_ram #(
     input  wire                   clk,
     input  wire                   we,
     input  wire [AW-1:0]          addr,
+    input  wire                   odd_next,
     input  wire [WIDTH-1:0]       data,
-    input  wire [WIDTH-1:0]       data_held,
     output wire [WORDS*WIDTH-1:0] q
 );
 `ifdef FERISC_FLOP_RAM
@@ -40,9 +56,27 @@ module ferisc_latch_ram #(
         if (we) mem[addr*WIDTH +: WIDTH] <= data;
     end
     assign q = mem;
-    wire unused = &{1'b0, data_held};
+    wire unused = &{1'b0, odd_next};
 `else
-    wire unused = &{1'b0, data};
+    // Master latches: each bank follows the write data while the clock is
+    // low and the next write goes to a word of its parity.
+    reg bank_odd;
+    always @(posedge clk) begin
+        bank_odd <= odd_next;
+    end
+    wire odd_late;
+    ferisc_gate_delay bank_en_delay (.a(bank_odd), .x(odd_late));
+    wire gate_even = !clk && !odd_late;
+    wire gate_odd = !clk && odd_late;
+    reg [WIDTH-1:0] held_even;
+    reg [WIDTH-1:0] held_odd;
+    always_latch begin
+        if (gate_even) held_even = data;
+    end
+    always_latch begin
+        if (gate_odd) held_odd = data;
+    end
+
     genvar i;
     generate
         for (i = 0; i < WORDS; i = i + 1) begin : word
@@ -62,35 +96,27 @@ module ferisc_latch_ram #(
 
             reg [WIDTH-1:0] bits;
             always_latch begin
-                if (gclk) bits = data_held;
+                if (gclk) bits = (i % 2 == 1) ? held_odd : held_even;
             end
             assign q[i*WIDTH +: WIDTH] = bits;
+
+`ifndef SYNTHESIS
+            // The bank this word reads must stay closed in the cycle that
+            // writes the word: `bank_odd` then points at the other parity.
+            reg wrote;
+            initial wrote = 1'b0;
+            always @(posedge clk) begin
+                if (wrote && (bank_odd == (i % 2 == 1))) begin
+                    $error("ferisc_latch_ram: two writes in a row to words of the same parity");
+                end
+                if (sel && (bank_odd != (i % 2 == 1))) begin
+                    $error("ferisc_latch_ram: bank_odd is not the parity of the written word");
+                end
+                wrote <= sel;
+            end
+`endif
         end
     endgenerate
-`endif
-endmodule
-
-// Master latch for the write data of `ferisc_latch_ram`: transparent while
-// the clock is low, holding while it is high. It opens on the falling clock
-// edge, while the word latches close on the falling edge of their gated
-// clock, a gate later: the output is delayed so the new data cannot race
-// into the word being closed (see ferisc_data_delay).
-module ferisc_hold_low #(
-    parameter int WIDTH = 32
-) (
-    input  wire             clk,
-    input  wire [WIDTH-1:0] d,
-    output wire [WIDTH-1:0] q
-);
-`ifdef FERISC_FLOP_RAM
-    assign q = d;
-    wire unused = &{1'b0, clk};
-`else
-    reg [WIDTH-1:0] held;
-    always_latch begin
-        if (!clk) held = d;
-    end
-    ferisc_data_delay #(.WIDTH(WIDTH), .STAGES(2)) held_delay (.a(held), .x(q));
 `endif
 endmodule
 
@@ -140,15 +166,9 @@ module ferisc_gate_delay (
 `endif
 endmodule
 
-// Delay on the master latch output (two stages) and on the latch RAM read
-// data (one stage). The word latches of a latch RAM open on gated clocks whose
-// insertion delay differs from the master latches' clock, and routed
-// parasitics take up to a few tenths of a nanosecond off the master-to-word
-// hold checks in the fast corner compared with what the hold-repair step
-// sees. A fixed delay keeps those checks positive whatever the placement and
-// routing: with LibreLane 3.1.0.dev8 one stage left them at -0.02 to +0.02 ns
-// depending on the run, so the master latch uses two. With FERISC_IHP_CELLS
-// it is STAGES IHP delay cells in series per bit; otherwise it is a wire.
+// Delay on the read data of a latch RAM (see ferisc_read_port). With
+// FERISC_IHP_CELLS it is STAGES IHP delay cells in series per bit; otherwise
+// it is a wire.
 module ferisc_data_delay #(
     parameter int WIDTH = 32,
     parameter int STAGES = 1

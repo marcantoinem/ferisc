@@ -4,7 +4,6 @@ use super::sm::sm;
 use super::sm::SmConfig;
 use super::sm::SmInputs;
 use super::sm::SmOutputs;
-use super::ram::hold_low;
 use super::fifo::fifo_held;
 use super::fifo::FifoStatus;
 use super::host::host_spi;
@@ -139,13 +138,8 @@ entity slot<#uint D, #uint AW>(
 
     // TX and RX FIFOs: D-word latch FIFOs (src/fifo.spade).
     let tx_push = if wr_addr == Some(40u7 +. n7) { Some(wr_data) } else { None };
-    // Write data are held by a master latch in each slot (hold_low), close
-    // to the word latches it feeds.
-    let tx_held = inst hold_low::<32>(clk, wr_data);
-    let tx = inst fifo_held::<D, AW>(clk, rst, depth, restart, tx_push, tx_held, sm_out.tx_pop);
-    let rx_data = match sm_out.rx_push { Some(w) => w, None => 0u32 };
-    let rx_held = inst hold_low::<32>(clk, rx_data);
-    let rx = inst fifo_held::<D, AW>(clk, rst, depth, restart, sm_out.rx_push, rx_held, rx_pop);
+    let tx = inst fifo_held::<D, AW>(clk, rst, depth, restart, tx_push, sm_out.tx_pop);
+    let rx = inst fifo_held::<D, AW>(clk, rst, depth, restart, sm_out.rx_push, rx_pop);
 
     let cfg = decode_config(clkdiv, execctrl, shiftctrl, pinctrl, codectrl);
     let sm_out = inst sm(clk, rst, cfg, SmInputs$(

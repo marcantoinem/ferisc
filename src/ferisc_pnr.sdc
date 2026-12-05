@@ -1,10 +1,24 @@
-# ferisc PnR constraints: LibreLane's default SDC, plus an earlier clock for
-# the four program memory SRAMs.
+# ferisc constraints: LibreLane's default SDC, plus an exception for the
+# write data of the FIFO latches and an earlier clock for the four program
+# memory SRAMs.
 #
-# Used as PNR_SDC_FILE (src/config.json: "PNR_SDC_FILE": "dir::ferisc_pnr.sdc").
-# Every OpenROAD PnR step reads it right after loading the design, so the
-# constraints are exactly LibreLane's scripts/base.sdc. Signoff STA keeps the
-# default SDC (SIGNOFF_SDC_FILE unset): it is the same base.sdc.
+# Used as PNR_SDC_FILE and SIGNOFF_SDC_FILE (src/config.json). Every OpenROAD
+# PnR step and every STA step reads it right after loading the design, so
+# apart from what follows the constraints are LibreLane's scripts/base.sdc.
+#
+# FIFO write data
+# ---------------
+# A FIFO word latch closes on the falling clock edge, and takes its data from
+# one of two banks of master latches (even and odd words, held_even and
+# held_odd in src/ferisc_ram.sv) that open on that same edge. STA therefore
+# checks that the bank output holds after the edge. But the bank a closing
+# word reads is never the one that opens then: the write pointer has moved to
+# a word of the other parity, and it selects the bank through a register and
+# a glitch-free gate. The data the word reads stays for at least one more
+# whole cycle, so these hold checks cannot fail on silicon, and padding them
+# with delay cells would only cost area and routing. Setup on the same paths
+# stays checked. test/lockstep and the whole-chip tests stop on two writes in
+# a row to words of the same parity (ferisc_latch_ram).
 #
 # SRAM clock bypass
 # -----------------
@@ -32,6 +46,14 @@
 #   ResizerTimingPostCTS does nothing.
 
 source $::env(SCRIPTS_DIR)/base.sdc
+
+set ferisc_held [get_nets -quiet {*held_even* *held_odd*}]
+if {[llength $ferisc_held] > 0} {
+    set_false_path -hold -through $ferisc_held
+    puts "\[INFO\] ferisc: no hold check on [llength $ferisc_held] FIFO master latch outputs."
+} else {
+    puts "\[WARNING\] ferisc: FIFO master latch outputs not found, their hold checks are kept."
+}
 
 namespace eval ferisc_eco {
     variable prop "ferisc_sram_clk_bypass"
