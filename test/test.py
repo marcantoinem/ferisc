@@ -7,16 +7,18 @@ instruction executed through EXEC.
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import ClockCycles
+from cocotb.triggers import ClockCycles, Timer
 
 SCK, CSN, MOSI = 0, 1, 2
-HALF = 4  # SCK half period in system clocks
+CLK_NS = 16  # ~60 MHz
+SCK_HALF_NS = 8  # SCK half period: SCK runs as fast as the system clock
+SCK_SKEW_NS = 3  # SCK edges fall between the edges of the system clock
 
 REG_CTRL = 0x20
 REG_ID = 0x26
 REG_PINCTRL0 = 0x33
 REG_EXEC0 = 0x44
-ID_VALUE = 0x46520007
+ID_VALUE = 0x46520008
 
 
 def host_pins(dut, sck, csn, mosi):
@@ -24,35 +26,43 @@ def host_pins(dut, sck, csn, mosi):
     dut.ui_in.value = other | sck << SCK | csn << CSN | mosi << MOSI
 
 
-async def spi_byte(dut, out):
+async def spi_byte(dut, out, half):
+    """One byte, MSB first. MISO is sampled just before each rising edge of
+    SCK: what the chip launched on the previous one."""
     got = 0
     for bit in range(7, -1, -1):
         mosi = (out >> bit) & 1
         host_pins(dut, 0, 0, mosi)
-        await ClockCycles(dut.clk, HALF)
+        await Timer(half, unit="ns")
         got = got << 1 | (int(dut.uo_out.value) >> 7)
         host_pins(dut, 1, 0, mosi)
-        await ClockCycles(dut.clk, HALF)
+        await Timer(half, unit="ns")
     return got
 
 
-async def transaction(dut, write, addr, words):
+async def transaction(dut, write, addr, words, half=SCK_HALF_NS):
+    await ClockCycles(dut.clk, 1)
+    await Timer(SCK_SKEW_NS, unit="ns")
     host_pins(dut, 0, 0, 0)
-    await ClockCycles(dut.clk, HALF)
-    await spi_byte(dut, (0x80 if write else 0) | addr)
+    await Timer(half, unit="ns")
+    await spi_byte(dut, (0x80 if write else 0) | addr, half)
+    if not write:
+        await spi_byte(dut, 0, half)  # dummy edges
     result = []
     for word in words:
         value = 0
         for shift in (24, 16, 8, 0):
-            value = value << 8 | await spi_byte(dut, (word >> shift) & 0xFF)
+            value = value << 8 | await spi_byte(dut, (word >> shift) & 0xFF, half)
         result.append(value)
+    host_pins(dut, 0, 0, 0)
+    await Timer(half, unit="ns")
     host_pins(dut, 0, 1, 0)
-    await ClockCycles(dut.clk, 2 * HALF)
+    await ClockCycles(dut.clk, 5)
     return result
 
 
 async def reset(dut):
-    cocotb.start_soon(Clock(dut.clk, 16, unit="ns").start())  # ~60 MHz
+    cocotb.start_soon(Clock(dut.clk, CLK_NS, unit="ns").start())
     dut.ena.value = 1
     dut.ui_in.value = 1 << CSN
     dut.uio_in.value = 0
@@ -72,6 +82,10 @@ async def reset_and_id(dut):
     assert ident == ID_VALUE, hex(ident)
     (ctrl,) = await transaction(dut, False, REG_CTRL, [0])
     assert ctrl == 0
+    # Slower hosts, with SCK unrelated to the system clock.
+    for half in (9, 11, 13, 29, 50):
+        (ident,) = await transaction(dut, False, REG_ID, [0], half)
+        assert ident == ID_VALUE, (half, hex(ident))
 
 
 @cocotb.test()

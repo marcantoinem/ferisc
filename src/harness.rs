@@ -62,7 +62,7 @@ pub mod reg {
     pub const HOST_CFG: u8 = 0x4D;
 }
 
-pub const ID_VALUE: u32 = 0x4652_0007;
+pub const ID_VALUE: u32 = 0x4652_0008;
 
 /// Depth of the TX and RX FIFOs of each state machine (the `slot` generics in
 /// src/core.spade).
@@ -76,9 +76,33 @@ pub struct SmSetup {
     pub pins: Pins,
 }
 
-/// SCK half period in system clock cycles (SCK = clk / 8), the rate
-/// docs/info.md guarantees.
-pub const SPI_HALF_PERIOD: usize = 4;
+/// How the host clocks SCK, in half periods of the system clock. SCK edges
+/// fall between the edges of the system clock, never on them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SpiTiming {
+    /// SCK half period: 1 is SCK = clk, the fastest the port allows; 2 is
+    /// clk / 2; an odd value makes SCK drift across the system clock.
+    pub half: usize,
+    /// Half periods of the system clock by which the transaction starts
+    /// late: 1 moves the SCK edges to the other half of the clock period.
+    pub offset: usize,
+}
+
+impl Default for SpiTiming {
+    fn default() -> Self {
+        SpiTiming { half: 1, offset: 0 }
+    }
+}
+
+/// System clock cycles that CS stays high after a transaction: what the
+/// port needs (docs/architecture.md), so that a write has taken effect when
+/// `transaction` returns.
+pub const SPI_CS_HIGH: usize = 4;
+
+/// Dummy SCK edges of a read, between the command and the first word.
+pub const fn spi_dummy_edges(quad: bool) -> usize {
+    if quad { 6 } else { 8 }
+}
 
 pub struct Harness<'a> {
     pub chip: Chip<'a>,
@@ -90,16 +114,15 @@ pub struct Harness<'a> {
     pub monitor: Option<Box<dyn FnMut(&Chip<'a>, u64) + 'a>>,
     /// The command byte and data words go on 4 lanes (HOST_CFG[0] set).
     pub quad: bool,
-    /// SCK half period in system clock cycles, [`SPI_HALF_PERIOD`] unless
-    /// a test runs the host link faster (3: SCK = clk / 6).
-    pub spi_half_period: usize,
     /// Last value written to HOST_CFG.
     pub host_cfg: u32,
+    /// SCK speed and phase of the following transactions.
+    pub spi: SpiTiming,
 }
 
 impl<'a> Harness<'a> {
     pub fn new(chip: Chip<'a>) -> Self {
-        let mut h = Harness { chip, cycle: 0, external: None, monitor: None, quad: false, host_cfg: 0, spi_half_period: SPI_HALF_PERIOD };
+        let mut h = Harness { chip, cycle: 0, external: None, monitor: None, quad: false, host_cfg: 0, spi: SpiTiming::default() };
         h.chip.ena = 1;
         h.chip.ui_in = 0b010; // CS high
         h.chip.uio_in = 0;
@@ -112,18 +135,28 @@ impl<'a> Harness<'a> {
         h
     }
 
+    /// One system clock cycle. The clock is low before and after.
     pub fn tick(&mut self) {
-        if let Some(f) = self.external.as_mut() {
-            f(&mut self.chip, self.cycle);
+        self.half_tick();
+        self.half_tick();
+    }
+
+    /// Half a system clock cycle: the next clock edge.
+    fn half_tick(&mut self) {
+        if self.chip.clk == 0 {
+            if let Some(f) = self.external.as_mut() {
+                f(&mut self.chip, self.cycle);
+            }
+            self.chip.clk = 1;
+            self.chip.eval();
+            self.cycle += 1;
+            if let Some(f) = self.monitor.as_mut() {
+                f(&self.chip, self.cycle);
+            }
+        } else {
+            self.chip.clk = 0;
+            self.chip.eval();
         }
-        self.chip.clk = 1;
-        self.chip.eval();
-        self.cycle += 1;
-        if let Some(f) = self.monitor.as_mut() {
-            f(&self.chip, self.cycle);
-        }
-        self.chip.clk = 0;
-        self.chip.eval();
     }
 
     pub fn ticks(&mut self, n: usize) {
@@ -132,25 +165,38 @@ impl<'a> Harness<'a> {
         }
     }
 
-    fn set_host_pins(&mut self, sck: bool, csn: bool, mosi: bool) {
-        let host = u8::from(sck) | u8::from(csn) << 1 | u8::from(mosi) << 2;
-        self.chip.ui_in = (self.chip.ui_in & !0b111) | host;
+    /// Drives the host pins now, between two edges of the system clock, then
+    /// lets `halves` half periods of the system clock pass. `lanes` is
+    /// {D3, D2, D1, MOSI}; in single mode D3..D1 are general inputs and keep
+    /// their level.
+    fn host_pins(&mut self, sck: bool, csn: bool, lanes: u8, halves: usize) {
+        let mask = if self.quad { 0b0011_1111 } else { 0b0000_0111 };
+        let host = u8::from(sck) | u8::from(csn) << 1 | (lanes & 15) << 2;
+        self.chip.ui_in = (self.chip.ui_in & !mask) | (host & mask);
+        self.chip.eval();
+        for _ in 0..halves {
+            self.half_tick();
+        }
     }
 
-    /// `nibbles` nibbles of `out` in quad mode, MSB first: 8 for a word, 2
-    /// for the command byte. Lane 0 is MOSI/MISO, lanes 3..1 are ui[5:3] and
-    /// uo[6:4].
-    fn spi_quad(&mut self, out: u32, nibbles: u32) -> u32 {
+    /// {Q3, Q2, Q1, MISO} as the host sees them now.
+    fn host_lanes(&self) -> u32 {
+        let uo = u32::from(self.chip.uo_out);
+        ((uo >> 4) & 7) << 1 | uo >> 7
+    }
+
+    /// One SCK period per bit of `out` (per nibble in quad mode), MSB first:
+    /// the host changes its lanes on the falling edge and samples MISO just
+    /// before the rising edge, so what it reads was launched by the previous
+    /// rising edge. Returns what it read.
+    fn spi_clock(&mut self, out: u32, edges: usize) -> u32 {
+        let width = if self.quad { 4 } else { 1 };
         let mut input = 0u32;
-        for n in (0..nibbles).rev() {
-            let nib = (out >> (4 * n)) & 15;
-            self.chip.ui_in = (self.chip.ui_in & !0b0011_1000) | ((nib as u8 >> 1) << 3);
-            self.set_host_pins(false, false, nib & 1 == 1);
-            self.ticks(self.spi_half_period);
-            let uo = u32::from(self.chip.uo_out);
-            input = input << 4 | ((uo >> 4) & 7) << 1 | uo >> 7;
-            self.set_host_pins(true, false, nib & 1 == 1);
-            self.ticks(self.spi_half_period);
+        for n in (0..edges).rev() {
+            let lanes = if n * width < 32 { (out >> (n * width)) as u8 & ((1 << width) - 1) } else { 0 };
+            self.host_pins(false, false, lanes, self.spi.half);
+            input = input << width | (self.host_lanes() & ((1 << width) - 1));
+            self.host_pins(true, false, lanes, self.spi.half);
         }
         input
     }
@@ -162,50 +208,45 @@ impl<'a> Harness<'a> {
         self.quad = on;
     }
 
-    /// One SPI byte, MSB first, mode 0. Returns the byte read on MISO.
-    fn spi_byte(&mut self, out: u8) -> u8 {
-        let mut input = 0u8;
-        for bit in (0..8).rev() {
-            let mosi = (out >> bit) & 1 == 1;
-            self.set_host_pins(false, false, mosi);
-            self.ticks(self.spi_half_period);
-            // Host samples MISO at the rising edge.
-            input = input << 1 | (self.chip.uo_out >> 7);
-            self.set_host_pins(true, false, mosi);
-            self.ticks(self.spi_half_period);
+    /// Starts a transaction: CS low, the command byte and, for a read, the
+    /// dummy edges.
+    pub fn spi_begin(&mut self, write: bool, addr: u8) {
+        for _ in 0..self.spi.offset {
+            self.half_tick();
         }
-        input
+        self.host_pins(false, false, 0, self.spi.half);
+        let command = u32::from(write) << 7 | u32::from(addr & 0x7F);
+        self.spi_clock(command, if self.quad { 2 } else { 8 });
+        if !write {
+            self.spi_clock(0, spi_dummy_edges(self.quad));
+        }
+    }
+
+    /// One word of the transaction in progress. Returns the word read.
+    pub fn spi_word(&mut self, out: u32) -> u32 {
+        self.spi_clock(out, if self.quad { 8 } else { 32 })
+    }
+
+    /// The first `edges` SCK periods of a word. Returns what was read.
+    pub fn spi_edges(&mut self, out: u32, edges: usize) -> u32 {
+        self.spi_clock(out, edges)
+    }
+
+    /// Ends the transaction: SCK low, CS high for `SPI_CS_HIGH` cycles, on
+    /// to the next falling edge of the system clock.
+    pub fn spi_end(&mut self) {
+        self.host_pins(false, false, 0, self.spi.half);
+        self.host_pins(false, true, 0, 2 * SPI_CS_HIGH);
+        if self.chip.clk == 1 {
+            self.half_tick();
+        }
     }
 
     /// One transaction: command byte then words. Returns the words read.
     pub fn transaction(&mut self, write: bool, addr: u8, words: &[u32]) -> Vec<u32> {
-        self.set_host_pins(false, true, false);
-        self.ticks(self.spi_half_period);
-        self.set_host_pins(false, false, false);
-        self.ticks(self.spi_half_period);
-        let command = u8::from(write) << 7 | (addr & 0x7F);
-        if self.quad {
-            self.spi_quad(u32::from(command), 2);
-        } else {
-            self.spi_byte(command);
-        }
-        let mut read = Vec::with_capacity(words.len());
-        for &word in words {
-            let value = if self.quad {
-                self.spi_quad(word, 8)
-            } else {
-                let mut value = 0u32;
-                for byte in word.to_be_bytes() {
-                    value = value << 8 | u32::from(self.spi_byte(byte));
-                }
-                value
-            };
-            read.push(value);
-        }
-        self.set_host_pins(false, false, false);
-        self.ticks(self.spi_half_period);
-        self.set_host_pins(false, true, false);
-        self.ticks(self.spi_half_period);
+        self.spi_begin(write, addr);
+        let read = words.iter().map(|&word| self.spi_word(word)).collect();
+        self.spi_end();
         read
     }
 

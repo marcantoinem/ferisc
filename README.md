@@ -15,7 +15,8 @@ functions compiled to ferisc machine code, see
 | --- | --- |
 | `src/sm.spade` | One state machine: decode, shift registers, pins, stalls |
 | `src/core.spade` | Four state machines, program memory, FIFOs, IRQ flags, register map |
-| `src/host.spade` | Host SPI bridge |
+| `src/host.spade` | Host SPI port, system clock side |
+| `src/ferisc_spi.sv` | Host SPI port, the flops that SCK clocks |
 | `src/ferisc_ram.sv` | Program memory SRAM wrapper and latch storage for the FIFOs (`src/ram.spade` wraps it) |
 | `crates/ferisc` | Host side: ISA, Rust frontend (`#[ferisc::program]`), protocol programs, text assembler |
 | `crates/ferisc-macros` | Procedural macros of the Rust frontend |

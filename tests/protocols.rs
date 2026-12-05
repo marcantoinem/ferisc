@@ -414,7 +414,7 @@ fn i2c_controller_and_target_share_a_bus() -> TestResult {
 }
 
 fn new_chip(runtime: &SpadeRuntime) -> Result<Harness<'_>, Box<dyn std::error::Error>> {
-    Ok(Harness::new(runtime.create_model::<Chip>(&SpadeModelConfig::default())?))
+    Ok(Harness::new(runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?))
 }
 
 /// Writes a TX FIFO word, waiting while that FIFO is full.
@@ -778,6 +778,7 @@ fn dmx512_packets() -> TestResult {
     h.load(&program);
     h.configure(0, &program, SmSetup { clkdiv: 59, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
     h.exec(0, instr!(set(pins, 1)));
+    h.ticks(2 * US); // the instruction runs on the next step, 1 us apart
     let line = record(&mut h, |chip| chip.uo_out & 1 == 1);
     h.enable(1);
     let packets: [&[u8]; 2] = [&[0x00, 0xFF, 0x80, 0x00, 0x01, 0x7F, 0x55, 0xAA, 0x10], &[0xCC, 0x01, 0x02]];

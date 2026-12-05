@@ -27,8 +27,9 @@ $(BUILD)/ref.sv: $(REF) $(REF_RAM)
 	      -e 's/clk_wiz_200/ref_clk_wiz_200/g' \
 	      -e 's/ferisc_\(latch_ram\|gate_delay\|data_delay\|read_port\|imem\)/ref_\1/g' > $@
 
-$(BUILD)/lockstep.vvp: tb.sv $(BUILD)/ref.sv $(SRC)/ferisc.sv $(SRC)/ferisc_ram.sv
-	$(IVERILOG) -g2012 -s tb -o $@ $(SRC)/ferisc.sv $(SRC)/ferisc_ram.sv $(BUILD)/ref.sv tb.sv
+# The host SPI port (ferisc_spi.sv) is the same module in both builds.
+$(BUILD)/lockstep.vvp: tb.sv $(BUILD)/ref.sv $(SRC)/ferisc.sv $(SRC)/ferisc_ram.sv $(SRC)/ferisc_spi.sv
+	$(IVERILOG) -g2012 -s tb -o $@ $(SRC)/ferisc.sv $(SRC)/ferisc_ram.sv $(SRC)/ferisc_spi.sv $(BUILD)/ref.sv tb.sv
 
 clean:
 	rm -rf $(BUILD)

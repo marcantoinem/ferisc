@@ -6,7 +6,7 @@ use ferisc::config::Pins;
 use ferisc::programs::ethernet;
 use ferisc_test::Chip;
 use ferisc_test::coder::{CRC32_POLY, crc_wide, lsb_first, manchester_encode, msb_first};
-use ferisc_test::harness::{Harness, SmSetup, reg};
+use ferisc_test::harness::{Harness, SmSetup, SpiTiming, reg};
 use marlin::spade::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -122,9 +122,11 @@ fn send(h: &mut Harness<'_>, pair: &Rc<RefCell<Vec<u8>>>, frame: &[u8]) {
 }
 
 /// Reads one frame from the receiver as a host would: bursts of 4 words
-/// while it arrives (by the clock), then, once its IRQ flag is up, single
-/// words until the count word, the word `n` at index `(n + 1) / 32 + 1`.
-/// Returns the frame and frame check sequence bytes, and the count word.
+/// while it arrives (by the clock, one word behind what a transmitter at
+/// the nominal rate has sent: a slower one is allowed), then, once its IRQ
+/// flag is up, single words until the count word, the word `n` at index
+/// `(n + 1) / 32 + 1`. Returns the frame and frame check sequence bytes,
+/// and the count word.
 fn receive(h: &mut Harness<'_>, first_bit_at: Option<u64>) -> (Vec<u8>, u32) {
     let mut got = Vec::new();
     while h.read(reg::IRQ) & 1 == 0 {
@@ -132,7 +134,7 @@ fn receive(h: &mut Harness<'_>, first_bit_at: Option<u64>) -> (Vec<u8>, u32) {
             Some(at) if h.cycle >= at + WORD + 16 => ((h.cycle - at - 16) / WORD) as usize,
             _ => 0,
         };
-        if ready >= got.len() + 4 {
+        if ready >= got.len() + 5 {
             got.extend(h.read_burst(reg::rxf(1), 4));
         } else {
             h.ticks(64);
@@ -144,6 +146,7 @@ fn receive(h: &mut Harness<'_>, first_bit_at: Option<u64>) -> (Vec<u8>, u32) {
         got.push(h.read(reg::rxf(1)));
     }
     h.write(reg::IRQ, 1);
+    assert_eq!(h.read(reg::FDEBUG) & 0b1111, 0, "the host never read an empty FIFO");
     let count = got.pop().unwrap();
     let total = count as usize + 1;
     let mut bits = Vec::new();
@@ -527,10 +530,10 @@ impl Direction {
                     h.write_burst(reg::txf(self.tx_sm), &queue[..first]);
                     // The count word was in by the end of its own SPI word
                     // (chip select, command byte, one quad word: 34 SCK
-                    // half periods); the transmitter takes it within one
+                    // half periods, each `spi.half` half clocks); the transmitter takes it within one
                     // idle-loop turn (34 steps), then sends the preamble
                     // (64 bits).
-                    let spi = 34 * h.spi_half_period as u64;
+                    let spi = 17 * h.spi.half as u64 + 8;
                     let first_bit = now + spi + 34 + 64 * 2 * HALF as u64 + 16;
                     let bits = 8 * (queue.len() as u64 - 1) * 4 + 32;
                     // FCS, end of transmission, the gap loop.
@@ -567,24 +570,28 @@ impl Direction {
 /// B: receiver SM1 (GPIO 11), transmitter SM3 (GPIO 10 and 11). The
 /// receivers get the 8-word FIFOs, since frames come when the partner
 /// sends them; the host feeds the transmitters at its own pace. The host
-/// link is the limit: a receiver and a transmitter at full rate together
-/// need 20 Mbit/s plus the SPI commands and status polls, more than SCK at
-/// clk / 8 gives (30 Mbit/s raw in quad mode).
+/// link sets the limit: a receiver and a transmitter at full rate together
+/// need 20 Mbit/s plus the SPI commands, the dummy cycles of the reads and
+/// the status polls. SCK at the speed of the system clock carries that
+/// with room to spare; SCK at clk / 8 (30 Mbit/s raw in quad mode) does
+/// not.
 #[test]
 fn two_port_bridge() -> TestResult {
-    // SCK at clk / 8, the rate the datasheet guarantees: frames 5,000
-    // clocks apart, about 60 % of the line (4,000 apart fails).
-    bridge(4, 5_000)?;
-    // SCK at clk / 6 (40 Mbit/s in quad mode): 3,000 apart, about 70 %
-    // (2,000 apart fails).
-    bridge(3, 3_000)
+    // SCK at the speed of the system clock (240 Mbit/s in quad mode):
+    // frames 600 clocks apart, just over the 9.6 us gap of 802.3, so both
+    // lines run at full rate.
+    bridge(1, 600)?;
+    // SCK at clk / 8 (30 Mbit/s): frames 5,000 clocks apart, about 60 % of
+    // the line (3,000 apart fails).
+    bridge(8, 5_000)
 }
 
-/// Runs the bridge with the host's SCK half period `spi_half` and `gap`
+/// Runs the bridge with the host's SCK half period `spi_half` (in half
+/// system clocks) and `gap`
 /// idle clocks after each frame.
 fn bridge(spi_half: usize, gap: usize) -> TestResult {
     let mut h = new_chip()?;
-    h.spi_half_period = spi_half;
+    h.spi = SpiTiming { half: spi_half, offset: 0 };
     let tx = ethernet::tx();
     h.load_into(0b1100, &tx);
     h.configure(2, &tx, SmSetup { clkdiv: 0, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });

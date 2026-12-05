@@ -17,7 +17,7 @@ fn addr_padout() -> uint<7> { 36u7 }
 fn addr_padin() -> uint<7> { 37u7 }
 fn addr_id() -> uint<7> { 38u7 }
 fn addr_fdebug() -> uint<7> { 39u7 }
-fn id_value() -> uint<32> { 1179779079u32 } // 0x46520007
+fn id_value() -> uint<32> { 1179779080u32 } // 0x46520008
 fn addr_imem_page() -> uint<7> { 76u7 }
 fn reset_imem_page() -> uint<8> { 240u8 } // page 0, all state machines
 fn addr_host_cfg() -> uint<7> { 77u7 }
@@ -271,7 +271,7 @@ pub entity ferisc_core(
     in_vec: uint<16>,
     host_sck: bool,
     host_csn: bool,
-    host_mosi: bool,
+    host_din: uint<4>,
 ) -> Pads {
     decl host, s0, s1, s2, s3, irq, enable, pad_out, pad_dir, read_empty, link_turn;
 
@@ -437,9 +437,7 @@ pub entity ferisc_core(
         s0.rd | s1.rd | s2.rd | s3.rd
     };
 
-    // Quad mode data lanes 3..1 come in on ui[5:3], already synchronised in in_vec[10:8].
-    let lanes_in: uint<3> = trunc(in_vec >> 8u16);
-    let host = inst host_spi(clk, rst, host_sck, host_csn, host_mosi, lanes_in, quad, rd_data);
+    let host = inst host_spi(clk, rst, host_sck, host_csn, host_din, quad, rd_data);
 
-    Pads$(out: pad_out, dir: pad_dir, miso: host.miso, quad: host.quad)
+    Pads$(out: pad_out, dir: pad_dir, miso: host.miso, quad)
 }

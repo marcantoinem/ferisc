@@ -228,5 +228,11 @@ set_property -dict {PACKAGE_PIN Y18 IOSTANDARD LVCMOS33} [get_ports ja_sck]
 set_property -dict {PACKAGE_PIN Y19 IOSTANDARD LVCMOS33} [get_ports ja_csn]
 set_property -dict {PACKAGE_PIN Y16 IOSTANDARD LVCMOS33} [get_ports ja_mosi]
 set_property -dict {PACKAGE_PIN Y17 IOSTANDARD LVCMOS33} [get_ports ja_miso]
-set_false_path -from [get_ports {ja_sck ja_csn ja_mosi}]
+# SCK clocks the flops of the host port (src/ferisc_spi.sv): a clock of its
+# own, unrelated to the design clock, here up to 50 MHz. Y18 is not a clock
+# input, hence the route exception.
+create_clock -name ja_sck -period 20.000 [get_ports ja_sck]
+set_clock_groups -asynchronous -group [get_clocks ja_sck]
+set_property CLOCK_DEDICATED_ROUTE FALSE [get_nets ja_sck_IBUF]
+set_false_path -from [get_ports {ja_csn ja_mosi}]
 set_false_path -to [get_ports ja_miso]

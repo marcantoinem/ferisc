@@ -1,10 +1,38 @@
-# ferisc constraints: LibreLane's default SDC, plus an exception for the
-# write data of the FIFO latches and an earlier clock for the four program
-# memory SRAMs.
+# ferisc constraints: LibreLane's default SDC, plus the clock of the host SPI
+# port, an exception for the write data of the FIFO latches and an earlier
+# clock for the four program memory SRAMs.
 #
 # Used as PNR_SDC_FILE and SIGNOFF_SDC_FILE (src/config.json). Every OpenROAD
 # PnR step and every STA step reads it right after loading the design, so
 # apart from what follows the constraints are LibreLane's scripts/base.sdc.
+#
+# Host SPI clock
+# --------------
+# SCK (ui_in[0]) clocks the flops of ferisc_spi_front (src/ferisc_spi.sv): a
+# second clock, `sck`, constrained to the period of the system clock, which
+# is as fast as the host may drive it. The two clocks are unrelated. What
+# crosses between them is either a toggle that two flops bring over, or data
+# that its domain holds still while the other one reads it (src/host.spade),
+# so no path between the two is timed.
+#
+# Seen from SCK at the pins of the design:
+#   - MOSI and the quad lanes (ui_in[5:2]) may change from FERISC_SCK_HOLD
+#     (default 2 ns) after the rising edge until FERISC_SCK_SETUP (default
+#     4 ns) before the next one. A mode 0 host changes them on the falling
+#     edge, half a period away from both. Asking for no hold time at all
+#     made timing repair put 3 to 5 delay cells on each of these inputs,
+#     which then missed setup at the slow corner;
+#   - MISO and its lanes (uo_out[7:4]) are valid FERISC_SCK_TCO (default
+#     5 ns) after the rising edge at the latest, and never change before it.
+# CS (ui_in[1]) resets the flops of the port asynchronously. The host keeps
+# it away from the SCK edges by half an SCK period, and it is not timed
+# against SCK.
+#
+# LibreLane's default SDC takes ui_in[0] for an ordinary input and gives it
+# an arrival time after the system clock: that is removed. It also decides
+# after reading this file whether clocks are ideal or follow their trees,
+# for every clock defined here, as long as this file does not say so itself:
+# it must not.
 #
 # FIFO write data
 # ---------------
@@ -59,6 +87,30 @@
 # keeps the normal uncertainty.
 
 source $::env(SCRIPTS_DIR)/base.sdc
+
+set ferisc_sck_port [get_ports {ui_in[0]}]
+set ferisc_clk [get_clocks $clock_name]
+create_clock $ferisc_sck_port -name sck -period $::env(CLOCK_PERIOD)
+set ferisc_sck [get_clocks sck]
+set_clock_groups -asynchronous -name ferisc_host -group $ferisc_sck -group $ferisc_clk
+set_clock_uncertainty $::env(CLOCK_UNCERTAINTY_CONSTRAINT) $ferisc_sck
+set_clock_transition $::env(CLOCK_TRANSITION_CONSTRAINT) $ferisc_sck
+if {[catch {unset_input_delay -clock $ferisc_clk $ferisc_sck_port} ferisc_err]} {
+    puts "\[WARNING\] ferisc: the arrival time of the default SDC stays on the SCK port: $ferisc_err"
+}
+set ferisc_sck_setup 4.0
+if {[info exists ::env(FERISC_SCK_SETUP)]} { set ferisc_sck_setup $::env(FERISC_SCK_SETUP) }
+set ferisc_sck_hold 2.0
+if {[info exists ::env(FERISC_SCK_HOLD)]} { set ferisc_sck_hold $::env(FERISC_SCK_HOLD) }
+set ferisc_sck_tco 5.0
+if {[info exists ::env(FERISC_SCK_TCO)]} { set ferisc_sck_tco $::env(FERISC_SCK_TCO) }
+set ferisc_sck_in [get_ports {ui_in[2] ui_in[3] ui_in[4] ui_in[5]}]
+set ferisc_sck_out [get_ports {uo_out[4] uo_out[5] uo_out[6] uo_out[7]}]
+set_input_delay -clock $ferisc_sck -add_delay -max [expr {$::env(CLOCK_PERIOD) - $ferisc_sck_setup}] $ferisc_sck_in
+set_input_delay -clock $ferisc_sck -add_delay -min $ferisc_sck_hold $ferisc_sck_in
+set_output_delay -clock $ferisc_sck -add_delay -max [expr {$::env(CLOCK_PERIOD) - $ferisc_sck_tco}] $ferisc_sck_out
+set_output_delay -clock $ferisc_sck -add_delay -min 0 $ferisc_sck_out
+puts "\[INFO\] ferisc: host SPI clock sck on ui_in\[0\], period $::env(CLOCK_PERIOD) ns, asynchronous to $clock_name; inputs settle $ferisc_sck_setup ns before SCK and hold $ferisc_sck_hold ns after it, outputs valid $ferisc_sck_tco ns after it."
 
 set ferisc_held [get_nets -quiet {*held_even* *held_odd*}]
 if {[llength $ferisc_held] > 0} {

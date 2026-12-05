@@ -1,22 +1,22 @@
-use std::cdc::sync2_bool;
+use std::ports::new_mut_wire;
+use std::ports::read_mut_wire;
 
-// Events produced by the host SPI bridge.
+// Events produced by the host SPI port.
 pub struct HostBus {
-    // Register address the bridge is pointing at; the core returns its value in `rd_data`.
+    // Register address the port is pointing at; the core returns its value in `rd_data`.
     addr: uint<7>,
     // A 32-bit word was written to `(address, data)`.
     write: Option<(uint<7>, uint<32>)>,
-    // The bridge will load the value of this address into MISO in the next
-    // cycle (memories with a registered read start here).
+    // The port will take the value of this address in the next cycle
+    // (memories with a registered read start here).
     read_req: Option<uint<7>>,
-    // MISO takes the value of `addr` in this cycle.
+    // The port takes the value of `addr` in this cycle, as the next word to send.
     load: bool,
-    // A read of the given address finished; FIFO reads pop here.
+    // The host started to read the word taken last, from the given address;
+    // FIFO reads pop here.
     read_done: Option<uint<7>>,
     // MISO lanes: [0] is MISO; [3:1] are used in quad mode only.
     miso: uint<4>,
-    // The current transaction runs in quad mode.
-    quad: bool,
 }
 
 // FIFO registers do not auto-increment so that bursts stream through them.
@@ -24,91 +24,101 @@ pub fn is_fifo_addr(addr: uint<7>) -> bool {
     addr >= 40u7 && addr < 48u7
 }
 
-/// SPI mode 0 slave, MSB first, oversampled by the system clock.
+// Implemented in src/ferisc_spi.sv.
+#[no_mangle(all)]
+extern entity ferisc_spi_front(
+    sck: bool,
+    csn: bool,
+    rst: bool,
+    din: uint<4>,
+    quad: bool,
+    rd_data: uint<32>,
+    dout: inv uint<4>,
+    cmd_t: inv bool,
+    wr_t: inv bool,
+    take_t: inv bool,
+    cmd: inv uint<8>,
+    wr_data: inv uint<32>,
+);
+
+/// A toggle of the SCK domain, seen from the system clock: two flops bring
+/// it over, and each change gives one cycle of `true`, 2 to 3 cycles after
+/// the SCK edge.
+entity toggle_event(clk: clock, rst: bool, toggle: bool) -> bool {
+    reg(clk) meta reset(rst: false) = toggle;
+    reg(clk) level reset(rst: false) = meta;
+    reg(clk) seen reset(rst: false) = level;
+    level != seen
+}
+
+/// SPI mode 0 slave, MSB first, clocked by SCK itself: SCK may be as fast as
+/// the system clock, and need not be related to it.
 ///
-/// Protocol: one command byte (bit 7 = write, bits 6..0 = address) followed by
-/// 32-bit words. See docs/architecture.md.
+/// Protocol: one command byte (bit 7 = write, bits 6..0 = address) followed
+/// by 32-bit words; a read has dummy edges between the two. See
+/// docs/architecture.md and src/ferisc_spi.sv, which holds the flops that
+/// SCK clocks. This entity is the system clock side.
 ///
-/// Quad mode (`quad_cfg`, sampled while CS is high): each SCK edge carries 4
-/// bits, MSB nibble first, the command byte included (2 edges), on
-/// `lanes_in` [3:1] + MOSI [0] and on MISO lanes [3:1] + MISO [0].
-/// `lanes_in` must already be synchronised to `clk`.
+/// Quad mode (`quad`): each SCK edge carries 4 bits, MSB nibble first, the
+/// command byte included, on `din` and on the MISO lanes.
+///
+/// Reads are prepared ahead: the word at the command's address is taken
+/// (`load`) as soon as the command is known, and the next one as soon as the
+/// host has sampled the first bit of the current one (`read_done`). A word
+/// that was taken but that the host never clocks out is not read: a FIFO
+/// keeps it.
 pub entity host_spi(
     clk: clock,
     rst: bool,
     sck: bool,
     csn: bool,
-    mosi: bool,
-    lanes_in: uint<3>,
-    quad_cfg: bool,
+    din: uint<4>,
+    quad: bool,
     rd_data: uint<32>,
 ) -> HostBus {
-    let sck_s = inst sync2_bool(clk, sck);
-    let cs_s = inst sync2_bool(clk, !csn);
-    let mosi_s = inst sync2_bool(clk, mosi);
+    decl rd_hold;
 
-    reg(clk) sck_prev reset(rst: false) = sck_s;
-    let rise = sck_s && !sck_prev && cs_s;
+    let dout = inst new_mut_wire();
+    let cmd_t = inst new_mut_wire();
+    let wr_t = inst new_mut_wire();
+    let take_t = inst new_mut_wire();
+    let cmd_w = inst new_mut_wire();
+    let wr_data_w = inst new_mut_wire();
+    let _ = inst ferisc_spi_front(sck, csn, rst, din, quad, rd_hold, dout, cmd_t, wr_t, take_t, cmd_w, wr_data_w);
 
-    decl in_data, bitcnt, shift, addr, is_write, load_pending, miso_sr, quad;
-
-    // The mode is fixed for a whole transaction.
-    reg(clk) quad: bool reset(rst: false) = if !cs_s { quad_cfg } else { quad };
-    let mosi_bit: uint<1> = if mosi_s { 1u1 } else { 0u1 };
-    let nibble: uint<4> = lanes_in.concat(mosi_bit);
-    let shifted: uint<32> = if quad {
-        trunc((zext::<32, 36>(shift) << 4u36) | zext(nibble))
-    } else {
-        trunc((zext::<32, 33>(shift) << 1u33) | zext(mosi_bit))
-    };
-    let cmd_done = rise && !in_data && bitcnt == (if quad { 1u5 } else { 7u5 });
-    let word_done = rise && in_data && bitcnt == (if quad { 7u5 } else { 31u5 });
-
-    let cmd: uint<8> = trunc(shifted);
-    let cmd_addr: uint<7> = trunc(shifted);
+    // Held by the SCK domain from before each event until long after it.
+    let cmd: uint<8> = inst read_mut_wire(cmd_w);
+    let wr_data: uint<32> = inst read_mut_wire(wr_data_w);
+    let cmd_addr: uint<7> = trunc(cmd);
     let cmd_write = (cmd >> 7u8) == 1u8;
+
+    let commanded = inst toggle_event(clk, rst, inst read_mut_wire(cmd_t));
+    let written = inst toggle_event(clk, rst, inst read_mut_wire(wr_t));
+    let taken = inst toggle_event(clk, rst, inst read_mut_wire(take_t));
+
+    decl addr;
     let next_addr = if is_fifo_addr(addr) { addr } else { addr +. 1u7 };
-
-    reg(clk) in_data: bool reset(rst: false) =
-        if !cs_s { false } else if cmd_done { true } else { in_data };
-    reg(clk) bitcnt: uint<5> reset(rst: 0u5) =
-        if !cs_s { 0u5 } else if cmd_done || word_done { 0u5 } else if rise { bitcnt +. 1u5 } else { bitcnt };
-    reg(clk) shift: uint<32> reset(rst: 0u32) =
-        if !cs_s { 0u32 } else if rise { shifted } else { shift };
     reg(clk) addr: uint<7> reset(rst: 0u7) =
-        if cmd_done { cmd_addr } else if word_done { next_addr } else { addr };
-    reg(clk) is_write: bool reset(rst: false) =
-        if cmd_done { cmd_write } else { is_write };
+        if commanded { cmd_addr } else if written || taken { next_addr } else { addr };
 
-    // Read data is loaded one cycle after the address settles, so that a FIFO
-    // pop at the end of the previous word is already visible.
-    reg(clk) load_pending: bool reset(rst: false) =
-        (cmd_done && !cmd_write) || (word_done && !is_write);
-    reg(clk) miso_sr: uint<32> reset(rst: 0u32) =
-        if !cs_s {
-            0u32
-        } else if load_pending {
-            rd_data
-        } else if rise && in_data {
-            if quad { trunc(zext::<32, 36>(miso_sr) << 4u36) } else { trunc(zext::<32, 33>(miso_sr) << 1u33) }
-        } else {
-            miso_sr
-        };
+    // The word to send is taken one cycle after the address settles, so that
+    // a FIFO pop for the previous word is already visible.
+    let read_first = commanded && !cmd_write;
+    reg(clk) load: bool reset(rst: false) = read_first || taken;
+    reg(clk) rd_hold: uint<32> reset(rst: 0u32) = if load { rd_data } else { rd_hold };
 
     HostBus$(
         addr,
-        write: if word_done && is_write { Some((addr, shifted)) } else { None },
-        read_req: if cmd_done && !cmd_write {
+        write: if written { Some((addr, wr_data)) } else { None },
+        read_req: if read_first {
             Some(cmd_addr)
-        } else if word_done && !is_write {
+        } else if taken {
             Some(next_addr)
         } else {
             None
         },
-        load: load_pending,
-        read_done: if word_done && !is_write { Some(addr) } else { None },
-        // Single mode: bit 31 on lane 0. Quad mode: bits 31..28 on lanes 3..0.
-        miso: if quad { trunc(miso_sr >> 28u32) } else { trunc(miso_sr >> 31u32) },
-        quad,
+        load,
+        read_done: if taken { Some(addr) } else { None },
+        miso: inst read_mut_wire(dout),
     )
 }

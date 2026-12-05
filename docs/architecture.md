@@ -467,10 +467,12 @@ hardware:
   computed by the line coder on both sides. Buses A and B run at once.
 - Two Ethernet ports: two receivers follow two partners' clocks at once,
   so the chip is a 2-port bridge, the host storing and forwarding frames.
-  The host link is the limit: a receiver and a transmitter at full rate
-  together need 20 Mbit/s plus the SPI commands and status polls. With SCK
-  at clk / 8 (30 Mbit/s raw in quad mode) the bridge holds at about 60 %
-  of the line's capacity, with SCK at clk / 6 (40 Mbit/s) at about 70 % (`two_port_bridge` in `tests/ethernet.rs`).
+  A receiver and a transmitter at full rate together need 20 Mbit/s plus
+  the SPI commands, the dummy cycles and the status polls. With SCK at the
+  speed of the system clock (240 Mbit/s raw in quad mode) the bridge keeps
+  up with both lines at full rate, frames one 802.3 gap apart; with SCK at
+  clk / 8 (30 Mbit/s) it holds at about 60 % of the line's capacity
+  (`two_port_bridge` in `tests/ethernet.rs`).
 - Computed jumps: the quadrature counter jumps through a 16-entry table
   with `mov pc, isr`, indexed by the previous and the new pin state. The
   frontend's `place(32)` puts the table at address 32, after set-up code
@@ -481,70 +483,67 @@ hardware:
 ## Host interface
 
 The host (the RP2350 on the Tiny Tapeout demo board) talks to ferisc over
-SPI mode 0, most significant bit first. The SPI pins pass through
-two-flop synchronizers in the system clock domain, so SCK must stay at or
-below an eighth of the system clock (7.5 MHz at 60 MHz). MISO changes a few
-system clocks after each rising SCK edge.
+SPI mode 0, most significant bit first. The port is clocked by SCK itself
+(`src/ferisc_spi.sv`): its shift register and its edge counter are flops on
+SCK, and three event signals cross to the system clock, each through two
+flops. SCK is a clock of its own, unrelated to the system clock, and may be
+as fast as the system clock: 60 MHz.
 
-Quad mode, for streaming protocols such as 10BASE-T (10 Mbit/s, more than
-single-lane SPI carries): after `HOST_CFG[0]` is set, the following
-transactions move 4 bits per SCK edge, the command byte included, most
-significant nibble first: lane 0 is MOSI / MISO, lanes 3 to 1 are
-`ui[5:3]` in and `uo[6:4]` out. The command takes 2 SCK cycles instead of
-8 and a word 8 instead of 32, about 30 Mbit/s at 7.5 MHz; a one-word
-transaction takes 10 SCK cycles instead of 40. The mode changes only between transactions;
-writing 0 to `HOST_CFG` (in quad mode) goes back to single lane.
+Quad mode: after `HOST_CFG[0]` is set, the following transactions move 4
+bits per SCK edge, the command byte included, most significant nibble
+first: lane 0 is MOSI / MISO, lanes 3 to 1 are `ui[5:3]` in and `uo[6:4]`
+out. At 60 MHz that is 240 Mbit/s, a word every 8 clocks. The mode changes
+within 4 system clocks of the last SCK edge of the write to `HOST_CFG`,
+which must be the last word of its transaction; writing 0 to `HOST_CFG` (in
+quad mode) goes back to single lane.
 
-A transaction is one command byte followed by 32-bit words:
+A transaction is one command byte followed by 32-bit words; a read has
+dummy SCK cycles in between, during which the port fetches the first word:
 
 ```
-CS ‾‾\____________________________________________/‾‾
-MOSI  [W A6..A0] [D31..D24] [D23..D16] [D15..D8] [D7..D0] [next word]...
-MISO  [ 0      ] [read data, MSB first ............... ] ...
+write  CS ‾\_ [W A6..A0] [word] [word] ... _/‾
+read   CS ‾\_ [0 A6..A0] [dummy] [word] [word] ... _/‾
+
+SCK cycles      command   dummy   word
+single lane        8        8      32
+quad               2        6       8
 ```
 
 Bit 7 of the command is 1 for a write. The address increments after each
 word, except for FIFO addresses, so the whole program can be written in one
-transaction. A read captures its register when the last bit of the command
-or of the previous word arrives. A read of an RX FIFO pops it when its own
-last bit arrives, unless the FIFO was empty at the capture: the read then
-returns 0, pops nothing (a word pushed meanwhile waits for the next read)
-and sets the underflow flag of `FDEBUG`, which tells that 0 apart from
+transaction.
+
+Timing:
+
+- MOSI and the lanes are sampled on the rising edge of SCK: at the pins of
+  the design they are stable from 4 ns before it to 2 ns after it. A mode 0
+  host changes them on the falling edge.
+- MISO and its lanes change after a rising edge of SCK and keep their value
+  until the next one: the host samples them at the next rising edge, as it
+  would in mode 0 with a slow device, or later by the delay of the pads and
+  the board when SCK is fast. They are 0 during the command and the dummy
+  cycles.
+- SCK is at most as fast as the system clock, and idles low.
+- CS high resets the port, without a clock. Between two transactions it
+  stays high for at least 4 periods of the system clock.
+- A write takes effect within 4 system clocks of the last SCK edge of its
+  word.
+
+Reads are prepared ahead. The port captures the register at the command's
+address within 4 system clocks of the last edge of the command, and sends
+it after the dummy cycles. A word counts as read when the host samples its
+first bit, on the rising edge after the one that launched it: an RX FIFO
+then pops, the address increments, and the port captures the next word,
+which follows the current one without a gap. A word that was captured but
+never clocked is not read, so a transaction that ends after a whole number
+of words loses nothing; a word clocked in part is read. A register is thus
+captured up to 7 SCK cycles before its first bit goes out, 31 in single
+lane mode.
+
+If an RX FIFO is empty at the capture, the read returns 0 and pops nothing:
+a word pushed meanwhile waits for the next read. When the host clocks that
+0 out, the underflow flag of `FDEBUG` is set, which tells it apart from
 data.
-
-### Register map
-
-| Address | Name | Access | Content |
-| --- | --- | --- | --- |
-| 0x00 to 0x1F | `INSTR[n]` | RW | Instruction memory window, low 16 bits: word `32 * page + n` of the memories chosen by `IMEM_PAGE` |
-| 0x20 | `CTRL` | RW | `[3:0]` SM enable; `[7:4]` SM restart (write 1, reads 0) |
-| 0x21 | `FSTAT` | R | `[3:0]` RX full, `[11:8]` RX empty, `[19:16]` TX full, `[27:24]` TX empty |
-| 0x22 | `IRQ` | RW | `[7:0]` IRQ flags; write 1 to clear |
-| 0x23 | `IRQ_FORCE` | W | Write 1 to set IRQ flags |
-| 0x24 | `PADOUT` | R | `[15:0]` GPIO outputs, `[31:16]` GPIO directions |
-| 0x25 | `PADIN` | R | `[15:0]` GPIO inputs |
-| 0x26 | `ID` | R | `0x46520007` ("FR", version 7) |
-| 0x27 | `FDEBUG` | RW | Sticky FIFO events, write 1 to clear: `[3:0]` the host read an empty RX FIFO (got 0, not data), `[11:8]` the SM waited on a full RX FIFO or dropped a `push noblock`, `[19:16]` the host wrote to a full TX FIFO (word dropped), `[27:24]` the SM waited on an empty TX FIFO |
-| 0x28 + n | `TXF[n]` | W | Push to the TX FIFO of SM n (dropped when full) |
-| 0x2C + n | `RXF[n]` | R | Pop from the RX FIFO of SM n (0 when empty) |
-| 0x30 + 4n | `CLKDIV[n]` | RW | `[15:0]` clock divider |
-| 0x31 + 4n | `EXECCTRL[n]` | RW | `[7:0]` wrap_bottom, `[15:8]` wrap_top, `[19:16]` jmp_pin, `[20]` jmp_irq: `jmp pin` tests IRQ flag `jmp_pin[2:0]`, `[21]` wait_timeout: a stalled `wait` counts X down and ends at X = 0 |
-| 0x32 + 4n | `SHIFTCTRL[n]` | RW | `[0]` autopush, `[1]` autopull, `[2]` in_shiftdir, `[3]` out_shiftdir, `[4]` tx_link: the TX FIFO is fed by the RX FIFO of SM `[6:5]`, `[12:8]` push_threshold, `[20:16]` pull_threshold (0 means 32) |
-| 0x33 + 4n | `PINCTRL[n]` | RW | `[3:0]` out_base, `[8:4]` out_count, `[12:9]` set_base, `[15:13]` set_count, `[19:16]` side_base, `[22:20]` side_count, `[27:24]` in_base |
-| 0x40 + n | `PC[n]` | R | Current PC of SM n |
-| 0x44 + n | `EXEC[n]` | W | Execute `[15:0]` as the next instruction of SM n |
-| 0x48 + n | `CODECTRL[n]` | RW | `[0]` tx_code, `[1]` rx_code, `[2]` nrzi, `[3]` stuff_ones, `[6:4]` stuff_len, `[7]` resync, `[12:8]` bit_steps, `[13]` manchester, `[14]` crc32, `[31:16]` crc_poly |
-| 0x4C | `IMEM_PAGE` | RW | `[2:0]` page seen at `INSTR`, `[7:4]` state machines whose memory `INSTR` writes; reads come from the lowest one. Reset `0xF0` |
-| 0x4D | `HOST_CFG` | RW | `[0]` quad mode for the next transactions. Reset 0 |
-
-Reset values: `CTRL = 0`, `CLKDIV = 0`, `EXECCTRL` has `wrap_top = 31` and
-`wrap_bottom = 0`, `SHIFTCTRL` has both shift directions right and both
-thresholds 0 (32), `PINCTRL = 0`, `CODECTRL = 0`, `IMEM_PAGE = 0xF0` (page
-0 of every memory, so a program written at 0x00 reaches all four).
-
-A host read or write of a state machine's program memory takes its memory
-port for one cycle: that state machine waits one cycle. Load programs while
-the state machine is disabled when its timing matters.
 
 Restarting a state machine clears its PC, X, Y, ISR, OSR, counters, delay
 and line coder state, and empties both of its FIFOs. Configuration is kept.
@@ -552,9 +551,9 @@ and line coder state, and empties both of its FIFOs. Configuration is kept.
 ### FIFOs
 
 Each state machine has a TX and an RX FIFO in latches, which it pulls from
-and pushes to in one cycle. They are 8 words deep. For streams faster than single
-lane SPI (10BASE-T), use quad mode and keep the FIFOs topped up with
-bursts: 8 words are 25.6 us at 10 Mbit/s. `FDEBUG` then tells the host
+and pushes to in one cycle. They are 8 words deep. For fast streams
+(10BASE-T), keep the FIFOs topped up with bursts, in quad mode when SCK is
+slow: 8 words are 25.6 us at 10 Mbit/s. `FDEBUG` then tells the host
 whether a burst came too early (an RX read found the FIFO empty) or too
 late (a state machine waited, or a TX write was dropped).
 

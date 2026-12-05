@@ -4,7 +4,7 @@
 use ferisc::{Program, code, instr, program, programs};
 use ferisc_test::Chip;
 use ferisc::config::Pins;
-use ferisc_test::harness::{FIFO_DEPTHS, Harness, ID_VALUE, SPI_HALF_PERIOD, SmSetup, reg};
+use ferisc_test::harness::{FIFO_DEPTHS, Harness, ID_VALUE, SPI_CS_HIGH, SmSetup, SpiTiming, reg};
 use marlin::{
     spade::prelude::*,
     verilator::tracing::{TraceFile, Waveform},
@@ -292,7 +292,8 @@ fn fifo_debug_flags() -> TestResult {
 #[test]
 fn empty_read_keeps_a_word_pushed_meanwhile() -> TestResult {
     // Pushes all ones `x + 1` steps after pulling `x`: in the middle of the
-    // host read that follows the enable.
+    // host read that follows the enable, once the port has taken the word
+    // to send (a few cycles after the command byte).
     let program = code! {
         pull();
         x = osr;
@@ -304,11 +305,107 @@ fn empty_read_keeps_a_word_pushed_meanwhile() -> TestResult {
     with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup::default());
-        h.write(reg::txf(0), 150);
+        h.write(reg::txf(0), 30);
         h.enable(0b1);
         assert_eq!(h.read(reg::rxf(0)), 0, "empty when the read started");
         assert_eq!(h.read(reg::FDEBUG) & 1, 1, "RX underflow on SM0");
         assert_eq!(h.read(reg::rxf(0)), u32::MAX, "the word pushed during the read is still there");
+    })
+}
+
+/// Every SCK speed from clk down to clk / 7, on both halves of the clock
+/// period, single and quad.
+fn spi_timings() -> impl Iterator<Item = (SpiTiming, bool)> {
+    (1..=7).flat_map(|half| {
+        (0..2).flat_map(move |offset| [false, true].map(move |quad| (SpiTiming { half, offset }, quad)))
+    })
+}
+
+#[test]
+fn host_port_at_every_sck_speed() -> TestResult {
+    let program = echo();
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(1, &program, SmSetup::default());
+        h.enable(0b10);
+        let mut seed = 0x1234_5678u32;
+        let mut random = move || {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            seed
+        };
+        for (spi, quad) in spi_timings() {
+            h.set_quad(quad);
+            h.spi = spi;
+            let what = format!("{spi:?}, quad {quad}");
+            assert_eq!(h.read(reg::ID), ID_VALUE, "{what}");
+            // Registers in a burst, there and back.
+            // (Not the FIFO link bit: it would take an RX FIFO from the host.)
+            let config: Vec<u32> = (0..3).map(|_| random() & !(1 << 4)).collect();
+            h.write_burst(reg::clkdiv(2), &config);
+            let masks = [0xFFFF, 0x003F_FFFF, 0x001F_1F7F];
+            let expected: Vec<u32> = config.iter().zip(masks).map(|(c, m)| c & m).collect();
+            assert_eq!(h.read_burst(reg::clkdiv(2), 3), expected, "{what}");
+            // Program memory of state machine 3, a page in one burst.
+            let code: Vec<u32> = (0..32).map(|_| random() & 0xFFFF).collect();
+            h.write(reg::IMEM_PAGE, 0x83);
+            h.write_burst(0, &code);
+            assert_eq!(h.read_burst(0, 32), code, "{what}");
+            h.write(reg::IMEM_PAGE, 0xF0);
+            // FIFOs: a burst in, one word at a time and a burst out.
+            let words: Vec<u32> = (0..8).map(|_| random()).collect();
+            h.write_burst(reg::txf(1), &words);
+            h.ticks(40);
+            assert_eq!(h.read(reg::rxf(1)), words[0], "{what}");
+            assert_eq!(h.read_burst(reg::rxf(1), 7), &words[1..], "{what}");
+            assert_eq!(h.read(reg::FSTAT) & (1 << 9), 1 << 9, "{what}: RX FIFO 1 empty");
+            h.spi = SpiTiming::default();
+            h.set_quad(false);
+        }
+        assert_eq!(h.read(reg::FDEBUG) & 0x000F_000F, 0, "no word lost or read twice");
+    })
+}
+
+#[test]
+fn a_fifo_word_is_read_when_its_first_bit_is() -> TestResult {
+    let program = echo();
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup::default());
+        h.enable(0b1);
+        // RX underflow and TX overflow flags.
+        let lost = |h: &mut Harness<'_>| h.read(reg::FDEBUG) & 0x000F_000F;
+        for (spi, quad) in spi_timings() {
+            h.set_quad(quad);
+            h.spi = spi;
+            let what = format!("{spi:?}, quad {quad}");
+            let edge = if quad { 4 } else { 1 };
+            h.write_burst(reg::txf(0), &[0xA000_0001, 0x5000_0002, 0xC000_0003]);
+            h.ticks(40);
+            // Command and dummy edges only: the port has the first word
+            // ready, and the FIFO keeps it.
+            h.spi_begin(false, reg::rxf(0));
+            h.spi_end();
+            // First bit (nibble) only: the word is read.
+            h.spi_begin(false, reg::rxf(0));
+            assert_eq!(h.spi_edges(0, 1), 0xA000_0001 >> (32 - edge), "{what}");
+            h.spi_end();
+            // A whole word: the next one was made ready, and stays.
+            assert_eq!(h.read(reg::rxf(0)), 0x5000_0002, "{what}");
+            assert_eq!(h.read(reg::FSTAT) & (1 << 8), 0, "{what}: a word left");
+            assert_eq!(h.read(reg::rxf(0)), 0xC000_0003, "{what}");
+            assert_eq!(h.read(reg::FSTAT) & (1 << 8), 1 << 8, "{what}: RX FIFO 0 empty");
+            assert_eq!(lost(&mut h), 0, "{what}");
+            // Empty: an aborted read does not count as an underflow, a
+            // read does.
+            h.spi_begin(false, reg::rxf(0));
+            h.spi_end();
+            assert_eq!(lost(&mut h), 0, "{what}");
+            assert_eq!(h.read(reg::rxf(0)), 0, "{what}");
+            assert_eq!(lost(&mut h), 1, "{what}: RX underflow on SM0");
+            h.write(reg::FDEBUG, 1);
+            h.spi = SpiTiming::default();
+            h.set_quad(false);
+        }
     })
 }
 
@@ -895,10 +992,10 @@ fn host_quad_mode() -> TestResult {
         h.set_quad(true);
         let start = h.cycle;
         assert_eq!(h.read(reg::ID), ID_VALUE);
-        // The command byte goes on 4 lanes too: 2 + 8 SCK cycles, plus the
-        // CS edges.
-        let sck = (h.cycle - start) as usize / (2 * SPI_HALF_PERIOD);
-        assert_eq!(sck, 2 + 8 + 2, "a one-word quad read");
+        // The command byte goes on 4 lanes too: 2 + 6 dummy + 8 SCK
+        // cycles at the speed of the system clock, plus the CS edges.
+        let cycles = (h.cycle - start) as usize - SPI_CS_HIGH;
+        assert_eq!(cycles, 2 + 6 + 8 + 1, "a one-word quad read");
         assert_eq!(h.read(reg::HOST_CFG), 1);
         h.write(reg::clkdiv(0), 0x1234);
         assert_eq!(h.read(reg::clkdiv(0)), 0x1234);

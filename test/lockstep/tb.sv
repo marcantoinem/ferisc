@@ -4,7 +4,8 @@
 // latches). `ref_top` is a reference build made by the Makefile: by default
 // the same RTL with FERISC_FLOP_RAM (the FPGA memories), or any other
 // generated ferisc.sv given with REF=. Both see the same pins and every
-// output is compared on each falling clock edge.
+// output is compared on each falling clock edge. SCK runs on its own, at up
+// to the frequency of the system clock.
 `timescale 1ns/1ps
 module tb;
   reg clk = 0;
@@ -34,8 +35,19 @@ module tb;
   end
 
   task wait_cycles(input integer c); begin repeat (c) @(negedge clk); end endtask
+  // SCK is a clock of its own: its half period `hp` is in picoseconds, from
+  // the period of the system clock down to a third of it, and its edges
+  // fall on odd picoseconds, never on an edge of the system clock.
+  task spi_start; begin
+    hp = 5000 + 2 * ($urandom(seed) % 5001);
+    @(negedge clk); #((1 + 2 * ($urandom(seed) % 5000)) * 1ps);
+    csn = 0; #(hp * 1ps);
+  end endtask
+  task spi_stop; begin
+    #(hp * 1ps); csn = 1; wait_cycles(5 + ($urandom(seed) % 6));
+  end endtask
   task spi_bit(input b); begin
-    mosi = b; wait_cycles(hp); sck = 1; wait_cycles(hp); sck = 0;
+    mosi = b; #(hp * 1ps); sck = 1; #(hp * 1ps); sck = 0;
   end endtask
   task spi_byte(input [7:0] v); integer j; begin for (j = 7; j >= 0; j = j - 1) spi_bit(v[j]); end endtask
   task spi_word(input [31:0] v); integer j; begin for (j = 31; j >= 0; j = j - 1) spi_bit(v[j]); end endtask
@@ -54,26 +66,30 @@ module tb;
     end
   end endfunction
   task xfer(input wr, input [6:0] addr, input integer words, input [31:0] mask); integer w; begin
-    hp = 4 + ($urandom(seed) % 3);
-    csn = 0; wait_cycles(hp);
+    spi_start;
     spi_byte({wr, addr});
+    if (!wr) spi_byte(8'd0); // dummy edges of a read
     for (w = 0; w < words; w = w + 1) spi_word(fix(addr + w, $urandom(seed) & mask));
-    wait_cycles(1 + ($urandom(seed) % 3)); csn = 1; wait_cycles(2 + ($urandom(seed) % 6));
+    // Now and then a read stops in the middle of a word.
+    if (!wr && ($urandom(seed) % 4) == 0) begin
+      n = $urandom(seed) % 32;
+      for (k = 0; k < n; k = k + 1) spi_bit(1'b0);
+    end
+    spi_stop;
   end endtask
 
   // Page k of every program memory, then IMEM_PAGE back to page 0.
   task prog_page(input integer k); integer j; begin
-    hp = 4;
-    csn = 0; wait_cycles(hp);
+    spi_start;
     spi_byte({1'b1, 7'd76}); spi_word(32'hF0 | k);
-    wait_cycles(2); csn = 1; wait_cycles(4);
-    csn = 0; wait_cycles(hp);
+    spi_stop;
+    spi_start;
     spi_byte({1'b1, 7'd0});
     for (j = 0; j < 32; j = j + 1) spi_word(oldref ? prog[j] : $urandom(seed));
-    wait_cycles(2); csn = 1; wait_cycles(4);
-    csn = 0; wait_cycles(hp);
+    spi_stop;
+    spi_start;
     spi_byte({1'b1, 7'd76}); spi_word(32'hF0);
-    wait_cycles(2); csn = 1; wait_cycles(4);
+    spi_stop;
   end endtask
 
   initial begin

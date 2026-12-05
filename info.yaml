@@ -13,6 +13,7 @@ project:
   source_files:
     - "ferisc.sv"
     - "ferisc_ram.sv"
+    - "ferisc_spi.sv"
 
 pinout:
   ui[0]: "HOST_SCK"

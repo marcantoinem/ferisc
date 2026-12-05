@@ -20,6 +20,7 @@ SIM_BUILD = sim_build/gl
 else
 VERILOG_SOURCES += $(abspath ../src/ferisc.sv)
 VERILOG_SOURCES += $(abspath ../src/ferisc_ram.sv)
+VERILOG_SOURCES += $(abspath ../src/ferisc_spi.sv)
 SIM_BUILD = sim_build/rtl
 endif
 

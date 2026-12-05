@@ -140,13 +140,27 @@ IRQ flag `4 + n` for state machine `n`.
 
 ### Host interface
 
-SPI mode 0, most significant bit first, SCK at most clk / 8 (7.5 MHz). A
-transaction is a command byte, `[7]` 1 for a write and `[6:0]` the address,
-then 32-bit words. The address increments after each word, except on FIFO
-addresses. A read returns the register as it was when the last bit of the
-command (or of the previous word) arrived. In quad mode (`HOST_CFG[0] = 1`)
-everything moves 4 bits per SCK edge, most significant nibble first: the
-command byte in 2 edges, each word in 8.
+SPI mode 0, most significant bit first. The port is clocked by SCK itself,
+which need not be related to the system clock and may be as fast as it is
+(60 MHz). A transaction is a command byte, `[7]` 1 for a write and `[6:0]`
+the address, then 32-bit words; a read has 8 dummy SCK cycles between the
+command and the first word. The address increments after each word, except
+on FIFO addresses. In quad mode (`HOST_CFG[0] = 1`) everything moves 4 bits
+per SCK edge, most significant nibble first: the command byte in 2 cycles,
+6 dummy cycles on a read, each word in 8.
+
+MOSI is sampled on the rising edge of SCK (stable from 4 ns before it to
+2 ns after it; a mode 0 host changes it on the falling edge). MISO changes after a rising edge
+and keeps its value until the next one, where the host samples it (later by
+the delay of the pads when SCK is fast). CS stays high for at least 4
+system clocks between transactions, and a write takes effect within 4
+system clocks of its last SCK edge; a write to `HOST_CFG` ends its
+transaction.
+
+The port fetches a read word ahead: the first within 4 system clocks of the
+command, each next one when the host samples the first bit of the current
+one. That first bit is also when a word counts as read: an RX FIFO pops
+then, and a word that was fetched but never clocked stays in its FIFO.
 
 | Address | Name | Access | Content |
 | --- | --- | --- | --- |
@@ -157,7 +171,7 @@ command byte in 2 edges, each word in 8.
 | 0x23 | `IRQ_FORCE` | W | Write 1 to set IRQ flags |
 | 0x24 | `PADOUT` | R | `[15:0]` GPIO outputs, `[31:16]` directions |
 | 0x25 | `PADIN` | R | `[15:0]` GPIO inputs |
-| 0x26 | `ID` | R | `0x46520007` |
+| 0x26 | `ID` | R | `0x46520008` |
 | 0x27 | `FDEBUG` | RW | Sticky, write 1 to clear: `[3:0]` host read an empty RX FIFO, `[11:8]` SM stalled on a full RX FIFO or dropped a word, `[19:16]` host wrote a full TX FIFO, `[27:24]` SM stalled on an empty TX FIFO |
 | 0x28 + n | `TXF[n]` | W | Push to the TX FIFO of SM n |
 | 0x2C + n | `RXF[n]` | R | Pop from the RX FIFO of SM n (0 when empty) |
@@ -180,8 +194,9 @@ After reset every state machine is disabled with `CLKDIV = 0`,
 1. Hold `rst_n` low for a few clock cycles, then release it. All GPIOs are
    inputs.
 2. From the RP2350, use SPI mode 0 on `ui[0]` (SCK), `ui[1]` (CS),
-   `ui[2]` (MOSI) and `uo[7]` (MISO), SCK at most 7.5 MHz.
-3. Read `ID`: send `0x26`, then clock 32 bits. MISO returns `0x46520007`.
+   `ui[2]` (MOSI) and `uo[7]` (MISO), at any SCK up to the system clock.
+3. Read `ID`: send `0x26` and a dummy byte, then clock 32 bits. MISO
+   returns `0x46520008`.
 4. Load a 115,200 baud UART transmitter on SM0, with TX on GPIO 8
    (`uo[0]`):
    - write `0x80`, then the 6 instructions `0x80A0 0xE600 0xE027 0x6601
