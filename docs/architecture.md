@@ -422,7 +422,7 @@ in its page.
 | I2S | `i2s::tx` | 1 | 8 | data, BCLK and LRCLK (side-set) | I2S receiver model |
 | JTAG | `jtag::probe` | 1 | 6 | TDI, TMS, TCK (side-set), TDO | TAP controller: IDCODE, IR, user register |
 | SWD | `swd::probe` | 1 | 15 | SWDIO (GPIO 0 to 7), SWCLK (side-set) | SW-DP: line reset, IDCODE, CTRL/STAT |
-| Quadrature encoder | `quadrature::counter` | 1 | 32 | A, B inputs | steps both ways across 0 |
+| Quadrature encoder | `quadrature::counter` | 1 | 66 (page 0 sets up, table at 32) | A, B inputs | steps both ways across 0, restart |
 | CAN | `can::tx`, `can::rx` | 2 | 13, 20 | TX, RX | the two on one bus, corrupted frame |
 | USB low speed | `usb::tx`; `usb::rx` and `usb::se0` | 1; 2 | 15; 18, 14 | D-, D+ | packet encoding; TX looped back to RX |
 | HDLC | `hdlc::tx` | 1 | 16 | TX | flags, stuffing, CRC-16 |
@@ -442,7 +442,9 @@ hardware:
   half, which test it with `wait irq` or `jmp pin` and `jmp_irq`; the USB
   receiver polls the end of packet flag of its detector the same way.
 - Computed jumps: the quadrature counter jumps through a 16-entry table
-  with `mov pc, isr`, indexed by the previous and the new pin state.
+  with `mov pc, isr`, indexed by the previous and the new pin state. The
+  frontend's `place(32)` puts the table at address 32, after set-up code
+  on page 0 that the state machine runs into at every start.
 - Timeouts as loops: long delays are `jmp x--` loops of `nop [31]` (the
   1-Wire reset pulse is 500 us at 1 MHz).
 

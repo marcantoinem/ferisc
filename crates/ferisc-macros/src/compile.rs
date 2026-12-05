@@ -423,7 +423,7 @@ pub fn body(stmts: &[Stmt], top_level: bool) -> TokenStream {
 /// Builtin instructions and conditions, documented in `ferisc::builtins`.
 pub const BUILTINS: &[&str] = &[
     "shift_out", "shift_in", "set", "pull", "push", "wait", "irq_set", "irq_clear", "nop", "reverse", "pin",
-    "gpio", "irq", "dec", "jmp_pin", "osr_empty",
+    "gpio", "irq", "dec", "jmp_pin", "osr_empty", "place",
 ];
 /// Methods (and attributes) of `ferisc::builtins::Step`.
 const STEP_METHODS: &[&str] = &["side", "delay", "if_full", "if_empty", "noblock"];
@@ -763,6 +763,14 @@ impl Compiler {
             "nop" => {
                 arity(0, "nop()")?;
                 quote!(#builder.nop())
+            }
+            "place" => {
+                arity(1, "place(address)")?;
+                if !mods.is_empty() {
+                    return error(whole, "`place` is not an instruction: it takes no `side` or `delay`");
+                }
+                let address = args[0];
+                return Ok(quote! { #at #builder.place(#address); });
             }
             "dec" | "jmp_pin" | "osr_empty" => {
                 return error(call, format!("`{name}` is a condition: use it in `if`, `while` or `for`"));

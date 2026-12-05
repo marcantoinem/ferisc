@@ -257,6 +257,20 @@ pub fn nop() -> Step {
     unreachable!("{OUTSIDE}")
 }
 
+/// Not an instruction: the next instruction goes at `address`, counted from
+/// the start of the program. The gap is filled with `nop`s, once the
+/// program is otherwise final, so the address holds whatever the code
+/// before it becomes; building fails if that code already reaches past it.
+///
+/// Use it to put a jump table where a computed jump (`pc = isr`,
+/// `shift_out(pc, n)`) expects it, or to start code on a new 32-word page:
+/// `jmp` only reaches its own page, but running off the end of a page goes
+/// on into the next one. A program with a computed jump cannot be
+/// [`relocated`](crate::Program::relocated).
+pub fn place(address: impl Value) -> Step {
+    unreachable!("{OUTSIDE}")
+}
+
 /// `mov`, written as an assignment between registers: `dest = source`,
 /// `dest = !source` (bitwise not), `dest = reverse(source)`.
 ///

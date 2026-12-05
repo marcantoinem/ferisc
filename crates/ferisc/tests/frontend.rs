@@ -588,3 +588,56 @@ fn jumps_stay_in_their_page() {
     // Relocation keeps each target in its jump's page.
     assert_eq!(program.relocated(8).instructions[34], program.instructions[34] + 8);
 }
+
+#[test]
+fn place_pads_to_an_address() {
+    // The `if` loses a jump in the clean-ups: padding is counted afterwards.
+    let program = code! {
+        x = 1;
+        if x != 0 {
+            irq_set(0);
+        }
+        place(8);
+        y = 2;
+        pc = y;
+    };
+    assert_eq!(program.instructions[8], instr!(y = 2), "{program}");
+    assert_eq!(program.len(), 10);
+    let nop = instr!(nop());
+    assert!(program.instructions[3..8].iter().all(|&word| word == nop), "{program}");
+    // Padding keeps the side-set value of the instruction before it.
+    let program = code! { side_set = 1; set(pins, 0).side(1); place(3); nop().side(0); };
+    assert_eq!(program.instructions[1..3], [instr!(side_set = 1; nop().side(1)); 2], "{program}");
+}
+
+#[test]
+fn place_starts_a_page() {
+    // A table on page 1, reached by running off the end of page 0.
+    let program = code! {
+        place(32);
+        'a: {
+            'b: {
+                for _ in 0..4 {
+                    break 'a;
+                }
+            }
+            nop();
+        }
+        loop {}
+    };
+    assert_eq!(program.len(), 38);
+    // 37 is word 5 of page 1.
+    assert_eq!(program.instructions[32..36], [assemble("jmp 5").unwrap().instructions[0]; 4], "{program}");
+}
+
+#[test]
+#[should_panic(expected = "place(1): the code before it already takes 2 words")]
+fn place_cannot_go_back() {
+    code! { nop(); nop(); place(1); nop(); };
+}
+
+#[test]
+#[should_panic(expected = "cannot move")]
+fn computed_jumps_do_not_relocate() {
+    code! { pull(); shift_out(pc, 8); }.relocated(4);
+}

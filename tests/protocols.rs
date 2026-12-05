@@ -1191,9 +1191,6 @@ fn quadrature_counts_both_ways() -> TestResult {
         }
         chip.ui_in = (chip.ui_in & !0b1_1000) | current << 3;
     }));
-    for instruction in quadrature::setup() {
-        h.exec(2, instruction);
-    }
     h.enable(0b100);
     const FORWARD: [u8; 4] = [0b01, 0b11, 0b10, 0b00];
     let mut position = 0i64;
@@ -1222,6 +1219,9 @@ fn quadrature_counts_both_ways() -> TestResult {
     states.borrow_mut().push(jump);
     h.ticks(200);
     assert_eq!(i64::from(count(&mut h)), position);
+    // A restart sets the program up again: position 0.
+    h.restart(0b100, 0b100);
+    assert_eq!(count(&mut h), 0);
     Ok(())
 }
 

@@ -87,6 +87,8 @@ pub struct Builder {
     wrap_end: Option<Label>,
     context: &'static str,
     errors: Vec<String>,
+    /// [`Builder::place`]: the label must end up at this address.
+    places: Vec<(Label, usize, &'static str)>,
 }
 
 /// The instruction just emitted, to give it a side-set value or a delay.
@@ -131,6 +133,7 @@ impl Builder {
             wrap_end: None,
             context: "program",
             errors: Vec::new(),
+            places: Vec::new(),
         };
         match side_set.value() {
             Some(n @ 0..=5) => builder.side_count = n as u8,
@@ -293,6 +296,55 @@ impl Builder {
         self.op(Op::NOP)
     }
 
+    /// The next instruction goes at `address` (from the program's origin):
+    /// [`Builder::finish`] fills the gap with `nop`s, after its clean-ups, so
+    /// the address holds whatever the program around it becomes. It is an
+    /// error if the code before already reaches past `address`.
+    ///
+    /// This is how a program puts a jump table where its `mov pc` or `out pc`
+    /// expects it, or starts code on a new 32-word page.
+    pub fn place(&mut self, address: impl Value) {
+        let address = match address.value() {
+            Some(a) if a < MEMORY_WORDS as u64 => a as usize,
+            _ => {
+                self.error(format!("place: the address must be below {MEMORY_WORDS}"));
+                return;
+            }
+        };
+        let here = self.here();
+        self.places.push((here, address, self.context));
+    }
+
+    /// Inserts the `nop`s that [`Builder::place`] asked for.
+    fn apply_places(&mut self) {
+        let places = std::mem::take(&mut self.places);
+        let mut last = 0;
+        for (label, address, context) in places {
+            let index = self.position(label);
+            if address < last {
+                self.context = context;
+                self.error(format!("place({address}) comes after place({last})"));
+                continue;
+            }
+            last = address;
+            if index > address {
+                self.context = context;
+                self.error(format!("place({address}): the code before it already takes {index} words"));
+                continue;
+            }
+            // Padding keeps the side-set pins as the instruction before left them.
+            let side = if self.side_count > 0 { Some(index.checked_sub(1).and_then(|i| self.items[i].side).unwrap_or(0)) } else { None };
+            let pad = Item { code: Code::Op(Op::NOP), side, delay: 0, synthetic: false, context };
+            let count = address - index;
+            self.items.splice(index..index, std::iter::repeat_n(pad, count));
+            for position in self.labels.iter_mut().flatten() {
+                if *position >= index {
+                    *position += count;
+                }
+            }
+        }
+    }
+
     fn position(&self, label: Label) -> usize {
         self.labels[label.0].unwrap_or(self.items.len())
     }
@@ -379,6 +431,7 @@ impl Builder {
 
     pub fn finish(mut self) -> Result<Program, BuildError> {
         self.tidy();
+        self.apply_places();
         if self.items.is_empty() {
             self.context = "program";
             self.error("a program needs at least one instruction");

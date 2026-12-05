@@ -11,12 +11,6 @@ enum Change {
     None,
 }
 
-/// `EXEC` instructions that set the count to position 0: `set y, 1` and
-/// `mov y, ::y` (bit reversed, 2^31).
-pub fn setup() -> [u16; 2] {
-    [crate::instr!(y = 1), crate::instr!(y = reverse(y))]
-}
-
 /// The signed position of a count returned by [`counter`].
 pub const fn position(count: u32) -> i32 {
     (count ^ 1 << 31) as i32
@@ -30,21 +24,30 @@ const CHANGES: [Change; 16] = {
     [N, U, D, N, D, N, N, U, U, N, N, D, N, D, U, N]
 };
 
+/// Address of the jump table: the start of page 1, so that page 0 can set
+/// the count up.
+const TABLE: u8 = 32;
+
 /// Counter, four counts per cycle of A: IN starts at A, and B is the next
 /// GPIO. For each word the host queues (any value), the program returns
 /// the count, which [`position`] turns into a signed position.
 ///
 /// The count is Y, offset by 2^31: `jmp y--` does not decrement a Y of 0,
 /// so the count must not cross 0 (nor all ones, where an increment would
-/// stop). Before enabling, and after any restart, the host runs the two
-/// [`setup`] instructions through `EXEC`: Y = 2^31, position 0.
+/// stop). The program sets it up itself, from address 0, at every start
+/// and restart.
 ///
-/// The program must be loaded at address 0: it jumps through a table of
-/// its first 16 instructions, indexed by the previous and the new state of
-/// the pins. A turn of its loop takes 10 to 15 steps, and the pins must
-/// hold each state for at least that long.
+/// It jumps through a table of 16 instructions at address 32, indexed by
+/// the previous and the new state of the pins, so it must be loaded at
+/// address 0 (it cannot be relocated). A turn of its loop takes 12 to 17
+/// steps, and the pins must hold each state for at least that long.
 #[program(shift(in_right = false, out_right = true))]
 pub fn counter() {
+    y = 1;
+    y = reverse(y); // 2^31: position 0
+    shift_in(pins, 2); // the state the pins start in (ISR is 0 after a restart)
+    osr = isr;
+    place(TABLE); // running on from here takes entry 0: no change
     'update: {
         'up: {
             'down: {
@@ -73,8 +76,11 @@ pub fn counter() {
         isr = y;
         push();
     }
-    shift_out(isr, 2); // the previous state, from OSR
-    shift_in(pins, 2); // and the new one: ISR = previous × 4 + new
+    // ISR = TABLE + previous state × 4 + new state.
+    x = TABLE >> 4;
+    isr = x;
+    shift_in(osr, 2); // the previous state: the low bits of OSR
+    shift_in(pins, 2);
     osr = isr;
     pc = isr;
 }

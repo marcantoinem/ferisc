@@ -26,8 +26,8 @@ pub use program::Program;
 /// Rust code of the module from using these names for its variables.
 pub mod prelude {
     pub use crate::builtins::{
-        Condition, Register, Step, WaitOn, dec, gpio, irq, irq_clear, irq_set, jmp_pin, nop, osr_empty, pin, pull,
-        push, reverse, set, shift_in, shift_out, wait,
+        Condition, Register, Step, WaitOn, dec, gpio, irq, irq_clear, irq_set, jmp_pin, nop, osr_empty, pin, place,
+        pull, push, reverse, set, shift_in, shift_out, wait,
     };
     pub use crate::{Program, code, fragment, instr, program};
 }

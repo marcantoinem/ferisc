@@ -71,10 +71,21 @@ impl Program {
     }
 
     /// The same program placed `offset` words further in instruction memory:
-    /// `jmp` targets, wrap addresses and labels move with it. Addresses
-    /// computed at run time (`out pc`, `mov pc`) are the program's business.
-    /// Panics if a `jmp` and its target end up in different 32-word pages.
+    /// `jmp` targets, wrap addresses and labels move with it. Panics if a
+    /// `jmp` and its target end up in different 32-word pages, or if the
+    /// program has an `out pc` or `mov pc`: the addresses it computes at run
+    /// time assume the place it was built for.
     pub fn relocated(&self, offset: u8) -> Program {
+        let computed = self.instructions.iter().any(|&word| {
+            matches!(
+                crate::isa::Op::decode(word),
+                Some(crate::isa::Op::Mov { dest: crate::isa::MovDest::Pc, .. } | crate::isa::Op::Out { dest: crate::isa::OutDest::Pc, .. })
+            )
+        });
+        assert!(
+            offset == 0 || !computed,
+            "this program jumps with `mov pc` or `out pc` to addresses computed for where it was built: it cannot move"
+        );
         assert!(
             self.len() + usize::from(self.origin) + usize::from(offset) <= MEMORY_WORDS,
             "a {}-instruction program does not fit at address {offset}",

@@ -137,6 +137,7 @@ registers. They cannot be used as names for anything else.
 | `wait(irq(1));` `wait(!pin(2));` | wait for 1, wait for 0 | | |
 | `irq_set(4);` `irq_clear(4);` | `irq 4`, `irq clear 4` | | IRQ flag |
 | `nop();` | `mov y, y` | | |
+| `place(32);` | no instruction: the next one goes at address 32 (see "Placing code") | | |
 
 The names pair up: `shift_out`/`shift_in` move bits out of `OSR` and into
 `ISR`, `pull`/`push` fill `OSR` and empty `ISR`, `irq_set`/`irq_clear`
@@ -240,6 +241,48 @@ assert_eq!(burst(2, true).len(), 6);
   functions in CubeCL. A call to a function that is not an instruction is a
   fragment call.
 - Macros such as `assert!` pass through.
+
+## Placing code
+
+`jmp` only reaches the 32-word page it sits in, while `pc = x` (`mov pc`)
+and `shift_out(pc, n)` (`out pc`) jump to any address computed at run
+time. `place(address)` puts the next instruction at that address,
+counted from the start of the program, and fills the gap with `nop`s:
+
+```rust
+use ferisc::prelude::*;
+
+/// Jumps through a table at address 32, indexed by two input pins.
+#[program]
+fn dispatch() {
+    place(32);
+    'three: {
+        'other: {
+            for entry in 0..4 {
+                if entry == 3 { break 'three; } else { break 'other; }
+            }
+        }
+        irq_set(0); // pins 0, 1 and 2
+    }
+    // ISR = 32 + the pins (8 << 2 = 32), then jump through the table.
+    x = 8;
+    isr = x;
+    shift_in(pins, 2);
+    pc = isr;
+}
+
+let program = dispatch();
+assert_eq!(program.len(), 41);
+```
+
+The padding is added once the program is otherwise final, after the
+clean-ups of the control flow, so the address holds whatever comes after
+`place` and the table cannot drift. Building fails if the code before
+already reaches past the address. Running off the end of a page goes on
+into the next one, so `place(32)` also starts code on page 1 after
+set-up code on page 0, as `programs::quadrature::counter` does.
+[`Program::relocated`](crate::Program::relocated) refuses a program with
+`mov pc` or `out pc`: the addresses it computes assume where it was built.
 
 Values are checked when the program is built: calling `uart_tx()` panics
 with the offending statement if a delay does not fit, a `set` value exceeds
