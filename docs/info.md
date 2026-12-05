@@ -13,8 +13,7 @@ Each state machine has:
   8-instruction ISA built for bit-banging, with cycle-exact timing;
 - 32-bit scratch registers `X` and `Y`, and input and output shift
   registers `ISR` and `OSR`;
-- a TX and an RX FIFO of 32-bit words to the host, 8 words deep on SM0 and
-  SM1, 4 on SM2 and SM3;
+- a TX and an RX FIFO of 32-bit words to the host, 8 words deep;
 - a 16-bit clock divider: one step every `CLKDIV + 1` cycles of the 60 MHz
   clock;
 - a line coder for serial lines: bit stuffing, NRZI, Manchester, a CRC (any

@@ -331,8 +331,7 @@ pub entity ferisc_core(
     // arrives while that 0 goes out stays for the next read.
     let popped = if read_empty { None } else { host.read_done };
 
-    // SM0 and SM1 (full-speed line protocols: 10BASE-T, USB) get 8-word
-    // FIFOs, SM2 and SM3 4-word ones.
+    // Every state machine has 8-word FIFOs.
     //
     // FIFO link: with SHIFTCTRL[4] of a state machine, its TX FIFO is fed by
     // the RX FIFO of the state machine that SHIFTCTRL[6:5] names, which the
@@ -357,10 +356,10 @@ pub entity ferisc_core(
     let s1 = inst slot::<8, 3>(clk, 8u4, rst, 1u2, wr_addr, bus, rx_pop(l1, popped == Some(45u7)),
         tx_link_take(s1, l0, l1, l2, l3),
         bit4(enable, 1u32), bit4(restart, 1u32), q1, hold1, in_vec, irq, host.addr);
-    let s2 = inst slot::<4, 2>(clk, 4u4, rst, 2u2, wr_addr, bus, rx_pop(l2, popped == Some(46u7)),
+    let s2 = inst slot::<8, 3>(clk, 8u4, rst, 2u2, wr_addr, bus, rx_pop(l2, popped == Some(46u7)),
         tx_link_take(s2, l0, l1, l2, l3),
         bit4(enable, 2u32), bit4(restart, 2u32), q2, hold2, in_vec, irq, host.addr);
-    let s3 = inst slot::<4, 2>(clk, 4u4, rst, 3u2, wr_addr, bus, rx_pop(l3, popped == Some(47u7)),
+    let s3 = inst slot::<8, 3>(clk, 8u4, rst, 3u2, wr_addr, bus, rx_pop(l3, popped == Some(47u7)),
         tx_link_take(s3, l0, l1, l2, l3),
         bit4(enable, 3u32), bit4(restart, 3u32), q3, hold3, in_vec, irq, host.addr);
 

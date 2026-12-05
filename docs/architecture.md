@@ -552,8 +552,7 @@ and line coder state, and empties both of its FIFOs. Configuration is kept.
 ### FIFOs
 
 Each state machine has a TX and an RX FIFO in latches, which it pulls from
-and pushes to in one cycle. SM0 and SM1, meant for the full-speed line
-protocols (10BASE-T, USB), have 8-word FIFOs; SM2 and SM3 have 4-word ones. For streams faster than single
+and pushes to in one cycle. They are 8 words deep. For streams faster than single
 lane SPI (10BASE-T), use quad mode and keep the FIFOs topped up with
 bursts: 8 words are 25.6 us at 10 Mbit/s. `FDEBUG` then tells the host
 whether a burst came too early (an RX read found the FIFO empty) or too

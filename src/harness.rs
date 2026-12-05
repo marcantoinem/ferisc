@@ -66,7 +66,7 @@ pub const ID_VALUE: u32 = 0x4652_0007;
 
 /// Depth of the TX and RX FIFOs of each state machine (the `slot` generics in
 /// src/core.spade).
-pub const FIFO_DEPTHS: [u32; 4] = [8, 8, 4, 4];
+pub const FIFO_DEPTHS: [u32; 4] = [8, 8, 8, 8];
 
 /// What the board decides for one state machine: where its pin groups sit
 /// and its clock divider. Everything else comes with the program.

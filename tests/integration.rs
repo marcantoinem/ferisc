@@ -232,7 +232,7 @@ fn fifo_stream_and_burst_reads() -> TestResult {
         h.enable(0b100);
         let mut next = 0u32;
         // With the SM echoing, TX and RX together take 1.5 times a FIFO's
-        // depth (6 words for SM2's 4-word FIFOs).
+        // depth.
         let chunk = FIFO_DEPTHS[2] * 3 / 2;
         for round in 0..8u32 {
             let words: Vec<u32> = (0..chunk).map(|i| round << 16 | i).collect();
@@ -757,31 +757,30 @@ fn fifo_link_one_source_two_takers() -> TestResult {
             h.configure(sm, &taker, SmSetup::default());
             h.exec(sm, u16::from(taker.origin));
         }
-        // SM3 stopped: its 4-word TX FIFO fills, then nothing moves.
+        // SM3 stopped: its TX FIFO fills, then nothing moves.
+        let depth = FIFO_DEPTHS[3];
+        let words: Vec<u32> = (1..=3 * depth).collect();
         h.enable(0b0101);
-        let words: Vec<u32> = (1..=12).collect();
-        h.write_burst(reg::txf(0), &words[..8]);
-        h.ticks(300);
-        h.write_burst(reg::txf(0), &words[8..]);
-        h.ticks(300);
-        // SM2 saw as many words as SM3 has room for: 4 in the TX FIFO of
-        // SM3, the same 4 through SM2 into its 4-word RX FIFO.
+        for burst in words.chunks(8) {
+            h.write_burst(reg::txf(0), burst);
+            h.ticks(300);
+        }
+        // SM2 saw as many words as SM3 has room for: a full TX FIFO of
+        // SM3, the same words through SM2 into its RX FIFO, as deep.
         let fstat = h.read(reg::FSTAT);
         assert_eq!(fstat & 1 << 19, 1 << 19, "TX FIFO of SM3 full");
-        assert_eq!(fstat & 1 << 2, 1 << 2, "RX FIFO of SM2 holds 4 words");
-        assert_eq!(h.read_burst(reg::rxf(2), 4), vec![2, 3, 4, 5]);
+        assert_eq!(fstat & 1 << 2, 1 << 2, "RX FIFO of SM2 full");
+        let mut got = [h.read_burst(reg::rxf(2), depth as usize), Vec::new()];
         h.ticks(300);
         assert_eq!(h.read(reg::FSTAT) & 1 << 10, 1 << 10, "SM2 got nothing more while SM3 is full");
         // With SM3 running both get all the words.
         h.enable(0b1101);
-        let mut got = [vec![2, 3, 4, 5], Vec::new()];
         for _ in 0..3 {
             h.ticks(300);
-            got[0].extend(h.read_burst(reg::rxf(2), 4));
-            got[1].extend(h.read_burst(reg::rxf(3), 4));
+            got[0].extend(h.read_burst(reg::rxf(2), depth as usize));
+            got[1].extend(h.read_burst(reg::rxf(3), depth as usize));
         }
-        h.ticks(300);
-        got[0].truncate(12);
+        got[0].truncate(words.len()); // the last burst found the FIFO empty
         let expected: Vec<u32> = words.iter().map(|w| w + 1).collect();
         assert_eq!(got[0], expected, "SM2 got every word once");
         assert_eq!(got[1], expected, "SM3 got every word once");
