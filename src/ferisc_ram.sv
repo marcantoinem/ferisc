@@ -128,12 +128,10 @@ endmodule
 // with that much less hold margin than flop-to-flop paths. One delay cell
 // per bit after the read mux gives it back (see ferisc_data_delay).
 //
-// The flow must keep those cells: they are don't-touch (RSZ_DONT_TOUCH_RX
-// "read_delay"), otherwise buffer removal before design repair takes them
-// out. Their input nets `rdata` are don't-touch too, so that repair never
-// tries to buffer in front of a don't-touch pin. The module name must not
-// contain "read_delay": the regex would then also match the read mux and
-// the address and output nets, which design repair has to buffer.
+// The flow is free to remove those cells and to pad the read paths itself,
+// and with the two banks of master latches it does: kept as don't-touch
+// cells, with their input nets, they left timing repair too little room
+// around the FIFOs and the write paths lost their hold margin after routing.
 module ferisc_read_port #(
     parameter int WORDS = 8,
     parameter int AW = 3,

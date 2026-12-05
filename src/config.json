@@ -73,7 +73,7 @@
   "VERILOG_DEFINES": [
     "FERISC_IHP_CELLS"
   ],
-  "RSZ_DONT_TOUCH_RX": "en_delay|read_delay|word\\\\?\\[[0-9]+\\\\?\\]\\.en$|\\.rdata\\\\?\\[[0-9]+\\\\?\\]$|bank_odd$",
+  "RSZ_DONT_TOUCH_RX": "en_delay|word\\\\?\\[[0-9]+\\\\?\\]\\.en$|bank_odd$",
   "EXTRA_EXCLUDED_CELLS": [
     "sg13cmos5l_IOPad*"
   ],
