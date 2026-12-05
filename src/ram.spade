@@ -40,6 +40,17 @@ pub entity latch_ram<#uint WORDS, #uint AW, #uint WIDTH>(
 }
 
 #[no_mangle(all)]
+extern entity ferisc_read_delay<#uint WIDTH>(d: uint<WIDTH>, q: inv uint<WIDTH>);
+
+/// Read data of `latch_ram` on its way to flops: a delay cell per bit on
+/// silicon (src/ferisc_ram.sv), a wire in simulation.
+pub entity read_delay<#uint WIDTH>(d: uint<WIDTH>) -> uint<WIDTH> {
+    let q = inst new_mut_wire();
+    let _ = inst ferisc_read_delay::<WIDTH>(d, q);
+    inst read_mut_wire(q)
+}
+
+#[no_mangle(all)]
 extern entity ferisc_imem(clk: clock, we: bool, addr: uint<8>, data: uint<16>, q: inv uint<16>);
 
 /// Program memory of one state machine (src/ferisc_ram.sv): 256 x 16 bits,

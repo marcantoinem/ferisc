@@ -96,6 +96,22 @@ endmodule
 
 `default_nettype wire
 
+// Read data of a latch RAM. The word latches open on gated clocks that leave
+// the clock tree near its root, a few tenths of a nanosecond before the flops
+// that read them, so the read paths start with that much less hold margin
+// than flop-to-flop paths. One delay cell per bit after the read mux gives it
+// back (see ferisc_data_delay). Unlike the write side these cells are not
+// don't-touch: the read mux output can be a long net, and design repair must
+// be able to buffer it in front of them.
+module ferisc_read_delay #(
+    parameter int WIDTH = 32
+) (
+    input  wire [WIDTH-1:0] d,
+    output wire [WIDTH-1:0] q
+);
+    ferisc_data_delay #(.WIDTH(WIDTH)) read_delay (.a(d), .x(q));
+endmodule
+
 // Delay on a clock-gate enable. On silicon the enable must still hold its old
 // value when the falling clock edge reaches the gate, whatever the clock skew
 // between the enable latch and the gate; the hold-repair step of the flow
