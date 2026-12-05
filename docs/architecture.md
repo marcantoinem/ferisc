@@ -458,9 +458,8 @@ hardware:
   so the chip is a 2-port bridge, the host storing and forwarding frames.
   The host link is the limit: a receiver and a transmitter at full rate
   together need 20 Mbit/s plus the SPI commands and status polls. With SCK
-  at clk / 8 (30 Mbit/s raw in quad mode) the bridge holds at about half
-  the line's capacity, with SCK at clk / 6 (40 Mbit/s) at about three
-  quarters (`two_port_bridge` in `tests/ethernet.rs`).
+  at clk / 8 (30 Mbit/s raw in quad mode) the bridge holds at about 60 %
+  of the line's capacity, with SCK at clk / 6 (40 Mbit/s) at about 70 % (`two_port_bridge` in `tests/ethernet.rs`).
 - Computed jumps: the quadrature counter jumps through a 16-entry table
   with `mov pc, isr`, indexed by the previous and the new pin state. The
   frontend's `place(32)` puts the table at address 32, after set-up code

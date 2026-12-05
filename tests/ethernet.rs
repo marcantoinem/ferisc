@@ -459,32 +459,41 @@ impl Direction {
     }
 
     /// One turn of the firmware for this direction.
-    fn serve(&mut self, h: &mut Harness<'_>, fstat: u32, forward: &mut Vec<Vec<u32>>) {
-        let now = h.cycle;
+    /// The receiving half of one turn of the firmware: `fstat` and `irq`
+    /// were read together at clock `polled`.
+    fn serve_rx(&mut self, h: &mut Harness<'_>, (fstat, irq, polled): (u32, u32, u64), forward: &mut Vec<Vec<u32>>) {
+        let now = polled;
         let rx_empty = fstat >> (8 + self.rx_sm) & 1 == 1;
         let rx_full = fstat & 1 << self.rx_sm != 0;
         if self.rx_start.is_none() && !rx_empty {
             self.rx_start = Some(now);
         }
         if self.rx_start.is_some() {
-            let ended = h.read(reg::IRQ) >> self.frame_irq & 1 == 1;
+            let ended = irq >> self.frame_irq & 1 == 1;
             // Words there for sure: all of them when the FIFO is full, one
             // when it is not empty, and while the frame lasts, those the
-            // clock says were pushed (minus two, in case it ended since).
+            // clock says were pushed by the poll (the frame had not ended
+            // then), less one for the time the start took to be seen.
             let mut ready = if rx_full { self.rx_depth } else { usize::from(!rx_empty) };
             if !ended {
-                ready = ready.max(self.rx_ready(h.cycle).saturating_sub(self.got.len() + 2));
+                ready = ready.max(self.rx_ready(polled).saturating_sub(self.got.len() + 1));
             }
             if !ended && ready >= 2.min(self.rx_depth / 2) {
                 let burst = h.read_burst(reg::rxf(self.rx_sm), ready.min(self.rx_depth));
                 self.got.extend(burst);
             } else if ended {
-                // The words stopped: the frame has ended. The rest, up to
-                // the count word.
+                // The frame has ended: the rest, up to the count word, two
+                // words a turn so that the transmitters keep their pace.
                 let is_count = |got: &[u32]| got.last().is_some_and(|&n| (n as usize + 1) / 32 + 1 == got.len() - 1);
-                while !is_count(&self.got) {
+                for _ in 0..2 {
+                    if is_count(&self.got) {
+                        break;
+                    }
                     self.got.push(h.read(reg::rxf(self.rx_sm)));
                     assert!(self.got.len() < 400, "SM{}: no count word, FDEBUG {:08x}, cycle {}", self.rx_sm, h.read(reg::FDEBUG), h.cycle);
+                }
+                if !is_count(&self.got) {
+                    return;
                 }
                 h.write(reg::IRQ, 1 << self.frame_irq);
                 let count = self.got.pop().unwrap() as usize + 1;
@@ -506,16 +515,23 @@ impl Direction {
                 self.got.clear();
             }
         }
+    }
+
+    /// The transmitting half of one turn of the firmware.
+    fn serve_tx(&mut self, h: &mut Harness<'_>) {
         let now = h.cycle;
         match self.sending.take() {
             None if now >= self.tx_free_at => {
                 if let Some(queue) = self.out.pop_front() {
                     let first = queue.len().min(4);
                     h.write_burst(reg::txf(self.tx_sm), &queue[..first]);
-                    // The count word was in by the end of its own SPI word;
-                    // the transmitter takes it within one idle-loop turn
-                    // (34 steps), then sends the preamble (64 bits).
-                    let first_bit = now + 4 + 64 + 64 + 34 + 64 * 2 * HALF as u64 + 16;
+                    // The count word was in by the end of its own SPI word
+                    // (chip select, command byte, one quad word: 34 SCK
+                    // half periods); the transmitter takes it within one
+                    // idle-loop turn (34 steps), then sends the preamble
+                    // (64 bits).
+                    let spi = 34 * h.spi_half_period as u64;
+                    let first_bit = now + spi + 34 + 64 * 2 * HALF as u64 + 16;
                     let bits = 8 * (queue.len() as u64 - 1) * 4 + 32;
                     // FCS, end of transmission, the gap loop.
                     self.tx_free_at = first_bit + bits * 2 * HALF as u64 + 16 + 18 * 32 + 64;
@@ -556,11 +572,11 @@ impl Direction {
 /// clk / 8 gives (30 Mbit/s raw in quad mode).
 #[test]
 fn two_port_bridge() -> TestResult {
-    // SCK at clk / 8, the rate the datasheet guarantees: frames 7,000
-    // clocks apart, about half the line. 3,000 apart fails.
-    bridge(4, 7_000)?;
-    // SCK at clk / 6 (40 Mbit/s in quad mode): 3,000 apart, about three
-    // quarters of the line. Back to back fails.
+    // SCK at clk / 8, the rate the datasheet guarantees: frames 5,000
+    // clocks apart, about 60 % of the line (4,000 apart fails).
+    bridge(4, 5_000)?;
+    // SCK at clk / 6 (40 Mbit/s in quad mode): 3,000 apart, about 70 %
+    // (2,000 apart fails).
     bridge(3, 3_000)
 }
 
@@ -585,7 +601,8 @@ fn bridge(spi_half: usize, gap: usize) -> TestResult {
     let from_a = vec![frame(21, 100), frame(22, 64), frame(23, 300)];
     let from_b = vec![frame(31, 80), frame(32, 200)];
     let (line_a, _) = line_with_gaps(&from_a, 0, 0, 400, gap);
-    let (line_b, _) = line_with_gaps(&from_b, 0, 66, 60_000, gap);
+    // Port B's frames come once port A's last one has gone out on port B.
+    let (line_b, _) = line_with_gaps(&from_b, 0, 66, line_a.len() + 16_000, gap);
     let sent: Rc<RefCell<[Vec<u8>; 2]>> = Rc::new(RefCell::new([Vec::new(), Vec::new()]));
     let sink = sent.clone();
     let origin = Rc::new(RefCell::new(None::<u64>));
@@ -611,10 +628,17 @@ fn bridge(spi_half: usize, gap: usize) -> TestResult {
             break;
         }
         assert!(h.cycle < limit, "the bridge stalled");
-        let fstat = h.read(reg::FSTAT);
+        // FSTAT and IRQ in one transaction: a burst on registers other
+        // than the FIFOs moves to the next address.
+        let polled = h.cycle;
+        let status = h.read_burst(reg::FSTAT, 2);
+        // The transmitters first: their FIFOs are the shallow ones.
+        for way in ways.iter_mut() {
+            way.serve_tx(&mut h);
+        }
         for index in 0..2 {
             let mut forward = Vec::new();
-            ways[index].serve(&mut h, fstat, &mut forward);
+            ways[index].serve_rx(&mut h, (status[0], status[1], polled), &mut forward);
             ways[index].out.extend(forward);
         }
     }
@@ -634,7 +658,7 @@ fn bridge(spi_half: usize, gap: usize) -> TestResult {
             for (i, &level) in manchester_encode(&bits).iter().enumerate() {
                 let at = first + i * HALF;
                 let want = if level { HIGH } else { LOW };
-                assert!(samples[at..at + HALF].iter().all(|&s| s == want), "port {index}, frame {n}: half bit {i}");
+                assert!(samples[at..at + HALF].iter().all(|&s| s == want), "port {index}, frame {n}: half bit {i}, FDEBUG {fdebug:08x}");
             }
             cursor = first + bits.len() * 2 * HALF;
         }
