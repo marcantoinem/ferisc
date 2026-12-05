@@ -4,7 +4,7 @@
   "CLOCK_PERIOD": 16.667,
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.15,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.4,
-  "RUN_LINTER": 0,
+  "RUN_LINTER": 1,
   "LINTER_INCLUDE_PDK_MODELS": 1,
   "CLOCK_PORT": "clk",
   "RUN_KLAYOUT_XOR": 0,
@@ -74,6 +74,9 @@
     "RM_IHPSG13_1P_256x16_c2_bm_bist": {
       "gds": [
         "pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_256x16_c2_bm_bist.gds"
+      ],
+      "vh": [
+        "dir::sram_blackbox.v"
       ],
       "lef": [
         "pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_256x16_c2_bm_bist.lef"

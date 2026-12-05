@@ -1,4 +1,10 @@
 `verilator_config
-// Spade emits unused intermediate nets and truncated carry bits in generated RTL.
-// Keep all other lint checks enabled, and scope this exception to that file.
+// Spade emits unused intermediate nets, truncated carry bits and unused
+// constants in generated RTL. Keep all other lint checks enabled, and scope
+// these exceptions to that file.
 lint_off -rule UNUSEDSIGNAL -file "*ferisc.sv" -match "*"
+lint_off -rule UNUSEDPARAM -file "*ferisc.sv" -match "*"
+// The hand-placed standard cells in ferisc_ram.sv leave their power pins
+// unconnected; the PDN connects them.
+lint_off -rule PINMISSING -file "*ferisc_ram.sv" -match "*'VDD'*"
+lint_off -rule PINMISSING -file "*ferisc_ram.sv" -match "*'VSS'*"
