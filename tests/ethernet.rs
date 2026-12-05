@@ -55,7 +55,7 @@ fn words(bytes: &[u8]) -> Vec<u32> {
 
 fn new_chip() -> Result<Harness<'static>, Box<dyn std::error::Error>> {
     let runtime = Box::leak(Box::new(SpadeRuntime::new(SpadeRuntimeOptions::default())?));
-    let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
+    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
     Ok(Harness::new(chip))
 }
 

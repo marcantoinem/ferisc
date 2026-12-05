@@ -529,7 +529,7 @@ data.
 | 0x2C + n | `RXF[n]` | R | Pop from the RX FIFO of SM n (0 when empty) |
 | 0x30 + 4n | `CLKDIV[n]` | RW | `[15:0]` clock divider |
 | 0x31 + 4n | `EXECCTRL[n]` | RW | `[7:0]` wrap_bottom, `[15:8]` wrap_top, `[19:16]` jmp_pin, `[20]` jmp_irq: `jmp pin` tests IRQ flag `jmp_pin[2:0]`, `[21]` wait_timeout: a stalled `wait` counts X down and ends at X = 0 |
-| 0x32 + 4n | `SHIFTCTRL[n]` | RW | `[0]` autopush, `[1]` autopull, `[2]` in_shiftdir, `[3]` out_shiftdir, `[12:8]` push_threshold, `[20:16]` pull_threshold (0 means 32) |
+| 0x32 + 4n | `SHIFTCTRL[n]` | RW | `[0]` autopush, `[1]` autopull, `[2]` in_shiftdir, `[3]` out_shiftdir, `[4]` tx_link: the TX FIFO is fed by the RX FIFO of SM `[6:5]`, `[12:8]` push_threshold, `[20:16]` pull_threshold (0 means 32) |
 | 0x33 + 4n | `PINCTRL[n]` | RW | `[3:0]` out_base, `[8:4]` out_count, `[12:9]` set_base, `[15:13]` set_count, `[19:16]` side_base, `[22:20]` side_count, `[27:24]` in_base |
 | 0x40 + n | `PC[n]` | R | Current PC of SM n |
 | 0x44 + n | `EXEC[n]` | W | Execute `[15:0]` as the next instruction of SM n |
@@ -558,6 +558,29 @@ lane SPI (10BASE-T), use quad mode and keep the FIFOs topped up with
 bursts: 8 words are 25.6 us at 10 Mbit/s. `FDEBUG` then tells the host
 whether a burst came too early (an RX read found the FIFO empty) or too
 late (a state machine waited, or a TX write was dropped).
+
+FIFO link: with `SHIFTCTRL[4]` (`tx_link`) of a state machine, its TX FIFO
+takes its words from the RX FIFO of the state machine that `SHIFTCTRL[6:5]`
+names, while there is a word and room for it. The words travel on the write
+bus of the host: each RX FIFO has the bus one clock cycle in four, so a
+link carries up to one word every four cycles (15 million words per second
+at 60 MHz), and a host write delays it by a cycle.
+What one state machine pushes, the other pulls, in order and with the
+usual back-pressure (a full TX FIFO leaves the words in the RX FIFO, which
+then stalls the pusher), without the host: a protocol bridge runs on the
+chip alone, and a stream does not depend on the host link. Every TX FIFO
+chooses its source, so the links form any pattern:
+
+- a chain, 0 to 1 to 2 to 3, or two state machines that exchange words
+  both ways;
+- one RX FIFO feeding several TX FIFOs: each gets every word, and a word
+  moves when all of them have room;
+- a state machine fed by its own RX FIFO, which gives it one queue of
+  both FIFOs.
+
+While a TX FIFO is linked, host writes to that `TXF` are ignored. While an
+RX FIFO feeds a TX FIFO, host reads of that `RXF` return its oldest word
+without removing it.
 
 A forced instruction from `EXEC[n]` runs at the state machine's next step,
 even when the state machine is disabled, and replaces the instruction at

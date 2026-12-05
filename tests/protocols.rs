@@ -104,7 +104,7 @@ fn bus_bits(trace: &[bool], from: usize, count: usize) -> (Vec<bool>, usize) {
 #[test]
 fn can_frames_loop_back_with_acknowledge() -> TestResult {
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
+    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
     let mut bus = can_bus(chip);
 
     let frames = [
@@ -145,7 +145,7 @@ fn can_frames_loop_back_with_acknowledge() -> TestResult {
 #[test]
 fn can_receiver_rejects_a_corrupted_frame() -> TestResult {
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
+    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
     let mut bus = can_bus(chip);
 
     let frame = can_frame(0x2A5, &[0x11, 0x22, 0x33]);
@@ -210,7 +210,7 @@ fn hdlc_frames() -> TestResult {
     let program = programs::hdlc::tx();
     let samples = Rc::new(RefCell::new(Vec::new()));
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
+    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
     let mut h = Harness::new(chip);
     // 25 clocks per step, 4 steps per bit: 500 kbit/s, slow enough for the
     // host to queue the payload while the opening flag goes out.
@@ -292,7 +292,7 @@ fn i2c_controller_and_target_share_a_bus() -> TestResult {
     const ADDRESS: u8 = 0x42;
     const STRETCH: u64 = 400;
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
+    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
     let mut h = Harness::new(chip);
     let trace = Rc::new(RefCell::new(Vec::<(bool, bool)>::new()));
     let sink = trace.clone();

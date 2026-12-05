@@ -305,7 +305,7 @@ A program also says how its state machine must be set up, with options of
 | `set_count = n` | `PINCTRL` | pins in the SET group, 0 to 5 |
 | `jmp_irq = n` | `EXECCTRL` | `jmp pin` tests IRQ flag `n` (0 to 7) instead of a GPIO, and a taken jump clears it |
 | `wait_timeout` | `EXECCTRL` | a stalled `wait` counts X down once per step and gives up when X is 0 (see below) |
-| `shift(..)` | `SHIFTCTRL` | `autopush`, `autopull`, `in_right`, `out_right`, `push_threshold = n`, `pull_threshold = n` |
+| `shift(..)` | `SHIFTCTRL` | `autopush`, `autopull`, `in_right`, `out_right`, `push_threshold = n`, `pull_threshold = n`, `tx_link = n` (the TX FIFO is fed by the RX FIFO of state machine `n`, not the host) |
 | `coder(..)` | `CODECTRL` | the line coder: `tx`, `rx`, `nrzi`, `stuff_ones`, `resync`, `manchester`, `crc32`, `stuff_len = n`, `bit_steps = n`, `crc_poly = p` |
 
 With `wait_timeout`, X is the time limit of every `wait`: each step the

@@ -519,6 +519,9 @@ fn programs_carry_their_setup() {
     let coder = Coder { rx: true, bit_steps: 10, ..Coder::default() };
     assert_eq!(code! { coder = coder; nop(); }.config.coder, coder);
     assert_eq!(code! { nop(); }.config, Config::default(), "reset values");
+    let linked = code! { shift(tx_link = 2, autopull); nop(); };
+    assert_eq!(linked.config.shift.tx_link, Some(2));
+    assert_eq!(linked.registers(0, Pins::default()).shiftctrl, 0b101_1110, "tx_link is SHIFTCTRL[6:4]");
 }
 
 #[test]

@@ -92,6 +92,10 @@ pub struct SlotOutputs {
     // machine, 0 otherwise: the core ORs the four, so only 32 wires per
     // state machine go to the host bridge.
     rd: uint<32>,
+    // SHIFTCTRL[4]: the TX FIFO takes its words from the RX FIFO of state
+    // machine SHIFTCTRL[6:5] instead of the host.
+    tx_link: bool,
+    tx_src: uint<2>,
 }
 
 /// One state machine with its configuration registers and FIFOs.
@@ -100,8 +104,13 @@ entity slot<#uint D, #uint AW>(
     depth: uint<4>,
     rst: bool,
     n: uint<2>,
-    write: Option<(uint<7>, uint<32>)>,
+    // Host write: its address, and the write bus. Without a host write the
+    // bus carries a word of the FIFO link (see `ferisc_core`).
+    wr_addr: Option<uint<7>>,
+    wr_data: uint<32>,
     rx_pop: bool,
+    // The FIFO link puts the word on the write bus in the TX FIFO.
+    link_take: bool,
     enable: bool,
     restart: bool,
     fetched: uint<16>,
@@ -112,15 +121,12 @@ entity slot<#uint D, #uint AW>(
 ) -> SlotOutputs {
     let n7: uint<7> = zext(n);
     let cfg_base: uint<7> = 48u7 +. (n7 << 2u7);
-    let wr_addr = match write { Some((a, _)) => Some(a), None => None };
-    let wr_data = match write { Some((_, d)) => d, None => 0u32 };
-
     reg(clk) clkdiv: uint<32> reset(rst: 0u32) =
         if wr_addr == Some(cfg_base) { wr_data & 65535u32 } else { clkdiv };
     reg(clk) execctrl: uint<32> reset(rst: reset_execctrl()) =
         if wr_addr == Some(cfg_base +. 1u7) { wr_data & 4194303u32 } else { execctrl }; // 0x003FFFFF
     reg(clk) shiftctrl: uint<32> reset(rst: reset_shiftctrl()) =
-        if wr_addr == Some(cfg_base +. 2u7) { wr_data & 2039567u32 } else { shiftctrl }; // 0x001F1F0F
+        if wr_addr == Some(cfg_base +. 2u7) { wr_data & 2039679u32 } else { shiftctrl }; // 0x001F1F7F
     reg(clk) pinctrl: uint<32> reset(rst: 0u32) =
         if wr_addr == Some(cfg_base +. 3u7) { wr_data & 260046847u32 } else { pinctrl }; // 0x0F7FFFFF
 
@@ -137,7 +143,17 @@ entity slot<#uint D, #uint AW>(
         };
 
     // TX and RX FIFOs: D-word latch FIFOs (src/fifo.spade).
-    let tx_push = if wr_addr == Some(40u7 +. n7) { Some(wr_data) } else { None };
+    // With the FIFO link the TX FIFO is filled from an RX FIFO (see
+    // `ferisc_core`), and host writes to it are ignored.
+    let tx_link = flag(shiftctrl, 4u32);
+    let tx_src: uint<2> = field(shiftctrl, 5u32);
+    let tx_push = if tx_link {
+        if link_take { Some(wr_data) } else { None }
+    } else if wr_addr == Some(40u7 +. n7) {
+        Some(wr_data)
+    } else {
+        None
+    };
     let tx = inst fifo_held::<D, AW>(clk, rst, depth, restart, tx_push, sm_out.tx_pop);
     let rx = inst fifo_held::<D, AW>(clk, rst, depth, restart, sm_out.rx_push, rx_pop);
 
@@ -175,7 +191,7 @@ entity slot<#uint D, #uint AW>(
     };
 
     SlotOutputs$(
-        sm: sm_out, tx, rx, clkdiv, execctrl, shiftctrl, pinctrl, codectrl, rd,
+        sm: sm_out, tx, rx, clkdiv, execctrl, shiftctrl, pinctrl, codectrl, rd, tx_link, tx_src,
     )
 }
 
@@ -204,6 +220,46 @@ fn rx_word(f: FifoStatus) -> uint<32> {
     if f.empty { 0u32 } else { f.head }
 }
 
+/// The TX FIFO of state machine `s` is fed by the RX FIFO of state machine `m`.
+fn link_from(s: SlotOutputs, m: uint<2>) -> bool {
+    s.tx_link && s.tx_src == m
+}
+
+/// The TX FIFO of `s` does not keep a word of RX FIFO `m` from moving.
+fn link_room(s: SlotOutputs, m: uint<2>) -> bool {
+    !link_from(s, m) || !s.tx.full
+}
+
+struct RxLink {
+    // A TX FIFO is fed by this RX FIFO: the host no longer pops it.
+    linked: bool,
+    // Its oldest word moves to the TX FIFOs it feeds in this cycle.
+    take: bool,
+}
+
+/// FIFO link, seen from the RX FIFO of state machine `m`: its oldest word
+/// moves when the write bus is its own (`turn`) and every TX FIFO fed by it
+/// has room.
+fn rx_link(
+    m: uint<2>, turn: bool, rx: FifoStatus, s0: SlotOutputs, s1: SlotOutputs, s2: SlotOutputs, s3: SlotOutputs,
+) -> RxLink {
+    let linked = link_from(s0, m) || link_from(s1, m) || link_from(s2, m) || link_from(s3, m);
+    let room = link_room(s0, m) && link_room(s1, m) && link_room(s2, m) && link_room(s3, m);
+    RxLink$(linked, take: turn && linked && !rx.empty && room)
+}
+
+/// FIFO link, seen from the TX FIFO of state machine `s`: it takes the word
+/// on the write bus in this cycle.
+fn tx_link_take(s: SlotOutputs, l0: RxLink, l1: RxLink, l2: RxLink, l3: RxLink) -> bool {
+    s.tx_link && match s.tx_src { 0 => l0.take, 1 => l1.take, 2 => l2.take, _ => l3.take }
+}
+
+/// Pop of an RX FIFO: by the FIFO link when it feeds a TX FIFO, by the host
+/// otherwise.
+fn rx_pop(l: RxLink, host_pop: bool) -> bool {
+    if l.linked { l.take } else { host_pop }
+}
+
 fn bit4(v: uint<4>, i: uint<32>) -> bool {
     ((zext::<4, 32>(v) >> i) & 1u32) == 1u32
 }
@@ -217,7 +273,7 @@ pub entity ferisc_core(
     host_csn: bool,
     host_mosi: bool,
 ) -> Pads {
-    decl host, s0, s1, s2, s3, irq, enable, pad_out, pad_dir, read_empty;
+    decl host, s0, s1, s2, s3, irq, enable, pad_out, pad_dir, read_empty, link_turn;
 
     let write = host.write;
     let wr_addr = match write { Some((a, _)) => Some(a), None => None };
@@ -277,14 +333,36 @@ pub entity ferisc_core(
 
     // SM0 and SM1 (full-speed line protocols: 10BASE-T, USB) get 8-word
     // FIFOs, SM2 and SM3 4-word ones.
-    let s0 = inst slot::<8, 3>(clk, 8u4, rst, 0u2, write, popped == Some(44u7), bit4(enable, 0u32), bit4(restart, 0u32),
-        q0, hold0, in_vec, irq, host.addr);
-    let s1 = inst slot::<8, 3>(clk, 8u4, rst, 1u2, write, popped == Some(45u7), bit4(enable, 1u32), bit4(restart, 1u32),
-        q1, hold1, in_vec, irq, host.addr);
-    let s2 = inst slot::<4, 2>(clk, 4u4, rst, 2u2, write, popped == Some(46u7), bit4(enable, 2u32), bit4(restart, 2u32),
-        q2, hold2, in_vec, irq, host.addr);
-    let s3 = inst slot::<4, 2>(clk, 4u4, rst, 3u2, write, popped == Some(47u7), bit4(enable, 3u32), bit4(restart, 3u32),
-        q3, hold3, in_vec, irq, host.addr);
+    //
+    // FIFO link: with SHIFTCTRL[4] of a state machine, its TX FIFO is fed by
+    // the RX FIFO of the state machine that SHIFTCTRL[6:5] names, which the
+    // host then no longer pops.
+    //
+    // The words of the link travel on the write bus of the host, which
+    // already reaches every TX FIFO. The four RX FIFOs take the bus in
+    // turn, one cycle each, and a host write takes it from them. In its
+    // cycle an RX FIFO moves its oldest word when all the TX FIFOs fed by
+    // it have room.
+    reg(clk) link_turn: uint<2> reset(rst: 0u2) = trunc(link_turn + 1u2);
+    let link_free = !write.is_some();
+    let l0 = rx_link(0u2, link_free && link_turn == 0u2, s0.rx, s0, s1, s2, s3);
+    let l1 = rx_link(1u2, link_free && link_turn == 1u2, s1.rx, s0, s1, s2, s3);
+    let l2 = rx_link(2u2, link_free && link_turn == 2u2, s2.rx, s0, s1, s2, s3);
+    let l3 = rx_link(3u2, link_free && link_turn == 3u2, s3.rx, s0, s1, s2, s3);
+    let link_word = match link_turn { 0 => s0.rx.head, 1 => s1.rx.head, 2 => s2.rx.head, _ => s3.rx.head };
+    let bus = match write { Some((_, d)) => d, None => link_word };
+    let s0 = inst slot::<8, 3>(clk, 8u4, rst, 0u2, wr_addr, bus, rx_pop(l0, popped == Some(44u7)),
+        tx_link_take(s0, l0, l1, l2, l3),
+        bit4(enable, 0u32), bit4(restart, 0u32), q0, hold0, in_vec, irq, host.addr);
+    let s1 = inst slot::<8, 3>(clk, 8u4, rst, 1u2, wr_addr, bus, rx_pop(l1, popped == Some(45u7)),
+        tx_link_take(s1, l0, l1, l2, l3),
+        bit4(enable, 1u32), bit4(restart, 1u32), q1, hold1, in_vec, irq, host.addr);
+    let s2 = inst slot::<4, 2>(clk, 4u4, rst, 2u2, wr_addr, bus, rx_pop(l2, popped == Some(46u7)),
+        tx_link_take(s2, l0, l1, l2, l3),
+        bit4(enable, 2u32), bit4(restart, 2u32), q2, hold2, in_vec, irq, host.addr);
+    let s3 = inst slot::<4, 2>(clk, 4u4, rst, 3u2, wr_addr, bus, rx_pop(l3, popped == Some(47u7)),
+        tx_link_take(s3, l0, l1, l2, l3),
+        bit4(enable, 3u32), bit4(restart, 3u32), q3, hold3, in_vec, irq, host.addr);
 
     // IRQ flags: sets win over clears in the same cycle.
     let host_clr: uint<8> = if wr_addr == Some(addr_irq()) { trunc(wr_data) } else { 0u8 };

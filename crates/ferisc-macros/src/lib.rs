@@ -17,7 +17,7 @@ const FLAG_OPTIONS: [&str; 1] = ["wait_timeout"];
 
 /// Fields of `ferisc::config::Shift` and `Coder`; flags first.
 const SHIFT_FIELDS: (&[&str], &[&str]) =
-    (&["autopush", "autopull", "in_right", "out_right"], &["push_threshold", "pull_threshold"]);
+    (&["autopush", "autopull", "in_right", "out_right"], &["push_threshold", "pull_threshold", "tx_link"]);
 const CODER_FIELDS: (&[&str], &[&str]) = (
     &["tx", "rx", "nrzi", "stuff_ones", "resync", "manchester", "crc32"],
     &["stuff_len", "bit_steps", "crc_poly"],
@@ -188,6 +188,8 @@ fn program_expr(name: &str, options: &Options, stmts: &[Stmt]) -> syn::Result<pr
             OptionValue::Fields(fields) => {
                 let fields = fields.iter().map(|(field, value)| {
                     let value = value.as_ref().map_or_else(|| quote!(true), |value| quote!(#value));
+                    // `tx_link = n` names the source: the field is an Option.
+                    let value = if field == "tx_link" { quote!(::core::option::Option::Some(#value)) } else { value };
                     quote!(__ferisc_setting.#field = #value;)
                 });
                 quote! {{

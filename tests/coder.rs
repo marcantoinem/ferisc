@@ -14,7 +14,7 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 fn with_chip(f: impl FnOnce(Harness<'_>)) -> TestResult {
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
+    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
     f(Harness::new(chip));
     Ok(())
 }
@@ -101,7 +101,7 @@ fn run_can_tx(bits: &[bool], clkdiv: u16, bit_steps: u8) -> Result<Vec<bool>, Bo
     let program = can_tx_program(bit_steps);
     let samples = Rc::new(RefCell::new(Vec::new()));
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
+    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
     let mut h = Harness::new(chip);
     h.load(&program);
     h.configure(0, &program, SmSetup { clkdiv, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
@@ -232,7 +232,7 @@ fn usb_tx_nrzi_stuffing_and_crc() -> TestResult {
     for (number, payload) in payloads.iter().enumerate() {
         let samples = Rc::new(RefCell::new(Vec::new()));
         let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-        let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
+        let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
         let mut h = Harness::new(chip);
         // 3 clocks per step, 11 steps per bit: 33 clocks, 1.5 Mbit/s at 50 MHz.
         h.load(&program);
@@ -307,7 +307,7 @@ fn run_rx_at(
         loop {}
     };
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
+    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
     let mut h = Harness::new(chip);
     // RX on GPIO 8 = ui_in[3]; 2 clocks per step, 5 steps per bit.
     h.load(&program);
@@ -462,7 +462,7 @@ fn manchester_tx() -> TestResult {
         let program = manchester_tx_program();
         let samples = Rc::new(RefCell::new(Vec::new()));
         let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-        let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
+        let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
         let mut h = Harness::new(chip);
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });

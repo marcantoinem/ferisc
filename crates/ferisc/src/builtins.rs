@@ -428,7 +428,9 @@ pub mod options {
     pub const wait_timeout: bool = false;
     /// `shift(..)`: how the shift registers work (`SHIFTCTRL`), from the
     /// reset value: `autopush`, `autopull`, `in_right`, `out_right` (flags,
-    /// `name = false` to clear), `push_threshold = n`, `pull_threshold = n`.
+    /// `name = false` to clear), `push_threshold = n`, `pull_threshold = n`,
+    /// `tx_link = n`. With `tx_link` the TX FIFO is fed by the RX FIFO of
+    /// state machine `n` (0 to 3, its own included) instead of the host.
     /// `shift = value` takes a whole [`Shift`].
     pub const shift: Option<Shift> = None;
     /// `coder(..)`: the line coder (`CODECTRL`), off by default: `tx`, `rx`,

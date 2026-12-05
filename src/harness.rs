@@ -6,6 +6,18 @@ use ferisc::Program;
 use ferisc::config::Pins;
 use marlin::spade::prelude::*;
 
+/// Verilator settings for the chip. With a FIFO link in both directions the
+/// latches of two state machines form a ring (master, word, the next master,
+/// ...). The two clock phases keep it from ever being transparent all the
+/// way round, but Verilator cannot order such a ring statically and says so
+/// (UNOPTFLAT); it then iterates until the values settle.
+pub fn model_config() -> SpadeModelConfig {
+    SpadeModelConfig::default().with_inner(|mut config| {
+        config.ignored_warnings.push("UNOPTFLAT".into());
+        config
+    })
+}
+
 pub mod reg {
     pub const CTRL: u8 = 0x20;
     pub const FSTAT: u8 = 0x21;

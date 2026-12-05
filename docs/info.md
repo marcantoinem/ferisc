@@ -113,7 +113,10 @@ takes one step, more when it stalls on a FIFO or a `wait`.
 decrement it; a register of 0 stays 0. The `mov` source TX empty reads all ones when the TX FIFO is empty.
 
 Autopush and autopull (`SHIFTCTRL`) move words between the shift registers
-and the FIFOs at a threshold without an instruction. A program wraps from
+and the FIFOs at a threshold without an instruction. With `tx_link`
+(`SHIFTCTRL[4]`) the TX FIFO of a state machine is fed by the RX FIFO of
+state machine `SHIFTCTRL[6:5]` instead of the host, so state machines pass
+words to each other on the chip, in a chain or both ways. A program wraps from
 `wrap_top` to `wrap_bottom` without a jump. With `jmp_irq` (`EXECCTRL[20]`),
 `jmp pin` tests IRQ flag `jmp_pin[2:0]` and a taken jump clears it, so a
 program can poll an event without losing its timing. With `wait_timeout`
@@ -161,7 +164,7 @@ command byte in 2 edges, each word in 8.
 | 0x2C + n | `RXF[n]` | R | Pop from the RX FIFO of SM n (0 when empty) |
 | 0x30 + 4n | `CLKDIV[n]` | RW | `[15:0]` clock divider |
 | 0x31 + 4n | `EXECCTRL[n]` | RW | `[7:0]` wrap_bottom, `[15:8]` wrap_top, `[19:16]` jmp_pin, `[20]` jmp_irq, `[21]` wait_timeout |
-| 0x32 + 4n | `SHIFTCTRL[n]` | RW | `[0]` autopush, `[1]` autopull, `[2]` in right, `[3]` out right, `[12:8]` push threshold, `[20:16]` pull threshold (0 = 32) |
+| 0x32 + 4n | `SHIFTCTRL[n]` | RW | `[0]` autopush, `[1]` autopull, `[2]` in right, `[3]` out right, `[4]` tx_link, `[6:5]` its source SM, `[12:8]` push threshold, `[20:16]` pull threshold (0 = 32) |
 | 0x33 + 4n | `PINCTRL[n]` | RW | `[3:0]` out_base, `[8:4]` out_count, `[12:9]` set_base, `[15:13]` set_count, `[19:16]` side_base, `[22:20]` side_count, `[27:24]` in_base |
 | 0x40 + n | `PC[n]` | R | Program counter of SM n |
 | 0x44 + n | `EXEC[n]` | W | Run `[15:0]` as the next instruction of SM n, even when it is disabled |

@@ -22,11 +22,22 @@ pub struct Shift {
     pub push_threshold: u8,
     /// 1 to 32.
     pub pull_threshold: u8,
+    /// FIFO link: the TX FIFO takes its words from the RX FIFO of this state
+    /// machine (0 to 3, its own included) instead of the host.
+    pub tx_link: Option<u8>,
 }
 
 impl Default for Shift {
     fn default() -> Self {
-        Shift { autopush: false, autopull: false, in_right: true, out_right: true, push_threshold: 32, pull_threshold: 32 }
+        Shift {
+            autopush: false,
+            autopull: false,
+            in_right: true,
+            out_right: true,
+            push_threshold: 32,
+            pull_threshold: 32,
+            tx_link: None,
+        }
     }
 }
 
@@ -36,6 +47,7 @@ impl Shift {
             | u32::from(self.autopull) << 1
             | u32::from(self.in_right) << 2
             | u32::from(self.out_right) << 3
+            | self.tx_link.map_or(0, |source| 1 << 4 | u32::from(source & 3) << 5)
             | u32::from(self.push_threshold & 31) << 8
             | u32::from(self.pull_threshold & 31) << 16
     }
@@ -112,6 +124,7 @@ impl Config {
         let shift = &self.shift;
         check((1..=32).contains(&shift.push_threshold), "shift: push_threshold must be 1 to 32");
         check((1..=32).contains(&shift.pull_threshold), "shift: pull_threshold must be 1 to 32");
+        check(shift.tx_link.is_none_or(|source| source <= 3), "shift: tx_link must name state machine 0 to 3");
         let coder = &self.coder;
         check(coder.stuff_len <= 7, "coder: stuff_len must be at most 7");
         check(
