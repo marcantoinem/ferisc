@@ -1273,3 +1273,90 @@ fn usb_low_speed_loopback() -> TestResult {
     }
     Ok(())
 }
+
+/// Reads a packet of `len` bytes (from the PID on) from `usb::rx` on state
+/// machine `sm`: its data words, then the count word `n`, one or two bits
+/// over the packet (the end of packet).
+fn usb_packet(h: &mut Harness<'_>, sm: u8, len: usize) -> Vec<u8> {
+    let bits = 8 * len;
+    let mut words: Vec<u32> = (0..(bits + 2) / 32 + 1).map(|_| receive(h, sm)).collect();
+    let n = receive(h, sm) as usize;
+    assert!(n == bits + 1 || n == bits + 2, "{n} bits for {len} bytes");
+    words.push(n as u32);
+    ferisc::programs::usb::packet(&words)
+}
+
+#[test]
+fn usb_low_speed_device_on_two_state_machines() -> TestResult {
+    use ferisc::programs::usb;
+    use ferisc_test::usb_host::UsbHost;
+    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
+    let mut h = new_chip(&runtime)?;
+    // 1.5 Mbit/s at 60 MHz: 40 clocks per bit, 10 steps of 4 clocks. D- on
+    // GPIO 0, D+ on GPIO 1; the receiver on SM2, the transmitter and end of
+    // packet detector on SM3 (the 4-word FIFOs).
+    let (rx, link) = (usb::rx(10, 2), usb::half_duplex(10, 3, 2));
+    h.load_into(0b0100, &rx);
+    h.load_into(0b1000, &link);
+    let pins = Pins { in_base: 0, out_base: 0, set_base: 0, ..Pins::default() };
+    h.configure(2, &rx, SmSetup { clkdiv: 3, pins });
+    h.configure(3, &link, SmSetup { clkdiv: 3, pins });
+    let host = Rc::new(RefCell::new(UsbHost::new(40, 0)));
+    let model = host.clone();
+    h.external = Some(Box::new(move |chip, _| model.borrow_mut().clock(chip)));
+    h.ticks(10);
+    h.enable(0b1100);
+
+    // The CRC helper against the reference model.
+    let payload = [0x12, 0x01, 0x10, 0x01, 0x00, 0x00, 0x00, 0x08];
+    let check = (!crc(16, 0x8005, 0xFFFF, &lsb_first(&payload))).reverse_bits().to_le_bytes();
+    assert_eq!(usb::crc16(&payload), check);
+
+    let wait_host = |h: &mut Harness<'_>| {
+        while !host.borrow().idle() {
+            h.ticks(400);
+        }
+    };
+    // A control read, as at enumeration: SETUP token, DATA0, the device's
+    // ACK; IN token, the device's DATA1, the host's ACK; then an OUT token
+    // and an empty DATA1 for the status stage, ACK.
+    let setup = [0x80, 0x06, 0x00, 0x01, 0x00, 0x00, 0x40, 0x00];
+    let data0: Vec<u8> = [&[0xC3][..], &setup, &usb::crc16(&setup)].concat();
+    let data1: Vec<u8> = [&[0x4B][..], &payload, &usb::crc16(&payload)].concat();
+    let empty: Vec<u8> = [&[0x4B][..], &usb::crc16(&[])].concat();
+    let script: [(&[u8], Option<&[u8]>); 6] = [
+        (&[0x2D, 0x00, 0x10], None),     // SETUP to address 0, endpoint 0
+        (&data0, Some(&[0xD2])),          // DATA0, the device ACKs
+        (&[0x69, 0x00, 0x10], Some(&data1)), // IN, the device answers DATA1
+        (&[0xD2], None),                  // the host ACKs
+        (&[0xE1, 0x00, 0x10], None),      // OUT
+        (&empty, Some(&[0xD2])),          // empty DATA1, ACK
+    ];
+    let mut device_packets = 0;
+    for (index, (packet, answer)) in script.into_iter().enumerate() {
+        host.borrow_mut().send(packet);
+        wait_host(&mut h);
+        assert_eq!(usb_packet(&mut h, 2, packet.len()), packet, "packet {index}: what the device received");
+        if let Some(answer) = answer {
+            for word in usb::frame(answer) {
+                queue(&mut h, 3, word);
+            }
+            // The device sends it, then lets the pair go.
+            let mut tries = 0;
+            while host.borrow().sent.len() == device_packets || h.chip.uio_oe & 0b11 != 0 {
+                h.ticks(400);
+                tries += 1;
+                assert!(tries < 1000, "packet {index}: no answer");
+            }
+            let sent = host.borrow().decode(&host.borrow().sent[device_packets]);
+            assert_eq!(sent, answer, "packet {index}: the device's answer on the pair");
+            device_packets += 1;
+            // The receiver saw it too; the host drops it.
+            assert_eq!(usb_packet(&mut h, 2, answer.len()), answer, "packet {index}: the device's own packet");
+        }
+    }
+    assert_eq!(host.borrow().collisions, 0);
+    assert_eq!(h.read(reg::IRQ) & 1 << 2, 0, "the receiver took every end of packet");
+    assert_eq!(h.read(reg::FSTAT) >> 8 & 0b1100, 0b1100, "nothing left in the RX FIFOs");
+    Ok(())
+}

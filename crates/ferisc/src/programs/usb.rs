@@ -111,6 +111,96 @@ pub fn se0(filter_steps: u8, eop_irq: u8) {
     }
 }
 
+/// Transmitter and end of packet detector of a half-duplex link, on one
+/// state machine: with [`rx`] on a second one, a whole low-speed device (or
+/// host) on two state machines. D- and D+ must be GPIO 0 to 7, where the
+/// pins have a direction: OUT, SET and IN start at D-, D+ is the next GPIO.
+/// Run both with the same `CLKDIV`, `bit_steps` steps per bit (1 to 32).
+///
+/// While its TX FIFO is empty, it watches the line: SE0 for `filter_steps`
+/// (1 to 32) more steps raises IRQ flag `eop_irq` for [`rx`], like [`se0`].
+/// A packet the host queues goes out at once: the program drives J, takes
+/// the pair, sends SYNC and the packet with NRZI and bit stuffing, then the
+/// end of packet, keeps J for one bit and lets the pair go.
+///
+/// Unlike [`tx`], it sends any packet: tokens, data packets (empty ones
+/// too) and handshakes. The host gives the whole packet, CRC included, as
+/// [`frame`] builds it, and queues it when the line is its turn, after the
+/// packet it answers. [`rx`] returns the packets sent this way too, since
+/// it reads the same pair: this program raises `eop_irq` at their end, and
+/// the host drops them.
+#[program(
+    out_count = 2,
+    set_count = 2,
+    shift(autopull, in_right = false),
+    coder(tx, nrzi, stuff_ones, stuff_len = 6, bit_steps = bit_steps),
+)]
+pub fn half_duplex(bit_steps: u8, filter_steps: u8, eop_irq: u8) {
+    assert!((1..=32).contains(&filter_steps), "usb::half_duplex: filter of 1 to 32 steps");
+    loop {
+        x = !status;
+        if x != 0 {
+            set(pins, 1); // J, and the coder starts from J
+            set(pindirs, 3);
+            pull(); // drops what the previous packet left in OSR
+            shift_out(x, 32);
+            for _ in 0..=x {
+                shift_out(pins, 1);
+            }
+            set(pins, 0);
+            set(pins, 0);
+            irq_set(eop_irq); // the end of this packet, for the receiver
+            set(pins, 1).delay(bit_steps - 1); // J for one bit
+            set(pindirs, 0);
+        }
+        // SE0 for `filter_steps` more steps: crossings between J and K are
+        // shorter. `jmp x--` is the test for x != 0 (x is not used after).
+        isr = null;
+        shift_in(pins, 2);
+        x = isr;
+        if dec(x) {
+            continue; // J or K
+        }
+        nop().delay(filter_steps - 1);
+        isr = null;
+        shift_in(pins, 2);
+        x = isr;
+        if dec(x) {
+            continue;
+        }
+        irq_set(eop_irq);
+        wait(pin(0) == 1);
+    }
+}
+
+/// CRC-16 of a data packet's payload as USB sends it: the two bytes that
+/// follow the payload.
+pub fn crc16(payload: &[u8]) -> [u8; 2] {
+    let mut crc: u16 = 0xFFFF;
+    for &byte in payload {
+        for i in 0..8 {
+            let bit = (byte >> i) & 1 == 1;
+            let top = crc & 1 == 1;
+            crc >>= 1;
+            if top != bit {
+                crc ^= 0xA001; // 0x8005 reflected
+            }
+        }
+    }
+    (!crc).to_le_bytes()
+}
+
+/// The words [`half_duplex`] takes for a packet given from its PID on, CRC
+/// included: the bit count with SYNC, minus one, then SYNC and the bytes,
+/// first bit at the bottom of each word.
+pub fn frame(packet: &[u8]) -> Vec<u32> {
+    assert!(!packet.is_empty(), "usb::frame: at least the PID");
+    let bytes: Vec<u8> = std::iter::once(0x80).chain(packet.iter().copied()).collect();
+    let mut words = vec![8 * bytes.len() as u32 - 1];
+    words.extend(bytes.chunks(4).map(|c| c.iter().rev().fold(0u32, |w, &b| w << 8 | u32::from(b))));
+    words
+}
+
 /// The bytes of a packet from the words [`rx`] returned (its count word
 /// last): the PID, the payload and the CRC. The bits sampled in the end of
 /// packet are dropped.
