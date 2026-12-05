@@ -2117,3 +2117,90 @@ fn mil1553_dual_redundant_buses() -> TestResult {
     assert_eq!(h.read(reg::IRQ), 0, "no Manchester error");
     Ok(())
 }
+
+/// An SPI mode 0 master on the target's pins: MOSI, SCK and CS on GPIO
+/// inputs 8 to 10 (`ui[5:3]`), MISO read from GPIO 0, pulled up when no
+/// one drives it. Each transfer is a CS level for the whole transfer
+/// (`selected`: CS low) and bytes; SCK has `half` clocks per phase.
+fn spi_target_run(half: usize) -> TestResult {
+    use ferisc::programs::spi;
+    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
+    let mut h = new_chip(&runtime)?;
+    let (target, select) = (spi::target(8), spi::select());
+    h.load_into(0b01, &target);
+    h.load_into(0b10, &select);
+    h.configure(0, &target, SmSetup { clkdiv: 0, pins: Pins { in_base: 8, out_base: 0, jmp_pin: 10, ..Pins::default() } });
+    h.configure(1, &select, SmSetup { clkdiv: 0, pins: Pins { in_base: 10, set_base: 0, ..Pins::default() } });
+    // The frames to send, queued before the transfers.
+    for byte in [0xA5u32, 0x3C, 0x99] {
+        h.write(reg::txf(0), byte << 24);
+    }
+    // (selected, MOSI bytes): ours, another target's, ours again.
+    let transfers: [(bool, &[u8]); 3] = [(true, &[0x12, 0x34]), (false, &[0xDE, 0xAD, 0xBE]), (true, &[0x56, 0x78, 0x9A])];
+    // The pins at each clock: (MOSI, SCK, CS), and the clocks where the
+    // master samples MISO (its rising SCK edges).
+    let mut wave: Vec<(bool, bool, bool)> = vec![(false, false, true); 4 * half];
+    let mut samples_at = Vec::new();
+    for (selected, bytes) in transfers {
+        let cs = !selected;
+        wave.extend(std::iter::repeat_n((false, false, cs), 2 * half));
+        for &byte in bytes {
+            for bit in (0..8).rev().map(|i| byte >> i & 1 == 1) {
+                wave.extend(std::iter::repeat_n((bit, false, cs), half));
+                samples_at.push((wave.len(), selected));
+                wave.extend(std::iter::repeat_n((bit, true, cs), half));
+            }
+        }
+        wave.extend(std::iter::repeat_n((false, false, cs), 2 * half));
+        wave.extend(std::iter::repeat_n((false, false, true), 4 * half));
+    }
+    let length = wave.len();
+    let miso = Rc::new(RefCell::new(Vec::new()));
+    let sink = miso.clone();
+    // The master starts once the state machines run.
+    let origin = Rc::new(std::cell::Cell::new(None::<u64>));
+    let start = origin.clone();
+    h.external = Some(Box::new(move |chip, cycle| {
+        let Some(origin) = start.get() else {
+            chip.ui_in |= 1 << 5; // CS high
+            return;
+        };
+        let t = (cycle - origin) as usize;
+        let (mosi, sck, cs) = wave.get(t).copied().unwrap_or((false, false, true));
+        chip.ui_in = (chip.ui_in & !0b11_1000) | u8::from(mosi) << 3 | u8::from(sck) << 4 | u8::from(cs) << 5;
+        let driven = chip.uio_oe & 1 == 1;
+        let level = !driven || chip.uio_out & 1 == 1;
+        sink.borrow_mut().push((level, driven, cs));
+    }));
+    h.enable(0b11);
+    origin.set(Some(h.cycle));
+    h.ticks(length + 10);
+    let miso = miso.borrow().clone();
+    // MISO is driven while CS is low only, a few clocks late (the input
+    // synchroniser and `select`).
+    for (t, &(_, driven, cs)) in miso.iter().enumerate().skip(8) {
+        if miso[t - 8..t].iter().all(|m| m.2 == cs) {
+            assert_eq!(driven, !cs, "clock {t}: MISO driven while CS is low only");
+        }
+    }
+    let mut got = Vec::new();
+    for chunk in samples_at.chunks(8) {
+        let selected = chunk[0].1;
+        let byte = chunk.iter().fold(0u8, |b, &(t, _)| b << 1 | u8::from(miso[t].0));
+        if selected {
+            got.push(byte);
+        }
+    }
+    assert_eq!(got, [0xA5, 0x3C, 0x99, 0xFF, 0xFF], "MISO, half period {half}");
+    let received: Vec<u32> = (0..5).map(|_| h.read(reg::rxf(0))).collect();
+    assert_eq!(received, [0x12, 0x34, 0x56, 0x78, 0x9A], "MOSI, half period {half}");
+    assert_eq!(h.read(reg::FSTAT) >> 8 & 1, 1, "nothing more: the other target's bytes were ignored");
+    Ok(())
+}
+
+#[test]
+fn spi_target() -> TestResult {
+    // SCK at clk / 16 and clk / 12.
+    spi_target_run(8)?;
+    spi_target_run(6)
+}

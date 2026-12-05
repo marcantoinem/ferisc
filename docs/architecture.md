@@ -423,6 +423,7 @@ in its page.
 | --- | --- | --- | --- | --- | --- |
 | UART 8N1 | `uart::tx`, `uart::rx` | 1 each | 6, 9 | TX, RX | UART decoder, generated line |
 | SPI mode 0 | `spi::master` | 1 | 2 | MOSI, SCK (side-set), MISO | MOSI looped back to MISO |
+| SPI mode 0 target (slave) | `spi::target`, `spi::select` | 1, or 2 to release MISO | 12, 4 | MOSI, SCK, CS inputs; MISO (GPIO 0 to 7 with `select`) | master model, another target on the bus, up to SCK = clk / 12 |
 | I2C controller | `i2c::controller` | 1 | 29 | SDA, SCL open drain (GPIO 0 to 7) | bus decoder, clock stretching |
 | I2C target | `i2c::monitor`, `i2c::target` | 2 | 9, 54 | SDA, SCL open drain | the controller on the same bus |
 | 1-Wire controller | `onewire::controller` | 1 | 26 | one open-drain pin | DS18B20-like device: READ ROM, CRC-8 |

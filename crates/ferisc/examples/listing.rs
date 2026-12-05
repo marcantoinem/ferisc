@@ -5,6 +5,8 @@ fn main() {
         ("uart::tx(8)", uart::tx(8)),
         ("uart::rx(8, 0)", uart::rx(8, 0)),
         ("spi::master(2, 2, 8)", spi::master(2, 2, 8)),
+        ("spi::target(8)", spi::target(8)),
+        ("spi::select()", spi::select()),
         ("can::tx()", can::tx()),
         ("can::rx(1)", can::rx(1)),
         ("hdlc::tx()", hdlc::tx()),
