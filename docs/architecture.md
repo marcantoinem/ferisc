@@ -456,11 +456,11 @@ hardware:
   computed by the line coder on both sides. Buses A and B run at once.
 - Two Ethernet ports: two receivers follow two partners' clocks at once,
   so the chip is a 2-port bridge, the host storing and forwarding frames.
-  The host link is the limit: 30 Mbit/s in quad mode, about 20 after the
-  SPI commands and status polls, carries one 10 Mbit/s stream at a time
-  with room to spare but not a receiver and a transmitter at full rate
-  together, so the bridge holds while the ports carry about half their
-  capacity.
+  The host link is the limit: a receiver and a transmitter at full rate
+  together need 20 Mbit/s plus the SPI commands and status polls. With SCK
+  at clk / 8 (30 Mbit/s raw in quad mode) the bridge holds at about half
+  the line's capacity, with SCK at clk / 6 (40 Mbit/s) at about three
+  quarters (`two_port_bridge` in `tests/ethernet.rs`).
 - Computed jumps: the quadrature counter jumps through a 16-entry table
   with `mov pc, isr`, indexed by the previous and the new pin state. The
   frontend's `place(32)` puts the table at address 32, after set-up code

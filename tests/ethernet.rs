@@ -551,14 +551,24 @@ impl Direction {
 /// B: receiver SM1 (GPIO 11), transmitter SM3 (GPIO 10 and 11). The
 /// receivers get the 8-word FIFOs, since frames come when the partner
 /// sends them; the host feeds the transmitters at its own pace. The host
-/// link (30 Mbit/s in quad mode, about 20 once the SPI commands and the
-/// status polls are paid) carries one 10 Mbit/s stream at a time with
-/// room to spare, not a receiver and a transmitter at full rate together:
-/// the bridge stores each frame and forwards it before the next one, which
-/// holds while the ports carry about half their capacity.
+/// link is the limit: a receiver and a transmitter at full rate together
+/// need 20 Mbit/s plus the SPI commands and status polls, more than SCK at
+/// clk / 8 gives (30 Mbit/s raw in quad mode).
 #[test]
 fn two_port_bridge() -> TestResult {
+    // SCK at clk / 8, the rate the datasheet guarantees: frames 7,000
+    // clocks apart, about half the line. 3,000 apart fails.
+    bridge(4, 7_000)?;
+    // SCK at clk / 6 (40 Mbit/s in quad mode): 3,000 apart, about three
+    // quarters of the line. Back to back fails.
+    bridge(3, 3_000)
+}
+
+/// Runs the bridge with the host's SCK half period `spi_half` and `gap`
+/// idle clocks after each frame.
+fn bridge(spi_half: usize, gap: usize) -> TestResult {
     let mut h = new_chip()?;
+    h.spi_half_period = spi_half;
     let tx = ethernet::tx();
     h.load_into(0b1100, &tx);
     h.configure(2, &tx, SmSetup { clkdiv: 0, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
@@ -571,12 +581,11 @@ fn two_port_bridge() -> TestResult {
     h.set_quad(true);
 
     // Port A's partner sends three frames, then port B's partner, its clock
-    // 0.5 % slow, sends two frames back. Each frame goes out on the other
-    // port before the next one arrives: about half the line's capacity.
+    // 0.5 % slow, sends two frames back.
     let from_a = vec![frame(21, 100), frame(22, 64), frame(23, 300)];
     let from_b = vec![frame(31, 80), frame(32, 200)];
-    let (line_a, _) = line_with_gaps(&from_a, 0, 0, 400, 7_000);
-    let (line_b, _) = line_with_gaps(&from_b, 0, 66, 66_000, 7_000);
+    let (line_a, _) = line_with_gaps(&from_a, 0, 0, 400, gap);
+    let (line_b, _) = line_with_gaps(&from_b, 0, 66, 60_000, gap);
     let sent: Rc<RefCell<[Vec<u8>; 2]>> = Rc::new(RefCell::new([Vec::new(), Vec::new()]));
     let sink = sent.clone();
     let origin = Rc::new(RefCell::new(None::<u64>));
@@ -610,7 +619,7 @@ fn two_port_bridge() -> TestResult {
         }
     }
     h.ticks(20_000);
-    assert_eq!(h.read(reg::FDEBUG), 0, "no FIFO overrun or underrun");
+    let fdebug = h.read(reg::FDEBUG);
     assert_eq!(ways[0].received, from_a, "port A received");
     assert_eq!(ways[1].received, from_b, "port B received");
     // Each port sent what the other received, with a fresh FCS: port A's
@@ -630,5 +639,6 @@ fn two_port_bridge() -> TestResult {
             cursor = first + bits.len() * 2 * HALF;
         }
     }
+    assert_eq!(fdebug, 0, "no FIFO overrun or underrun");
     Ok(())
 }

@@ -64,7 +64,8 @@ pub struct SmSetup {
     pub pins: Pins,
 }
 
-/// SCK half period in system clock cycles (SCK = clk / 8).
+/// SCK half period in system clock cycles (SCK = clk / 8), the rate
+/// docs/info.md guarantees.
 pub const SPI_HALF_PERIOD: usize = 4;
 
 pub struct Harness<'a> {
@@ -77,13 +78,16 @@ pub struct Harness<'a> {
     pub monitor: Option<Box<dyn FnMut(&Chip<'a>, u64) + 'a>>,
     /// Data words go on 4 lanes (HOST_CFG[0] set).
     pub quad: bool,
+    /// SCK half period in system clock cycles, [`SPI_HALF_PERIOD`] unless
+    /// a test runs the host link faster (3: SCK = clk / 6).
+    pub spi_half_period: usize,
     /// Last value written to HOST_CFG.
     pub host_cfg: u32,
 }
 
 impl<'a> Harness<'a> {
     pub fn new(chip: Chip<'a>) -> Self {
-        let mut h = Harness { chip, cycle: 0, external: None, monitor: None, quad: false, host_cfg: 0 };
+        let mut h = Harness { chip, cycle: 0, external: None, monitor: None, quad: false, host_cfg: 0, spi_half_period: SPI_HALF_PERIOD };
         h.chip.ena = 1;
         h.chip.ui_in = 0b010; // CS high
         h.chip.uio_in = 0;
@@ -129,11 +133,11 @@ impl<'a> Harness<'a> {
             let nib = (out >> (4 * n)) & 15;
             self.chip.ui_in = (self.chip.ui_in & !0b0011_1000) | ((nib as u8 >> 1) << 3);
             self.set_host_pins(false, false, nib & 1 == 1);
-            self.ticks(SPI_HALF_PERIOD);
+            self.ticks(self.spi_half_period);
             let uo = u32::from(self.chip.uo_out);
             input = input << 4 | ((uo >> 4) & 7) << 1 | uo >> 7;
             self.set_host_pins(true, false, nib & 1 == 1);
-            self.ticks(SPI_HALF_PERIOD);
+            self.ticks(self.spi_half_period);
         }
         input
     }
@@ -151,11 +155,11 @@ impl<'a> Harness<'a> {
         for bit in (0..8).rev() {
             let mosi = (out >> bit) & 1 == 1;
             self.set_host_pins(false, false, mosi);
-            self.ticks(SPI_HALF_PERIOD);
+            self.ticks(self.spi_half_period);
             // Host samples MISO at the rising edge.
             input = input << 1 | (self.chip.uo_out >> 7);
             self.set_host_pins(true, false, mosi);
-            self.ticks(SPI_HALF_PERIOD);
+            self.ticks(self.spi_half_period);
         }
         input
     }
@@ -163,9 +167,9 @@ impl<'a> Harness<'a> {
     /// One transaction: command byte then words. Returns the words read.
     pub fn transaction(&mut self, write: bool, addr: u8, words: &[u32]) -> Vec<u32> {
         self.set_host_pins(false, true, false);
-        self.ticks(SPI_HALF_PERIOD);
+        self.ticks(self.spi_half_period);
         self.set_host_pins(false, false, false);
-        self.ticks(SPI_HALF_PERIOD);
+        self.ticks(self.spi_half_period);
         self.spi_byte(u8::from(write) << 7 | (addr & 0x7F));
         let mut read = Vec::with_capacity(words.len());
         for &word in words {
@@ -181,9 +185,9 @@ impl<'a> Harness<'a> {
             read.push(value);
         }
         self.set_host_pins(false, false, false);
-        self.ticks(SPI_HALF_PERIOD);
+        self.ticks(self.spi_half_period);
         self.set_host_pins(false, true, false);
-        self.ticks(SPI_HALF_PERIOD);
+        self.ticks(self.spi_half_period);
         read
     }
 
