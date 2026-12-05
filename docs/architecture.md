@@ -427,6 +427,7 @@ in its page.
 | USB low speed | `usb::rx`, `usb::half_duplex` | 2 | 18, 24 | D-, D+ (GPIO 0 to 7 to share the pair) | TX looped back to RX; host model: control transfer; next to Ethernet |
 | HDLC | `hdlc::tx` | 1 | 16 | TX | flags, stuffing, CRC-16 |
 | 10BASE-T | `ethernet::tx`, `ethernet::rx` | 2 | 32, 19 | TD+/TD-, comparator | 802.3 encoding |
+| 10BASE-T bridge, 2 ports | `ethernet::tx`, `ethernet::rx` twice | 4 | 32, 19 | two pairs, two comparators | the host forwards frames both ways (`tests/ethernet.rs`) |
 
 Some patterns recur, and show how far the instruction set goes without new
 hardware:
@@ -447,6 +448,13 @@ hardware:
   sends it and lets go. With `usb::rx` it is a whole low-speed device on
   two state machines, so a chip runs it next to 10BASE-T (tested in
   `tests/ethernet.rs`): every state machine has its own line coder.
+- Two Ethernet ports: two receivers follow two partners' clocks at once,
+  so the chip is a 2-port bridge, the host storing and forwarding frames.
+  The host link is the limit: 30 Mbit/s in quad mode, about 20 after the
+  SPI commands and status polls, carries one 10 Mbit/s stream at a time
+  with room to spare but not a receiver and a transmitter at full rate
+  together, so the bridge holds while the ports carry about half their
+  capacity.
 - Computed jumps: the quadrature counter jumps through a 16-entry table
   with `mov pc, isr`, indexed by the previous and the new pin state. The
   frontend's `place(32)` puts the table at address 32, after set-up code

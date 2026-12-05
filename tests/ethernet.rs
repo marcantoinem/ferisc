@@ -214,7 +214,13 @@ fn tx_link_pulses() -> TestResult {
 /// `stretch`, every that many half bits lasts one clock longer (or shorter
 /// with a negative value), a transmitter clock off by about 1 / (3 * stretch).
 fn line(frames: &[Vec<u8>], skip: usize, stretch: i64) -> (Vec<bool>, Vec<u64>) {
-    let mut line = vec![false; 400];
+    line_with_gaps(frames, skip, stretch, 400, 600)
+}
+
+/// [`line`] with `lead` idle clocks before the link pulse and `gap` idle
+/// clocks after each frame.
+fn line_with_gaps(frames: &[Vec<u8>], skip: usize, stretch: i64, lead: usize, gap: usize) -> (Vec<bool>, Vec<u64>) {
+    let mut line = vec![false; lead];
     line.extend([true; 6]);
     line.extend([false; 1200]);
     let mut data_starts = Vec::new();
@@ -234,7 +240,7 @@ fn line(frames: &[Vec<u8>], skip: usize, stretch: i64) -> (Vec<bool>, Vec<u64>) 
             line.extend(std::iter::repeat_n(level, clocks));
         }
         line.extend([true; 18]); // 300 ns
-        line.extend([false; 600]);
+        line.extend(std::iter::repeat_n(false, gap));
     }
     line.extend([false; 2000]);
     (line, data_starts)
@@ -401,5 +407,228 @@ fn ethernet_and_usb_together() -> TestResult {
     assert!(both > 3 * 1000, "both pairs busy for {both} clocks only");
     assert_eq!(host.borrow().collisions, 0);
     assert_eq!(h.read(reg::IRQ), 0, "no flag left");
+    Ok(())
+}
+
+/// One direction of the bridge as the host firmware sees it: a receiver
+/// on one port and the transmitter of the other. The firmware has no FIFO
+/// levels: it learns that a frame starts from `FSTAT`, then paces its reads
+/// and writes by the clock, as a timer would.
+struct Direction {
+    rx_sm: u8,
+    tx_sm: u8,
+    frame_irq: u8,
+    /// FIFO depths of the two state machines.
+    rx_depth: usize,
+    tx_depth: usize,
+    /// Receiving: the clock by which the first word was there, the words.
+    rx_start: Option<u64>,
+    got: Vec<u32>,
+    received: Vec<Vec<u8>>,
+    /// Frames waiting for the transmitter, as FIFO words.
+    out: std::collections::VecDeque<Vec<u32>>,
+    /// Sending: the words of the frame, how many are written, the clock by
+    /// which the first data bit has gone out for sure.
+    sending: Option<(Vec<u32>, usize, u64)>,
+    /// The transmitter takes a new frame from this clock on.
+    tx_free_at: u64,
+}
+
+impl Direction {
+    fn new(rx_sm: u8, tx_sm: u8, frame_irq: u8, rx_depth: usize, tx_depth: usize) -> Direction {
+        Direction {
+            rx_sm,
+            tx_sm,
+            frame_irq,
+            rx_depth,
+            tx_depth,
+            rx_start: None,
+            got: Vec::new(),
+            received: Vec::new(),
+            out: Default::default(),
+            sending: None,
+            tx_free_at: 0,
+        }
+    }
+
+    /// Words the receiver has pushed at least: the first one by `rx_start`,
+    /// then one per word time, never more than the FIFO holds.
+    fn rx_ready(&self, now: u64) -> usize {
+        let pushed = self.rx_start.map_or(0, |start| 1 + ((now - start) / WORD) as usize);
+        pushed.min(self.got.len() + self.rx_depth)
+    }
+
+    /// One turn of the firmware for this direction.
+    fn serve(&mut self, h: &mut Harness<'_>, fstat: u32, forward: &mut Vec<Vec<u32>>) {
+        let now = h.cycle;
+        let rx_empty = fstat >> (8 + self.rx_sm) & 1 == 1;
+        let rx_full = fstat & 1 << self.rx_sm != 0;
+        if self.rx_start.is_none() && !rx_empty {
+            self.rx_start = Some(now);
+        }
+        if self.rx_start.is_some() {
+            let ended = h.read(reg::IRQ) >> self.frame_irq & 1 == 1;
+            // Words there for sure: all of them when the FIFO is full, one
+            // when it is not empty, and while the frame lasts, those the
+            // clock says were pushed (minus two, in case it ended since).
+            let mut ready = if rx_full { self.rx_depth } else { usize::from(!rx_empty) };
+            if !ended {
+                ready = ready.max(self.rx_ready(h.cycle).saturating_sub(self.got.len() + 2));
+            }
+            if !ended && ready >= 2.min(self.rx_depth / 2) {
+                let burst = h.read_burst(reg::rxf(self.rx_sm), ready.min(self.rx_depth));
+                self.got.extend(burst);
+            } else if ended {
+                // The words stopped: the frame has ended. The rest, up to
+                // the count word.
+                let is_count = |got: &[u32]| got.last().is_some_and(|&n| (n as usize + 1) / 32 + 1 == got.len() - 1);
+                while !is_count(&self.got) {
+                    self.got.push(h.read(reg::rxf(self.rx_sm)));
+                    assert!(self.got.len() < 400, "SM{}: no count word, FDEBUG {:08x}, cycle {}", self.rx_sm, h.read(reg::FDEBUG), h.cycle);
+                }
+                h.write(reg::IRQ, 1 << self.frame_irq);
+                let count = self.got.pop().unwrap() as usize + 1;
+                let mut bits = Vec::new();
+                for (i, &word) in self.got.iter().enumerate() {
+                    let (lo, hi) = if i + 1 == self.got.len() { (32 - count % 32, 32) } else { (0, 32) };
+                    bits.extend((lo..hi).map(|b| word >> b & 1 == 1));
+                }
+                let bytes: Vec<u8> = bits[..count / 8 * 8].chunks(8).map(|b| b.iter().rev().fold(0u8, |a, &x| a << 1 | u8::from(x))).collect();
+                // The firmware checks the FCS and forwards the frame without it.
+                let fcs_ok = crc_wide(32, CRC32_POLY, 0xFFFF_FFFF, &lsb_first(&bytes)) == 0xC704_DD7B;
+                assert!(fcs_ok, "SM{}: FCS of a {}-byte frame, FDEBUG {:08x}", self.rx_sm, bytes.len(), h.read(reg::FDEBUG));
+                let frame = bytes[..bytes.len() - 4].to_vec();
+                let mut queue = vec![8 * frame.len() as u32 - 1];
+                queue.extend(words(&frame));
+                forward.push(queue);
+                self.received.push(frame);
+                self.rx_start = None;
+                self.got.clear();
+            }
+        }
+        let now = h.cycle;
+        match self.sending.take() {
+            None if now >= self.tx_free_at => {
+                if let Some(queue) = self.out.pop_front() {
+                    let first = queue.len().min(4);
+                    h.write_burst(reg::txf(self.tx_sm), &queue[..first]);
+                    // The count word was in by the end of its own SPI word;
+                    // the transmitter takes it within one idle-loop turn
+                    // (34 steps), then sends the preamble (64 bits).
+                    let first_bit = now + 4 + 64 + 64 + 34 + 64 * 2 * HALF as u64 + 16;
+                    let bits = 8 * (queue.len() as u64 - 1) * 4 + 32;
+                    // FCS, end of transmission, the gap loop.
+                    self.tx_free_at = first_bit + bits * 2 * HALF as u64 + 16 + 18 * 32 + 64;
+                    self.sending = Some((queue, first, first_bit));
+                }
+            }
+            None => {}
+            Some((queue, written, first_bit)) => {
+                // Data words taken: one as each word's first bit goes out.
+                let taken = 1 + if now >= first_bit { ((now - first_bit) / WORD) as usize + 1 } else { 0 };
+                let free = self.tx_depth - (written - taken.min(written));
+                let burst = free.min(queue.len() - written).min(4);
+                let written = if burst >= 2 || (burst > 0 && written + burst == queue.len()) {
+                    h.write_burst(reg::txf(self.tx_sm), &queue[written..written + burst]);
+                    written + burst
+                } else {
+                    written
+                };
+                if written < queue.len() {
+                    self.sending = Some((queue, written, first_bit));
+                }
+            }
+        }
+    }
+}
+
+/// A two-port 10BASE-T bridge on the four state machines: the host, in
+/// quad mode, checks the FCS of each frame one port receives and queues
+/// the frame on the other port's transmitter, which adds a new FCS. Four
+/// line coders at work, the receivers following each partner's clock.
+///
+/// Port A: receiver SM0 (GPIO 12), transmitter SM2 (GPIO 8 and 9). Port
+/// B: receiver SM1 (GPIO 11), transmitter SM3 (GPIO 10 and 11). The
+/// receivers get the 8-word FIFOs, since frames come when the partner
+/// sends them; the host feeds the transmitters at its own pace. The host
+/// link (30 Mbit/s in quad mode, about 20 once the SPI commands and the
+/// status polls are paid) carries one 10 Mbit/s stream at a time with
+/// room to spare, not a receiver and a transmitter at full rate together:
+/// the bridge stores each frame and forwards it before the next one, which
+/// holds while the ports carry about half their capacity.
+#[test]
+fn two_port_bridge() -> TestResult {
+    let mut h = new_chip()?;
+    let tx = ethernet::tx();
+    h.load_into(0b1100, &tx);
+    h.configure(2, &tx, SmSetup { clkdiv: 0, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
+    h.configure(3, &tx, SmSetup { clkdiv: 0, pins: Pins { out_base: 10, set_base: 10, ..Pins::default() } });
+    let (rx_a, rx_b) = (ethernet::rx(0, 0), ethernet::rx(1, 1));
+    h.load_into(0b0001, &rx_a);
+    h.load_into(0b0010, &rx_b);
+    h.configure(0, &rx_a, SmSetup { clkdiv: 0, pins: Pins { in_base: 12, ..Pins::default() } });
+    h.configure(1, &rx_b, SmSetup { clkdiv: 0, pins: Pins { in_base: 11, ..Pins::default() } });
+    h.set_quad(true);
+
+    // Port A's partner sends three frames, then port B's partner, its clock
+    // 0.5 % slow, sends two frames back. Each frame goes out on the other
+    // port before the next one arrives: about half the line's capacity.
+    let from_a = vec![frame(21, 100), frame(22, 64), frame(23, 300)];
+    let from_b = vec![frame(31, 80), frame(32, 200)];
+    let (line_a, _) = line_with_gaps(&from_a, 0, 0, 400, 7_000);
+    let (line_b, _) = line_with_gaps(&from_b, 0, 66, 66_000, 7_000);
+    let sent: Rc<RefCell<[Vec<u8>; 2]>> = Rc::new(RefCell::new([Vec::new(), Vec::new()]));
+    let sink = sent.clone();
+    let origin = Rc::new(RefCell::new(None::<u64>));
+    h.external = Some(Box::new(move |chip, cycle| {
+        let start = *origin.borrow_mut().get_or_insert(cycle);
+        let t = (cycle - start) as usize;
+        let a = line_a.get(t).copied().unwrap_or(false);
+        let b = line_b.get(t).copied().unwrap_or(false);
+        chip.ui_in = (chip.ui_in & 0x3F) | u8::from(a) << 7 | u8::from(b) << 6;
+        let mut sent = sink.borrow_mut();
+        sent[0].push(chip.uo_out & 3);
+        sent[1].push(chip.uo_out >> 2 & 3);
+    }));
+    h.enable(0b1111);
+
+    // A to B, B to A.
+    let mut ways = [Direction::new(0, 3, 0, 8, 4), Direction::new(1, 2, 1, 8, 4)];
+    let total = from_a.len() + from_b.len();
+    let limit = h.cycle + 400_000;
+    loop {
+        let done = ways.iter().map(|w| w.received.len()).sum::<usize>() == total;
+        if done && ways.iter().all(|w| w.sending.is_none() && w.out.is_empty()) {
+            break;
+        }
+        assert!(h.cycle < limit, "the bridge stalled");
+        let fstat = h.read(reg::FSTAT);
+        for index in 0..2 {
+            let mut forward = Vec::new();
+            ways[index].serve(&mut h, fstat, &mut forward);
+            ways[index].out.extend(forward);
+        }
+    }
+    h.ticks(20_000);
+    assert_eq!(h.read(reg::FDEBUG), 0, "no FIFO overrun or underrun");
+    assert_eq!(ways[0].received, from_a, "port A received");
+    assert_eq!(ways[1].received, from_b, "port B received");
+    // Each port sent what the other received, with a fresh FCS: port A's
+    // pair is GPIO 8 and 9, port B's GPIO 10 and 11.
+    let sent = sent.borrow();
+    for (index, frames) in [(0, &from_b), (1, &from_a)] {
+        let samples = &sent[index];
+        let mut cursor = 0;
+        for (n, frame) in frames.iter().enumerate() {
+            let first = cursor + samples[cursor..].iter().position(|&s| s == LOW).expect("a frame");
+            let bits = [preamble(), line_bits(frame)].concat();
+            for (i, &level) in manchester_encode(&bits).iter().enumerate() {
+                let at = first + i * HALF;
+                let want = if level { HIGH } else { LOW };
+                assert!(samples[at..at + HALF].iter().all(|&s| s == want), "port {index}, frame {n}: half bit {i}");
+            }
+            cursor = first + bits.len() * 2 * HALF;
+        }
+    }
     Ok(())
 }
