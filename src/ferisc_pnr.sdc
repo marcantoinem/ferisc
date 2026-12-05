@@ -44,6 +44,19 @@
 # - Idempotent: the design records the bypass (block property
 #   ferisc_sram_clk_bypass), and a second run in the same or a later
 #   ResizerTimingPostCTS does nothing.
+#
+# SRAM input hold
+# ---------------
+# The inputs of the SRAMs (address, data, write enable) come from flops and
+# must hold after the SRAM clock, which a few delay buffers and a long wire
+# bring to the macro. Timing repair works on estimated wires, and after
+# routing that clock arrives up to 0.5 ns later than it assumed: depending
+# on the placement, an address bit then misses hold at the fast corner by
+# some tens of picoseconds. In the timing repair steps only
+# (OpenROAD.ResizerTiming*), the hold uncertainty at the four SRAM clock
+# pins is FERISC_SRAM_HOLD_EXTRA (0.25 ns) larger, so that repair pads these
+# hundred or so paths that much more. Sign-off STA reads this file too and
+# keeps the normal uncertainty.
 
 source $::env(SCRIPTS_DIR)/base.sdc
 
@@ -169,5 +182,20 @@ if {[info exists ::env(STEP_ID)] && $::env(STEP_ID) eq "OpenROAD.ResizerTimingPo
     if {[info exists ::env(FERISC_SRAM_CLK_KEEP)]} { set ferisc_keep $::env(FERISC_SRAM_CLK_KEEP) }
     if {[catch {ferisc_eco::bypass $ferisc_keep} ferisc_err]} {
         puts "\[WARNING\] ferisc: SRAM clock bypass failed, design left as is: $ferisc_err"
+    }
+}
+
+if {[info exists ::env(STEP_ID)] && [string match "OpenROAD.ResizerTiming*" $::env(STEP_ID)]} {
+    set ferisc_sram_clk [get_pins -quiet {*imem_*sram/A_CLK}]
+    if {[llength $ferisc_sram_clk] > 0} {
+        set ferisc_hold 0.25
+        if {[info exists ::env(CLOCK_UNCERTAINTY_CONSTRAINT)]} { set ferisc_hold $::env(CLOCK_UNCERTAINTY_CONSTRAINT) }
+        set ferisc_extra 0.25
+        if {[info exists ::env(FERISC_SRAM_HOLD_EXTRA)]} { set ferisc_extra $::env(FERISC_SRAM_HOLD_EXTRA) }
+        set ferisc_hold [expr {$ferisc_hold + $ferisc_extra}]
+        set_clock_uncertainty -hold $ferisc_hold $ferisc_sram_clk
+        puts "\[INFO\] ferisc: hold uncertainty $ferisc_hold ns at [llength $ferisc_sram_clk] SRAM clock pins for timing repair."
+    } else {
+        puts "\[WARNING\] ferisc: SRAM clock pins not found, no extra hold margin on the SRAM inputs."
     }
 }
