@@ -90,7 +90,7 @@ module ferisc_hold_low #(
     always_latch begin
         if (!clk) held = d;
     end
-    ferisc_data_delay #(.WIDTH(WIDTH)) held_delay (.a(held), .x(q));
+    ferisc_data_delay #(.WIDTH(WIDTH), .STAGES(2)) held_delay (.a(held), .x(q));
 `endif
 endmodule
 
@@ -131,22 +131,32 @@ module ferisc_gate_delay (
 `endif
 endmodule
 
-// Delay on the master latch output. Routed parasitics take about 0.25 ns off
-// the master-to-word hold checks in the fast corner compared with what the
-// hold-repair step sees, so a fixed delay keeps those checks positive
-// whatever the routing. With FERISC_IHP_CELLS it is one IHP delay cell per
-// bit; otherwise it is a wire.
+// Delay on the master latch output (and, with one stage, on the latch RAM
+// read data). The word latches of a latch RAM open on gated clocks whose
+// insertion delay differs from the master latches' clock, and routed
+// parasitics take up to a few tenths of a nanosecond off the master-to-word
+// hold checks in the fast corner compared with what the hold-repair step
+// sees. A fixed delay keeps those checks positive whatever the placement and
+// routing: with LibreLane 3.1.0.dev8 one stage left them at -0.02 to +0.02 ns
+// depending on the run, so the master latch uses two. With FERISC_IHP_CELLS
+// it is STAGES IHP delay cells in series per bit; otherwise it is a wire.
 module ferisc_data_delay #(
-    parameter int WIDTH = 32
+    parameter int WIDTH = 32,
+    parameter int STAGES = 1
 ) (
     input  wire [WIDTH-1:0] a,
     output wire [WIDTH-1:0] x
 );
 `ifdef FERISC_IHP_CELLS
-    genvar i;
+    genvar i, j;
     generate
         for (i = 0; i < WIDTH; i = i + 1) begin : bit_delay
-            (* keep *) sg13cmos5l_dlygate4sd3_1 d0 (.A(a[i]), .X(x[i]));
+            wire [STAGES:0] c;
+            assign c[0] = a[i];
+            for (j = 0; j < STAGES; j = j + 1) begin : stage
+                (* keep *) sg13cmos5l_dlygate4sd3_1 d0 (.A(c[j]), .X(c[j+1]));
+            end
+            assign x[i] = c[STAGES];
         end
     endgenerate
 `else
