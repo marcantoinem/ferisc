@@ -211,7 +211,6 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           name: tt_submission
-          path: tt_submission
       - name: Set up Python
         if: runner.environment != 'github-hosted'
         uses: actions/setup-python@v6
