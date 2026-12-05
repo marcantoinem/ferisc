@@ -25,7 +25,7 @@ $(BUILD)/ref.sv: $(REF) $(REF_RAM)
 	| sed -e 's/\\ferisc::/\\ref::/g' -e 's/\\std::/\\refstd::/g' -e 's/\\core::/\\refcore::/g' \
 	      -e 's/tt_um_marcantoinem_ferisc/ref_top/g' -e 's/pynq_top/ref_pynq_top/g' \
 	      -e 's/clk_wiz_200/ref_clk_wiz_200/g' \
-	      -e 's/ferisc_\(latch_ram\|hold_low\|gate_delay\|data_delay\|read_delay\|imem\)/ref_\1/g' > $@
+	      -e 's/ferisc_\(latch_ram\|hold_low\|gate_delay\|data_delay\|read_port\|imem\)/ref_\1/g' > $@
 
 $(BUILD)/lockstep.vvp: tb.sv $(BUILD)/ref.sv $(SRC)/ferisc.sv $(SRC)/ferisc_ram.sv
 	$(IVERILOG) -g2012 -s tb -o $@ $(SRC)/ferisc.sv $(SRC)/ferisc_ram.sv $(BUILD)/ref.sv tb.sv

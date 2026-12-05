@@ -96,20 +96,29 @@ endmodule
 
 `default_nettype wire
 
-// Read data of a latch RAM. The word latches open on gated clocks that leave
-// the clock tree near its root, a few tenths of a nanosecond before the flops
-// that read them, so the read paths start with that much less hold margin
-// than flop-to-flop paths. One delay cell per bit after the read mux gives it
-// back (see ferisc_data_delay). Unlike the write side these cells are not
-// don't-touch: the read mux output can be a long net, and design repair must
-// be able to buffer it in front of them.
-module ferisc_read_delay #(
+// Read port of a latch RAM: the word at `addr`, delayed. The word latches
+// open on gated clocks that leave the clock tree near its root, a few tenths
+// of a nanosecond before the flops that read them, so the read paths start
+// with that much less hold margin than flop-to-flop paths. One delay cell
+// per bit after the read mux gives it back (see ferisc_data_delay).
+//
+// The flow must keep those cells: they are don't-touch (RSZ_DONT_TOUCH_RX
+// "read_delay"), otherwise buffer removal before design repair takes them
+// out. Their input nets `rdata` are don't-touch too, so that repair never
+// tries to buffer in front of a don't-touch pin. The module name must not
+// contain "read_delay": the regex would then also match the read mux and
+// the address and output nets, which design repair has to buffer.
+module ferisc_read_port #(
+    parameter int WORDS = 8,
+    parameter int AW = 3,
     parameter int WIDTH = 32
 ) (
-    input  wire [WIDTH-1:0] d,
-    output wire [WIDTH-1:0] q
+    input  wire [WORDS*WIDTH-1:0] words,
+    input  wire [AW-1:0]          addr,
+    output wire [WIDTH-1:0]       q
 );
-    ferisc_data_delay #(.WIDTH(WIDTH)) read_delay (.a(d), .x(q));
+    wire [WIDTH-1:0] rdata = words[addr*WIDTH +: WIDTH];
+    ferisc_data_delay #(.WIDTH(WIDTH)) read_delay (.a(rdata), .x(q));
 endmodule
 
 // Delay on a clock-gate enable. On silicon the enable must still hold its old
@@ -131,8 +140,8 @@ module ferisc_gate_delay (
 `endif
 endmodule
 
-// Delay on the master latch output (and, with one stage, on the latch RAM
-// read data). The word latches of a latch RAM open on gated clocks whose
+// Delay on the master latch output (two stages) and on the latch RAM read
+// data (one stage). The word latches of a latch RAM open on gated clocks whose
 // insertion delay differs from the master latches' clock, and routed
 // parasitics take up to a few tenths of a nanosecond off the master-to-word
 // hold checks in the fast corner compared with what the hold-repair step

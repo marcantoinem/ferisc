@@ -40,13 +40,21 @@ pub entity latch_ram<#uint WORDS, #uint AW, #uint WIDTH>(
 }
 
 #[no_mangle(all)]
-extern entity ferisc_read_delay<#uint WIDTH>(d: uint<WIDTH>, q: inv uint<WIDTH>);
+extern entity ferisc_read_port<#uint WORDS, #uint AW, #uint WIDTH>(
+    words: [uint<WIDTH>; WORDS],
+    addr: uint<AW>,
+    q: inv uint<WIDTH>,
+);
 
-/// Read data of `latch_ram` on its way to flops: a delay cell per bit on
-/// silicon (src/ferisc_ram.sv), a wire in simulation.
-pub entity read_delay<#uint WIDTH>(d: uint<WIDTH>) -> uint<WIDTH> {
+/// Read port of `latch_ram`: the word at `addr`, on its way to flops. A
+/// delay cell per bit follows the read mux on silicon (src/ferisc_ram.sv);
+/// in simulation it is a plain mux.
+pub entity read_port<#uint WORDS, #uint AW, #uint WIDTH>(
+    words: [uint<WIDTH>; WORDS],
+    addr: uint<AW>,
+) -> uint<WIDTH> {
     let q = inst new_mut_wire();
-    let _ = inst ferisc_read_delay::<WIDTH>(d, q);
+    let _ = inst ferisc_read_port::<WORDS, AW, WIDTH>(words, addr, q);
     inst read_mut_wire(q)
 }
 

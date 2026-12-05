@@ -1,5 +1,5 @@
 use super::ram::latch_ram;
-use super::ram::read_delay;
+use super::ram::read_port;
 
 pub struct FifoStatus {
     // Oldest word, valid when the FIFO is not empty.
@@ -43,7 +43,7 @@ pub entity fifo_held<#uint D, #uint AW>(
         clk, do_push && !flush, wr_addr, push.unwrap_or(0u32), push_held
     );
     // The word latches clock earlier than the flops that read the head.
-    let head = inst read_delay::<32>(mem[rd_addr]);
+    let head = inst read_port::<D, AW, 32>(mem, rd_addr);
 
     reg(clk) wr_ptr: uint<4> reset(rst: 0u4) =
         if flush { 0u4 } else if do_push { wr_ptr +. 1u4 } else { wr_ptr };
