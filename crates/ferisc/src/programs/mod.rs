@@ -7,6 +7,7 @@
 pub mod can;
 pub mod ethernet;
 pub mod hdlc;
+pub mod i2c;
 pub mod spi;
 pub mod uart;
 pub mod usb;

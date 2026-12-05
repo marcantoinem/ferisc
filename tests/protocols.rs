@@ -283,3 +283,167 @@ fn usb_low_speed_data_packets() -> TestResult {
     }
     Ok(())
 }
+
+/// What happened on an I2C bus, decoded from its two lines.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum I2cEvent {
+    Start,
+    Stop,
+    /// A byte and its ACK bit (true when acknowledged, SDA low).
+    Byte(u8, bool),
+}
+
+/// Decodes the START and STOP conditions and the 9-bit groups from levels
+/// of (SDA, SCL), one pair per clock.
+fn i2c_decode(trace: &[(bool, bool)]) -> Vec<I2cEvent> {
+    let mut events = Vec::new();
+    let mut bits: Vec<bool> = Vec::new();
+    for w in trace.windows(2) {
+        let ((sda0, scl0), (sda1, scl1)) = (w[0], w[1]);
+        if scl0 && scl1 && sda0 && !sda1 {
+            events.push(I2cEvent::Start);
+            bits.clear();
+        } else if scl0 && scl1 && !sda0 && sda1 {
+            // The rising edge of SCL before a STOP looks like a first bit.
+            assert_eq!(bits.len(), 1, "STOP inside a byte");
+            bits.clear();
+            events.push(I2cEvent::Stop);
+        } else if !scl0 && scl1 {
+            bits.push(sda1);
+            if bits.len() == 9 {
+                let byte = bits[..8].iter().fold(0u8, |b, &bit| b << 1 | u8::from(bit));
+                events.push(I2cEvent::Byte(byte, !bits[8]));
+                bits.clear();
+            }
+        }
+    }
+    events
+}
+
+/// The controller on SM0 (SDA GPIO 0, SCL GPIO 1) and the three parts of a
+/// target on SM1 to SM3 (SDA GPIO 2, SCL GPIO 3), wired to one bus with
+/// pull-ups. An external device stretches the clock after every ACK bit.
+#[test]
+fn i2c_controller_and_target_share_a_bus() -> TestResult {
+    use ferisc::programs::i2c;
+    use I2cEvent::{Byte, Start, Stop};
+    const ADDRESS: u8 = 0x42;
+    const STRETCH: u64 = 400;
+    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
+    let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
+    let mut h = Harness::new(chip);
+    let trace = Rc::new(RefCell::new(Vec::<(bool, bool)>::new()));
+    let sink = trace.clone();
+    // The stretching device counts SCL falling edges since the last START.
+    let (mut edges, mut held_until, mut last) = (0u32, 0u64, (true, true));
+    h.external = Some(Box::new(move |chip, cycle| {
+        let (out, oe) = (chip.uio_out, chip.uio_oe);
+        assert_eq!(out & oe & 0x0F, 0, "an open-drain line driven high");
+        let sda = oe & 0b0101 == 0;
+        let mut scl = oe & 0b1010 == 0;
+        if !scl && last.1 {
+            edges += 1;
+            if edges % 9 == 0 {
+                held_until = cycle + STRETCH;
+            }
+        }
+        if cycle < held_until {
+            scl = false;
+        }
+        if scl && last.1 && sda != last.0 && !sda {
+            edges = 0; // START: the next falling edge starts a byte
+        }
+        last = (sda, scl);
+        sink.borrow_mut().push((sda, scl));
+        let lines = u8::from(sda) | u8::from(scl) << 1;
+        chip.uio_in = lines | lines << 2;
+    }));
+
+    let controller = i2c::controller(4);
+    let (monitor, write, read) = (i2c::monitor(0, 2), i2c::target_write(0), i2c::target_read(1));
+    h.load_into(0b0001, &controller);
+    h.load_into(0b0010, &write);
+    h.load_into(0b0100, &read);
+    h.load_into(0b1000, &monitor);
+    let bus = |sda: u8| Pins { set_base: sda, out_base: sda, in_base: sda, jmp_pin: sda, ..Pins::default() };
+    // 5 clocks per step: a bit is 100 clocks.
+    h.configure(0, &controller, SmSetup { clkdiv: 4, pins: bus(0) });
+    h.configure(1, &write, SmSetup { clkdiv: 0, pins: bus(2) });
+    h.configure(2, &read, SmSetup { clkdiv: 0, pins: bus(2) });
+    h.configure(3, &monitor, SmSetup { clkdiv: 0, pins: Pins { in_base: 2, jmp_pin: 3, ..Pins::default() } });
+    for sm in 0..3 {
+        h.exec(sm, instr!(set(pins, 0)));
+        h.exec(sm, instr!(set(pindirs, 0)));
+    }
+    h.write(reg::txf(1), u32::from(ADDRESS));
+    h.write(reg::txf(2), u32::from(ADDRESS));
+    h.enable(0b1111);
+    h.ticks(100);
+
+    let run = |h: &mut Harness<'_>, words: &[u32]| -> Vec<u32> {
+        for &w in words {
+            h.write(reg::txf(0), w);
+        }
+        h.ticks(words.len() * 1500 + 1000);
+        (0..words.len()).map(|_| h.read(reg::rxf(0))).collect()
+    };
+    let decoded = |trace: &Rc<RefCell<Vec<(bool, bool)>>>| {
+        if std::env::var("I2C_DUMP").is_ok() {
+            let t = trace.borrow();
+            for i in 1..t.len() {
+                if t[i] != t[i - 1] {
+                    eprintln!("{i}: sda {} scl {}", t[i].0 as u8, t[i].1 as u8);
+                }
+            }
+        }
+        let events = i2c_decode(&trace.borrow());
+        trace.borrow_mut().clear();
+        events
+    };
+    let w = ADDRESS << 1;
+
+    // A write of two bytes.
+    let replies = run(&mut h, &[i2c::write(true, w, false), i2c::write(false, 0x10, false), i2c::write(false, 0xA5, true)]);
+    assert_eq!(replies, [u32::from(w) << 1, 0x10 << 1, 0xA5 << 1], "all acknowledged, bytes read back");
+    assert_eq!(decoded(&trace), [Start, Byte(w, true), Byte(0x10, true), Byte(0xA5, true), Stop]);
+    assert_eq!([h.read(reg::rxf(1)), h.read(reg::rxf(1))], [0x10, 0xA5], "the target got the bytes");
+    assert_eq!(h.read(reg::FSTAT) >> 8 & 0b10, 0b10, "and nothing more");
+    assert_eq!(h.read(reg::IRQ), 1 << 2, "STOP flag");
+    h.write(reg::IRQ, 1 << 2);
+
+    // Another address: nobody acknowledges.
+    let replies = run(&mut h, &[i2c::write(true, 0x23 << 1, true)]);
+    assert_eq!(replies, [(0x23 << 2) | 1]);
+    assert_eq!(decoded(&trace), [Start, Byte(0x23 << 1, false), Stop]);
+    assert_eq!(h.read(reg::FSTAT) >> 8 & 0b10, 0b10, "the target took nothing");
+
+    // A register read: write the register number, repeated START, read
+    // three bytes.
+    for byte in [0x3C, 0xC3, 0x00] {
+        h.write(reg::txf(2), byte);
+    }
+    let replies = run(
+        &mut h,
+        &[
+            i2c::write(true, w, false),
+            i2c::write(false, 0x05, false),
+            i2c::write(true, w | 1, false),
+            i2c::read(false, false),
+            i2c::read(false, false),
+            i2c::read(true, true),
+        ],
+    );
+    assert_eq!(replies, [u32::from(w) << 1, 0x05 << 1, u32::from(w | 1) << 1, 0x3C << 1, 0xC3 << 1, 1]);
+    assert_eq!(
+        decoded(&trace),
+        [Start, Byte(w, true), Byte(0x05, true), Start, Byte(w | 1, true), Byte(0x3C, true), Byte(0xC3, true), Byte(0x00, false), Stop]
+    );
+    assert_eq!(h.read(reg::rxf(1)), 0x05);
+    assert_eq!(h.read(reg::FSTAT) >> 8 & 0b110, 0b110, "both target FIFOs empty");
+
+    // Back to back: the target still follows.
+    let replies = run(&mut h, &[i2c::write(true, w, false), i2c::write(false, 0x77, true)]);
+    assert_eq!(replies, [u32::from(w) << 1, 0x77 << 1]);
+    assert_eq!(h.read(reg::rxf(1)), 0x77);
+    Ok(())
+}
