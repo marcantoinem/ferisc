@@ -95,6 +95,9 @@ pub struct Config {
     /// `jmp pin` tests this IRQ flag, 0 to 7, instead of a GPIO, and a
     /// taken jump clears it.
     pub jmp_irq: Option<u8>,
+    /// A `wait` that stalls counts X down once per step and gives up when X
+    /// is 0: `jmp(!x, ...)` right after it catches the timeout.
+    pub wait_timeout: bool,
 }
 
 impl Config {

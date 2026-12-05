@@ -10,7 +10,10 @@ use syn::{Block, Expr, FnArg, Ident, ItemFn, Pat, ReturnType, Stmt, Token};
 
 /// Program options: the side-set width and the state machine settings of
 /// `ferisc::config::Config`.
-const OPTIONS: [&str; 6] = ["side_set", "out_count", "set_count", "jmp_irq", "shift", "coder"];
+const OPTIONS: [&str; 7] = ["side_set", "out_count", "set_count", "jmp_irq", "wait_timeout", "shift", "coder"];
+
+/// Options that are flags: a bare name means `= true`.
+const FLAG_OPTIONS: [&str; 1] = ["wait_timeout"];
 
 /// Fields of `ferisc::config::Shift` and `Coder`; flags first.
 const SHIFT_FIELDS: (&[&str], &[&str]) =
@@ -34,6 +37,10 @@ struct Options(Vec<(Ident, OptionValue)>);
 
 fn is_option(name: &Ident) -> bool {
     OPTIONS.iter().any(|option| name == option)
+}
+
+fn is_flag_option(name: &Ident) -> bool {
+    FLAG_OPTIONS.iter().any(|option| name == option)
 }
 
 impl Options {
@@ -82,6 +89,8 @@ impl Options {
                 }
             }
             OptionValue::Fields(fields)
+        } else if is_flag_option(&name) && !input.peek(Token![=]) {
+            OptionValue::Value(syn::parse_quote!(true))
         } else {
             input.parse::<Token![=]>()?;
             OptionValue::Value(input.parse()?)
@@ -121,7 +130,9 @@ impl Parse for Inline {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let mut options = Options::default();
         while input.peek(Ident)
-            && (input.peek2(Token![=]) && !input.peek2(Token![==]) || input.peek2(syn::token::Paren))
+            && (input.peek2(Token![=]) && !input.peek2(Token![==])
+                || input.peek2(syn::token::Paren)
+                || input.peek2(Token![;]) && is_flag_option(&input.fork().parse()?))
         {
             let name: Ident = input.fork().parse()?;
             let fields = input.peek2(syn::token::Paren);
@@ -201,7 +212,14 @@ fn program_expr(name: &str, options: &Options, stmts: &[Stmt]) -> syn::Result<pr
         }),
         _ => None,
     };
-    let (settings, counts) = (settings.iter().flatten(), counts.iter().flatten().chain(&jmp_irq));
+    let wait_timeout = match options.get("wait_timeout") {
+        Some(OptionValue::Value(value)) => Some(quote! {
+            __ferisc_program.config.wait_timeout = #value;
+        }),
+        _ => None,
+    };
+    let (settings, counts) =
+        (settings.iter().flatten(), counts.iter().flatten().chain(&jmp_irq).chain(&wait_timeout));
     // Option names point at their documentation, for hover in an editor.
     let option_refs = options.0.iter().map(|(name, _)| quote!(let _ = ::ferisc::builtins::options::#name;));
     Ok(quote! {{

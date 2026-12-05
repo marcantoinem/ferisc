@@ -511,6 +511,7 @@ fn programs_carry_their_setup() {
         out_count: 2,
         set_count: 0,
         jmp_irq: None,
+        wait_timeout: false,
     };
     assert_eq!(program.config, expected);
     assert_eq!(program.relocated(4).config, expected);
@@ -524,6 +525,23 @@ fn programs_carry_their_setup() {
 #[should_panic(expected = "set_count must be at most 5")]
 fn setup_values_are_checked() {
     code! { set_count = 6; nop(); };
+}
+
+#[test]
+fn wait_timeout_option() {
+    let bare = code! { wait_timeout; wait(irq(1)); };
+    assert!(bare.config.wait_timeout);
+    assert_eq!(bare.execctrl(0) >> 21 & 1, 1, "EXECCTRL[21]");
+    assert!(!code! { wait_timeout = false; nop(); }.config.wait_timeout);
+    assert!(!code! { nop(); }.config.wait_timeout, "off by default");
+    assert_eq!(code! { nop(); }.execctrl(0) >> 21, 0);
+    #[ferisc::program(wait_timeout, jmp_irq = 2)]
+    fn both() {
+        wait(gpio(3) == 1);
+    }
+    let both = both();
+    assert!(both.config.wait_timeout);
+    assert_eq!(both.execctrl(0) >> 16, 0b11_0010, "flag 2, jmp_irq and wait_timeout");
 }
 
 #[test]

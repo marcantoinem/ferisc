@@ -183,6 +183,17 @@ Stalls until the condition holds.
 | 2 | `irq` | IRQ flag `index` equals polarity; `wait 1 irq` clears the flag when it completes |
 | 3 | reserved | never holds |
 
+With `wait_timeout` (`EXECCTRL[21]`), X bounds every `wait`. Each step the
+condition does not hold, X counts down by one; once X is 0 the wait
+completes without the condition. A wait that completes on its condition
+leaves X above 0, so `jmp !x` right after it catches the timeout: X = n
+gives up after n steps of waiting (on step n + 1), and X = 0 ends the
+`wait` at once. On the step it gives up the condition is ignored, and
+`wait 1 irq` leaves the flag set for the next wait: no event is lost, and
+X = 0 after a wait always means a timeout. Without the bit, X is
+untouched and a `wait` can stall forever. The count shares the `jmp x--`
+decrementer, and the stall tests X from the register, not the instruction.
+
 ### `in source, count`
 
 Shifts `count` bits of the source into `ISR` and adds `count` to
@@ -511,12 +522,12 @@ data.
 | 0x23 | `IRQ_FORCE` | W | Write 1 to set IRQ flags |
 | 0x24 | `PADOUT` | R | `[15:0]` GPIO outputs, `[31:16]` GPIO directions |
 | 0x25 | `PADIN` | R | `[15:0]` GPIO inputs |
-| 0x26 | `ID` | R | `0x46520006` ("FR", version 6) |
+| 0x26 | `ID` | R | `0x46520007` ("FR", version 7) |
 | 0x27 | `FDEBUG` | RW | Sticky FIFO events, write 1 to clear: `[3:0]` the host read an empty RX FIFO (got 0, not data), `[11:8]` the SM waited on a full RX FIFO or dropped a `push noblock`, `[19:16]` the host wrote to a full TX FIFO (word dropped), `[27:24]` the SM waited on an empty TX FIFO |
 | 0x28 + n | `TXF[n]` | W | Push to the TX FIFO of SM n (dropped when full) |
 | 0x2C + n | `RXF[n]` | R | Pop from the RX FIFO of SM n (0 when empty) |
 | 0x30 + 4n | `CLKDIV[n]` | RW | `[15:0]` clock divider |
-| 0x31 + 4n | `EXECCTRL[n]` | RW | `[7:0]` wrap_bottom, `[15:8]` wrap_top, `[19:16]` jmp_pin, `[20]` jmp_irq: `jmp pin` tests IRQ flag `jmp_pin[2:0]` |
+| 0x31 + 4n | `EXECCTRL[n]` | RW | `[7:0]` wrap_bottom, `[15:8]` wrap_top, `[19:16]` jmp_pin, `[20]` jmp_irq: `jmp pin` tests IRQ flag `jmp_pin[2:0]`, `[21]` wait_timeout: a stalled `wait` counts X down and ends at X = 0 |
 | 0x32 + 4n | `SHIFTCTRL[n]` | RW | `[0]` autopush, `[1]` autopull, `[2]` in_shiftdir, `[3]` out_shiftdir, `[12:8]` push_threshold, `[20:16]` pull_threshold (0 means 32) |
 | 0x33 + 4n | `PINCTRL[n]` | RW | `[3:0]` out_base, `[8:4]` out_count, `[12:9]` set_base, `[15:13]` set_count, `[19:16]` side_base, `[22:20]` side_count, `[27:24]` in_base |
 | 0x40 + n | `PC[n]` | R | Current PC of SM n |

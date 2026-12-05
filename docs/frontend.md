@@ -304,8 +304,36 @@ A program also says how its state machine must be set up, with options of
 | `out_count = n` | `PINCTRL` | pins in the OUT group, 0 to 16 |
 | `set_count = n` | `PINCTRL` | pins in the SET group, 0 to 5 |
 | `jmp_irq = n` | `EXECCTRL` | `jmp pin` tests IRQ flag `n` (0 to 7) instead of a GPIO, and a taken jump clears it |
+| `wait_timeout` | `EXECCTRL` | a stalled `wait` counts X down once per step and gives up when X is 0 (see below) |
 | `shift(..)` | `SHIFTCTRL` | `autopush`, `autopull`, `in_right`, `out_right`, `push_threshold = n`, `pull_threshold = n` |
 | `coder(..)` | `CODECTRL` | the line coder: `tx`, `rx`, `nrzi`, `stuff_ones`, `resync`, `manchester`, `crc32`, `stuff_len = n`, `bit_steps = n`, `crc_poly = p` |
+
+With `wait_timeout`, X is the time limit of every `wait`: each step the
+condition is not met counts X down, and the wait ends without it once X is
+0. A wait that sees its condition leaves X above 0, so `x == 0` right after
+it means a timeout. X set to `n` gives up after `n` steps of waiting, on
+step `n + 1`, and X at 0 ends a `wait` at once. On the step it gives up,
+the condition is ignored and an IRQ flag is not cleared, so the next wait
+still sees it.
+
+```rust
+use ferisc::program;
+
+/// Echoes IRQ 2 events as 1 and timeouts of 30 steps as 0.
+#[program(wait_timeout)]
+pub fn watchdog() {
+    loop {
+        x = 30;
+        wait(irq(2));
+        if x == 0 {
+            isr = null;
+        } else {
+            isr = !null;
+        }
+        push();
+    }
+}
+```
 
 `shift(..)` and `coder(..)` start from the reset values (both directions
 right, thresholds 32, coder off), and a bare name sets a flag;

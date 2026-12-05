@@ -116,7 +116,11 @@ Autopush and autopull (`SHIFTCTRL`) move words between the shift registers
 and the FIFOs at a threshold without an instruction. A program wraps from
 `wrap_top` to `wrap_bottom` without a jump. With `jmp_irq` (`EXECCTRL[20]`),
 `jmp pin` tests IRQ flag `jmp_pin[2:0]` and a taken jump clears it, so a
-program can poll an event without losing its timing.
+program can poll an event without losing its timing. With `wait_timeout`
+(`EXECCTRL[21]`), X bounds every `wait`: each step without the condition
+counts X down, and the wait gives up once X is 0, so `jmp !x` right after
+it catches a timeout (X = n waits at most n steps; on the step it gives up,
+the condition is ignored and `wait 1 irq` leaves the flag set).
 
 ### Line coder
 
@@ -150,12 +154,12 @@ the command byte stays on MOSI and the words move 4 bits per SCK edge.
 | 0x23 | `IRQ_FORCE` | W | Write 1 to set IRQ flags |
 | 0x24 | `PADOUT` | R | `[15:0]` GPIO outputs, `[31:16]` directions |
 | 0x25 | `PADIN` | R | `[15:0]` GPIO inputs |
-| 0x26 | `ID` | R | `0x46520006` |
+| 0x26 | `ID` | R | `0x46520007` |
 | 0x27 | `FDEBUG` | RW | Sticky, write 1 to clear: `[3:0]` host read an empty RX FIFO, `[11:8]` SM stalled on a full RX FIFO or dropped a word, `[19:16]` host wrote a full TX FIFO, `[27:24]` SM stalled on an empty TX FIFO |
 | 0x28 + n | `TXF[n]` | W | Push to the TX FIFO of SM n |
 | 0x2C + n | `RXF[n]` | R | Pop from the RX FIFO of SM n (0 when empty) |
 | 0x30 + 4n | `CLKDIV[n]` | RW | `[15:0]` clock divider |
-| 0x31 + 4n | `EXECCTRL[n]` | RW | `[7:0]` wrap_bottom, `[15:8]` wrap_top, `[19:16]` jmp_pin, `[20]` jmp_irq |
+| 0x31 + 4n | `EXECCTRL[n]` | RW | `[7:0]` wrap_bottom, `[15:8]` wrap_top, `[19:16]` jmp_pin, `[20]` jmp_irq, `[21]` wait_timeout |
 | 0x32 + 4n | `SHIFTCTRL[n]` | RW | `[0]` autopush, `[1]` autopull, `[2]` in right, `[3]` out right, `[12:8]` push threshold, `[20:16]` pull threshold (0 = 32) |
 | 0x33 + 4n | `PINCTRL[n]` | RW | `[3:0]` out_base, `[8:4]` out_count, `[12:9]` set_base, `[15:13]` set_count, `[19:16]` side_base, `[22:20]` side_count, `[27:24]` in_base |
 | 0x40 + n | `PC[n]` | R | Program counter of SM n |
@@ -174,7 +178,7 @@ After reset every state machine is disabled with `CLKDIV = 0`,
    inputs.
 2. From the RP2350, use SPI mode 0 on `ui[0]` (SCK), `ui[1]` (CS),
    `ui[2]` (MOSI) and `uo[7]` (MISO), SCK at most 7.5 MHz.
-3. Read `ID`: send `0x26`, then clock 32 bits. MISO returns `0x46520006`.
+3. Read `ID`: send `0x26`, then clock 32 bits. MISO returns `0x46520007`.
 4. Load a 115,200 baud UART transmitter on SM0, with TX on GPIO 8
    (`uo[0]`):
    - write `0x80`, then the 6 instructions `0x80A0 0xE600 0xE027 0x6601

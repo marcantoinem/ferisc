@@ -234,6 +234,11 @@ pub fn push() -> Step {
 /// Waiting for an IRQ flag to be 1 clears it when the wait completes. With
 /// `coder(rx, resync)`, the edge that ends a `wait` on the first IN pin also
 /// sets the first sample point.
+///
+/// With the program option [`wait_timeout`](options::wait_timeout), X
+/// bounds the wait: it counts down once per step without the condition, and
+/// the wait gives up once X is 0 (the condition is then ignored and an IRQ
+/// flag stays set), so `if x == 0 { .. }` right after it handles a timeout.
 pub fn wait(on: WaitOn) -> Step {
     unreachable!("{OUTSIDE}")
 }
@@ -416,6 +421,11 @@ pub mod options {
     /// `jmp_irq = n`: [`jmp_pin()`](super::jmp_pin) tests IRQ flag `n` (0 to 7)
     /// instead of a GPIO, and a taken jump clears it (`EXECCTRL`).
     pub const jmp_irq: Option<u8> = None;
+    /// `wait_timeout` (a flag, or `wait_timeout = b`): X bounds every
+    /// [`wait`](super::wait) (`EXECCTRL[21]`). Each step without the
+    /// condition counts X down, and the wait gives up once X is 0, so
+    /// `x == 0` right after it means a timeout.
+    pub const wait_timeout: bool = false;
     /// `shift(..)`: how the shift registers work (`SHIFTCTRL`), from the
     /// reset value: `autopush`, `autopull`, `in_right`, `out_right` (flags,
     /// `name = false` to clear), `push_threshold = n`, `pull_threshold = n`.
