@@ -162,11 +162,17 @@ fn can_receiver_rejects_a_corrupted_frame() -> TestResult {
         .expect("a level that can flip");
 
     bus.queue(&frame);
-    // Find the start of frame, then schedule the fault.
-    while bus.trace.borrow().last() != Some(&false) {
+    // Find the start of frame, then schedule the fault. The frame may have
+    // started while the host was still queueing its last word.
+    let sof = |trace: &[bool]| trace.windows(2).position(|w| w[0] && !w[1]);
+    while sof(&bus.trace.borrow()).is_none() {
         bus.h.tick();
     }
-    let start = bus.h.cycle - 1;
+    let start = {
+        let trace = bus.trace.borrow();
+        bus.h.cycle - trace.len() as u64 + sof(&trace).expect("a start of frame") as u64 + 1
+    };
+    assert!(start + (flipped * CAN_BIT) as u64 > bus.h.cycle, "the fault is still ahead");
     *bus.glitch.borrow_mut() = Some(start + (flipped * CAN_BIT) as u64);
     bus.h.ticks(CAN_BIT * (line.len() + 45));
     let (_, ack) = bus.collect(stream.len().div_ceil(32));
