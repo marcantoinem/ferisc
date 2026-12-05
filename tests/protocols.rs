@@ -642,13 +642,23 @@ fn ps2_keyboard_frames() -> TestResult {
     let mut h = new_chip(&runtime)?;
     let program = ps2::rx();
     h.load(&program);
-    h.configure(2, &program, SmSetup { clkdiv: 0, pins: Pins { in_base: 8, ..Pins::default() } });
+    // A step of 4 us at 60 MHz.
+    h.configure(2, &program, SmSetup { clkdiv: 239, pins: Pins { in_base: 8, ..Pins::default() } });
     // 'A' pressed and released, then a frame with a parity error. A CLK
     // half period of 2400 clocks: 12.5 kHz at 60 MHz.
     let codes = [0x1C, 0xF0, 0x1C];
     let mut frames: Vec<[bool; 11]> = codes.iter().map(|&c| ps2_frame(c, true)).collect();
     frames.push(ps2_frame(0x5A, false));
-    let wave = ps2_wave(&frames, 2400);
+    let mut wave = ps2_wave(&frames, 2400);
+    // A frame the device gives up after five bits, CLK back high; one the
+    // host stops by holding CLK low in its seventh bit; then a whole one.
+    let whole = ps2_wave(&[ps2_frame(0x2D, true)], 2400);
+    let bit = |n: usize| 4 * 2400 + n * 2 * 2400;
+    wave.extend(&whole[..bit(5)]);
+    wave.extend(vec![(true, true); 4 * 2400]);
+    wave.extend(&whole[..bit(6) + 2400]);
+    wave.extend(vec![(true, false); 8 * 2400]);
+    wave.extend(&whole);
     let length = wave.len() as u64;
     let start = h.cycle;
     h.external = Some(Box::new(move |chip, cycle| {
@@ -660,7 +670,8 @@ fn ps2_keyboard_frames() -> TestResult {
     let words: Vec<u32> = (0..4).map(|_| h.read(reg::rxf(2))).collect();
     let decoded: Vec<_> = words.iter().map(|&w| ps2::decode(w)).collect();
     assert_eq!(decoded, [Ok(0x1C), Ok(0xF0), Ok(0x1C), Err(ps2::FrameError::Parity)]);
-    assert_eq!(h.read(reg::FSTAT) >> 10 & 1, 1, "four frames, four words");
+    assert_eq!(ps2::decode(h.read(reg::rxf(2))), Ok(0x2D), "the frame after the two cut short");
+    assert_eq!(h.read(reg::FSTAT) >> 10 & 1, 1, "five frames, five words");
     Ok(())
 }
 
@@ -711,6 +722,13 @@ fn nec_remote_frames() -> TestResult {
         distorted.extend(std::iter::repeat_n(level, if level { n - 70 } else { n + 70 }));
     }
     wave.extend(distorted);
+    // A frame cut after its twelfth bit, then a whole one: the receiver
+    // drops the first and reads the second from its leader.
+    let cut = nec_wave(&[Some(extended)], 400);
+    let twelve_bits: usize = runs(&cut).iter().take(3 + 2 * 12 + 1).map(|&(_, n)| n).sum();
+    wave.extend(&cut[..twelve_bits]);
+    wave.extend(vec![true; 70 * 400]);
+    wave.extend(nec_wave(&[Some(!first)], 400));
     let length = wave.len() as u64;
     let start = h.cycle;
     h.external = Some(Box::new(move |chip, cycle| {
@@ -722,6 +740,7 @@ fn nec_remote_frames() -> TestResult {
     let words: Vec<u32> = (0..4).map(|_| h.read(reg::rxf(3))).collect();
     assert_eq!(words, [first, nec::REPEAT, nec::REPEAT, extended]);
     assert_eq!(h.read(reg::rxf(3)), first, "the distorted frame");
+    assert_eq!(h.read(reg::rxf(3)), !first, "the frame after the one cut short");
     assert_eq!(h.read(reg::FSTAT) >> 11 & 1, 1, "nothing for the glitch");
     Ok(())
 }

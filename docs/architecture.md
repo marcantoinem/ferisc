@@ -427,8 +427,8 @@ in its page.
 | I2C target | `i2c::monitor`, `i2c::target` | 2 | 9, 54 | SDA, SCL open drain | the controller on the same bus |
 | 1-Wire controller | `onewire::controller` | 1 | 26 | one open-drain pin | DS18B20-like device: READ ROM, CRC-8 |
 | WS2812 LEDs | `ws2812::tx` | 1 | 4 | side-set | pulse widths |
-| PS/2 device to host | `ps2::rx` | 1 | 7 | DATA, CLK inputs | keyboard frames, parity error |
-| NEC infrared | `nec::rx` | 1 | 20 | IR receiver output | frames, repeat codes, glitch, distorted pulses |
+| PS/2 device to host | `ps2::rx` | 1 | 24 | DATA, CLK inputs | keyboard frames, parity error, frames cut short by the device or the host |
+| NEC infrared | `nec::rx` | 1 | 31 | IR receiver output | frames, repeat codes, glitch, distorted pulses, a frame cut short |
 | DMX512 | `dmx512::tx` | 1 | 14 | to an RS-485 driver | break, mark after break, 8N2 slots |
 | I2S | `i2s::tx` | 1 | 8 | data, BCLK and LRCLK (side-set) | I2S receiver model |
 | JTAG | `jtag::probe` | 1 | 6 | TDI, TMS, TCK (side-set), TDO | TAP controller: IDCODE, IR, user register |
@@ -479,6 +479,11 @@ hardware:
   on page 0 that the state machine runs into at every start.
 - Timeouts as loops: long delays are `jmp x--` loops of `nop [31]` (the
   1-Wire reset pulse is 500 us at 1 MHz).
+- Bounded waits: the PS/2 and NEC receivers run with `wait_timeout`. X is
+  set to 31 before a `wait` for the next clock edge or burst, and `jmp !x`
+  after it drops a frame that stopped half way, so the next frame is not
+  read out of step. A wait that has no limit (the line idle between
+  frames) is the same `wait` in a loop that repeats while X ends at 0.
 
 ## Host interface
 
