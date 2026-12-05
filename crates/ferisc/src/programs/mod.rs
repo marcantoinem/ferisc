@@ -11,6 +11,7 @@ pub mod hdlc;
 pub mod i2c;
 pub mod i2s;
 pub mod jtag;
+pub mod mil1553;
 pub mod nec;
 pub mod onewire;
 pub mod ps2;

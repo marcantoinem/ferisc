@@ -24,6 +24,8 @@ fn main() {
         ("quadrature::counter()", quadrature::counter()),
         ("usb::rx(10, 2)", usb::rx(10, 2)),
         ("usb::half_duplex(10, 3, 2)", usb::half_duplex(10, 3, 2)),
+        ("mil1553::tx(10)", mil1553::tx(10)),
+        ("mil1553::rx(10)", mil1553::rx(10)),
     ];
     for (name, program) in programs {
         println!("== {name}: {} words\n{program}", program.len());

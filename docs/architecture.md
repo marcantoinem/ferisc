@@ -425,6 +425,7 @@ in its page.
 | Quadrature encoder | `quadrature::counter` | 1 | 66 (page 0 sets up, table at 32) | A, B inputs | steps both ways across 0, restart |
 | CAN | `can::tx`, `can::rx` | 2 | 13, 20 | TX, RX | the two on one bus, corrupted frame |
 | USB low speed | `usb::rx`, `usb::half_duplex` | 2 | 18, 24 | D-, D+ (GPIO 0 to 7 to share the pair) | TX looped back to RX; host model: control transfer; next to Ethernet |
+| MIL-STD-1553B | `mil1553::tx`, `mil1553::rx` | 1 each (2 per bus) | 27, 29 | TX-/TX+ to a bus driver; receiver's positive and negative outputs | 1553 encoding; generated bus (1 % slow, parity error); buses A and B at once |
 | HDLC | `hdlc::tx` | 1 | 16 | TX | flags, stuffing, CRC-16 |
 | 10BASE-T | `ethernet::tx`, `ethernet::rx` | 2 | 32, 19 | TD+/TD-, comparator | 802.3 encoding |
 | 10BASE-T bridge, 2 ports | `ethernet::tx`, `ethernet::rx` twice | 4 | 32, 19 | two pairs, two comparators | the host forwards frames both ways (`tests/ethernet.rs`) |
@@ -448,6 +449,11 @@ hardware:
   sends it and lets go. With `usb::rx` it is a whole low-speed device on
   two state machines, so a chip runs it next to 10BASE-T (tested in
   `tests/ethernet.rs`): every state machine has its own line coder.
+- MIL-STD-1553: the sync, 1.5 bits positive then 1.5 negative, breaks the
+  Manchester code on purpose, so it goes out as raw `set pins` levels; the
+  receiver finds it as a level held longer than any data bit can hold it.
+  The odd parity bit is a 1-bit CRC (polynomial x + 1, `crc_poly` 0x8000),
+  computed by the line coder on both sides. Buses A and B run at once.
 - Two Ethernet ports: two receivers follow two partners' clocks at once,
   so the chip is a 2-port bridge, the host storing and forwarding frames.
   The host link is the limit: 30 Mbit/s in quad mode, about 20 after the
