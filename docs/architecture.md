@@ -159,9 +159,9 @@ are the number of delay steps after the instruction completes.
 | --- | --- | --- |
 | 0 | (none) | always |
 | 1 | `!x` | `X == 0` |
-| 2 | `x--` | `X != 0`, and `X` is decremented in every case |
+| 2 | `x--` | `X != 0`, and then `X` is decremented; a 0 stays 0 |
 | 3 | `!y` | `Y == 0` |
-| 4 | `y--` | `Y != 0`, and `Y` is decremented in every case |
+| 4 | `y--` | `Y != 0`, and then `Y` is decremented; a 0 stays 0 |
 | 5 | `x!=y` | `X != Y` |
 | 6 | `pin` | input GPIO `jmp_pin` is 1; with `jmp_irq`, IRQ flag `jmp_pin[2:0]` is set, and the jump clears it |
 | 7 | `!osre` | `osr_count < pull_threshold` |
@@ -348,9 +348,10 @@ state, so a link normally uses one state machine per direction. Restarting
 the state machine clears the state and keeps `CODECTRL`.
 
 `ferisc::programs` (in `crates/ferisc/src/programs/`, written with the Rust
-frontend of [frontend.md](frontend.md)) holds complete programs: a CAN node
-whose receiver checks the CRC and acknowledges, a USB low-speed data packet
-transmitter, an HDLC framer and a 10BASE-T Ethernet node (below). The core
+frontend of [frontend.md](frontend.md)) holds complete programs (see "Protocol programs" below). Those that use
+the coder are a CAN node whose receiver checks the CRC and acknowledges, a
+USB low-speed transmitter and receiver, an HDLC framer and a 10BASE-T
+Ethernet node (below). The core
 of a CAN transmitter, for a bit stream that the host prepared (start of
 frame to data field), with the CRC-15 and stuffing done by the coder:
 
@@ -397,6 +398,53 @@ The receiver ends a frame on the first bit without a mid-bit transition
 (the end of transmission): its line coder raises IRQ flag `4 + sm`, which
 the receiver polls with `jmp pin` (`jmp_irq`) after every bit. That bit is
 the one bit after the frame check sequence in the last word.
+
+## Protocol programs
+
+None of these protocols has dedicated logic: each is a program of
+`ferisc::programs`, with a whole-chip test in `tests/` that drives the pads
+against a model of the other side (a device, a bus decoder or a second
+program on the same chip). Sizes are in instruction words, out of 256 per
+state machine; a program must fit in one 32-word page, since `jmp` stays
+in its page.
+
+| Protocol | Programs | SMs | Words | Pins | Test against |
+| --- | --- | --- | --- | --- | --- |
+| UART 8N1 | `uart::tx`, `uart::rx` | 1 each | 6, 9 | TX, RX | UART decoder, generated line |
+| SPI mode 0 | `spi::master` | 1 | 2 | MOSI, SCK (side-set), MISO | MOSI looped back to MISO |
+| I2C controller | `i2c::controller` | 1 | 29 | SDA, SCL open drain (GPIO 0 to 7) | bus decoder, clock stretching |
+| I2C target | `i2c::monitor`, `target_write`, `target_read` | 3 | 9, 29, 31 | SDA, SCL open drain | the controller on the same bus |
+| 1-Wire controller | `onewire::controller` | 1 | 26 | one open-drain pin | DS18B20-like device: READ ROM, CRC-8 |
+| WS2812 LEDs | `ws2812::tx` | 1 | 4 | side-set | pulse widths |
+| PS/2 device to host | `ps2::rx` | 1 | 7 | DATA, CLK inputs | keyboard frames, parity error |
+| NEC infrared | `nec::rx` | 1 | 20 | IR receiver output | frames, repeat codes, glitch, distorted pulses |
+| DMX512 | `dmx512::tx` | 1 | 14 | to an RS-485 driver | break, mark after break, 8N2 slots |
+| I2S | `i2s::tx` | 1 | 8 | data, BCLK and LRCLK (side-set) | I2S receiver model |
+| JTAG | `jtag::probe` | 1 | 6 | TDI, TMS, TCK (side-set), TDO | TAP controller: IDCODE, IR, user register |
+| SWD | `swd::probe` | 1 | 15 | SWDIO (GPIO 0 to 7), SWCLK (side-set) | SW-DP: line reset, IDCODE, CTRL/STAT |
+| Quadrature encoder | `quadrature::counter` | 1 | 32 | A, B inputs | steps both ways across 0 |
+| CAN | `can::tx`, `can::rx` | 2 | 13, 20 | TX, RX | the two on one bus, corrupted frame |
+| USB low speed | `usb::tx`; `usb::rx` and `usb::se0` | 1; 2 | 15; 18, 14 | D-, D+ | packet encoding; TX looped back to RX |
+| HDLC | `hdlc::tx` | 1 | 16 | TX | flags, stuffing, CRC-16 |
+| 10BASE-T | `ethernet::tx`, `ethernet::rx` | 2 | 32, 19 | TD+/TD-, comparator | 802.3 encoding |
+
+Some patterns recur, and show how far the instruction set goes without new
+hardware:
+
+- Open drain (I2C, 1-Wire, SWD): the output value stays 0 and `set pindirs`
+  or `out pindirs` pulls the line low; a 1 bit releases it, so data is
+  inverted with `mov osr, ~osr` before `out pindirs`.
+- One word per transfer that carries its own framing bits (the I2C
+  controller's START and STOP flags, the 1-Wire reset flag, the SWD read
+  or write command), so the host never has to wait for the line.
+- Several state machines on one bus that signal each other through IRQ
+  flags: the I2C target's monitor raises START for the write and the read
+  half, which test it with `wait irq` or `jmp pin` and `jmp_irq`; the USB
+  receiver polls the end of packet flag of its detector the same way.
+- Computed jumps: the quadrature counter jumps through a 16-entry table
+  with `mov pc, isr`, indexed by the previous and the new pin state.
+- Timeouts as loops: long delays are `jmp x--` loops of `nop [31]` (the
+  1-Wire reset pulse is 500 us at 1 MHz).
 
 ## Host interface
 

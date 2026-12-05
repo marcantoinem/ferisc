@@ -1,0 +1,33 @@
+//! WS2812 ("NeoPixel") and compatible addressable LEDs: one data line, each
+//! bit a high pulse whose width tells a 0 from a 1.
+
+use crate::prelude::*;
+
+/// Transmitter on the side-set pin. A bit lasts `t1 + t2 + t3` steps: high
+/// for `t1` steps for a 0 and `t1 + t2` for a 1, then low (each 1 to 32).
+///
+/// The datasheet's 1.25 us bit (0.4 us and 0.8 us high) is close to
+/// `CLKDIV` 7 with `(3, 4, 3)` at 60 MHz: 1.33 us, 0.40 us and 0.93 us.
+///
+/// The host queues one LED per word: green, red and blue in bits 31 to 8
+/// (24 bits, most significant first). The line rests low between words;
+/// a pause of 50 us (280 us for newer parts) latches the colours.
+#[program(side_set = 1, shift(autopull, out_right = false, pull_threshold = 24))]
+pub fn tx(t1: u8, t2: u8, t3: u8) {
+    assert!([t1, t2, t3].iter().all(|t| (1..=32).contains(t)), "ws2812::tx: phases of 1 to 32 steps");
+    loop {
+        shift_out(x, 1).side(0).delay(t3 - 1);
+        if (x == 0).side(1).delay(t1 - 1) {
+            nop().side(0).delay(t2 - 1);
+        } else {
+            #[side(1)]
+            #[delay(t2 - 1)]
+            continue;
+        }
+    }
+}
+
+/// A word for [`tx`]: one LED's colour.
+pub const fn rgb(red: u8, green: u8, blue: u8) -> u32 {
+    (green as u32) << 24 | (red as u32) << 16 | (blue as u32) << 8
+}

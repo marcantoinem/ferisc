@@ -304,11 +304,11 @@ pub fn irq(flag: impl Value) -> WaitOn {
 
 // Conditions -------------------------------------------------------------
 
-/// `jmp x--` / `jmp y--`: true when the register is not 0, and decrements it
-/// either way.
+/// `jmp x--` / `jmp y--`: true when the register is not 0, and then
+/// decrements it. A register of 0 stays 0 (it does not wrap to all ones).
 ///
 /// `for _ in 0..=x { .. }` is the usual way to use it: the body runs `x + 1`
-/// times. `if dec(x) {}` just decrements.
+/// times. `if dec(x) {}` just decrements a register that is not 0.
 pub fn dec(register: Register) -> Condition {
     unreachable!("{OUTSIDE}")
 }

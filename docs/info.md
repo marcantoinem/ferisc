@@ -2,8 +2,10 @@
 
 ferisc is a programmable protocol engine. Four state machines (SM0 to SM3)
 run programs that the host loads over SPI, so serial protocols are software:
-UART, SPI, CAN, USB low speed, HDLC and 10BASE-T Ethernet are programs, and
-new protocols can be loaded after fabrication.
+UART, SPI, I2C (controller and target), 1-Wire, CAN, USB low speed, HDLC,
+10BASE-T Ethernet, JTAG, SWD, PS/2, NEC infrared, DMX512, I2S, WS2812 LEDs
+and quadrature encoders are programs, and new protocols can be loaded after
+fabrication.
 
 Each state machine has:
 
@@ -107,8 +109,8 @@ takes one step, more when it stalls on a FIFO or a `wait`.
 | 7 | `OSR` not empty | OSR | discard | OSR | OSR | none |
 
 `jmp` condition 6 tests the `jmp_pin` input, or an IRQ flag with `jmp_irq`
-(below). Conditions 2 and 4 decrement the register whether or not they
-jump. The `mov` source TX empty reads all ones when the TX FIFO is empty.
+(below). Conditions 2 and 4 jump when the register is not 0 and then
+decrement it; a register of 0 stays 0. The `mov` source TX empty reads all ones when the TX FIFO is empty.
 
 Autopush and autopull (`SHIFTCTRL`) move words between the shift registers
 and the FIFOs at a threshold without an instruction. A program wraps from
@@ -200,9 +202,13 @@ The program is:
 
 Programs do not have to be written by hand. The `ferisc` Rust crate in the
 repository turns Rust functions into programs, together with their state
-machine settings, and ships complete programs: UART, SPI master, a CAN node
-that checks the CRC and acknowledges, a USB low-speed transmitter, an HDLC
-framer and a 10BASE-T Ethernet node on two state machines.
+machine settings, and ships complete programs, each tested on the whole
+chip: UART, SPI master, I2C controller and target (with clock stretching
+and repeated START), 1-Wire controller, a CAN node that checks the CRC and
+acknowledges, USB low-speed transmitter and receiver, an HDLC framer, a
+10BASE-T Ethernet node on two state machines, JTAG and SWD debug probes,
+PS/2 and NEC infrared receivers, DMX512, I2S, WS2812 LEDs and a quadrature
+encoder counter. None of them has dedicated logic in the chip.
 
 ```rust
 #[program(out_count = 1, set_count = 1)]
@@ -227,8 +233,8 @@ let regs = uart.registers(64, pins);  // CLKDIV 64
 The full reference is in the repository:
 
 - [docs/architecture.md](https://github.com/marcantoinem/ferisc/blob/master/docs/architecture.md):
-  the state machines, the line coder, the host interface and the 10BASE-T
-  node;
+  the state machines, the line coder, the host interface, the 10BASE-T
+  node and the table of protocol programs;
 - [docs/frontend.md](https://github.com/marcantoinem/ferisc/blob/master/docs/frontend.md):
   writing programs in Rust.
 
@@ -237,6 +243,8 @@ The full reference is in the repository:
 Nothing for the UART test except a USB-UART adapter on `uo[0]` (GPIO 8).
 Other protocols use a Pmod on the bidirectional header (GPIO 0 to 7), the
 outputs `uo[6:0]` (GPIO 8 to 14) and the inputs `ui[7:3]` (GPIO input 8 to
-12), with the usual line drivers: a CAN transceiver, USB series resistors,
+12), with the usual line drivers: a CAN transceiver, USB series resistors, an
+RS-485 driver for DMX512, an IR receiver module for NEC, pull-ups for I2C
+and 1-Wire (which must sit on GPIO 0 to 7, the only pins with a direction),
 or for 10BASE-T the isolation transformers and a comparator on the receive
 pair.

@@ -183,7 +183,7 @@ Conditions are the ones the hardware has, and their negations:
 | --- | --- |
 | `x == 0`, `y == 0` | `!x`, `!y` |
 | `x != y` | `x!=y` |
-| `dec(x)`, `dec(y)` | `x--`, `y--`: true when the register is not 0, and decrements it either way |
+| `dec(x)`, `dec(y)` | `x--`, `y--`: true when the register is not 0, and then decrements it (0 stays 0) |
 | `jmp_pin()` | `pin` |
 | `!osr_empty()` | `!osre` |
 
