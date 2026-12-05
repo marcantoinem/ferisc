@@ -245,45 +245,6 @@ fn hdlc_frames() -> TestResult {
     Ok(())
 }
 
-#[test]
-fn usb_low_speed_data_packets() -> TestResult {
-    let program = programs::usb::tx(11);
-    let samples = Rc::new(RefCell::new(Vec::new()));
-    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&SpadeModelConfig::default())?;
-    let mut h = Harness::new(chip);
-    let period = 33;
-    h.load(&program);
-    h.configure(0, &program, SmSetup { clkdiv: 2, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
-    h.exec(0, instr!(set(pins, 1))); // idle J
-    let sink = samples.clone();
-    h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push(chip.uo_out & 3)));
-    h.enable(1);
-
-    // DATA0 then DATA1, as in the data stage of a control transfer.
-    let packets: [(u8, &[u8]); 2] = [(0xC3, &[0x80, 0x06, 0x00, 0x01, 0x00, 0x00, 0x12, 0x00]), (0x4B, &[0xFF, 0xFF, 0xFD])];
-    let mut from = 0;
-    for (pid, payload) in packets {
-        let head = [lsb_first(&[0x80, pid]), lsb_first(payload)].concat();
-        h.write(reg::txf(0), payload.len() as u32 * 8 - 1);
-        for word in pack_lsb(&head) {
-            h.write(reg::txf(0), word);
-        }
-        h.ticks(period * (head.len() * 7 / 6 + 40));
-        let check = !crc(16, 0x8005, 0xFFFF, &lsb_first(payload));
-        let stream = [head, msb_first(u32::from(check), 16)].concat();
-        // D- carries the level and D+ its complement, then SE0 for two bits and J.
-        let mut symbols: Vec<u8> = LineCode::USB.encode(&stream, true).iter().map(|&l| if l { 0b01 } else { 0b10 }).collect();
-        symbols.extend([0, 0, 0b01, 0b01, 0b01]);
-        let samples = samples.borrow();
-        let start = from + samples[from..].iter().position(|&s| s == 0b10).expect("the first K");
-        assert!(samples[from..start].iter().all(|&s| s == 0b01), "idle J between packets");
-        assert_symbols(&samples[start..], &symbols, period, &format!("PID {pid:02x}"));
-        from = start + symbols.len() * period;
-    }
-    Ok(())
-}
-
 /// What happened on an I2C bus, decoded from its two lines.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum I2cEvent {
@@ -1226,49 +1187,55 @@ fn quadrature_counts_both_ways() -> TestResult {
 #[test]
 fn usb_low_speed_loopback() -> TestResult {
     use ferisc::programs::usb;
+    use ferisc_test::usb_host::UsbHost;
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
     let mut h = new_chip(&runtime)?;
-    // TX on SM0 drives D- GPIO 8 and D+ GPIO 9; the pads loop back to the
-    // inputs GPIO 8 and 9, where RX (SM1) and the end of packet detector
-    // (SM2) listen. 3 clocks per step, 11 steps per bit.
-    let (tx, rx, se0) = (usb::tx(11), usb::rx(11, 5), usb::se0(3, 5));
-    h.load_into(0b001, &tx);
-    h.load_into(0b010, &rx);
-    h.load_into(0b100, &se0);
-    h.configure(0, &tx, SmSetup { clkdiv: 2, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
-    h.configure(1, &rx, SmSetup { clkdiv: 2, pins: Pins { in_base: 8, ..Pins::default() } });
-    h.configure(2, &se0, SmSetup { clkdiv: 2, pins: Pins { in_base: 8, ..Pins::default() } });
+    // The transmitter on SM0 drives D- GPIO 8 and D+ GPIO 9 (outputs only,
+    // so always on); the pads loop back to the inputs GPIO 8 and 9, where
+    // the receiver (SM1) and the transmitter's end of packet detector
+    // listen. 3 clocks per step, 11 steps per bit.
+    let (link, rx) = (usb::half_duplex(11, 3, 5), usb::rx(11, 5));
+    h.load_into(0b01, &link);
+    h.load_into(0b10, &rx);
+    let pins = Pins { out_base: 8, set_base: 8, in_base: 8, ..Pins::default() };
+    h.configure(0, &link, SmSetup { clkdiv: 2, pins });
+    h.configure(1, &rx, SmSetup { clkdiv: 2, pins });
     h.exec(0, instr!(set(pins, 1))); // idle J
     h.external = Some(Box::new(|chip, _| chip.ui_in = (chip.ui_in & !0b1_1000) | (chip.uo_out & 0b11) << 3));
+    let samples = Rc::new(RefCell::new(Vec::new()));
+    let sink = samples.clone();
+    h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push(chip.uo_out & 3)));
     h.ticks(10);
-    h.enable(0b111);
-    let packets: [(u8, &[u8]); 3] =
-        [(0xC3, &[0x80, 0x06, 0x00, 0x01, 0x00, 0x00, 0x12, 0x00]), (0x4B, &[0xFF, 0xFF, 0xFF, 0xFD, 0x00, 0x7E]), (0xC3, &[0x3F])];
-    for (pid, payload) in packets {
-        let head = [lsb_first(&[0x80, pid]), lsb_first(payload)].concat();
-        queue(&mut h, 0, payload.len() as u32 * 8 - 1);
-        for word in pack_lsb(&head) {
+    h.enable(0b11);
+    // Data packets (long runs of ones take stuff bits), a token, a
+    // handshake and an empty data packet.
+    let payloads: [&[u8]; 3] = [&[0x80, 0x06, 0x00, 0x01, 0x00, 0x00, 0x12, 0x00], &[0xFF, 0xFF, 0xFF, 0xFD, 0x00, 0x7E], &[0x3F]];
+    let mut packets: Vec<Vec<u8>> = Vec::new();
+    for (pid, payload) in [0xC3u8, 0x4B, 0xC3].into_iter().zip(payloads) {
+        let check = (!crc(16, 0x8005, 0xFFFF, &lsb_first(payload))).reverse_bits().to_le_bytes();
+        assert_eq!(usb::crc16(payload), check, "the host's CRC");
+        packets.push([&[pid][..], payload, &check].concat());
+    }
+    packets.push(vec![0x69, 0x00, 0x10]);
+    packets.push(vec![0xD2]);
+    packets.push([&[0x4B][..], &usb::crc16(&[])].concat());
+    let line = UsbHost::new(33, 0);
+    for packet in &packets {
+        let from = samples.borrow().len();
+        for word in usb::frame(packet) {
             queue(&mut h, 0, word);
         }
-        // The packet, then one or two bits of the end of packet.
-        let bits = 8 + payload.len() * 8 + 16;
-        let mut words = Vec::new();
-        let n = loop {
-            let word = receive(&mut h, 1);
-            if words.len() == (bits + 1) / 32 + 1 {
-                break word as usize;
-            }
-            words.push(word);
-        };
-        assert!(n == bits + 1 || n == bits + 2, "PID {pid:02x}: {n} bits");
-        assert_eq!(words.len(), n / 32 + 1);
+        // The receiver's words: the packet, then one or two bits of the end
+        // of packet.
+        let bits = 8 * packet.len();
+        let mut words: Vec<u32> = (0..(bits + 2) / 32 + 1).map(|_| receive(&mut h, 1)).collect();
+        let n = receive(&mut h, 1) as usize;
+        assert!(n == bits + 1 || n == bits + 2, "{packet:02x?}: {n} bits");
         words.push(n as u32);
-        let bytes = usb::packet(&words);
-        let check = !crc(16, 0x8005, 0xFFFF, &lsb_first(payload));
-        let mut expected = vec![pid];
-        expected.extend_from_slice(payload);
-        expected.extend(check.reverse_bits().to_le_bytes());
-        assert_eq!(bytes, expected, "PID {pid:02x}");
+        assert_eq!(&usb::packet(&words), packet, "received");
+        // The pair: SYNC, NRZI with stuff bits, the end of packet.
+        h.ticks(33 * 4);
+        assert_eq!(&line.decode(&samples.borrow()[from..]), packet, "on the pair");
         assert_eq!(h.read(reg::IRQ), 0, "the receiver took the end of packet flag");
     }
     Ok(())

@@ -444,27 +444,36 @@ fn line_coder_programs() {
         ",
     );
     same(
-        programs::usb::tx(11),
+        programs::usb::half_duplex(10, 3, 2),
         "
         .wrap_target
-            out x, 32
-            set y, 15
-        head:
-            out pins, 1
-            jmp y-- head
-            mov crc, ~null
-        body:
-            out pins, 1
-            jmp x-- body
-            mov osr, ~crc
-            set y, 15
-        tail:
-            out pins, 1
-            jmp y-- tail
-            set pins, 0
-            set pins, 0
+        top:
+            mov x, ~status
+            jmp !x watch
             set pins, 1
-            out null, 32
+            set pindirs, 3
+            pull
+            out x, 32
+        bits:
+            out pins, 1
+            jmp x-- bits
+            set pins, 0
+            set pins, 0
+            irq 2
+            set pins, 1        [9]
+            set pindirs, 0
+        watch:
+            mov isr, null
+            in pins, 2
+            mov x, isr
+            jmp x-- top
+            nop                [2]
+            mov isr, null
+            in pins, 2
+            mov x, isr
+            jmp x-- top
+            irq 2
+            wait 1 pin 0
         .wrap
         ",
     );
@@ -478,7 +487,7 @@ fn programs_carry_their_setup() {
     assert_eq!(hdlc.codectrl, 0x1021_0359, "tx_code, stuff_ones, stuff_len 5, 4 steps per bit, CRC 0x1021");
     assert_eq!(hdlc.shiftctrl, 0b1110, "autopull, both directions right");
     assert_eq!(hdlc.pinctrl, 8 | 1 << 4 | 8 << 9 | 1 << 13, "OUT and SET: one pin at GPIO 8");
-    assert_eq!(programs::usb::tx(11).config.coder.codectrl(), 0x8005_0A6D);
+    assert_eq!(programs::usb::half_duplex(10, 3, 2).config.coder.codectrl(), 0x0000_096D);
     let spi = programs::spi::master(3, 2, 12).registers(0, Pins { out_base: 9, side_base: 10, in_base: 9, jmp_pin: 3, ..Pins::default() });
     assert_eq!(spi.shiftctrl, 0b0011 | 12 << 8 | 12 << 16, "autopush, autopull, both left, 12-bit frames");
     assert_eq!(spi.pinctrl, 9 | 1 << 4 | 10 << 16 | 1 << 20 | 9 << 24, "side-set width from side_set = 1");
@@ -532,7 +541,8 @@ fn listing_round_trips() {
         programs::can::tx(),
         programs::can::rx(1),
         programs::hdlc::tx(),
-        programs::usb::tx(11),
+        programs::usb::rx(10, 2),
+        programs::usb::half_duplex(10, 3, 2),
         programs::ethernet::tx(),
         programs::ethernet::rx(1, 0),
         unrolled(3, false),

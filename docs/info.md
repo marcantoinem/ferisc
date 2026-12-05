@@ -205,8 +205,8 @@ repository turns Rust functions into programs, together with their state
 machine settings, and ships complete programs, each tested on the whole
 chip: UART, SPI master, I2C controller and target (with clock stretching
 and repeated START), 1-Wire controller, a CAN node that checks the CRC and
-acknowledges, USB low-speed transmitter and receiver (a whole device on
-two state machines, next to Ethernet), an HDLC framer, a
+acknowledges, a USB low-speed device on two state machines (it runs next
+to Ethernet), an HDLC framer, a
 10BASE-T Ethernet node on two state machines, JTAG and SWD debug probes,
 PS/2 and NEC infrared receivers, DMX512, I2S, WS2812 LEDs and a quadrature
 encoder counter. None of them has dedicated logic in the chip.

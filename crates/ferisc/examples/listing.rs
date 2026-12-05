@@ -7,7 +7,6 @@ fn main() {
         ("spi::master(2, 2, 8)", spi::master(2, 2, 8)),
         ("can::tx()", can::tx()),
         ("can::rx(1)", can::rx(1)),
-        ("usb::tx(11)", usb::tx(11)),
         ("hdlc::tx()", hdlc::tx()),
         ("ethernet::tx()", ethernet::tx()),
         ("ethernet::rx(1, 0)", ethernet::rx(1, 0)),
@@ -23,9 +22,8 @@ fn main() {
         ("jtag::probe(2, 2)", jtag::probe(2, 2)),
         ("swd::probe(2, 2)", swd::probe(2, 2)),
         ("quadrature::counter()", quadrature::counter()),
-        ("usb::rx(11, 5)", usb::rx(11, 5)),
-        ("usb::se0(3, 5)", usb::se0(3, 5)),
-        ("usb::half_duplex(10, 3, 5)", usb::half_duplex(10, 3, 5)),
+        ("usb::rx(10, 2)", usb::rx(10, 2)),
+        ("usb::half_duplex(10, 3, 2)", usb::half_duplex(10, 3, 2)),
     ];
     for (name, program) in programs {
         println!("== {name}: {} words\n{program}", program.len());

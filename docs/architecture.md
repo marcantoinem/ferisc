@@ -424,8 +424,7 @@ in its page.
 | SWD | `swd::probe` | 1 | 15 | SWDIO (GPIO 0 to 7), SWCLK (side-set) | SW-DP: line reset, IDCODE, CTRL/STAT |
 | Quadrature encoder | `quadrature::counter` | 1 | 66 (page 0 sets up, table at 32) | A, B inputs | steps both ways across 0, restart |
 | CAN | `can::tx`, `can::rx` | 2 | 13, 20 | TX, RX | the two on one bus, corrupted frame |
-| USB low speed | `usb::tx`; `usb::rx` and `usb::se0` | 1; 2 | 15; 18, 14 | D-, D+ | packet encoding; TX looped back to RX |
-| USB low-speed device | `usb::rx`, `usb::half_duplex` | 2 | 18, 24 | D-, D+ (GPIO 0 to 7) | host model: control transfer; next to Ethernet |
+| USB low speed | `usb::rx`, `usb::half_duplex` | 2 | 18, 24 | D-, D+ (GPIO 0 to 7 to share the pair) | TX looped back to RX; host model: control transfer; next to Ethernet |
 | HDLC | `hdlc::tx` | 1 | 16 | TX | flags, stuffing, CRC-16 |
 | 10BASE-T | `ethernet::tx`, `ethernet::rx` | 2 | 32, 19 | TD+/TD-, comparator | 802.3 encoding |
 
@@ -441,7 +440,7 @@ hardware:
 - Several state machines on one bus that signal each other through IRQ
   flags: the I2C target's monitor raises START, which the target waits
   for at idle and tests between bits with `jmp pin` and `jmp_irq`; the USB
-  receiver polls the end of packet flag of its detector the same way.
+  receiver polls the end of packet flag of `usb::half_duplex` the same way.
 - Half duplex on one state machine: `usb::half_duplex` watches the line
   for the end of packet while its TX FIFO is empty (`mov x, ~status`), and
   when the host queues a packet it takes the pair with `set pindirs`,
