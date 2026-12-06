@@ -29,7 +29,14 @@ pub struct UsbHost {
 
 impl UsbHost {
     pub fn new(bit: usize, pin: u8) -> UsbHost {
-        UsbHost { bit, pin, drive: VecDeque::new(), sent: Vec::new(), driving: false, collisions: 0 }
+        UsbHost {
+            bit,
+            pin,
+            drive: VecDeque::new(),
+            sent: Vec::new(),
+            driving: false,
+            collisions: 0,
+        }
     }
 
     /// Queues a packet, given from its PID on: SYNC, the packet with NRZI
@@ -53,7 +60,10 @@ impl UsbHost {
     pub fn clock(&mut self, chip: &mut Chip<'_>) {
         let mask = 0b11 << self.pin;
         let oe = (chip.uio_oe & mask) >> self.pin;
-        assert!(oe == 0 || oe == 0b11, "the device drives one line of the pair");
+        assert!(
+            oe == 0 || oe == 0b11,
+            "the device drives one line of the pair"
+        );
         let host = self.drive.pop_front();
         let pair = if oe == 0b11 {
             if host.is_some() {
@@ -76,23 +86,43 @@ impl UsbHost {
     /// bit stuffing and the end of packet (two bits of SE0, then J).
     pub fn decode(&self, samples: &[u8]) -> Vec<u8> {
         let start = samples.iter().position(|&p| p == K).expect("a packet");
-        assert!(samples[..start].iter().all(|&p| p == J), "J before the packet");
+        assert!(
+            samples[..start].iter().all(|&p| p == J),
+            "J before the packet"
+        );
         let mut levels = Vec::new();
         let mut at = start + self.bit / 2;
         while samples[at] != SE0 {
-            assert!(samples[at] == J || samples[at] == K, "J or K inside the packet");
+            assert!(
+                samples[at] == J || samples[at] == K,
+                "J or K inside the packet"
+            );
             levels.push(samples[at] == J);
             at += self.bit;
         }
         let se0_from = samples[..at].iter().rposition(|&p| p != SE0).unwrap() + 1;
-        let se0 = samples[se0_from..].iter().take_while(|&&p| p == SE0).count();
+        let se0 = samples[se0_from..]
+            .iter()
+            .take_while(|&&p| p == SE0)
+            .count();
         assert!(se0 == 2 * self.bit, "end of packet: {se0} clocks of SE0");
-        let j = samples[se0_from + se0..].iter().take_while(|&&p| p == J).count();
-        assert!(j >= self.bit, "J for a bit after the end of packet: {j} clocks");
-        let (bits, used) = LineCode::USB.decode(&levels, levels.len(), true).expect("bit stuffing");
+        let j = samples[se0_from + se0..]
+            .iter()
+            .take_while(|&&p| p == J)
+            .count();
+        assert!(
+            j >= self.bit,
+            "J for a bit after the end of packet: {j} clocks"
+        );
+        let (bits, used) = LineCode::USB
+            .decode(&levels, levels.len(), true)
+            .expect("bit stuffing");
         assert_eq!(used, levels.len());
         assert_eq!(bits[..8], lsb_first(&[0x80])[..], "SYNC");
         assert_eq!(bits.len() % 8, 0, "whole bytes");
-        bits[8..].chunks(8).map(|b| b.iter().rev().fold(0u8, |a, &x| a << 1 | u8::from(x))).collect()
+        bits[8..]
+            .chunks(8)
+            .map(|b| b.iter().rev().fold(0u8, |a, &x| a << 1 | u8::from(x)))
+            .collect()
     }
 }

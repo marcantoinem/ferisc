@@ -8,7 +8,10 @@ use crate::prelude::*;
 /// line high (`instr!(set(pins, 1))`) before enabling.
 #[program(out_count = 1, set_count = 1)]
 pub fn tx(steps_per_bit: u8) {
-    assert!((2..=33).contains(&steps_per_bit), "uart::tx: 2 to 33 steps per bit");
+    assert!(
+        (2..=33).contains(&steps_per_bit),
+        "uart::tx: 2 to 33 steps per bit"
+    );
     let hold = steps_per_bit - 2;
     loop {
         pull();
@@ -30,7 +33,10 @@ pub fn tx(steps_per_bit: u8) {
 /// `framing_error_irq` and drops the byte.
 #[program]
 pub fn rx(steps_per_bit: u8, framing_error_irq: u8) {
-    assert!(steps_per_bit.is_multiple_of(2) && (4..=22).contains(&steps_per_bit), "uart::rx: even, 4 to 22 steps per bit");
+    assert!(
+        steps_per_bit.is_multiple_of(2) && (4..=22).contains(&steps_per_bit),
+        "uart::rx: even, 4 to 22 steps per bit"
+    );
     loop {
         wait(pin(0) == 0);
         // From the start edge to the middle of bit 0: one and a half bits.

@@ -104,14 +104,19 @@ pub const fn spi_dummy_edges(quad: bool) -> usize {
     if quad { 6 } else { 8 }
 }
 
+/// External logic run before every rising edge: [`Harness::external`].
+pub type External<'a> = Box<dyn FnMut(&mut Chip<'a>, u64) + 'a>;
+/// Sampling after every rising edge: [`Harness::monitor`].
+pub type Monitor<'a> = Box<dyn FnMut(&Chip<'a>, u64) + 'a>;
+
 pub struct Harness<'a> {
     pub chip: Chip<'a>,
     pub cycle: u64,
     /// External logic run before every rising edge: sees the outputs and
     /// may drive `ui_in`/`uio_in` bits that the host bridge does not use.
-    pub external: Option<Box<dyn FnMut(&mut Chip<'a>, u64) + 'a>>,
+    pub external: Option<External<'a>>,
     /// Called after every rising edge, for sampling outputs.
-    pub monitor: Option<Box<dyn FnMut(&Chip<'a>, u64) + 'a>>,
+    pub monitor: Option<Monitor<'a>>,
     /// The command byte and data words go on 4 lanes (HOST_CFG[0] set).
     pub quad: bool,
     /// Last value written to HOST_CFG.
@@ -122,7 +127,15 @@ pub struct Harness<'a> {
 
 impl<'a> Harness<'a> {
     pub fn new(chip: Chip<'a>) -> Self {
-        let mut h = Harness { chip, cycle: 0, external: None, monitor: None, quad: false, host_cfg: 0, spi: SpiTiming::default() };
+        let mut h = Harness {
+            chip,
+            cycle: 0,
+            external: None,
+            monitor: None,
+            quad: false,
+            host_cfg: 0,
+            spi: SpiTiming::default(),
+        };
         h.chip.ena = 1;
         h.chip.ui_in = 0b010; // CS high
         h.chip.uio_in = 0;
@@ -193,7 +206,11 @@ impl<'a> Harness<'a> {
         let width = if self.quad { 4 } else { 1 };
         let mut input = 0u32;
         for n in (0..edges).rev() {
-            let lanes = if n * width < 32 { (out >> (n * width)) as u8 & ((1 << width) - 1) } else { 0 };
+            let lanes = if n * width < 32 {
+                (out >> (n * width)) as u8 & ((1 << width) - 1)
+            } else {
+                0
+            };
             self.host_pins(false, false, lanes, self.spi.half);
             input = input << width | (self.host_lanes() & ((1 << width) - 1));
             self.host_pins(true, false, lanes, self.spi.half);
@@ -310,7 +327,10 @@ impl<'a> Harness<'a> {
     }
 
     pub fn restart(&mut self, mask: u8, enable: u8) {
-        self.write(reg::CTRL, u32::from(mask & 15) << 4 | u32::from(enable & 15));
+        self.write(
+            reg::CTRL,
+            u32::from(mask & 15) << 4 | u32::from(enable & 15),
+        );
     }
 
     pub fn uio_out(&self) -> u8 {

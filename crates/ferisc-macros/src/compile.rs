@@ -9,11 +9,13 @@ use quote::{ToTokens, format_ident, quote};
 use syn::visit::Visit;
 use syn::visit_mut::VisitMut;
 use syn::{
-    Attribute, BinOp, Block, Expr, ExprBlock, ExprCall, ExprForLoop, ExprIf, ExprLoop, ExprMatch, ExprWhile, Ident,
-    Lifetime, Pat, RangeLimits, Stmt, UnOp,
+    Attribute, BinOp, Block, Expr, ExprBlock, ExprCall, ExprForLoop, ExprIf, ExprLoop, ExprMatch,
+    ExprWhile, Ident, Lifetime, Pat, RangeLimits, Stmt, UnOp,
 };
 
-const REGISTERS: &[&str] = &["x", "y", "pins", "pindirs", "pc", "null", "crc", "status", "isr", "osr"];
+const REGISTERS: &[&str] = &[
+    "x", "y", "pins", "pindirs", "pc", "null", "crc", "status", "isr", "osr",
+];
 
 pub fn is_register(ident: &Ident) -> bool {
     REGISTERS.iter().any(|name| ident == name)
@@ -30,9 +32,11 @@ fn error<T>(tokens: impl ToTokens, message: impl std::fmt::Display) -> syn::Resu
 /// The register an expression names, if it is a bare register.
 fn register(expr: &Expr) -> Option<String> {
     match expr {
-        Expr::Path(path) if path.qself.is_none() => {
-            path.path.get_ident().filter(|ident| is_register(ident)).map(Ident::to_string)
-        }
+        Expr::Path(path) if path.qself.is_none() => path
+            .path
+            .get_ident()
+            .filter(|ident| is_register(ident))
+            .map(Ident::to_string),
         Expr::Paren(paren) => register(&paren.expr),
         _ => None,
     }
@@ -49,15 +53,35 @@ fn mentions_register(tokens: TokenStream) -> bool {
 /// Source text of a statement, for build-time error messages.
 fn text(tokens: impl ToTokens) -> String {
     let mut text = tokens.to_token_stream().to_string();
-    for (from, to) in [(" (", "("), ("( ", "("), (" )", ")"), (" ,", ","), (" . ", "."), (" ;", ";"), ("! ", "!")] {
+    for (from, to) in [
+        (" (", "("),
+        ("( ", "("),
+        (" )", ")"),
+        (" ,", ","),
+        (" . ", "."),
+        (" ;", ";"),
+        ("! ", "!"),
+    ] {
         text = text.replace(from, to);
     }
     text
 }
 
-fn variant(enum_name: &str, register: &str, allowed: &[&str], at: &Expr, role: &str) -> syn::Result<TokenStream> {
+fn variant(
+    enum_name: &str,
+    register: &str,
+    allowed: &[&str],
+    at: &Expr,
+    role: &str,
+) -> syn::Result<TokenStream> {
     if !allowed.contains(&register) {
-        return error(at, format!("`{register}` cannot be {role}; expected one of: {}", allowed.join(", ")));
+        return error(
+            at,
+            format!(
+                "`{register}` cannot be {role}; expected one of: {}",
+                allowed.join(", ")
+            ),
+        );
     }
     let enum_name = format_ident!("{enum_name}");
     let mut name = register.to_string();
@@ -70,7 +94,10 @@ fn variant(enum_name: &str, register: &str, allowed: &[&str], at: &Expr, role: &
 fn operand(enum_name: &str, expr: &Expr, allowed: &[&str], role: &str) -> syn::Result<TokenStream> {
     match register(expr) {
         Some(name) => variant(enum_name, &name, allowed, expr, role),
-        None => error(expr, format!("expected {role}: one of {}", allowed.join(", "))),
+        None => error(
+            expr,
+            format!("expected {role}: one of {}", allowed.join(", ")),
+        ),
     }
 }
 
@@ -90,7 +117,10 @@ fn builtin_chain(expr: &Expr) -> bool {
 /// An unknown one is reported once, by the statement itself.
 fn known_methods(expr: &Expr) -> bool {
     match expr {
-        Expr::MethodCall(call) => STEP_METHODS.contains(&call.method.to_string().as_str()) && known_methods(&call.receiver),
+        Expr::MethodCall(call) => {
+            STEP_METHODS.contains(&call.method.to_string().as_str())
+                && known_methods(&call.receiver)
+        }
         Expr::Paren(paren) => known_methods(&paren.expr),
         Expr::Unary(unary) => known_methods(&unary.expr),
         _ => true,
@@ -121,9 +151,11 @@ impl VisitMut for Qualify {
 
     fn visit_expr_call_mut(&mut self, call: &mut ExprCall) {
         let builtin = match &*call.func {
-            Expr::Path(path) if path.qself.is_none() => {
-                path.path.get_ident().filter(|ident| BUILTINS.contains(&ident.to_string().as_str())).cloned()
-            }
+            Expr::Path(path) if path.qself.is_none() => path
+                .path
+                .get_ident()
+                .filter(|ident| BUILTINS.contains(&ident.to_string().as_str()))
+                .cloned(),
             _ => None,
         };
         // `wait(pin(0) == 0)`: Rust's `==` gives a `bool`, so the level goes
@@ -153,12 +185,12 @@ fn editor_view(expr: &Expr) -> TokenStream {
     let call = match expr {
         Expr::If(node) => &*node.cond,
         Expr::While(node) => match &*node.cond {
-            Expr::Block(ExprBlock { label: None, block, .. }) if node.body.stmts.is_empty() => {
-                match block.stmts.last() {
-                    Some(Stmt::Expr(test, None)) => test,
-                    _ => return TokenStream::new(),
-                }
-            }
+            Expr::Block(ExprBlock {
+                label: None, block, ..
+            }) if node.body.stmts.is_empty() => match block.stmts.last() {
+                Some(Stmt::Expr(test, None)) => test,
+                _ => return TokenStream::new(),
+            },
             test => test,
         },
         other => other,
@@ -224,7 +256,10 @@ impl Mods {
             } else if attr.path().is_ident("delay") {
                 Mods::set(&mut self.delay, attr.parse_args()?, "delay")?;
             } else {
-                return error(attr, "unknown attribute, expected `#[side(n)]` or `#[delay(n)]`");
+                return error(
+                    attr,
+                    "unknown attribute, expected `#[side(n)]` or `#[delay(n)]`",
+                );
             }
         }
         Ok(())
@@ -254,7 +289,9 @@ impl Mods {
                     }
                     expr = &call.receiver;
                 }
-                Expr::Paren(paren) if matches!(&*paren.expr, Expr::MethodCall(_)) => expr = &paren.expr,
+                Expr::Paren(paren) if matches!(&*paren.expr, Expr::MethodCall(_)) => {
+                    expr = &paren.expr
+                }
                 _ => return Ok(expr),
             }
         }
@@ -273,8 +310,8 @@ fn take_attributes(expr: &mut Expr, out: &mut Vec<Attribute>) {
         };
     }
     own!(
-        Assign, Binary, Block, Break, Call, Continue, ForLoop, If, Loop, Macro, Match, MethodCall, Paren, Path,
-        Return, Unary, While, Lit, Field, Index, Range, Cast, Reference, Tuple, Array
+        Assign, Binary, Block, Break, Call, Continue, ForLoop, If, Loop, Macro, Match, MethodCall,
+        Paren, Path, Return, Unary, While, Lit, Field, Index, Range, Cast, Reference, Tuple, Array
     );
     match expr {
         Expr::Assign(assign) => take_attributes(&mut assign.left, out),
@@ -326,7 +363,10 @@ fn condition(expr: &Expr) -> syn::Result<Option<Condition>> {
         }
     }
     if mods.flags() {
-        return error(expr, "`if_full`, `if_empty` and `noblock` belong to `push()` and `pull()`");
+        return error(
+            expr,
+            "`if_full`, `if_empty` and `noblock` belong to `push()` and `pull()`",
+        );
     }
     let found = match inner {
         Expr::Binary(binary) => {
@@ -343,7 +383,9 @@ fn condition(expr: &Expr) -> syn::Result<Option<Condition>> {
                 (Some(equal), None, Some(reg @ ("x" | "y"))) if is_zero(&binary.left) => {
                     Some((if reg == "x" { "XZero" } else { "YZero" }, !equal))
                 }
-                (Some(equal), Some("x"), Some("y")) | (Some(equal), Some("y"), Some("x")) => Some(("XNotY", equal)),
+                (Some(equal), Some("x"), Some("y")) | (Some(equal), Some("y"), Some("x")) => {
+                    Some(("XNotY", equal))
+                }
                 _ => None,
             }
         }
@@ -360,11 +402,19 @@ fn condition(expr: &Expr) -> syn::Result<Option<Condition>> {
         _ => None,
     };
     match found {
-        Some((name, flip)) => Ok(Some(Condition { cond: cond(name), negated: negated != flip, mods })),
-        None if mentions_register(inner.to_token_stream()) => {
-            error(inner, format!("the state machine cannot test this; {CONDITIONS}"))
-        }
-        None if !mods.is_empty() => error(expr, "`side` and `delay` apply to a jump, and this condition is decided at build time"),
+        Some((name, flip)) => Ok(Some(Condition {
+            cond: cond(name),
+            negated: negated != flip,
+            mods,
+        })),
+        None if mentions_register(inner.to_token_stream()) => error(
+            inner,
+            format!("the state machine cannot test this; {CONDITIONS}"),
+        ),
+        None if !mods.is_empty() => error(
+            expr,
+            "`side` and `delay` apply to a jump, and this condition is decided at build time",
+        ),
         None => Ok(None),
     }
 }
@@ -401,8 +451,12 @@ struct Compiler {
 /// every error is reported at once, and an editor keeps documenting and
 /// completing the rest of the body while a line is being typed.
 pub fn body(stmts: &[Stmt], top_level: bool) -> TokenStream {
-    let mut compiler =
-        Compiler { builder: builder_ident(), frames: Vec::new(), labels: 0, exit: Ident::new("__ferisc_exit", Span::mixed_site()) };
+    let mut compiler = Compiler {
+        builder: builder_ident(),
+        frames: Vec::new(),
+        labels: 0,
+        exit: Ident::new("__ferisc_exit", Span::mixed_site()),
+    };
     let (builder, exit) = (compiler.builder.clone(), compiler.exit.clone());
     let code = compiler.stmts(stmts, top_level);
     let mut refs = TokenStream::new();
@@ -422,8 +476,23 @@ pub fn body(stmts: &[Stmt], top_level: bool) -> TokenStream {
 
 /// Builtin instructions and conditions, documented in `ferisc::builtins`.
 pub const BUILTINS: &[&str] = &[
-    "shift_out", "shift_in", "set", "pull", "push", "wait", "irq_set", "irq_clear", "nop", "reverse", "pin",
-    "gpio", "irq", "dec", "jmp_pin", "osr_empty", "place",
+    "shift_out",
+    "shift_in",
+    "set",
+    "pull",
+    "push",
+    "wait",
+    "irq_set",
+    "irq_clear",
+    "nop",
+    "reverse",
+    "pin",
+    "gpio",
+    "irq",
+    "dec",
+    "jmp_pin",
+    "osr_empty",
+    "place",
 ];
 /// Methods (and attributes) of `ferisc::builtins::Step`.
 const STEP_METHODS: &[&str] = &["side", "delay", "if_full", "if_empty", "noblock"];
@@ -441,7 +510,9 @@ pub fn builtin_refs(tokens: TokenStream, out: &mut TokenStream) {
                 } else if STEP_METHODS.contains(&name.as_str()) {
                     out.extend(quote!(let _ = ::ferisc::builtins::Step::#ident;));
                 } else if BUILTINS.contains(&name.as_str()) || is_register(&ident) {
-                    out.extend(quote!(#[allow(unused_imports)] use ::ferisc::builtins::#ident as _;));
+                    out.extend(
+                        quote!(#[allow(unused_imports)] use ::ferisc::builtins::#ident as _;),
+                    );
                 }
             }
             TokenTree::Group(group) => builtin_refs(group.stream(), out),
@@ -493,7 +564,16 @@ impl Compiler {
     }
 
     fn at(&self, tokens: impl ToTokens) -> TokenStream {
-        let (builder, text) = (&self.builder, text(tokens));
+        let span = syn::spanned::Spanned::span(&tokens.to_token_stream());
+        self.at_span(tokens, span)
+    }
+
+    /// `at` for a statement whose text starts with a keyword the macro
+    /// wrote: `span` is where the statement is in the source, for errors
+    /// found at compile time.
+    fn at_span(&self, tokens: impl ToTokens, span: Span) -> TokenStream {
+        let builder = &self.builder;
+        let text = syn::LitStr::new(&text(tokens), span);
         quote!(#builder.at(#text);)
     }
 
@@ -532,12 +612,18 @@ impl Compiler {
                 let mut bound = Bound(None);
                 bound.visit_pat(&local.pat);
                 if let Some(ident) = bound.0 {
-                    return error(&ident, format!("`{ident}` is a state machine register, pick another name"));
+                    return error(
+                        &ident,
+                        format!("`{ident}` is a state machine register, pick another name"),
+                    );
                 }
                 if let Some(init) = &local.init
                     && mentions_register(init.expr.to_token_stream())
                 {
-                    return error(&init.expr, "registers only exist on the chip: a `let` holds a build-time value");
+                    return error(
+                        &init.expr,
+                        "registers only exist on the chip: a `let` holds a build-time value",
+                    );
                 }
                 Ok(local.to_token_stream())
             }
@@ -565,21 +651,35 @@ impl Compiler {
             Expr::While(node) => self.while_(node, mods),
             Expr::ForLoop(node) => self.for_(node, mods),
             Expr::If(node) => {
-                no_mods(&mods, "an `if`; put `.side(n)` or `.delay(n)` on its condition")?;
+                no_mods(
+                    &mods,
+                    "an `if`; put `.side(n)` or `.delay(n)` on its condition",
+                )?;
                 self.if_(node)
             }
             Expr::Match(node) => {
                 no_mods(&mods, "a `match`")?;
                 self.match_(node)
             }
-            Expr::Block(ExprBlock { label: None, block, .. }) => {
+            Expr::Block(ExprBlock {
+                label: None, block, ..
+            }) => {
                 no_mods(&mods, "a block")?;
                 Ok(self.block(block))
             }
-            Expr::Block(ExprBlock { label: Some(label), block, .. }) => {
+            Expr::Block(ExprBlock {
+                label: Some(label),
+                block,
+                ..
+            }) => {
                 no_mods(&mods, "a block")?;
                 let end = self.label();
-                self.frames.push(Frame { name: Some(label.name.ident.to_string()), end: end.clone(), next: None, unrolled: false });
+                self.frames.push(Frame {
+                    name: Some(label.name.ident.to_string()),
+                    end: end.clone(),
+                    next: None,
+                    unrolled: false,
+                });
                 let code = self.block(block);
                 self.frames.pop();
                 Ok(quote! { let #end = #builder.label(); #code #builder.bind(#end); })
@@ -608,14 +708,22 @@ impl Compiler {
                 let at = self.at(expr);
                 let chain = mods.chain();
                 let Some(dest) = register(&node.left) else {
-                    return error(&node.left, "only registers can be assigned: x, y, pins, pc, isr, osr");
+                    return error(
+                        &node.left,
+                        "only registers can be assigned: x, y, pins, pc, isr, osr",
+                    );
                 };
                 // `!r` and `reverse(r)` of a register are the two `mov` operations.
                 let (op, source) = match &*node.right {
-                    Expr::Unary(unary) if matches!(unary.op, UnOp::Not(_)) && register(&unary.expr).is_some() => {
+                    Expr::Unary(unary)
+                        if matches!(unary.op, UnOp::Not(_)) && register(&unary.expr).is_some() =>
+                    {
                         ("Invert", Some(&*unary.expr))
                     }
-                    Expr::Call(call) if call_name(call).as_deref() == Some("reverse") && call.args.len() == 1 => {
+                    Expr::Call(call)
+                        if call_name(call).as_deref() == Some("reverse")
+                            && call.args.len() == 1 =>
+                    {
                         ("Reverse", Some(&call.args[0]))
                     }
                     other if register(other).is_some() => ("None", Some(other)),
@@ -623,10 +731,18 @@ impl Compiler {
                 };
                 match source {
                     Some(source) => {
-                        let dest = variant("MovDest", &dest, MOV_DESTS, &node.left, "assigned from a register")?;
+                        let dest = variant(
+                            "MovDest",
+                            &dest,
+                            MOV_DESTS,
+                            &node.left,
+                            "assigned from a register",
+                        )?;
                         let source = operand("MovSource", source, MOV_SOURCES, "a `mov` source")?;
                         let op = format_ident!("{op}");
-                        Ok(quote! { #at #builder.mov(#dest, ::ferisc::isa::MovOp::#op, #source) #chain; })
+                        Ok(
+                            quote! { #at #builder.mov(#dest, ::ferisc::isa::MovOp::#op, #source) #chain; },
+                        )
                     }
                     None if mentions_register(node.right.to_token_stream()) => error(
                         &node.right,
@@ -659,7 +775,9 @@ impl Compiler {
                     // on `Step`, which also lets an editor complete it.
                     Expr::MethodCall(call) if builtin_chain(&call.receiver) => {
                         let method = &call.method;
-                        Ok(quote!(let _ = |__ferisc_step: ::ferisc::builtins::Step| __ferisc_step.#method();))
+                        Ok(
+                            quote!(let _ = |__ferisc_step: ::ferisc::builtins::Step| __ferisc_step.#method();),
+                        )
                     }
                     _ => error(expr, "not a ferisc statement"),
                 }
@@ -689,7 +807,10 @@ impl Compiler {
                 continue;
             }
             if frame.unrolled {
-                return error(at, format!("`{keyword}` cannot target a loop that is unrolled at build time"));
+                return error(
+                    at,
+                    format!("`{keyword}` cannot target a loop that is unrolled at build time"),
+                );
             }
             return match (continues, &frame.next) {
                 (false, _) => Ok(frame.end.clone()),
@@ -713,7 +834,10 @@ impl Compiler {
         };
         let name = name.as_deref().unwrap_or("");
         if mods.flags() && !matches!(name, "push" | "pull") {
-            return error(whole, "`if_full`, `if_empty` and `noblock` belong to `push()` and `pull()`");
+            return error(
+                whole,
+                "`if_full`, `if_empty` and `noblock` belong to `push()` and `pull()`",
+            );
         }
         let code = match name {
             "set" => {
@@ -737,7 +861,10 @@ impl Compiler {
             "push" => {
                 arity(0, "push()")?;
                 if mods.if_empty {
-                    return error(whole, "`push()` takes `.if_full()`; `.if_empty()` is for `pull()`");
+                    return error(
+                        whole,
+                        "`push()` takes `.if_full()`; `.if_empty()` is for `pull()`",
+                    );
                 }
                 let (if_full, block) = (mods.if_full, !mods.noblock);
                 quote!(#builder.push(#if_full, #block))
@@ -745,7 +872,10 @@ impl Compiler {
             "pull" => {
                 arity(0, "pull()")?;
                 if mods.if_full {
-                    return error(whole, "`pull()` takes `.if_empty()`; `.if_full()` is for `push()`");
+                    return error(
+                        whole,
+                        "`pull()` takes `.if_empty()`; `.if_full()` is for `push()`",
+                    );
                 }
                 let (if_empty, block) = (mods.if_empty, !mods.noblock);
                 quote!(#builder.pull(#if_empty, #block))
@@ -767,27 +897,42 @@ impl Compiler {
             "place" => {
                 arity(1, "place(address)")?;
                 if !mods.is_empty() {
-                    return error(whole, "`place` is not an instruction: it takes no `side` or `delay`");
+                    return error(
+                        whole,
+                        "`place` is not an instruction: it takes no `side` or `delay`",
+                    );
                 }
                 let address = args[0];
                 return Ok(quote! { #at #builder.place(#address); });
             }
             "dec" | "jmp_pin" | "osr_empty" => {
-                return error(call, format!("`{name}` is a condition: use it in `if`, `while` or `for`"));
+                return error(
+                    call,
+                    format!("`{name}` is a condition: use it in `if`, `while` or `for`"),
+                );
             }
-            "reverse" | "pin" | "gpio" => return error(call, format!("`{name}(..)` is not a statement")),
+            "reverse" | "pin" | "gpio" => {
+                return error(call, format!("`{name}(..)` is not a statement"));
+            }
             "out" | "in_" | "irq" => {
                 let new = match name {
                     "out" => "shift_out",
                     "in_" => "shift_in",
                     _ => "irq_set",
                 };
-                let hint = if name == "irq" { "; `irq(n)` names a flag in `wait(irq(n))`" } else { "" };
+                let hint = if name == "irq" {
+                    "; `irq(n)` names a flag in `wait(irq(n))`"
+                } else {
+                    ""
+                };
                 return error(&call.func, format!("`{name}` is now `{new}`{hint}"));
             }
             _ => {
                 if !mods.is_empty() {
-                    return error(whole, "`side` and `delay` apply to one instruction, not to a fragment");
+                    return error(
+                        whole,
+                        "`side` and `delay` apply to one instruction, not to a fragment",
+                    );
                 }
                 return Ok(quote! { ::ferisc::Fragment::emit(#call, #builder); });
             }
@@ -797,14 +942,26 @@ impl Compiler {
 
     fn loop_(&mut self, node: &ExprLoop, mods: Mods, last: bool) -> syn::Result<TokenStream> {
         let builder = self.builder.clone();
-        let name = node.label.as_ref().map(|label| label.name.ident.to_string());
+        let name = node
+            .label
+            .as_ref()
+            .map(|label| label.name.ident.to_string());
         let (top, end) = (self.label(), self.label());
-        let mut breaks = Breaks { name: name.as_deref(), depth: 0, found: false };
+        let mut breaks = Breaks {
+            name: name.as_deref(),
+            depth: 0,
+            found: false,
+        };
         breaks.visit_block(&node.body);
         // The last loop of a program costs nothing: the hardware wraps from
         // its last instruction to its first.
         let wraps = last && mods.is_empty() && !breaks.found;
-        self.frames.push(Frame { name: name.clone(), end: end.clone(), next: Some(top.clone()), unrolled: false });
+        self.frames.push(Frame {
+            name: name.clone(),
+            end: end.clone(),
+            next: Some(top.clone()),
+            unrolled: false,
+        });
         let body = self.block(&node.body);
         self.frames.pop();
         let export = name.map(|name| quote!(#builder.name(#top, #name);));
@@ -819,7 +976,10 @@ impl Compiler {
                 #builder.bind(#end);
             });
         }
-        let (at, chain) = (self.at(quote!(loop)), mods.chain());
+        let (at, chain) = (
+            self.at_span(quote!(loop), node.loop_token.span),
+            mods.chain(),
+        );
         Ok(quote! {
             let #end = #builder.label();
             let #top = #builder.here();
@@ -833,26 +993,45 @@ impl Compiler {
 
     fn while_(&mut self, node: &ExprWhile, mods: Mods) -> syn::Result<TokenStream> {
         let builder = self.builder.clone();
-        let name = node.label.as_ref().map(|label| label.name.ident.to_string());
+        let name = node
+            .label
+            .as_ref()
+            .map(|label| label.name.ident.to_string());
         // `while { body; condition } {}` tests after the body.
         let do_while = match &*node.cond {
-            Expr::Block(ExprBlock { label: None, block, .. }) if node.body.stmts.is_empty() => {
-                match block.stmts.split_last() {
-                    Some((Stmt::Expr(test, None), stmts)) => Some((stmts, test)),
-                    _ => return error(&node.cond, "the block must end with the condition, without `;`"),
+            Expr::Block(ExprBlock {
+                label: None, block, ..
+            }) if node.body.stmts.is_empty() => match block.stmts.split_last() {
+                Some((Stmt::Expr(test, None), stmts)) => Some((stmts, test)),
+                _ => {
+                    return error(
+                        &node.cond,
+                        "the block must end with the condition, without `;`",
+                    );
                 }
-            }
+            },
             _ => None,
         };
         let test = do_while.map_or(&*node.cond, |(_, test)| test);
         let Some(mut condition) = condition(test)? else {
             if do_while.is_some() {
-                return error(test, format!("a hardware condition is needed here; {CONDITIONS}"));
+                return error(
+                    test,
+                    format!("a hardware condition is needed here; {CONDITIONS}"),
+                );
             }
             if !mods.is_empty() {
-                return error(&node.cond, "`side` and `delay` apply to a jump, and this loop is unrolled at build time");
+                return error(
+                    &node.cond,
+                    "`side` and `delay` apply to a jump, and this loop is unrolled at build time",
+                );
             }
-            self.frames.push(Frame { name, end: self.exit.clone(), next: None, unrolled: true });
+            self.frames.push(Frame {
+                name,
+                end: self.exit.clone(),
+                next: None,
+                unrolled: true,
+            });
             let body = self.block(&node.body);
             self.frames.pop();
             let (label, test) = (&node.label, &node.cond);
@@ -865,8 +1044,17 @@ impl Compiler {
             Mods::set(&mut condition.mods.delay, delay, "delay")?;
         }
         let (top, check, end) = (self.label(), self.label(), self.label());
-        let next = if do_while.is_some() || !condition.negated { check.clone() } else { top.clone() };
-        self.frames.push(Frame { name: name.clone(), end: end.clone(), next: Some(next), unrolled: false });
+        let next = if do_while.is_some() || !condition.negated {
+            check.clone()
+        } else {
+            top.clone()
+        };
+        self.frames.push(Frame {
+            name: name.clone(),
+            end: end.clone(),
+            next: Some(next),
+            unrolled: false,
+        });
         let body = match do_while {
             Some((stmts, _)) => {
                 let code = self.stmts(stmts, false);
@@ -875,8 +1063,12 @@ impl Compiler {
             None => self.block(&node.body),
         };
         self.frames.pop();
-        let at = self.at(quote!(while #test));
-        let (cond, chain, side) = (&condition.cond, condition.mods.chain(), condition.mods.side_chain());
+        let at = self.at_span(quote!(while #test), syn::spanned::Spanned::span(test));
+        let (cond, chain, side) = (
+            &condition.cond,
+            condition.mods.chain(),
+            condition.mods.side_chain(),
+        );
         let export = name.map(|name| quote!(#builder.name(#top, #name);));
         let always = quote!(::ferisc::isa::Cond::Always);
         let labels = quote! {
@@ -925,14 +1117,19 @@ impl Compiler {
 
     fn for_(&mut self, node: &ExprForLoop, mods: Mods) -> syn::Result<TokenStream> {
         let builder = self.builder.clone();
-        let name = node.label.as_ref().map(|label| label.name.ident.to_string());
+        let name = node
+            .label
+            .as_ref()
+            .map(|label| label.name.ident.to_string());
         // `for _ in 0..=x` is the hardware's counted loop: body, then `jmp x--`.
         let counter = match &*node.expr {
             Expr::Range(range) => {
                 let end = range.end.as_deref().and_then(register);
                 let from_zero = range.start.as_deref().is_some_and(is_zero);
                 match (end.as_deref(), &range.limits) {
-                    (Some(reg @ ("x" | "y")), RangeLimits::Closed(_)) if from_zero => Some(reg.to_string()),
+                    (Some(reg @ ("x" | "y")), RangeLimits::Closed(_)) if from_zero => {
+                        Some(reg.to_string())
+                    }
                     _ => None,
                 }
             }
@@ -947,23 +1144,39 @@ impl Compiler {
                 );
             }
             if !mods.is_empty() {
-                return error(&node.expr, "`side` and `delay` apply to a jump, and this loop is unrolled at build time");
+                return error(
+                    &node.expr,
+                    "`side` and `delay` apply to a jump, and this loop is unrolled at build time",
+                );
             }
-            self.frames.push(Frame { name, end: self.exit.clone(), next: None, unrolled: true });
+            self.frames.push(Frame {
+                name,
+                end: self.exit.clone(),
+                next: None,
+                unrolled: true,
+            });
             let body = self.block(&node.body);
             self.frames.pop();
             let (label, pat, range) = (&node.label, &node.pat, &node.expr);
             return Ok(quote!(#label for #pat in #range #body));
         };
         if !matches!(&*node.pat, Pat::Wild(_)) {
-            return error(&node.pat, "the counter lives on the chip and has no build-time value: write `for _ in ...`");
+            return error(
+                &node.pat,
+                "the counter lives on the chip and has no build-time value: write `for _ in ...`",
+            );
         }
         let (top, check, end) = (self.label(), self.label(), self.label());
-        self.frames.push(Frame { name: name.clone(), end: end.clone(), next: Some(check.clone()), unrolled: false });
+        self.frames.push(Frame {
+            name: name.clone(),
+            end: end.clone(),
+            next: Some(check.clone()),
+            unrolled: false,
+        });
         let body = self.block(&node.body);
         self.frames.pop();
         let range = &node.expr;
-        let at = self.at(quote!(for _ in #range));
+        let at = self.at_span(quote!(for _ in #range), syn::spanned::Spanned::span(range));
         let cond = cond(if counter == "x" { "XDec" } else { "YDec" });
         let chain = mods.chain();
         let export = name.map(|name| quote!(#builder.name(#top, #name);));
@@ -981,10 +1194,16 @@ impl Compiler {
 
     /// The jump a block consisting of a lone `break`, `continue` or `return` stands for.
     fn lone_jump(&self, block: &Block) -> syn::Result<Option<Ident>> {
-        let [Stmt::Expr(expr, _)] = block.stmts.as_slice() else { return Ok(None) };
+        let [Stmt::Expr(expr, _)] = block.stmts.as_slice() else {
+            return Ok(None);
+        };
         Ok(Some(match expr {
-            Expr::Break(node) if node.attrs.is_empty() && node.expr.is_none() => self.target(node.label.as_ref(), false, expr)?,
-            Expr::Continue(node) if node.attrs.is_empty() => self.target(node.label.as_ref(), true, expr)?,
+            Expr::Break(node) if node.attrs.is_empty() && node.expr.is_none() => {
+                self.target(node.label.as_ref(), false, expr)?
+            }
+            Expr::Continue(node) if node.attrs.is_empty() => {
+                self.target(node.label.as_ref(), true, expr)?
+            }
             Expr::Return(node) if node.attrs.is_empty() && node.expr.is_none() => self.exit.clone(),
             _ => return Ok(None),
         }))
@@ -994,8 +1213,13 @@ impl Compiler {
         let builder = self.builder.clone();
         // `else if ..` is an `else` block holding that `if`.
         let otherwise = node.else_branch.as_ref().map(|(_, expr)| match &**expr {
-            Expr::Block(ExprBlock { label: None, block, .. }) => block.clone(),
-            other => Block { brace_token: Default::default(), stmts: vec![Stmt::Expr(other.clone(), None)] },
+            Expr::Block(ExprBlock {
+                label: None, block, ..
+            }) => block.clone(),
+            other => Block {
+                brace_token: Default::default(),
+                stmts: vec![Stmt::Expr(other.clone(), None)],
+            },
         });
         let Some(condition) = condition(&node.cond)? else {
             let then = self.block(&node.then_branch);
@@ -1009,7 +1233,10 @@ impl Compiler {
             let test = &node.cond;
             return Ok(quote!(if #test #then #otherwise));
         };
-        let empty = Block { brace_token: Default::default(), stmts: Vec::new() };
+        let empty = Block {
+            brace_token: Default::default(),
+            stmts: Vec::new(),
+        };
         let otherwise = otherwise.unwrap_or_else(|| empty.clone());
         // The hardware jumps when its condition holds; a negated test swaps the branches.
         let (taken, fallthrough) = match condition.negated {
@@ -1017,8 +1244,12 @@ impl Compiler {
             true => (&otherwise, &node.then_branch),
         };
         let test = &node.cond;
-        let at = self.at(quote!(if #test));
-        let (cond, chain, side) = (&condition.cond, condition.mods.chain(), condition.mods.side_chain());
+        let at = self.at_span(quote!(if #test), syn::spanned::Spanned::span(test));
+        let (cond, chain, side) = (
+            &condition.cond,
+            condition.mods.chain(),
+            condition.mods.side_chain(),
+        );
         if let Some(target) = self.lone_jump(taken)? {
             let fallthrough = self.block(fallthrough);
             return Ok(quote! {
@@ -1043,12 +1274,17 @@ impl Compiler {
 
     fn match_(&mut self, node: &ExprMatch) -> syn::Result<TokenStream> {
         if mentions_register(node.expr.to_token_stream()) {
-            return error(&node.expr, "`match` picks an arm at build time and cannot look at a register");
+            return error(
+                &node.expr,
+                "`match` picks an arm at build time and cannot look at a register",
+            );
         }
         let mut arms = TokenStream::new();
         for arm in &node.arms {
             let body = match &*arm.body {
-                Expr::Block(ExprBlock { label: None, block, .. }) => self.block(block),
+                Expr::Block(ExprBlock {
+                    label: None, block, ..
+                }) => self.block(block),
                 other => {
                     let code = self.stmts(&[Stmt::Expr(other.clone(), None)], false);
                     quote!({ #code })
@@ -1071,7 +1307,9 @@ fn wait_condition(expr: &Expr) -> syn::Result<(TokenStream, TokenStream, TokenSt
         while let Expr::Paren(paren) = inner {
             inner = &paren.expr;
         }
-        let Expr::Call(call) = inner else { return error(expr, usage) };
+        let Expr::Call(call) = inner else {
+            return error(expr, usage);
+        };
         let source = match (call_name(call).as_deref(), call.args.len()) {
             (Some("pin"), 1) => "Pin",
             (Some("gpio"), 1) => "Gpio",
@@ -1079,7 +1317,10 @@ fn wait_condition(expr: &Expr) -> syn::Result<(TokenStream, TokenStream, TokenSt
             _ => return error(expr, usage),
         };
         let source = format_ident!("{source}");
-        Ok((quote!(::ferisc::isa::WaitSource::#source), call.args[0].to_token_stream()))
+        Ok((
+            quote!(::ferisc::isa::WaitSource::#source),
+            call.args[0].to_token_stream(),
+        ))
     };
     let mut inner = expr;
     while let Expr::Paren(paren) = inner {

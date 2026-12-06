@@ -50,7 +50,10 @@ fn preamble() -> Vec<bool> {
 
 /// FIFO words of a frame: little-endian bytes.
 fn words(bytes: &[u8]) -> Vec<u32> {
-    bytes.chunks(4).map(|c| c.iter().rev().fold(0, |w, &b| w << 8 | u32::from(b))).collect()
+    bytes
+        .chunks(4)
+        .map(|c| c.iter().rev().fold(0, |w, &b| w << 8 | u32::from(b)))
+        .collect()
 }
 
 fn new_chip() -> Result<Harness<'static>, Box<dyn std::error::Error>> {
@@ -64,11 +67,24 @@ fn new_chip() -> Result<Harness<'static>, Box<dyn std::error::Error>> {
 fn transmitter(h: &mut Harness<'_>) -> Rc<RefCell<Vec<u8>>> {
     let tx = ethernet::tx();
     h.load_into(0b0001, &tx);
-    h.configure(0, &tx, SmSetup { clkdiv: 0, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
+    h.configure(
+        0,
+        &tx,
+        SmSetup {
+            clkdiv: 0,
+            pins: Pins {
+                out_base: 8,
+                set_base: 8,
+                ..Pins::default()
+            },
+        },
+    );
     h.set_quad(true);
     let pair = Rc::new(RefCell::new(Vec::new()));
     let sink = pair.clone();
-    h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push(chip.uo_out & 3)));
+    h.monitor = Some(Box::new(move |chip, _| {
+        sink.borrow_mut().push(chip.uo_out & 3)
+    }));
     pair
 }
 
@@ -77,7 +93,17 @@ fn transmitter(h: &mut Harness<'_>) -> Rc<RefCell<Vec<u8>>> {
 fn receiver(h: &mut Harness<'_>) {
     let rx = ethernet::rx(1, 0);
     h.load_into(0b0010, &rx);
-    h.configure(1, &rx, SmSetup { clkdiv: 0, pins: Pins { in_base: 12, ..Pins::default() } });
+    h.configure(
+        1,
+        &rx,
+        SmSetup {
+            clkdiv: 0,
+            pins: Pins {
+                in_base: 12,
+                ..Pins::default()
+            },
+        },
+    );
 }
 
 /// Drives the receiver input from `level(cycle)`.
@@ -102,7 +128,10 @@ fn send(h: &mut Harness<'_>, pair: &Rc<RefCell<Vec<u8>>>, frame: &[u8]) {
     while next < data.len() {
         let samples = pair.borrow();
         if first_bit.is_none() {
-            first_bit = samples[start..].iter().position(|&s| s != 0).map(|i| (start + i) as u64 + 128 * HALF as u64);
+            first_bit = samples[start..]
+                .iter()
+                .position(|&s| s != 0)
+                .map(|i| (start + i) as u64 + 128 * HALF as u64);
         }
         let now = samples.len() as u64;
         drop(samples);
@@ -140,26 +169,43 @@ fn receive(h: &mut Harness<'_>, first_bit_at: Option<u64>) -> (Vec<u8>, u32) {
             h.ticks(64);
         }
     }
-    let is_count = |got: &[u32]| got.last().is_some_and(|&n| (n as usize + 1) / 32 + 1 == got.len() - 1);
+    let is_count = |got: &[u32]| {
+        got.last()
+            .is_some_and(|&n| (n as usize + 1) / 32 + 1 == got.len() - 1)
+    };
     while !is_count(&got) {
         assert!(got.len() < 400, "no count word");
         got.push(h.read(reg::rxf(1)));
     }
     h.write(reg::IRQ, 1);
-    assert_eq!(h.read(reg::FDEBUG) & 0b1111, 0, "the host never read an empty FIFO");
+    assert_eq!(
+        h.read(reg::FDEBUG) & 0b1111,
+        0,
+        "the host never read an empty FIFO"
+    );
     let count = got.pop().unwrap();
     let total = count as usize + 1;
     let mut bits = Vec::new();
     for (index, &word) in got.iter().enumerate() {
-        let (from, to) = if index + 1 == got.len() { (32 - total % 32, 32) } else { (0, 32) };
+        let (from, to) = if index + 1 == got.len() {
+            (32 - total % 32, 32)
+        } else {
+            (0, 32)
+        };
         bits.extend((from..to).map(|i| word >> i & 1 == 1));
     }
-    let bytes = bits[..total / 8 * 8].chunks(8).map(|b| b.iter().rev().fold(0u8, |a, &x| a << 1 | u8::from(x))).collect();
+    let bytes = bits[..total / 8 * 8]
+        .chunks(8)
+        .map(|b| b.iter().rev().fold(0u8, |a, &x| a << 1 | u8::from(x)))
+        .collect();
     (bytes, count)
 }
 
 fn with_fcs(frame: &[u8]) -> Vec<u8> {
-    line_bits(frame).chunks(8).map(|b| b.iter().rev().fold(0u8, |a, &x| a << 1 | u8::from(x))).collect()
+    line_bits(frame)
+        .chunks(8)
+        .map(|b| b.iter().rev().fold(0u8, |a, &x| a << 1 | u8::from(x)))
+        .collect()
 }
 
 #[test]
@@ -175,7 +221,11 @@ fn tx_line_follows_802_3() -> TestResult {
         let bits = [preamble(), line_bits(&frame)].concat();
         h.ticks(bits.len() * 2 * HALF + 1200);
         let samples = pair.borrow();
-        let first = start + samples[start..].iter().position(|&s| s != 0).expect("a frame");
+        let first = start
+            + samples[start..]
+                .iter()
+                .position(|&s| s != 0)
+                .expect("a frame");
         for (index, &level) in manchester_encode(&bits).iter().enumerate() {
             let at = first + index * HALF;
             let want = if level { HIGH } else { LOW };
@@ -188,8 +238,14 @@ fn tx_line_follows_802_3() -> TestResult {
         // End of transmission: positive for 16 clocks (267 ns after the last
         // bit), then idle through the interframe gap.
         let end = first + bits.len() * 2 * HALF;
-        assert!(samples[end..end + 16].iter().all(|&s| s == HIGH), "frame {seed}: end of transmission");
-        assert!(samples[end + 16..end + 16 + 576].iter().all(|&s| s == 0), "frame {seed}: idle after the frame");
+        assert!(
+            samples[end..end + 16].iter().all(|&s| s == HIGH),
+            "frame {seed}: end of transmission"
+        );
+        assert!(
+            samples[end + 16..end + 16 + 576].iter().all(|&s| s == 0),
+            "frame {seed}: idle after the frame"
+        );
     }
     Ok(())
 }
@@ -201,14 +257,25 @@ fn tx_link_pulses() -> TestResult {
     h.enable(0b0001);
     h.ticks(2_000_000);
     let samples = pair.borrow();
-    let rises: Vec<usize> = samples.windows(2).enumerate().filter(|(_, w)| w[0] == 0 && w[1] != 0).map(|(i, _)| i + 1).collect();
+    let rises: Vec<usize> = samples
+        .windows(2)
+        .enumerate()
+        .filter(|(_, w)| w[0] == 0 && w[1] != 0)
+        .map(|(i, _)| i + 1)
+        .collect();
     assert_eq!(rises.len(), 2, "two link pulses in 33 ms");
     for &at in &rises {
-        assert!(samples[at..at + 6].iter().all(|&s| s == HIGH) && samples[at + 6] == 0, "a 100 ns positive pulse");
+        assert!(
+            samples[at..at + 6].iter().all(|&s| s == HIGH) && samples[at + 6] == 0,
+            "a 100 ns positive pulse"
+        );
     }
     // 802.3: 16 ms +- 8 ms apart.
     let period = (rises[1] - rises[0]) as f64 / 60e3;
-    assert!((8.0..=24.0).contains(&period), "link pulse period {period} ms");
+    assert!(
+        (8.0..=24.0).contains(&period),
+        "link pulse period {period} ms"
+    );
     Ok(())
 }
 
@@ -222,7 +289,13 @@ fn line(frames: &[Vec<u8>], skip: usize, stretch: i64) -> (Vec<bool>, Vec<u64>) 
 
 /// [`line`] with `lead` idle clocks before the link pulse and `gap` idle
 /// clocks after each frame.
-fn line_with_gaps(frames: &[Vec<u8>], skip: usize, stretch: i64, lead: usize, gap: usize) -> (Vec<bool>, Vec<u64>) {
+fn line_with_gaps(
+    frames: &[Vec<u8>],
+    skip: usize,
+    stretch: i64,
+    lead: usize,
+    gap: usize,
+) -> (Vec<bool>, Vec<u64>) {
     let mut line = vec![false; lead];
     line.extend([true; 6]);
     line.extend([false; 1200]);
@@ -230,7 +303,10 @@ fn line_with_gaps(frames: &[Vec<u8>], skip: usize, stretch: i64, lead: usize, ga
     let mut halves = 0i64;
     for frame in frames {
         let preamble = &preamble()[skip..];
-        for (index, level) in manchester_encode(&[preamble, &line_bits(frame)].concat()).into_iter().enumerate() {
+        for (index, level) in manchester_encode(&[preamble, &line_bits(frame)].concat())
+            .into_iter()
+            .enumerate()
+        {
             if index == 2 * preamble.len() {
                 data_starts.push(line.len() as u64);
             }
@@ -259,12 +335,18 @@ fn receive_line(frames: &[Vec<u8>], skip: usize, stretch: i64) -> TestResult {
     let at = origin.clone();
     drive_line(&mut h, move |_, cycle| {
         let start = *at.borrow_mut().get_or_insert(cycle);
-        levels.get((cycle - start) as usize).copied().unwrap_or(false)
+        levels
+            .get((cycle - start) as usize)
+            .copied()
+            .unwrap_or(false)
     });
     h.enable(0b0010);
     let origin = origin.borrow().unwrap_or(h.cycle);
     for (index, frame) in frames.iter().enumerate() {
-        let what = format!("skip {skip}, stretch {stretch}, frame {index} ({} bytes)", frame.len());
+        let what = format!(
+            "skip {skip}, stretch {stretch}, frame {index} ({} bytes)",
+            frame.len()
+        );
         let (bytes, count) = receive(&mut h, Some(origin + data_starts[index]));
         assert_eq!(count as usize, 8 * (frame.len() + 4), "{what}: count");
         assert_eq!(bytes, with_fcs(frame), "{what}");
@@ -318,7 +400,6 @@ fn tx_to_rx() -> TestResult {
     Ok(())
 }
 
-
 /// Reads a USB packet of `len` bytes from `usb::rx` on state machine `sm`.
 fn usb_packet(h: &mut Harness<'_>, sm: u8, len: usize) -> Vec<u8> {
     let read = |h: &mut Harness<'_>| {
@@ -354,7 +435,12 @@ fn ethernet_and_usb_together() -> TestResult {
     let (rx, link) = (usb::rx(10, 2), usb::half_duplex(10, 3, 2));
     h.load_into(0b0100, &rx);
     h.load_into(0b1000, &link);
-    let pins = Pins { in_base: 0, out_base: 0, set_base: 0, ..Pins::default() };
+    let pins = Pins {
+        in_base: 0,
+        out_base: 0,
+        set_base: 0,
+        ..Pins::default()
+    };
     h.configure(2, &rx, SmSetup { clkdiv: 3, pins });
     h.configure(3, &link, SmSetup { clkdiv: 3, pins });
     let host = Rc::new(RefCell::new(UsbHost::new(40, 0)));
@@ -376,24 +462,33 @@ fn ethernet_and_usb_together() -> TestResult {
     h.enable(0b1111);
     h.ticks(100);
 
-    let mut device_packets = 0;
-    for seed in 0..3u8 {
+    for (device_packets, seed) in (0..3u8).enumerate() {
         // The host sends a data packet (4.3k clocks), and a frame goes out
         // at the same time (1.5k clocks; short, so that it fits the RX FIFO
         // until the host reads it).
-        let payload: Vec<u8> = (0..8).map(|i| seed.wrapping_mul(31).wrapping_add(i)).collect();
+        let payload: Vec<u8> = (0..8)
+            .map(|i| seed.wrapping_mul(31).wrapping_add(i))
+            .collect();
         let pid = if seed % 2 == 0 { 0xC3 } else { 0x4B };
         let data: Vec<u8> = [&[pid][..], &payload, &usb::crc16(&payload)].concat();
         host.borrow_mut().send(&data);
         let frame = frame(10 + seed, 20);
         send(&mut h, &pair, &frame);
-        assert_eq!(usb_packet(&mut h, 2, data.len()), data, "round {seed}: the host's data packet");
+        assert_eq!(
+            usb_packet(&mut h, 2, data.len()),
+            data,
+            "round {seed}: the host's data packet"
+        );
         // The device's ACK goes out while the host reads the frame.
         for word in usb::frame(&[0xD2]) {
             h.write(reg::txf(3), word);
         }
         let (bytes, count) = receive(&mut h, None);
-        assert_eq!(count as usize, 8 * (frame.len() + 4), "round {seed}: frame count");
+        assert_eq!(
+            count as usize,
+            8 * (frame.len() + 4),
+            "round {seed}: frame count"
+        );
         assert_eq!(bytes, with_fcs(&frame), "round {seed}: frame");
         let mut tries = 0;
         while host.borrow().sent.len() == device_packets || h.chip.uio_oe & 0b11 != 0 {
@@ -403,8 +498,11 @@ fn ethernet_and_usb_together() -> TestResult {
         }
         let sent = host.borrow().decode(&host.borrow().sent[device_packets]);
         assert_eq!(sent, [0xD2], "round {seed}: the device's ACK");
-        device_packets += 1;
-        assert_eq!(usb_packet(&mut h, 2, 1), [0xD2], "round {seed}: the device's own ACK");
+        assert_eq!(
+            usb_packet(&mut h, 2, 1),
+            [0xD2],
+            "round {seed}: the device's own ACK"
+        );
     }
     let both = *both.borrow();
     assert!(both > 3 * 1000, "both pairs busy for {both} clocks only");
@@ -457,14 +555,21 @@ impl Direction {
     /// Words the receiver has pushed at least: the first one by `rx_start`,
     /// then one per word time, never more than the FIFO holds.
     fn rx_ready(&self, now: u64) -> usize {
-        let pushed = self.rx_start.map_or(0, |start| 1 + ((now - start) / WORD) as usize);
+        let pushed = self
+            .rx_start
+            .map_or(0, |start| 1 + ((now - start) / WORD) as usize);
         pushed.min(self.got.len() + self.rx_depth)
     }
 
     /// One turn of the firmware for this direction.
     /// The receiving half of one turn of the firmware: `fstat` and `irq`
     /// were read together at clock `polled`.
-    fn serve_rx(&mut self, h: &mut Harness<'_>, (fstat, irq, polled): (u32, u32, u64), forward: &mut Vec<Vec<u32>>) {
+    fn serve_rx(
+        &mut self,
+        h: &mut Harness<'_>,
+        (fstat, irq, polled): (u32, u32, u64),
+        forward: &mut Vec<Vec<u32>>,
+    ) {
         let now = polled;
         let rx_empty = fstat >> (8 + self.rx_sm) & 1 == 1;
         let rx_full = fstat & 1 << self.rx_sm != 0;
@@ -477,7 +582,11 @@ impl Direction {
             // when it is not empty, and while the frame lasts, those the
             // clock says were pushed by the poll (the frame had not ended
             // then), less one for the time the start took to be seen.
-            let mut ready = if rx_full { self.rx_depth } else { usize::from(!rx_empty) };
+            let mut ready = if rx_full {
+                self.rx_depth
+            } else {
+                usize::from(!rx_empty)
+            };
             if !ended {
                 ready = ready.max(self.rx_ready(polled).saturating_sub(self.got.len() + 1));
             }
@@ -487,13 +596,22 @@ impl Direction {
             } else if ended {
                 // The frame has ended: the rest, up to the count word, two
                 // words a turn so that the transmitters keep their pace.
-                let is_count = |got: &[u32]| got.last().is_some_and(|&n| (n as usize + 1) / 32 + 1 == got.len() - 1);
+                let is_count = |got: &[u32]| {
+                    got.last()
+                        .is_some_and(|&n| (n as usize + 1) / 32 + 1 == got.len() - 1)
+                };
                 for _ in 0..2 {
                     if is_count(&self.got) {
                         break;
                     }
                     self.got.push(h.read(reg::rxf(self.rx_sm)));
-                    assert!(self.got.len() < 400, "SM{}: no count word, FDEBUG {:08x}, cycle {}", self.rx_sm, h.read(reg::FDEBUG), h.cycle);
+                    assert!(
+                        self.got.len() < 400,
+                        "SM{}: no count word, FDEBUG {:08x}, cycle {}",
+                        self.rx_sm,
+                        h.read(reg::FDEBUG),
+                        h.cycle
+                    );
                 }
                 if !is_count(&self.got) {
                     return;
@@ -502,13 +620,27 @@ impl Direction {
                 let count = self.got.pop().unwrap() as usize + 1;
                 let mut bits = Vec::new();
                 for (i, &word) in self.got.iter().enumerate() {
-                    let (lo, hi) = if i + 1 == self.got.len() { (32 - count % 32, 32) } else { (0, 32) };
+                    let (lo, hi) = if i + 1 == self.got.len() {
+                        (32 - count % 32, 32)
+                    } else {
+                        (0, 32)
+                    };
                     bits.extend((lo..hi).map(|b| word >> b & 1 == 1));
                 }
-                let bytes: Vec<u8> = bits[..count / 8 * 8].chunks(8).map(|b| b.iter().rev().fold(0u8, |a, &x| a << 1 | u8::from(x))).collect();
+                let bytes: Vec<u8> = bits[..count / 8 * 8]
+                    .chunks(8)
+                    .map(|b| b.iter().rev().fold(0u8, |a, &x| a << 1 | u8::from(x)))
+                    .collect();
                 // The firmware checks the FCS and forwards the frame without it.
-                let fcs_ok = crc_wide(32, CRC32_POLY, 0xFFFF_FFFF, &lsb_first(&bytes)) == 0xC704_DD7B;
-                assert!(fcs_ok, "SM{}: FCS of a {}-byte frame, FDEBUG {:08x}", self.rx_sm, bytes.len(), h.read(reg::FDEBUG));
+                let fcs_ok =
+                    crc_wide(32, CRC32_POLY, 0xFFFF_FFFF, &lsb_first(&bytes)) == 0xC704_DD7B;
+                assert!(
+                    fcs_ok,
+                    "SM{}: FCS of a {}-byte frame, FDEBUG {:08x}",
+                    self.rx_sm,
+                    bytes.len(),
+                    h.read(reg::FDEBUG)
+                );
                 let frame = bytes[..bytes.len() - 4].to_vec();
                 let mut queue = vec![8 * frame.len() as u32 - 1];
                 queue.extend(words(&frame));
@@ -544,7 +676,11 @@ impl Direction {
             None => {}
             Some((queue, written, first_bit)) => {
                 // Data words taken: one as each word's first bit goes out.
-                let taken = 1 + if now >= first_bit { ((now - first_bit) / WORD) as usize + 1 } else { 0 };
+                let taken = 1 + if now >= first_bit {
+                    ((now - first_bit) / WORD) as usize + 1
+                } else {
+                    0
+                };
                 let free = self.tx_depth - (written - taken.min(written));
                 let burst = free.min(queue.len() - written).min(4);
                 let written = if burst >= 2 || (burst > 0 && written + burst == queue.len()) {
@@ -591,16 +727,61 @@ fn two_port_bridge() -> TestResult {
 /// idle clocks after each frame.
 fn bridge(spi_half: usize, gap: usize) -> TestResult {
     let mut h = new_chip()?;
-    h.spi = SpiTiming { half: spi_half, offset: 0 };
+    h.spi = SpiTiming {
+        half: spi_half,
+        offset: 0,
+    };
     let tx = ethernet::tx();
     h.load_into(0b1100, &tx);
-    h.configure(2, &tx, SmSetup { clkdiv: 0, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
-    h.configure(3, &tx, SmSetup { clkdiv: 0, pins: Pins { out_base: 10, set_base: 10, ..Pins::default() } });
+    h.configure(
+        2,
+        &tx,
+        SmSetup {
+            clkdiv: 0,
+            pins: Pins {
+                out_base: 8,
+                set_base: 8,
+                ..Pins::default()
+            },
+        },
+    );
+    h.configure(
+        3,
+        &tx,
+        SmSetup {
+            clkdiv: 0,
+            pins: Pins {
+                out_base: 10,
+                set_base: 10,
+                ..Pins::default()
+            },
+        },
+    );
     let (rx_a, rx_b) = (ethernet::rx(0, 0), ethernet::rx(1, 1));
     h.load_into(0b0001, &rx_a);
     h.load_into(0b0010, &rx_b);
-    h.configure(0, &rx_a, SmSetup { clkdiv: 0, pins: Pins { in_base: 12, ..Pins::default() } });
-    h.configure(1, &rx_b, SmSetup { clkdiv: 0, pins: Pins { in_base: 11, ..Pins::default() } });
+    h.configure(
+        0,
+        &rx_a,
+        SmSetup {
+            clkdiv: 0,
+            pins: Pins {
+                in_base: 12,
+                ..Pins::default()
+            },
+        },
+    );
+    h.configure(
+        1,
+        &rx_b,
+        SmSetup {
+            clkdiv: 0,
+            pins: Pins {
+                in_base: 11,
+                ..Pins::default()
+            },
+        },
+    );
     h.set_quad(true);
 
     // Port A's partner sends three frames, then port B's partner, its clock
@@ -643,10 +824,10 @@ fn bridge(spi_half: usize, gap: usize) -> TestResult {
         for way in ways.iter_mut() {
             way.serve_tx(&mut h);
         }
-        for index in 0..2 {
+        for way in ways.iter_mut() {
             let mut forward = Vec::new();
-            ways[index].serve_rx(&mut h, (status[0], status[1], polled), &mut forward);
-            ways[index].out.extend(forward);
+            way.serve_rx(&mut h, (status[0], status[1], polled), &mut forward);
+            way.out.extend(forward);
         }
     }
     h.ticks(20_000);
@@ -660,12 +841,19 @@ fn bridge(spi_half: usize, gap: usize) -> TestResult {
         let samples = &sent[index];
         let mut cursor = 0;
         for (n, frame) in frames.iter().enumerate() {
-            let first = cursor + samples[cursor..].iter().position(|&s| s == LOW).expect("a frame");
+            let first = cursor
+                + samples[cursor..]
+                    .iter()
+                    .position(|&s| s == LOW)
+                    .expect("a frame");
             let bits = [preamble(), line_bits(frame)].concat();
             for (i, &level) in manchester_encode(&bits).iter().enumerate() {
                 let at = first + i * HALF;
                 let want = if level { HIGH } else { LOW };
-                assert!(samples[at..at + HALF].iter().all(|&s| s == want), "port {index}, frame {n}: half bit {i}, FDEBUG {fdebug:08x}");
+                assert!(
+                    samples[at..at + HALF].iter().all(|&s| s == want),
+                    "port {index}, frame {n}: half bit {i}, FDEBUG {fdebug:08x}"
+                );
             }
             cursor = first + bits.len() * 2 * HALF;
         }

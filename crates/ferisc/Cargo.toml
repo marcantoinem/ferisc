@@ -5,4 +5,5 @@ edition = "2024"
 description = "Instruction set, assembler and Rust frontend for the ferisc protocol engine"
 
 [dependencies]
+ferisc-core = { path = "../ferisc-core" }
 ferisc-macros = { path = "../ferisc-macros" }

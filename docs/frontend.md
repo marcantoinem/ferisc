@@ -284,13 +284,72 @@ set-up code on page 0, as `programs::quadrature::counter` does.
 [`Program::relocated`](crate::Program::relocated) refuses a program with
 `mov pc` or `out pc`: the addresses it computes assume where it was built.
 
-Values are checked when the program is built: calling `uart_tx()` panics
-with the offending statement if a delay does not fit, a `set` value exceeds
-31, the program is longer than the 256 words of a state machine's
-instruction memory, or a jump would leave its 32-word page (`jmp` encodes
-the address within the page of the jump).
 Mistakes in the shape of the program (an unknown register, a condition the
-hardware does not have) are compile errors.
+hardware does not have) are compile errors. Values are checked when the
+program is built: a delay that does not fit, a `set` value above 31, a
+program longer than the 256 words of a state machine's instruction memory,
+or a jump that would leave its 32-word page (`jmp` encodes the address
+within the page of the jump).
+
+`#[program]` also builds the program while it is compiled, as far as the
+function body decides it on its own, and reports these mistakes as compile
+errors at the statement. Here the `while` body takes 40 words and its
+`jmp x--` would have to reach the previous page:
+
+```rust,compile_fail
+use ferisc::prelude::*;
+
+#[program]
+fn too_long() {
+    loop {
+        x = 3;
+        while dec(x) {
+            for _ in 0..40 {
+                nop();
+            }
+        }
+    }
+}
+```
+
+The macro sees the definition of the function, never its calls, so a
+parameter has no value yet. When parameters only fill operands (a delay, a
+side value, a `set` value) they move no instruction, and the layout is still
+checked:
+
+```rust,compile_fail
+use ferisc::prelude::*;
+
+#[program(side_set = 1)]
+fn too_long(count: u8, delay: u8) {
+    loop {
+        set(x, count).side(0);
+        while dec(x).side(0) {
+            for _ in 0..40 {
+                nop().side(1).delay(delay);
+            }
+        }
+    }
+}
+```
+
+```rust,compile_fail
+use ferisc::prelude::*;
+
+#[program]
+fn too_big() {
+    const N: u8 = 40;
+    set(x, N);
+}
+```
+
+A value given at the call is only checked when the function runs:
+`uart::tx(1)` compiles, then panics on the `assert!` of `uart::tx`, and an
+out-of-range delay passed as an argument panics with the offending
+statement. So does a layout that depends on a parameter (a loop count, an
+`if`, `place`, the delay of a jump), on a fragment, or on a constant from
+outside the function; and everything in `code!`, which is built where it is
+written.
 
 ## State machine setup
 

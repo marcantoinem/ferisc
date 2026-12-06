@@ -15,9 +15,11 @@
 //! .wrap                ; previous instruction is wrap_top
 //! ```
 
-use crate::isa::{Cond, InSource, Instr, MovDest, MovOp, MovSource, Op, OutDest, SetDest, WaitSource};
+use crate::Program;
+use crate::isa::{
+    Cond, InSource, Instr, MovDest, MovOp, MovSource, Op, OutDest, SetDest, WaitSource,
+};
 pub use crate::isa::{MEMORY_WORDS, PAGE_WORDS};
-use crate::program::Program;
 use std::collections::HashMap;
 use std::fmt;
 
@@ -58,7 +60,10 @@ pub fn assemble(source: &str) -> Result<Program, AsmError> {
             if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
                 break;
             }
-            if labels.insert(name.to_string(), statements.len() as u8).is_some() {
+            if labels
+                .insert(name.to_string(), statements.len() as u8)
+                .is_some()
+            {
                 return Err(err(format!("label `{name}` defined twice")));
             }
             text = text[colon + 1..].trim();
@@ -101,7 +106,10 @@ pub fn assemble(source: &str) -> Result<Program, AsmError> {
         .iter()
         .enumerate()
         .map(|(here, (line, text))| {
-            encode(text, here, side_count, &labels).map_err(|message| AsmError { line: *line, message })
+            encode(text, here, side_count, &labels).map_err(|message| AsmError {
+                line: *line,
+                message,
+            })
         })
         .collect::<Result<Vec<_>, _>>()?;
 
@@ -136,7 +144,12 @@ fn ranged(text: &str, max: u32, what: &str) -> Result<u8, String> {
     Ok(n as u8)
 }
 
-fn encode(text: &str, here: usize, side_count: u8, labels: &HashMap<String, u8>) -> Result<u16, String> {
+fn encode(
+    text: &str,
+    here: usize,
+    side_count: u8,
+    labels: &HashMap<String, u8>,
+) -> Result<u16, String> {
     // Split off `[delay]` and `side n`.
     let mut body = text.to_string();
     let mut delay = 0u8;
@@ -183,14 +196,23 @@ fn parse_op(body: &str, here: usize, labels: &HashMap<String, u8>) -> Result<Op,
         "nop" => Op::NOP,
         "jmp" => {
             // Both `jmp x-- loop` and `jmp x--, loop` are accepted.
-            let words: Vec<&str> = rest.split([',', ' ', '\t']).filter(|w| !w.is_empty()).collect();
+            let words: Vec<&str> = rest
+                .split([',', ' ', '\t'])
+                .filter(|w| !w.is_empty())
+                .collect();
             match words.as_slice() {
-                [target] => Op::Jmp { cond: Cond::Always, target: address(target)? },
+                [target] => Op::Jmp {
+                    cond: Cond::Always,
+                    target: address(target)?,
+                },
                 [cond, target] => {
                     let cond = Cond::from_name(cond)
                         .filter(|&c| c != Cond::Always)
                         .ok_or_else(|| format!("unknown jmp condition `{cond}`"))?;
-                    Op::Jmp { cond, target: address(target)? }
+                    Op::Jmp {
+                        cond,
+                        target: address(target)?,
+                    }
                 }
                 _ => return Err("jmp takes [condition,] target".into()),
             }
@@ -202,23 +224,35 @@ fn parse_op(body: &str, here: usize, labels: &HashMap<String, u8>) -> Result<Op,
                 return Err("wait takes polarity, source and index".into());
             };
             let polarity = ranged(polarity, 1, "polarity")? == 1;
-            let source =
-                WaitSource::from_name(source).ok_or_else(|| format!("unknown wait source `{source}`"))?;
-            Op::Wait { polarity, source, index: ranged(index, 31, "index")? }
+            let source = WaitSource::from_name(source)
+                .ok_or_else(|| format!("unknown wait source `{source}`"))?;
+            Op::Wait {
+                polarity,
+                source,
+                index: ranged(index, 31, "index")?,
+            }
         }
         "in" => {
             let [source, n] = args.as_slice() else {
                 return Err("in takes source, bit count".into());
             };
-            let source = InSource::from_name(source).ok_or_else(|| format!("unknown in source `{source}`"))?;
-            Op::In { source, count: count(n)? }
+            let source = InSource::from_name(source)
+                .ok_or_else(|| format!("unknown in source `{source}`"))?;
+            Op::In {
+                source,
+                count: count(n)?,
+            }
         }
         "out" => {
             let [dest, n] = args.as_slice() else {
                 return Err("out takes destination, bit count".into());
             };
-            let dest = OutDest::from_name(dest).ok_or_else(|| format!("unknown out destination `{dest}`"))?;
-            Op::Out { dest, count: count(n)? }
+            let dest = OutDest::from_name(dest)
+                .ok_or_else(|| format!("unknown out destination `{dest}`"))?;
+            Op::Out {
+                dest,
+                count: count(n)?,
+            }
         }
         "push" | "pull" => {
             let mut conditional = false;
@@ -232,31 +266,46 @@ fn parse_op(body: &str, here: usize, labels: &HashMap<String, u8>) -> Result<Op,
                 }
             }
             if mnemonic == "push" {
-                Op::Push { if_full: conditional, block }
+                Op::Push {
+                    if_full: conditional,
+                    block,
+                }
             } else {
-                Op::Pull { if_empty: conditional, block }
+                Op::Pull {
+                    if_empty: conditional,
+                    block,
+                }
             }
         }
         "mov" => {
             let [dest, source] = args.as_slice() else {
                 return Err("mov takes destination, source".into());
             };
-            let dest = MovDest::from_name(dest).ok_or_else(|| format!("unknown mov destination `{dest}`"))?;
-            let (op, source) = if let Some(s) = source.strip_prefix('~').or(source.strip_prefix('!')) {
-                (MovOp::Invert, s.trim())
-            } else if let Some(s) = source.strip_prefix("::") {
-                (MovOp::Reverse, s.trim())
-            } else {
-                (MovOp::None, *source)
-            };
-            let source = MovSource::from_name(source).ok_or_else(|| format!("unknown mov source `{source}`"))?;
+            let dest = MovDest::from_name(dest)
+                .ok_or_else(|| format!("unknown mov destination `{dest}`"))?;
+            let (op, source) =
+                if let Some(s) = source.strip_prefix('~').or(source.strip_prefix('!')) {
+                    (MovOp::Invert, s.trim())
+                } else if let Some(s) = source.strip_prefix("::") {
+                    (MovOp::Reverse, s.trim())
+                } else {
+                    (MovOp::None, *source)
+                };
+            let source = MovSource::from_name(source)
+                .ok_or_else(|| format!("unknown mov source `{source}`"))?;
             Op::Mov { dest, op, source }
         }
         "irq" => {
             let words: Vec<&str> = rest.split_whitespace().collect();
             match words.as_slice() {
-                ["clear", index] => Op::Irq { clear: true, index: ranged(index, 7, "irq index")? },
-                ["set", index] | [index] => Op::Irq { clear: false, index: ranged(index, 7, "irq index")? },
+                ["clear", index] => Op::Irq {
+                    clear: true,
+                    index: ranged(index, 7, "irq index")?,
+                },
+                ["set", index] | [index] => Op::Irq {
+                    clear: false,
+                    index: ranged(index, 7, "irq index")?,
+                },
                 _ => return Err("irq takes [set|clear] index".into()),
             }
         }
@@ -264,14 +313,20 @@ fn parse_op(body: &str, here: usize, labels: &HashMap<String, u8>) -> Result<Op,
             let [dest, value] = args.as_slice() else {
                 return Err("set takes destination, value".into());
             };
-            let dest = SetDest::from_name(dest).ok_or_else(|| format!("unknown set destination `{dest}`"))?;
-            Op::Set { dest, value: ranged(value, 31, "set value")? }
+            let dest = SetDest::from_name(dest)
+                .ok_or_else(|| format!("unknown set destination `{dest}`"))?;
+            Op::Set {
+                dest,
+                value: ranged(value, 31, "set value")?,
+            }
         }
         other => return Err(format!("unknown instruction `{other}`")),
     })
 }
 
 #[cfg(test)]
+// Instruction words are grouped by field: opcode, delay/side-set, operands.
+#[allow(clippy::unusual_byte_groupings)]
 mod tests {
     use super::*;
 
@@ -312,7 +367,9 @@ mod tests {
         src.push_str("far: jmp x-- far\nback: jmp start\n");
         // `jmp far` at 0 targets 40: another page.
         assert!(assemble(&src).is_err());
-        let src = src.replacen("start: jmp far", "start: nop", 1).replace("back: jmp start", "back: jmp far");
+        let src = src
+            .replacen("start: jmp far", "start: nop", 1)
+            .replace("back: jmp start", "back: jmp far");
         let p = assemble(&src).unwrap();
         assert_eq!(p.label("far"), 40);
         assert_eq!(p.instructions[40], 0b000_00000_010_01000, "page offset 8");

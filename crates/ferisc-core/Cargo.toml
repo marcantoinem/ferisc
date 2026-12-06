@@ -1,0 +1,7 @@
+[package]
+name = "ferisc-core"
+version = "0.1.0"
+edition = "2024"
+description = "Instruction set and program builder of ferisc, shared by the ferisc crate and its macros"
+
+[dependencies]

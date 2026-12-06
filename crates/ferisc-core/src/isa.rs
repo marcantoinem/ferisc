@@ -142,27 +142,64 @@ codes!(
 /// One instruction, without its side-set and delay.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Op {
-    Jmp { cond: Cond, target: u8 },
-    Wait { polarity: bool, source: WaitSource, index: u8 },
+    Jmp {
+        cond: Cond,
+        target: u8,
+    },
+    Wait {
+        polarity: bool,
+        source: WaitSource,
+        index: u8,
+    },
     /// `count` is 1 to 32.
-    In { source: InSource, count: u8 },
+    In {
+        source: InSource,
+        count: u8,
+    },
     /// `count` is 1 to 32.
-    Out { dest: OutDest, count: u8 },
-    Push { if_full: bool, block: bool },
-    Pull { if_empty: bool, block: bool },
-    Mov { dest: MovDest, op: MovOp, source: MovSource },
-    Irq { clear: bool, index: u8 },
-    Set { dest: SetDest, value: u8 },
+    Out {
+        dest: OutDest,
+        count: u8,
+    },
+    Push {
+        if_full: bool,
+        block: bool,
+    },
+    Pull {
+        if_empty: bool,
+        block: bool,
+    },
+    Mov {
+        dest: MovDest,
+        op: MovOp,
+        source: MovSource,
+    },
+    Irq {
+        clear: bool,
+        index: u8,
+    },
+    Set {
+        dest: SetDest,
+        value: u8,
+    },
 }
 
 impl Op {
     /// `mov y, y`, the conventional no-op.
-    pub const NOP: Op = Op::Mov { dest: MovDest::Y, op: MovOp::None, source: MovSource::Y };
+    pub const NOP: Op = Op::Mov {
+        dest: MovDest::Y,
+        op: MovOp::None,
+        source: MovSource::Y,
+    };
 
     /// The instruction word with an empty side/delay field.
     pub fn encode(self) -> Result<u16, String> {
         let max = |value: u8, max: u8, what: &str| {
-            if value > max { Err(format!("{what} must be at most {max}, got {value}")) } else { Ok(u16::from(value)) }
+            if value > max {
+                Err(format!("{what} must be at most {max}, got {value}"))
+            } else {
+                Ok(u16::from(value))
+            }
         };
         let count = |n: u8| match n {
             1..=31 => Ok(u16::from(n)),
@@ -171,14 +208,23 @@ impl Op {
         };
         let (opcode, args) = match self {
             Op::Jmp { cond, target } => (0, cond.code() << 5 | max(target, 31, "address")?),
-            Op::Wait { polarity, source, index } => {
+            Op::Wait {
+                polarity,
+                source,
+                index,
+            } => {
                 let limit = if source == WaitSource::Irq { 7 } else { 15 };
-                (1, u16::from(polarity) << 7 | source.code() << 5 | max(index, limit, "index")?)
+                (
+                    1,
+                    u16::from(polarity) << 7 | source.code() << 5 | max(index, limit, "index")?,
+                )
             }
             Op::In { source, count: n } => (2, source.code() << 5 | count(n)?),
             Op::Out { dest, count: n } => (3, dest.code() << 5 | count(n)?),
             Op::Push { if_full, block } => (4, u16::from(if_full) << 6 | u16::from(block) << 5),
-            Op::Pull { if_empty, block } => (4, 1 << 7 | u16::from(if_empty) << 6 | u16::from(block) << 5),
+            Op::Pull { if_empty, block } => {
+                (4, 1 << 7 | u16::from(if_empty) << 6 | u16::from(block) << 5)
+            }
             Op::Mov { dest, op, source } => (5, dest.code() << 5 | op.code() << 3 | source.code()),
             Op::Irq { clear, index } => (6, u16::from(clear) << 6 | max(index, 7, "irq index")?),
             Op::Set { dest, value } => (7, dest.code() << 5 | max(value, 31, "set value")?),
@@ -193,22 +239,47 @@ impl Op {
         let low = (args & 31) as u8;
         let count = if low == 0 { 32 } else { low };
         Some(match word >> 13 {
-            0 => Op::Jmp { cond: Cond::from_code(high)?, target: low },
+            0 => Op::Jmp {
+                cond: Cond::from_code(high)?,
+                target: low,
+            },
             1 => {
                 let source = WaitSource::from_code(high & 3)?;
-                Op::Wait { polarity: args >> 7 == 1, source, index: low }
+                Op::Wait {
+                    polarity: args >> 7 == 1,
+                    source,
+                    index: low,
+                }
             }
-            2 => Op::In { source: InSource::from_code(high)?, count },
-            3 => Op::Out { dest: OutDest::from_code(high)?, count },
-            4 if args >> 7 == 0 => Op::Push { if_full: args >> 6 & 1 == 1, block: args >> 5 & 1 == 1 },
-            4 => Op::Pull { if_empty: args >> 6 & 1 == 1, block: args >> 5 & 1 == 1 },
+            2 => Op::In {
+                source: InSource::from_code(high)?,
+                count,
+            },
+            3 => Op::Out {
+                dest: OutDest::from_code(high)?,
+                count,
+            },
+            4 if args >> 7 == 0 => Op::Push {
+                if_full: args >> 6 & 1 == 1,
+                block: args >> 5 & 1 == 1,
+            },
+            4 => Op::Pull {
+                if_empty: args >> 6 & 1 == 1,
+                block: args >> 5 & 1 == 1,
+            },
             5 => Op::Mov {
                 dest: MovDest::from_code(high)?,
                 op: MovOp::from_code(args >> 3 & 3)?,
                 source: MovSource::from_code(args & 7)?,
             },
-            6 => Op::Irq { clear: args >> 6 & 1 == 1, index: low & 7 },
-            _ => Op::Set { dest: SetDest::from_code(high)?, value: low },
+            6 => Op::Irq {
+                clear: args >> 6 & 1 == 1,
+                index: low & 7,
+            },
+            _ => Op::Set {
+                dest: SetDest::from_code(high)?,
+                value: low,
+            },
         })
     }
 
@@ -217,24 +288,43 @@ impl Op {
     }
 }
 
-/// Assembler syntax, as accepted by [`crate::asm::assemble`].
+/// Assembler syntax, as accepted by `ferisc::asm::assemble`.
 impl fmt::Display for Op {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match *self {
             Op::NOP => write!(f, "nop"),
-            Op::Jmp { cond: Cond::Always, target } => write!(f, "jmp {target}"),
+            Op::Jmp {
+                cond: Cond::Always,
+                target,
+            } => write!(f, "jmp {target}"),
             Op::Jmp { cond, target } => write!(f, "jmp {cond} {target}"),
-            Op::Wait { polarity, source, index } => write!(f, "wait {} {source} {index}", u8::from(polarity)),
+            Op::Wait {
+                polarity,
+                source,
+                index,
+            } => write!(f, "wait {} {source} {index}", u8::from(polarity)),
             Op::In { source, count } => write!(f, "in {source}, {count}"),
             Op::Out { dest, count } => write!(f, "out {dest}, {count}"),
             Op::Push { if_full, block } => {
-                write!(f, "push{}{}", if if_full { " iffull" } else { "" }, if block { "" } else { " noblock" })
+                write!(
+                    f,
+                    "push{}{}",
+                    if if_full { " iffull" } else { "" },
+                    if block { "" } else { " noblock" }
+                )
             }
             Op::Pull { if_empty, block } => {
-                write!(f, "pull{}{}", if if_empty { " ifempty" } else { "" }, if block { "" } else { " noblock" })
+                write!(
+                    f,
+                    "pull{}{}",
+                    if if_empty { " ifempty" } else { "" },
+                    if block { "" } else { " noblock" }
+                )
             }
             Op::Mov { dest, op, source } => write!(f, "mov {dest}, {op}{source}"),
-            Op::Irq { clear, index } => write!(f, "irq {}{index}", if clear { "clear " } else { "" }),
+            Op::Irq { clear, index } => {
+                write!(f, "irq {}{index}", if clear { "clear " } else { "" })
+            }
             Op::Set { dest, value } => write!(f, "set {dest}, {value}"),
         }
     }
@@ -252,7 +342,11 @@ pub struct Instr {
 
 impl From<Op> for Instr {
     fn from(op: Op) -> Self {
-        Instr { op, side: None, delay: 0 }
+        Instr {
+            op,
+            side: None,
+            delay: 0,
+        }
     }
 }
 
@@ -264,12 +358,17 @@ impl Instr {
         }
         let delay_bits = 5 - side_count;
         if u16::from(self.delay) >= 1 << delay_bits {
-            return Err(format!("delay {} does not fit in {delay_bits} bits", self.delay));
+            return Err(format!(
+                "delay {} does not fit in {delay_bits} bits",
+                self.delay
+            ));
         }
         let side = match (self.side, side_count) {
             (None, 0) => 0,
             (Some(_), 0) => return Err("side used without side_set".into()),
-            (None, _) => return Err("every instruction needs a side value when side_set is set".into()),
+            (None, _) => {
+                return Err("every instruction needs a side value when side_set is set".into());
+            }
             (Some(v), n) => {
                 if u16::from(v) >= 1 << n {
                     return Err(format!("side value {v} does not fit in {n} bits"));

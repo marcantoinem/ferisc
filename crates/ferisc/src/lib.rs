@@ -7,16 +7,11 @@
 extern crate self as ferisc;
 
 pub mod asm;
-pub mod builder;
 pub mod builtins;
-pub mod config;
-pub mod isa;
-mod program;
 pub mod programs;
 
-pub use builder::{BuildError, Builder, Fragment, Label, Value};
+pub use ferisc_core::{BuildError, Builder, Fragment, Label, Program, Value, builder, config, isa};
 pub use ferisc_macros::{code, fragment, program};
-pub use program::Program;
 
 /// Everything a module of programs needs: `use ferisc::prelude::*;`.
 ///
@@ -26,8 +21,8 @@ pub use program::Program;
 /// Rust code of the module from using these names for its variables.
 pub mod prelude {
     pub use crate::builtins::{
-        Condition, Register, Step, WaitOn, dec, gpio, irq, irq_clear, irq_set, jmp_pin, nop, osr_empty, pin, place,
-        pull, push, reverse, set, shift_in, shift_out, wait,
+        Condition, Register, Step, WaitOn, dec, gpio, irq, irq_clear, irq_set, jmp_pin, nop,
+        osr_empty, pin, place, pull, push, reverse, set, shift_in, shift_out, wait,
     };
     pub use crate::{Program, code, fragment, instr, program};
 }

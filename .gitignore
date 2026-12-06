@@ -24,3 +24,5 @@ test/tb.vcd
 test/gate_level_netlist.v
 
 src/user_config.json
+
+.DS_Store

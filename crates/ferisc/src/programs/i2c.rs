@@ -46,10 +46,13 @@ fn clock_bit(low: u8, high: u8, hold: u8) {
 /// read, bits 8 to 1 are the byte.
 #[program(
     set_count = 2,
-    shift(autopush, in_right = false, out_right = false, push_threshold = 9),
+    shift(autopush, in_right = false, out_right = false, push_threshold = 9)
 )]
 pub fn controller(quarter: u8) {
-    assert!((1..=32).contains(&quarter), "i2c::controller: quarter of 1 to 32 steps");
+    assert!(
+        (1..=32).contains(&quarter),
+        "i2c::controller: quarter of 1 to 32 steps"
+    );
     let hold = quarter - 1;
     loop {
         pull();

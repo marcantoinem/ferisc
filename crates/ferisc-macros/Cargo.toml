@@ -8,6 +8,7 @@ description = "Procedural macros behind ferisc's Rust frontend"
 proc-macro = true
 
 [dependencies]
+ferisc-core = { path = "../ferisc-core" }
 proc-macro2 = "1"
 quote = "1"
 syn = { version = "3", features = ["full", "visit", "visit-mut"] }

@@ -13,7 +13,7 @@ use crate::prelude::*;
     out_count = 1,
     set_count = 1,
     shift(autopull),
-    coder(tx, stuff_ones, stuff_len = 5, bit_steps = 4, crc_poly = 0x1021),
+    coder(tx, stuff_ones, stuff_len = 5, bit_steps = 4, crc_poly = 0x1021)
 )]
 pub fn tx() {
     loop {

@@ -18,7 +18,10 @@ use crate::prelude::*;
     shift(autopush, autopull, in_right = false, out_right = false, push_threshold = bits, pull_threshold = bits),
 )]
 pub fn master(low_steps: u8, high_steps: u8, bits: u8) {
-    assert!((1..=16).contains(&low_steps) && (1..=16).contains(&high_steps), "spi::master: phases of 1 to 16 steps");
+    assert!(
+        (1..=16).contains(&low_steps) && (1..=16).contains(&high_steps),
+        "spi::master: phases of 1 to 16 steps"
+    );
     loop {
         shift_out(pins, 1).side(0).delay(low_steps - 1);
         shift_in(pins, 1).side(1).delay(high_steps - 1);

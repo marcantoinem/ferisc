@@ -1,6 +1,9 @@
 //! The Rust frontend against the text assembler: each program written both
 //! ways must give the same machine code and the same wrap addresses.
 
+// Instruction words are grouped by field: opcode, delay/side-set, operands.
+#![allow(clippy::unusual_byte_groupings)]
+
 use ferisc::asm::assemble;
 use ferisc::config::{Coder, Config, Pins, Shift};
 use ferisc::{Program, code, fragment, instr, program, programs};
@@ -10,7 +13,11 @@ fn same(rust: Program, asm: &str) {
     let asm = assemble(asm).unwrap();
     let listing = format!("frontend:\n{rust}\nassembler:\n{asm}");
     assert_eq!(rust.instructions, asm.instructions, "{listing}");
-    assert_eq!((rust.wrap_bottom, rust.wrap_top), (asm.wrap_bottom, asm.wrap_top), "{listing}");
+    assert_eq!(
+        (rust.wrap_bottom, rust.wrap_top),
+        (asm.wrap_bottom, asm.wrap_top),
+        "{listing}"
+    );
     assert_eq!(rust.side_count, asm.side_count, "{listing}");
 }
 
@@ -130,7 +137,10 @@ fn final_loop_wraps_for_free() {
         "top: pull\njmp !x done\njmp top\ndone: push",
     );
     // An idle loop is one jump to itself.
-    same(code! { irq_set(0); loop {} }, "irq 0\n.wrap_target\nhang: jmp hang\n.wrap");
+    same(
+        code! { irq_set(0); loop {} },
+        "irq 0\n.wrap_target\nhang: jmp hang\n.wrap",
+    );
 }
 
 #[test]
@@ -308,7 +318,10 @@ fn build_time_values_unroll_and_select() {
     );
     let long = unrolled(3, false);
     assert_eq!(long.len(), 9);
-    assert_eq!(long.instructions[7], assemble(".side_set 1\nirq 1 side 0").unwrap().instructions[0]);
+    assert_eq!(
+        long.instructions[7],
+        assemble(".side_set 1\nirq 1 side 0").unwrap().instructions[0]
+    );
     // Match guards pick an arm at build time too.
     let pick = |n: u8| {
         code! {
@@ -359,7 +372,10 @@ fn protocol_programs() {
         .wrap
         ",
     );
-    same(programs::spi::master(3, 2, 8), ".side_set 1\nout pins, 1 side 0 [2]\nin pins, 1 side 1 [1]");
+    same(
+        programs::spi::master(3, 2, 8),
+        ".side_set 1\nout pins, 1 side 0 [2]\nin pins, 1 side 1 [1]",
+    );
 }
 
 /// The line coder programs, against the assembler versions they replace.
@@ -482,19 +498,65 @@ fn line_coder_programs() {
 #[test]
 fn programs_carry_their_setup() {
     // Everything but the board's pins and the clock divider comes with the program.
-    let hdlc = programs::hdlc::tx().registers(24, Pins { out_base: 8, set_base: 8, ..Pins::default() });
+    let hdlc = programs::hdlc::tx().registers(
+        24,
+        Pins {
+            out_base: 8,
+            set_base: 8,
+            ..Pins::default()
+        },
+    );
     assert_eq!(hdlc.clkdiv, 24);
-    assert_eq!(hdlc.codectrl, 0x1021_0359, "tx_code, stuff_ones, stuff_len 5, 4 steps per bit, CRC 0x1021");
+    assert_eq!(
+        hdlc.codectrl, 0x1021_0359,
+        "tx_code, stuff_ones, stuff_len 5, 4 steps per bit, CRC 0x1021"
+    );
     assert_eq!(hdlc.shiftctrl, 0b1110, "autopull, both directions right");
-    assert_eq!(hdlc.pinctrl, 8 | 1 << 4 | 8 << 9 | 1 << 13, "OUT and SET: one pin at GPIO 8");
-    assert_eq!(programs::usb::half_duplex(10, 3, 2).config.coder.codectrl(), 0x0000_096D);
-    let spi = programs::spi::master(3, 2, 12).registers(0, Pins { out_base: 9, side_base: 10, in_base: 9, jmp_pin: 3, ..Pins::default() });
-    assert_eq!(spi.shiftctrl, 0b0011 | 12 << 8 | 12 << 16, "autopush, autopull, both left, 12-bit frames");
-    assert_eq!(spi.pinctrl, 9 | 1 << 4 | 10 << 16 | 1 << 20 | 9 << 24, "side-set width from side_set = 1");
+    assert_eq!(
+        hdlc.pinctrl,
+        8 | 1 << 4 | 8 << 9 | 1 << 13,
+        "OUT and SET: one pin at GPIO 8"
+    );
+    assert_eq!(
+        programs::usb::half_duplex(10, 3, 2).config.coder.codectrl(),
+        0x0000_096D
+    );
+    let spi = programs::spi::master(3, 2, 12).registers(
+        0,
+        Pins {
+            out_base: 9,
+            side_base: 10,
+            in_base: 9,
+            jmp_pin: 3,
+            ..Pins::default()
+        },
+    );
+    assert_eq!(
+        spi.shiftctrl,
+        0b0011 | 12 << 8 | 12 << 16,
+        "autopush, autopull, both left, 12-bit frames"
+    );
+    assert_eq!(
+        spi.pinctrl,
+        9 | 1 << 4 | 10 << 16 | 1 << 20 | 9 << 24,
+        "side-set width from side_set = 1"
+    );
     assert_eq!(spi.execctrl >> 16, 3, "jmp pin");
     let rx = programs::ethernet::rx(1, 0);
     assert_eq!(rx.config.jmp_irq, Some(5), "the receiver's line error flag");
-    assert_eq!(rx.registers(0, Pins { jmp_pin: 3, ..Pins::default() }).execctrl >> 16, 5 | 1 << 4, "jmp pin tests IRQ flag 5");
+    assert_eq!(
+        rx.registers(
+            0,
+            Pins {
+                jmp_pin: 3,
+                ..Pins::default()
+            }
+        )
+        .execctrl
+            >> 16,
+        5 | 1 << 4,
+        "jmp pin tests IRQ flag 5"
+    );
 
     // `code!` takes the same options as statements, before the program.
     let bits = 8;
@@ -506,8 +568,18 @@ fn programs_carry_their_setup() {
         nop().side(0);
     };
     let expected = Config {
-        shift: Shift { autopull: true, out_right: false, pull_threshold: 8, ..Shift::default() },
-        coder: Coder { tx: true, nrzi: true, bit_steps: 4, ..Coder::default() },
+        shift: Shift {
+            autopull: true,
+            out_right: false,
+            pull_threshold: 8,
+            ..Shift::default()
+        },
+        coder: Coder {
+            tx: true,
+            nrzi: true,
+            bit_steps: 4,
+            ..Coder::default()
+        },
         out_count: 2,
         set_count: 0,
         jmp_irq: None,
@@ -516,12 +588,20 @@ fn programs_carry_their_setup() {
     assert_eq!(program.config, expected);
     assert_eq!(program.relocated(4).config, expected);
     // A whole value works too.
-    let coder = Coder { rx: true, bit_steps: 10, ..Coder::default() };
+    let coder = Coder {
+        rx: true,
+        bit_steps: 10,
+        ..Coder::default()
+    };
     assert_eq!(code! { coder = coder; nop(); }.config.coder, coder);
     assert_eq!(code! { nop(); }.config, Config::default(), "reset values");
     let linked = code! { shift(tx_link = 2, autopull); nop(); };
     assert_eq!(linked.config.shift.tx_link, Some(2));
-    assert_eq!(linked.registers(0, Pins::default()).shiftctrl, 0b101_1110, "tx_link is SHIFTCTRL[6:4]");
+    assert_eq!(
+        linked.registers(0, Pins::default()).shiftctrl,
+        0b101_1110,
+        "tx_link is SHIFTCTRL[6:4]"
+    );
 }
 
 #[test]
@@ -544,7 +624,11 @@ fn wait_timeout_option() {
     }
     let both = both();
     assert!(both.config.wait_timeout);
-    assert_eq!(both.execctrl(0) >> 16, 0b11_0010, "flag 2, jmp_irq and wait_timeout");
+    assert_eq!(
+        both.execctrl(0) >> 16,
+        0b11_0010,
+        "flag 2, jmp_irq and wait_timeout"
+    );
 }
 
 #[test]
@@ -570,7 +654,11 @@ fn listing_round_trips() {
     ] {
         let again = assemble(&program.to_string()).unwrap();
         assert_eq!(again.instructions, program.instructions, "{program}");
-        assert_eq!((again.wrap_bottom, again.wrap_top), (program.wrap_bottom, program.wrap_top), "{program}");
+        assert_eq!(
+            (again.wrap_bottom, again.wrap_top),
+            (program.wrap_bottom, program.wrap_top),
+            "{program}"
+        );
     }
 }
 
@@ -578,7 +666,12 @@ fn listing_round_trips() {
 fn relocation() {
     let hang = code! { x = 20; while { dec(x) } {} irq_set(1); loop {} };
     let moved = hang.relocated(3);
-    assert_eq!(moved.instructions, assemble("nop\nnop\nnop\nset x, 20\nl: jmp x-- l\nirq 1\nh: jmp h").unwrap().instructions[3..]);
+    assert_eq!(
+        moved.instructions,
+        assemble("nop\nnop\nnop\nset x, 20\nl: jmp x-- l\nirq 1\nh: jmp h")
+            .unwrap()
+            .instructions[3..]
+    );
     assert_eq!((moved.wrap_bottom, moved.wrap_top, moved.origin), (6, 6, 3));
 }
 
@@ -612,12 +705,63 @@ fn jumps_stay_in_their_page() {
     b.jmp(ferisc::isa::Cond::XDec, top);
     b.nop();
     let error = b.finish().unwrap_err();
-    assert!(error.to_string().contains("leaves the 32-word page"), "{error}");
+    assert!(
+        error.to_string().contains("leaves the 32-word page"),
+        "{error}"
+    );
     // Within page 1 the target field holds the offset in the page.
     let program = code! { for _ in 0..33 { nop(); } x = 3; while { dec(x) } {} irq_set(1); };
-    assert_eq!(program.instructions[34], assemble("jmp x-- 2").unwrap().instructions[0], "{program}");
+    assert_eq!(
+        program.instructions[34],
+        assemble("jmp x-- 2").unwrap().instructions[0],
+        "{program}"
+    );
     // Relocation keeps each target in its jump's page.
-    assert_eq!(program.relocated(8).instructions[34], program.instructions[34] + 8);
+    assert_eq!(
+        program.relocated(8).instructions[34],
+        program.instructions[34] + 8
+    );
+}
+
+/// The same layout as the `compile_fail` examples of the docs, within one
+/// page: parameters that only fill operands leave it checkable, and it builds.
+#[program(side_set = 1)]
+fn counted_within_a_page(count: u8, delay: u8) {
+    loop {
+        set(x, count).side(0);
+        while dec(x).side(0) {
+            for _ in 0..20 {
+                nop().side(1).delay(delay);
+            }
+        }
+    }
+}
+
+/// A parameter sets the length: the macro cannot check the layout, and
+/// building the program does.
+#[program]
+fn counted_with_a_length(len: usize) {
+    loop {
+        x = 3;
+        while dec(x) {
+            for _ in 0..len {
+                nop();
+            }
+        }
+    }
+}
+
+#[test]
+fn operands_from_parameters_keep_the_compile_time_check() {
+    // `set`, the jump to the test, the body and `jmp x--`.
+    assert_eq!(counted_within_a_page(3, 1).len(), 23);
+    assert_eq!(counted_with_a_length(20).len(), 23);
+}
+
+#[test]
+#[should_panic(expected = "leaves the 32-word page")]
+fn layouts_from_parameters_are_checked_when_built() {
+    counted_with_a_length(40);
 }
 
 #[test]
@@ -635,10 +779,17 @@ fn place_pads_to_an_address() {
     assert_eq!(program.instructions[8], instr!(y = 2), "{program}");
     assert_eq!(program.len(), 10);
     let nop = instr!(nop());
-    assert!(program.instructions[3..8].iter().all(|&word| word == nop), "{program}");
+    assert!(
+        program.instructions[3..8].iter().all(|&word| word == nop),
+        "{program}"
+    );
     // Padding keeps the side-set value of the instruction before it.
     let program = code! { side_set = 1; set(pins, 0).side(1); place(3); nop().side(0); };
-    assert_eq!(program.instructions[1..3], [instr!(side_set = 1; nop().side(1)); 2], "{program}");
+    assert_eq!(
+        program.instructions[1..3],
+        [instr!(side_set = 1; nop().side(1)); 2],
+        "{program}"
+    );
 }
 
 #[test]
@@ -658,7 +809,11 @@ fn place_starts_a_page() {
     };
     assert_eq!(program.len(), 38);
     // 37 is word 5 of page 1.
-    assert_eq!(program.instructions[32..36], [assemble("jmp 5").unwrap().instructions[0]; 4], "{program}");
+    assert_eq!(
+        program.instructions[32..36],
+        [assemble("jmp 5").unwrap().instructions[0]; 4],
+        "{program}"
+    );
 }
 
 #[test]

@@ -18,9 +18,18 @@ pub enum Stuff {
 }
 
 impl LineCode {
-    pub const CAN: LineCode = LineCode { nrzi: false, stuff: Some(Stuff::Equal(5)) };
-    pub const USB: LineCode = LineCode { nrzi: true, stuff: Some(Stuff::Ones(6)) };
-    pub const HDLC: LineCode = LineCode { nrzi: false, stuff: Some(Stuff::Ones(5)) };
+    pub const CAN: LineCode = LineCode {
+        nrzi: false,
+        stuff: Some(Stuff::Equal(5)),
+    };
+    pub const USB: LineCode = LineCode {
+        nrzi: true,
+        stuff: Some(Stuff::Ones(6)),
+    };
+    pub const HDLC: LineCode = LineCode {
+        nrzi: false,
+        stuff: Some(Stuff::Ones(5)),
+    };
 
     /// Line levels for `bits`, starting from an idle line at `idle`.
     pub fn encode(self, bits: &[bool], idle: bool) -> Vec<bool> {
@@ -57,14 +66,21 @@ impl LineCode {
     /// Data bits of a line that carries `count` of them, starting from an
     /// idle line at `idle`. Returns the bits and the number of levels used,
     /// or the index of the level that broke the stuffing rule.
-    pub fn decode(self, line: &[bool], count: usize, idle: bool) -> Result<(Vec<bool>, usize), usize> {
+    pub fn decode(
+        self,
+        line: &[bool],
+        count: usize,
+        idle: bool,
+    ) -> Result<(Vec<bool>, usize), usize> {
         let mut bits = Vec::new();
         let mut level = idle;
         let mut run = 0;
         let mut used = 0;
         let mut levels = line.iter().copied().enumerate();
         while bits.len() < count {
-            let Some((index, next)) = levels.next() else { break };
+            let Some((index, next)) = levels.next() else {
+                break;
+            };
             used = index + 1;
             let bit = if self.nrzi { next == level } else { next };
             match self.stuff {
@@ -76,11 +92,15 @@ impl LineCode {
             bits.push(bit);
             let expected = match self.stuff {
                 Some(Stuff::Equal(n)) if run == n => Some((!level, 1)),
-                Some(Stuff::Ones(n)) if run == n => Some((if self.nrzi { !level } else { false }, 0)),
+                Some(Stuff::Ones(n)) if run == n => {
+                    Some((if self.nrzi { !level } else { false }, 0))
+                }
                 _ => None,
             };
             if let Some((stuff_level, next_run)) = expected {
-                let Some((index, next)) = levels.next() else { break };
+                let Some((index, next)) = levels.next() else {
+                    break;
+                };
                 if next != stuff_level {
                     return Err(index);
                 }
@@ -104,9 +124,17 @@ pub fn manchester_encode(bits: &[bool]) -> Vec<bool> {
 /// first bit whose two halves are equal (no transition in its middle).
 pub fn manchester_decode(halves: &[bool]) -> Result<Vec<bool>, usize> {
     halves
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .enumerate()
-        .map(|(index, pair)| if pair[0] != pair[1] { Ok(pair[1]) } else { Err(index) })
+        .map(|(index, pair)| {
+            if pair[0] != pair[1] {
+                Ok(pair[1])
+            } else {
+                Err(index)
+            }
+        })
         .collect()
 }
 
@@ -141,12 +169,18 @@ pub fn msb_first(value: u32, width: u32) -> Vec<bool> {
 
 /// Bits of `bytes`, least significant bit of each byte first.
 pub fn lsb_first(bytes: &[u8]) -> Vec<bool> {
-    bytes.iter().flat_map(|&b| (0..8).map(move |i| (b >> i) & 1 == 1)).collect()
+    bytes
+        .iter()
+        .flat_map(|&b| (0..8).map(move |i| (b >> i) & 1 == 1))
+        .collect()
 }
 
 /// Bits of `bytes`, most significant bit of each byte first.
 pub fn bytes_msb_first(bytes: &[u8]) -> Vec<bool> {
-    bytes.iter().flat_map(|&b| (0..8).rev().map(move |i| (b >> i) & 1 == 1)).collect()
+    bytes
+        .iter()
+        .flat_map(|&b| (0..8).rev().map(move |i| (b >> i) & 1 == 1))
+        .collect()
 }
 
 #[cfg(test)]
@@ -154,7 +188,10 @@ mod tests {
     use super::*;
 
     fn bits(text: &str) -> Vec<bool> {
-        text.chars().filter(|c| !c.is_whitespace()).map(|c| c == '1').collect()
+        text.chars()
+            .filter(|c| !c.is_whitespace())
+            .map(|c| c == '1')
+            .collect()
     }
 
     #[test]
@@ -162,7 +199,10 @@ mod tests {
         // 802.3: a one is low then high, a zero high then low.
         assert_eq!(manchester_encode(&bits("10")), bits("0110"));
         let data = bits("1011 0010 1110 0001");
-        assert_eq!(manchester_decode(&manchester_encode(&data)), Ok(data.clone()));
+        assert_eq!(
+            manchester_decode(&manchester_encode(&data)),
+            Ok(data.clone())
+        );
         let mut line = manchester_encode(&data);
         line[9] = line[8];
         assert_eq!(manchester_decode(&line), Err(4));
@@ -195,12 +235,21 @@ mod tests {
     fn can_stuffing() {
         let code = LineCode::CAN;
         // Five equal levels take a stuff bit, which starts the next run.
-        assert_eq!(code.encode(&bits("00000 0000 1"), true), bits("00000 1 0000 1"));
-        assert_eq!(code.encode(&bits("11111 0000 1111 0"), true), bits("11111 0 0000 1 1111 0 0"));
+        assert_eq!(
+            code.encode(&bits("00000 0000 1"), true),
+            bits("00000 1 0000 1")
+        );
+        assert_eq!(
+            code.encode(&bits("11111 0000 1111 0"), true),
+            bits("11111 0 0000 1 1111 0 0")
+        );
         // A run that ends the stream still gets its stuff bit.
         assert_eq!(code.encode(&bits("0 11111"), true), bits("0 11111 0"));
         let line = bits("11111 0 0000 1 1111 0 0");
-        assert_eq!(code.decode(&line, 14, true), Ok((bits("11111 0000 1111 0"), 17)));
+        assert_eq!(
+            code.decode(&line, 14, true),
+            Ok((bits("11111 0000 1111 0"), 17))
+        );
         assert_eq!(code.decode(&bits("000000"), 6, true), Err(5));
     }
 
@@ -213,7 +262,10 @@ mod tests {
         assert_eq!(code.encode(&bits("0 111111 1"), true), bits("0 000000 1 1"));
         let line = code.encode(&bits("0111111 1101 111111"), true);
         assert_eq!(line.len(), 19);
-        assert_eq!(code.decode(&line, 17, true), Ok((bits("0111111 1101 111111"), 19)));
+        assert_eq!(
+            code.decode(&line, 17, true),
+            Ok((bits("0111111 1101 111111"), 19))
+        );
         // Seven levels without a transition break the rule.
         assert_eq!(code.decode(&bits("0 0000000"), 8, true), Err(7));
     }

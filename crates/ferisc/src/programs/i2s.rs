@@ -25,7 +25,10 @@ const RIGHT_HIGH: u8 = 0b11;
     shift(autopull, out_right = false, pull_threshold = if bits <= 16 { 2 * bits } else { bits }),
 )]
 pub fn tx(bits: u8) {
-    assert!((2..=32).contains(&bits), "i2s::tx: 2 to 32 bits per channel");
+    assert!(
+        (2..=32).contains(&bits),
+        "i2s::tx: 2 to 32 bits per channel"
+    );
     loop {
         #[side(LEFT_HIGH)]
         x = bits - 2;

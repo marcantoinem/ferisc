@@ -14,7 +14,10 @@ use crate::prelude::*;
 /// a pause of 50 us (280 us for newer parts) latches the colours.
 #[program(side_set = 1, shift(autopull, out_right = false, pull_threshold = 24))]
 pub fn tx(t1: u8, t2: u8, t3: u8) {
-    assert!([t1, t2, t3].iter().all(|t| (1..=32).contains(t)), "ws2812::tx: phases of 1 to 32 steps");
+    assert!(
+        [t1, t2, t3].iter().all(|t| (1..=32).contains(t)),
+        "ws2812::tx: phases of 1 to 32 steps"
+    );
     loop {
         shift_out(x, 1).side(0).delay(t3 - 1);
         if (x == 0).side(1).delay(t1 - 1) {

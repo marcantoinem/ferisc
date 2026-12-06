@@ -1,6 +1,7 @@
 //! Procedural macros behind ferisc's Rust frontend. Use them through the
 //! `ferisc` crate, which documents the language they accept.
 
+mod check;
 mod compile;
 
 use proc_macro::TokenStream;
@@ -10,16 +11,34 @@ use syn::{Block, Expr, FnArg, Ident, ItemFn, Pat, ReturnType, Stmt, Token};
 
 /// Program options: the side-set width and the state machine settings of
 /// `ferisc::config::Config`.
-const OPTIONS: [&str; 7] = ["side_set", "out_count", "set_count", "jmp_irq", "wait_timeout", "shift", "coder"];
+const OPTIONS: [&str; 7] = [
+    "side_set",
+    "out_count",
+    "set_count",
+    "jmp_irq",
+    "wait_timeout",
+    "shift",
+    "coder",
+];
 
 /// Options that are flags: a bare name means `= true`.
 const FLAG_OPTIONS: [&str; 1] = ["wait_timeout"];
 
 /// Fields of `ferisc::config::Shift` and `Coder`; flags first.
-const SHIFT_FIELDS: (&[&str], &[&str]) =
-    (&["autopush", "autopull", "in_right", "out_right"], &["push_threshold", "pull_threshold", "tx_link"]);
+const SHIFT_FIELDS: (&[&str], &[&str]) = (
+    &["autopush", "autopull", "in_right", "out_right"],
+    &["push_threshold", "pull_threshold", "tx_link"],
+);
 const CODER_FIELDS: (&[&str], &[&str]) = (
-    &["tx", "rx", "nrzi", "stuff_ones", "resync", "manchester", "crc32"],
+    &[
+        "tx",
+        "rx",
+        "nrzi",
+        "stuff_ones",
+        "resync",
+        "manchester",
+        "crc32",
+    ],
     &["stuff_len", "bit_steps", "crc_poly"],
 );
 
@@ -49,17 +68,28 @@ impl Options {
         if !is_option(&name) {
             return Err(syn::Error::new(
                 name.span(),
-                format!("unknown option `{name}`, expected one of {}", OPTIONS.join(", ")),
+                format!(
+                    "unknown option `{name}`, expected one of {}",
+                    OPTIONS.join(", ")
+                ),
             ));
         }
         if self.0.iter().any(|(seen, _)| *seen == name) {
-            return Err(syn::Error::new(name.span(), format!("`{name}` is given twice")));
+            return Err(syn::Error::new(
+                name.span(),
+                format!("`{name}` is given twice"),
+            ));
         }
         let value = if input.peek(syn::token::Paren) {
             let (flags, values) = match name.to_string().as_str() {
                 "shift" => SHIFT_FIELDS,
                 "coder" => CODER_FIELDS,
-                _ => return Err(syn::Error::new(name.span(), format!("write `{name} = value`"))),
+                _ => {
+                    return Err(syn::Error::new(
+                        name.span(),
+                        format!("write `{name} = value`"),
+                    ));
+                }
             };
             let content;
             syn::parenthesized!(content in input);
@@ -77,11 +107,17 @@ impl Options {
                     let all: Vec<&str> = flags.iter().chain(values).copied().collect();
                     return Err(syn::Error::new(
                         field.span(),
-                        format!("`{name}` has no field `{field}`, expected one of {}", all.join(", ")),
+                        format!(
+                            "`{name}` has no field `{field}`, expected one of {}",
+                            all.join(", ")
+                        ),
                     ));
                 }
                 if value.is_none() && !known(flags) {
-                    return Err(syn::Error::new(field.span(), format!("give `{field}` a value: `{field} = n`")));
+                    return Err(syn::Error::new(
+                        field.span(),
+                        format!("give `{field}` a value: `{field} = n`"),
+                    ));
                 }
                 fields.push((field, value));
                 if !content.is_empty() {
@@ -100,7 +136,10 @@ impl Options {
     }
 
     fn get(&self, name: &str) -> Option<&OptionValue> {
-        self.0.iter().find(|(option, _)| option == name).map(|(_, value)| value)
+        self.0
+            .iter()
+            .find(|(option, _)| option == name)
+            .map(|(_, value)| value)
     }
 }
 
@@ -143,17 +182,26 @@ impl Parse for Inline {
             options.parse_one(name, input)?;
             input.parse::<Token![;]>()?;
         }
-        Ok(Inline { options, stmts: Block::parse_within(input)? })
+        Ok(Inline {
+            options,
+            stmts: Block::parse_within(input)?,
+        })
     }
 }
 
 fn check_signature(function: &ItemFn) -> syn::Result<()> {
     let signature = &function.sig;
     if let ReturnType::Type(_, ty) = &signature.output {
-        return Err(syn::Error::new_spanned(ty, "a ferisc function describes instructions and returns nothing"));
+        return Err(syn::Error::new_spanned(
+            ty,
+            "a ferisc function describes instructions and returns nothing",
+        ));
     }
     if let Some(token) = signature.asyncness {
-        return Err(syn::Error::new_spanned(token, "a ferisc function cannot be async"));
+        return Err(syn::Error::new_spanned(
+            token,
+            "a ferisc function cannot be async",
+        ));
     }
     for input in &signature.inputs {
         if let FnArg::Typed(typed) = input
@@ -162,14 +210,21 @@ fn check_signature(function: &ItemFn) -> syn::Result<()> {
         {
             return Err(syn::Error::new_spanned(
                 &pat.ident,
-                format!("`{}` is a state machine register, pick another parameter name", pat.ident),
+                format!(
+                    "`{}` is a state machine register, pick another parameter name",
+                    pat.ident
+                ),
             ));
         }
     }
     Ok(())
 }
 
-fn program_expr(name: &str, options: &Options, stmts: &[Stmt]) -> syn::Result<proc_macro2::TokenStream> {
+fn program_expr(
+    name: &str,
+    options: &Options,
+    stmts: &[Stmt],
+) -> syn::Result<proc_macro2::TokenStream> {
     let builder = compile::builder_ident();
     let body = compile::body(stmts, true);
     let side_set = match options.get("side_set") {
@@ -187,9 +242,15 @@ fn program_expr(name: &str, options: &Options, stmts: &[Stmt]) -> syn::Result<pr
             }},
             OptionValue::Fields(fields) => {
                 let fields = fields.iter().map(|(field, value)| {
-                    let value = value.as_ref().map_or_else(|| quote!(true), |value| quote!(#value));
+                    let value = value
+                        .as_ref()
+                        .map_or_else(|| quote!(true), |value| quote!(#value));
                     // `tx_link = n` names the source: the field is an Option.
-                    let value = if field == "tx_link" { quote!(::core::option::Option::Some(#value)) } else { value };
+                    let value = if field == "tx_link" {
+                        quote!(::core::option::Option::Some(#value))
+                    } else {
+                        value
+                    };
                     quote!(__ferisc_setting.#field = #value;)
                 });
                 quote! {{
@@ -202,7 +263,9 @@ fn program_expr(name: &str, options: &Options, stmts: &[Stmt]) -> syn::Result<pr
         Some(quote!(__ferisc_program.config.#field = #value;))
     });
     let counts = ["out_count", "set_count"].map(|option| {
-        let Some(OptionValue::Value(value)) = options.get(option) else { return None };
+        let Some(OptionValue::Value(value)) = options.get(option) else {
+            return None;
+        };
         let field = Ident::new(option, proc_macro2::Span::call_site());
         Some(quote! {
             __ferisc_program.config.#field = __ferisc_program.config_value(#value, #option);
@@ -220,10 +283,15 @@ fn program_expr(name: &str, options: &Options, stmts: &[Stmt]) -> syn::Result<pr
         }),
         _ => None,
     };
-    let (settings, counts) =
-        (settings.iter().flatten(), counts.iter().flatten().chain(&jmp_irq).chain(&wait_timeout));
+    let (settings, counts) = (
+        settings.iter().flatten(),
+        counts.iter().flatten().chain(&jmp_irq).chain(&wait_timeout),
+    );
     // Option names point at their documentation, for hover in an editor.
-    let option_refs = options.0.iter().map(|(name, _)| quote!(let _ = ::ferisc::builtins::options::#name;));
+    let option_refs = options
+        .0
+        .iter()
+        .map(|(name, _)| quote!(let _ = ::ferisc::builtins::options::#name;));
     Ok(quote! {{
         { #(#option_refs)* }
         let mut __ferisc_program = ::ferisc::Builder::new(#side_set);
@@ -251,16 +319,33 @@ pub fn program(args: TokenStream, item: TokenStream) -> TokenStream {
     let function = syn::parse_macro_input!(item as ItemFn);
     let expand = || -> syn::Result<proc_macro2::TokenStream> {
         check_signature(&function)?;
-        let ItemFn { attrs, vis, sig, block, .. } = &function;
+        let ItemFn {
+            attrs,
+            vis,
+            sig,
+            block,
+            ..
+        } = &function;
         let body = program_expr(&sig.ident.to_string(), &args, &block.stmts)?;
         let (ident, generics, inputs) = (&sig.ident, &sig.generics, &sig.inputs);
         let where_clause = &sig.generics.where_clause;
+        // A program that cannot be built whatever its parameters is a compile error.
+        let side_set = match args.get("side_set") {
+            Some(OptionValue::Value(expr)) => Some(expr),
+            _ => None,
+        };
+        let errors = check::program(ident, side_set, compile::body(&block.stmts, true))
+            .into_iter()
+            .map(syn::Error::into_compile_error);
         Ok(quote! {
             #(#attrs)*
             #vis fn #ident #generics (#inputs) -> ::ferisc::Program #where_clause #body
+            #(#errors)*
         })
     };
-    expand().unwrap_or_else(syn::Error::into_compile_error).into()
+    expand()
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
 }
 
 /// Turns a function into a piece of program that `#[program]` functions and
@@ -272,10 +357,19 @@ pub fn fragment(args: TokenStream, item: TokenStream) -> TokenStream {
     let function = syn::parse_macro_input!(item as ItemFn);
     let expand = || -> syn::Result<proc_macro2::TokenStream> {
         if !args.is_empty() {
-            return Err(syn::Error::new(proc_macro2::Span::call_site(), "`#[fragment]` takes no option"));
+            return Err(syn::Error::new(
+                proc_macro2::Span::call_site(),
+                "`#[fragment]` takes no option",
+            ));
         }
         check_signature(&function)?;
-        let ItemFn { attrs, vis, sig, block, .. } = &function;
+        let ItemFn {
+            attrs,
+            vis,
+            sig,
+            block,
+            ..
+        } = &function;
         let builder = compile::builder_ident();
         let body = compile::body(&block.stmts, false);
         let (ident, generics, inputs) = (&sig.ident, &sig.generics, &sig.inputs);
@@ -291,7 +385,9 @@ pub fn fragment(args: TokenStream, item: TokenStream) -> TokenStream {
             }
         })
     };
-    expand().unwrap_or_else(syn::Error::into_compile_error).into()
+    expand()
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
 }
 
 /// An expression that builds a [`Program`] from the statements it is given:
@@ -300,5 +396,7 @@ pub fn fragment(args: TokenStream, item: TokenStream) -> TokenStream {
 #[proc_macro]
 pub fn code(input: TokenStream) -> TokenStream {
     let Inline { options, stmts } = syn::parse_macro_input!(input as Inline);
-    program_expr("code!", &options, &stmts).unwrap_or_else(syn::Error::into_compile_error).into()
+    program_expr("code!", &options, &stmts)
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
 }

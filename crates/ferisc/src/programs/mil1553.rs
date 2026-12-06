@@ -87,7 +87,10 @@ pub fn tx(half_steps: u8) {
     coder(rx, manchester, resync, bit_steps = half_steps, crc_poly = PARITY),
 )]
 pub fn rx(half_steps: u8) {
-    assert!((2..=12).contains(&half_steps), "mil1553::rx: 2 to 12 steps per half bit");
+    assert!(
+        (2..=12).contains(&half_steps),
+        "mil1553::rx: 2 to 12 steps per half bit"
+    );
     'hunt: loop {
         // A sync from an idle bus: positive for 1.5 bits. No data bit stays
         // positive for more than one bit.
@@ -148,13 +151,23 @@ pub struct Word {
 
 /// Decodes a FIFO word of [`rx`].
 pub fn decode(raw: u32) -> Word {
-    Word { command: raw >> 18 & 1 == 1, data: !(raw >> 2) as u16, parity_ok: raw & 1 == 0 }
+    Word {
+        command: raw >> 18 & 1 == 1,
+        data: !(raw >> 2) as u16,
+        parity_ok: raw & 1 == 0,
+    }
 }
 
 /// A command word: remote terminal address (0 to 31), transmit (`true`:
 /// the terminal sends) or receive, subaddress (0 to 31), word count (1 to
 /// 32, 32 coded as 0).
 pub fn command(terminal: u8, transmit: bool, subaddress: u8, count: u8) -> u16 {
-    assert!(terminal < 32 && subaddress < 32 && (1..=32).contains(&count), "mil1553::command: field out of range");
-    u16::from(terminal) << 11 | u16::from(transmit) << 10 | u16::from(subaddress) << 5 | u16::from(count % 32)
+    assert!(
+        terminal < 32 && subaddress < 32 && (1..=32).contains(&count),
+        "mil1553::command: field out of range"
+    );
+    u16::from(terminal) << 11
+        | u16::from(transmit) << 10
+        | u16::from(subaddress) << 5
+        | u16::from(count % 32)
 }

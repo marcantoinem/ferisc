@@ -19,10 +19,13 @@ use crate::prelude::*;
     side_set = 1,
     out_count = 1,
     set_count = 1,
-    shift(out_right = true, in_right = true),
+    shift(out_right = true, in_right = true)
 )]
 pub fn probe(low_steps: u8, high_steps: u8) {
-    assert!((2..=17).contains(&low_steps) && (2..=17).contains(&high_steps), "swd::probe: phases of 2 to 17 steps");
+    assert!(
+        (2..=17).contains(&low_steps) && (2..=17).contains(&high_steps),
+        "swd::probe: phases of 2 to 17 steps"
+    );
     let (low, high) = (low_steps - 2, high_steps - 2);
     loop {
         pull().side(0);
@@ -74,5 +77,9 @@ pub const fn request(ap: bool, read: bool, address: u8) -> u32 {
 
 /// The `bits` bits of a word returned for [`read`]`(bits)`, first in bit 0.
 pub const fn sampled(word: u32, bits: u8) -> u32 {
-    if bits >= 32 { word } else { word >> (32 - bits) }
+    if bits >= 32 {
+        word
+    } else {
+        word >> (32 - bits)
+    }
 }

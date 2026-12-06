@@ -140,13 +140,19 @@ checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
 name = "ferisc"
 version = "0.1.0"
 dependencies = [
+ "ferisc-core",
  "ferisc-macros",
 ]
+
+[[package]]
+name = "ferisc-core"
+version = "0.1.0"
 
 [[package]]
 name = "ferisc-macros"
 version = "0.1.0"
 dependencies = [
+ "ferisc-core",
  "proc-macro2",
  "quote",
  "syn 3.0.10",

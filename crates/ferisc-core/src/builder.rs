@@ -2,10 +2,11 @@
 //! tidied by [`Builder::finish`]. The `#[program]` macro expands to calls to
 //! this builder; it can also be used by hand.
 
-use crate::isa::{
-    Cond, InSource, Instr, MEMORY_WORDS, MovDest, MovOp, MovSource, Op, OutDest, PAGE_WORDS, SetDest, WaitSource,
-};
 use crate::config::Config;
+use crate::isa::{
+    Cond, InSource, Instr, MEMORY_WORDS, MovDest, MovOp, MovSource, Op, OutDest, PAGE_WORDS,
+    SetDest, WaitSource,
+};
 use crate::program::Program;
 use std::collections::HashMap;
 use std::fmt;
@@ -180,8 +181,17 @@ impl Builder {
         {
             self.error(message);
         }
-        self.items.push(Item { code, side: None, delay: 0, synthetic: false, context: self.context });
-        Emitted { index: self.items.len() - 1, builder: self }
+        self.items.push(Item {
+            code,
+            side: None,
+            delay: 0,
+            synthetic: false,
+            context: self.context,
+        });
+        Emitted {
+            index: self.items.len() - 1,
+            builder: self,
+        }
     }
 
     /// Emits any instruction. Jumps to labels go through [`Builder::jmp`].
@@ -246,7 +256,12 @@ impl Builder {
     }
 
     /// `wait`: stalls until the source equals `polarity` (0 or 1).
-    pub fn wait(&mut self, polarity: impl Value, source: WaitSource, index: impl Value) -> Emitted<'_> {
+    pub fn wait(
+        &mut self,
+        polarity: impl Value,
+        source: WaitSource,
+        index: impl Value,
+    ) -> Emitted<'_> {
         let polarity = match polarity.value() {
             Some(p @ 0..=1) => p == 1,
             _ => {
@@ -255,7 +270,11 @@ impl Builder {
             }
         };
         let index = self.small(index, "index");
-        self.op(Op::Wait { polarity, source, index })
+        self.op(Op::Wait {
+            polarity,
+            source,
+            index,
+        })
     }
 
     /// `in`: shifts `count` bits of `source` into ISR.
@@ -329,14 +348,32 @@ impl Builder {
             last = address;
             if index > address {
                 self.context = context;
-                self.error(format!("place({address}): the code before it already takes {index} words"));
+                self.error(format!(
+                    "place({address}): the code before it already takes {index} words"
+                ));
                 continue;
             }
             // Padding keeps the side-set pins as the instruction before left them.
-            let side = if self.side_count > 0 { Some(index.checked_sub(1).and_then(|i| self.items[i].side).unwrap_or(0)) } else { None };
-            let pad = Item { code: Code::Op(Op::NOP), side, delay: 0, synthetic: false, context };
+            let side = if self.side_count > 0 {
+                Some(
+                    index
+                        .checked_sub(1)
+                        .and_then(|i| self.items[i].side)
+                        .unwrap_or(0),
+                )
+            } else {
+                None
+            };
+            let pad = Item {
+                code: Code::Op(Op::NOP),
+                side,
+                delay: 0,
+                synthetic: false,
+                context,
+            };
             let count = address - index;
-            self.items.splice(index..index, std::iter::repeat_n(pad, count));
+            self.items
+                .splice(index..index, std::iter::repeat_n(pad, count));
             for position in self.labels.iter_mut().flatten() {
                 if *position >= index {
                     *position += count;
@@ -351,22 +388,39 @@ impl Builder {
 
     /// Where the wrapped region starts and where it ends (exclusive).
     fn wrap_range(&self) -> (usize, usize) {
-        let end = self.wrap_end.map_or(self.items.len(), |label| self.position(label));
+        let end = self
+            .wrap_end
+            .map_or(self.items.len(), |label| self.position(label));
         let bottom = self.wrap_bottom.map_or(0, |label| self.position(label));
-        (if bottom >= self.items.len() { 0 } else { bottom }, end)
+        (
+            if bottom >= self.items.len() {
+                0
+            } else {
+                bottom
+            },
+            end,
+        )
     }
 
     /// The instruction a jump to `label` lands on. Running off the end of the
     /// program goes to the wrap target, so that is where a label at the end points.
     fn resolve(&self, label: Label) -> usize {
         let position = self.position(label);
-        if position >= self.items.len() { self.wrap_range().0 } else { position }
+        if position >= self.items.len() {
+            self.wrap_range().0
+        } else {
+            position
+        }
     }
 
     /// The instruction that runs after instruction `index` when it does not jump.
     fn successor(&self, index: usize) -> usize {
         let (bottom, end) = self.wrap_range();
-        if index + 1 == end || index + 1 == self.items.len() { bottom } else { index + 1 }
+        if index + 1 == end || index + 1 == self.items.len() {
+            bottom
+        } else {
+            index + 1
+        }
     }
 
     fn remove(&mut self, index: usize) {
@@ -385,7 +439,9 @@ impl Builder {
         for _ in 0..4 * MEMORY_WORDS * MEMORY_WORDS {
             let mut changed = false;
             for index in 0..self.items.len() {
-                let Code::Jmp(cond, target) = self.items[index].code else { continue };
+                let Code::Jmp(cond, target) = self.items[index].code else {
+                    continue;
+                };
                 let landing = self.resolve(target);
                 let hop = self.items[landing];
                 if let Code::Jmp(Cond::Always, next) = hop.code
@@ -401,7 +457,9 @@ impl Builder {
             }
             let removable = (0..self.items.len()).find(|&index| {
                 let item = self.items[index];
-                let Code::Jmp(Cond::Always, target) = item.code else { return false };
+                let Code::Jmp(Cond::Always, target) = item.code else {
+                    return false;
+                };
                 if !item.synthetic || item.delay != 0 || self.items.len() == 1 {
                     return false;
                 }
@@ -410,8 +468,15 @@ impl Builder {
                 // followed by more code would let its labels escape the region.
                 let safe = index + 1 != end || end == self.items.len();
                 let landing = self.resolve(target);
-                let idle = item.side.is_none() && landing != index && landing == self.successor(index) && safe;
-                let targeted = self.labels.iter().flatten().any(|&position| position == index);
+                let idle = item.side.is_none()
+                    && landing != index
+                    && landing == self.successor(index)
+                    && safe;
+                let targeted = self
+                    .labels
+                    .iter()
+                    .flatten()
+                    .any(|&position| position == index);
                 let unreachable = index > 0
                     && matches!(self.items[index - 1].code, Code::Jmp(Cond::Always, _))
                     && !targeted
@@ -457,16 +522,28 @@ impl Builder {
                              `jmp` reaches only its own page"
                         ));
                     }
-                    Op::Jmp { cond, target: (landing % PAGE_WORDS) as u8 }
+                    Op::Jmp {
+                        cond,
+                        target: (landing % PAGE_WORDS) as u8,
+                    }
                 }
             };
-            match (Instr { op, side: item.side, delay: item.delay }).encode(self.side_count) {
+            match (Instr {
+                op,
+                side: item.side,
+                delay: item.delay,
+            })
+            .encode(self.side_count)
+            {
                 Ok(word) => instructions.push(word),
                 // Operand errors were reported when the instruction was emitted.
                 Err(_) if op.encode().is_err() => {}
                 Err(message) => {
                     self.context = item.context;
-                    if item.side.is_none() && self.side_count > 0 && matches!(item.code, Code::Jmp(..)) {
+                    if item.side.is_none()
+                        && self.side_count > 0
+                        && matches!(item.code, Code::Jmp(..))
+                    {
                         self.error("this jump needs a side value: put `#[side(n)]` on the statement or `.side(n)` on its condition");
                     } else {
                         self.error(message);
@@ -479,11 +556,16 @@ impl Builder {
             self.error(problem);
         }
         if !self.errors.is_empty() {
-            return Err(BuildError { messages: self.errors });
+            return Err(BuildError {
+                messages: self.errors,
+            });
         }
         let (bottom, end) = self.wrap_range();
-        let labels: HashMap<String, u8> =
-            self.names.iter().map(|(name, label)| (name.clone(), self.resolve(*label) as u8)).collect();
+        let labels: HashMap<String, u8> = self
+            .names
+            .iter()
+            .map(|(name, label)| (name.clone(), self.resolve(*label) as u8))
+            .collect();
         Ok(Program {
             instructions,
             side_count: self.side_count,

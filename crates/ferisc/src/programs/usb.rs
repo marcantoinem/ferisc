@@ -79,7 +79,10 @@ pub fn rx(bit_steps: u8, eop_irq: u8) {
     coder(tx, nrzi, stuff_ones, stuff_len = 6, bit_steps = bit_steps),
 )]
 pub fn half_duplex(bit_steps: u8, filter_steps: u8, eop_irq: u8) {
-    assert!((1..=32).contains(&filter_steps), "usb::half_duplex: filter of 1 to 32 steps");
+    assert!(
+        (1..=32).contains(&filter_steps),
+        "usb::half_duplex: filter of 1 to 32 steps"
+    );
     loop {
         x = !status;
         if x != 0 {
@@ -138,9 +141,15 @@ pub fn crc16(payload: &[u8]) -> [u8; 2] {
 /// first bit at the bottom of each word.
 pub fn frame(packet: &[u8]) -> Vec<u32> {
     assert!(!packet.is_empty(), "usb::frame: at least the PID");
-    let bytes: Vec<u8> = std::iter::once(0x80).chain(packet.iter().copied()).collect();
+    let bytes: Vec<u8> = std::iter::once(0x80)
+        .chain(packet.iter().copied())
+        .collect();
     let mut words = vec![8 * bytes.len() as u32 - 1];
-    words.extend(bytes.chunks(4).map(|c| c.iter().rev().fold(0u32, |w, &b| w << 8 | u32::from(b))));
+    words.extend(
+        bytes
+            .chunks(4)
+            .map(|c| c.iter().rev().fold(0u32, |w, &b| w << 8 | u32::from(b))),
+    );
     words
 }
 
@@ -148,15 +157,25 @@ pub fn frame(packet: &[u8]) -> Vec<u32> {
 /// last): the PID, the payload and the CRC. The bits sampled in the end of
 /// packet are dropped.
 pub fn packet(words: &[u32]) -> Vec<u8> {
-    let (&n, data) = words.split_last().expect("usb::packet: at least the count word");
+    let (&n, data) = words
+        .split_last()
+        .expect("usb::packet: at least the count word");
     let bits = n as usize / 8 * 8;
     let full = bits / 32;
     let mut stream = Vec::with_capacity(bits);
     for i in 0..bits {
         let word = data[i / 32];
         let rest = (n as usize) % 32;
-        let bit = if i / 32 < full || rest == 0 { word >> (i % 32) } else { word >> (32 - rest + i % 32) };
+        let bit = if i / 32 < full || rest == 0 {
+            word >> (i % 32)
+        } else {
+            word >> (32 - rest + i % 32)
+        };
         stream.push(bit & 1 == 1);
     }
-    stream.chunks(8).filter(|c| c.len() == 8).map(|c| c.iter().rev().fold(0u8, |b, &bit| b << 1 | u8::from(bit))).collect()
+    stream
+        .chunks(8)
+        .filter(|c| c.len() == 8)
+        .map(|c| c.iter().rev().fold(0u8, |b, &bit| b << 1 | u8::from(bit)))
+        .collect()
 }

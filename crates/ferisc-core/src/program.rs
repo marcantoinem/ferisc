@@ -82,7 +82,15 @@ impl Program {
         let computed = self.instructions.iter().any(|&word| {
             matches!(
                 crate::isa::Op::decode(word),
-                Some(crate::isa::Op::Mov { dest: crate::isa::MovDest::Pc, .. } | crate::isa::Op::Out { dest: crate::isa::OutDest::Pc, .. })
+                Some(
+                    crate::isa::Op::Mov {
+                        dest: crate::isa::MovDest::Pc,
+                        ..
+                    } | crate::isa::Op::Out {
+                        dest: crate::isa::OutDest::Pc,
+                        ..
+                    }
+                )
             )
         });
         assert!(
@@ -103,7 +111,8 @@ impl Program {
                     return word;
                 }
                 let from = usize::from(self.origin) + index;
-                let target = from / PAGE_WORDS * PAGE_WORDS + usize::from(word & 31) + usize::from(offset);
+                let target =
+                    from / PAGE_WORDS * PAGE_WORDS + usize::from(word & 31) + usize::from(offset);
                 let at = from + usize::from(offset);
                 assert_eq!(
                     target / PAGE_WORDS,
@@ -118,7 +127,11 @@ impl Program {
             side_count: self.side_count,
             wrap_bottom: self.wrap_bottom + offset,
             wrap_top: self.wrap_top + offset,
-            labels: self.labels.iter().map(|(name, address)| (name.clone(), address + offset)).collect(),
+            labels: self
+                .labels
+                .iter()
+                .map(|(name, address)| (name.clone(), address + offset))
+                .collect(),
             origin: self.origin + offset,
             config: self.config,
         }
@@ -126,7 +139,10 @@ impl Program {
 
     /// Decoded instructions; `None` for reserved encodings.
     pub fn decode(&self) -> Vec<Option<Instr>> {
-        self.instructions.iter().map(|&word| Instr::decode(word, self.side_count)).collect()
+        self.instructions
+            .iter()
+            .map(|&word| Instr::decode(word, self.side_count))
+            .collect()
     }
 }
 
@@ -149,7 +165,11 @@ impl fmt::Display for Program {
                 writeln!(f, "{name}:")?;
             }
             match Instr::decode(word, self.side_count) {
-                Some(Instr { op: Op::Jmp { cond, target }, side, delay }) => {
+                Some(Instr {
+                    op: Op::Jmp { cond, target },
+                    side,
+                    delay,
+                }) => {
                     let page = usize::from(address) / PAGE_WORDS * PAGE_WORDS;
                     let target = (page + usize::from(target)).wrapping_sub(usize::from(base)) as u8;
                     let op = Op::Jmp { cond, target };

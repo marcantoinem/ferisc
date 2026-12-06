@@ -47,7 +47,9 @@ impl Shift {
             | u32::from(self.autopull) << 1
             | u32::from(self.in_right) << 2
             | u32::from(self.out_right) << 3
-            | self.tx_link.map_or(0, |source| 1 << 4 | u32::from(source & 3) << 5)
+            | self
+                .tx_link
+                .map_or(0, |source| 1 << 4 | u32::from(source & 3) << 5)
             | u32::from(self.push_threshold & 31) << 8
             | u32::from(self.pull_threshold & 31) << 16
     }
@@ -87,7 +89,7 @@ impl Coder {
             | u32::from(self.stuff_ones) << 3
             | u32::from(self.stuff_len & 7) << 4
             | u32::from(self.resync) << 7
-            | u32::from(self.bit_steps.max(1) - 1 & 31) << 8
+            | u32::from((self.bit_steps.max(1) - 1) & 31) << 8
             | u32::from(self.manchester) << 13
             | u32::from(self.crc32) << 14
             | u32::from(self.crc_poly) << 16
@@ -122,9 +124,18 @@ impl Config {
             }
         };
         let shift = &self.shift;
-        check((1..=32).contains(&shift.push_threshold), "shift: push_threshold must be 1 to 32");
-        check((1..=32).contains(&shift.pull_threshold), "shift: pull_threshold must be 1 to 32");
-        check(shift.tx_link.is_none_or(|source| source <= 3), "shift: tx_link must name state machine 0 to 3");
+        check(
+            (1..=32).contains(&shift.push_threshold),
+            "shift: push_threshold must be 1 to 32",
+        );
+        check(
+            (1..=32).contains(&shift.pull_threshold),
+            "shift: pull_threshold must be 1 to 32",
+        );
+        check(
+            shift.tx_link.is_none_or(|source| source <= 3),
+            "shift: tx_link must name state machine 0 to 3",
+        );
         let coder = &self.coder;
         check(coder.stuff_len <= 7, "coder: stuff_len must be at most 7");
         check(
@@ -133,7 +144,10 @@ impl Config {
         );
         check(self.out_count <= 16, "out_count must be at most 16");
         check(self.set_count <= 5, "set_count must be at most 5");
-        check(self.jmp_irq.is_none_or(|flag| flag <= 7), "jmp_irq must be at most 7");
+        check(
+            self.jmp_irq.is_none_or(|flag| flag <= 7),
+            "jmp_irq must be at most 7",
+        );
         problems
     }
 }

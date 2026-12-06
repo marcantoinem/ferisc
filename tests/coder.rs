@@ -1,10 +1,13 @@
 //! Line coder tests: the chip's coded output and input are compared, cycle
 //! by cycle, with the reference model in `ferisc_test::coder`.
 
+use ferisc::config::{Coder, Pins};
 use ferisc::{Program, code};
 use ferisc_test::Chip;
-use ferisc_test::coder::{CRC32_POLY, LineCode, Stuff, bytes_msb_first, crc, crc_wide, lsb_first, manchester_decode, manchester_encode, msb_first};
-use ferisc::config::{Coder, Pins};
+use ferisc_test::coder::{
+    CRC32_POLY, LineCode, Stuff, bytes_msb_first, crc, crc_wide, lsb_first, manchester_decode,
+    manchester_encode, msb_first,
+};
 use ferisc_test::harness::{Harness, SmSetup, reg};
 use marlin::spade::prelude::*;
 use std::cell::RefCell;
@@ -24,11 +27,27 @@ const CAN_POLY: u16 = 0x4599 << 1;
 const USB_POLY: u16 = 0x8005;
 
 fn can_coder(tx: bool, bit_steps: u8) -> Coder {
-    Coder { tx, rx: !tx, stuff_len: 5, bit_steps, crc_poly: CAN_POLY, ..Coder::default() }
+    Coder {
+        tx,
+        rx: !tx,
+        stuff_len: 5,
+        bit_steps,
+        crc_poly: CAN_POLY,
+        ..Coder::default()
+    }
 }
 
 fn usb_coder(tx: bool, bit_steps: u8) -> Coder {
-    Coder { tx, rx: !tx, nrzi: true, stuff_ones: true, stuff_len: 6, bit_steps, crc_poly: USB_POLY, ..Coder::default() }
+    Coder {
+        tx,
+        rx: !tx,
+        nrzi: true,
+        stuff_ones: true,
+        stuff_len: 6,
+        bit_steps,
+        crc_poly: USB_POLY,
+        ..Coder::default()
+    }
 }
 
 /// Packs bits into FIFO words: first bit at the top for left shifts, at the
@@ -97,14 +116,29 @@ fn can_tx_program(bit_steps: u8) -> Program {
 
 /// Runs the CAN transmit program on `bits` and returns the line, one sample
 /// per system clock, from the start of the first bit.
-fn run_can_tx(bits: &[bool], clkdiv: u16, bit_steps: u8) -> Result<Vec<bool>, Box<dyn std::error::Error>> {
+fn run_can_tx(
+    bits: &[bool],
+    clkdiv: u16,
+    bit_steps: u8,
+) -> Result<Vec<bool>, Box<dyn std::error::Error>> {
     let program = can_tx_program(bit_steps);
     let samples = Rc::new(RefCell::new(Vec::new()));
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
     let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
     let mut h = Harness::new(chip);
     h.load(&program);
-    h.configure(0, &program, SmSetup { clkdiv, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
+    h.configure(
+        0,
+        &program,
+        SmSetup {
+            clkdiv,
+            pins: Pins {
+                out_base: 8,
+                set_base: 8,
+                ..Pins::default()
+            },
+        },
+    );
     h.write(reg::txf(0), bits.len() as u32 - 1);
     let words = pack(bits, false);
     assert!(words.len() <= 3, "the test preloads the FIFO");
@@ -112,15 +146,25 @@ fn run_can_tx(bits: &[bool], clkdiv: u16, bit_steps: u8) -> Result<Vec<bool>, Bo
         h.write(reg::txf(0), word);
     }
     let sink = samples.clone();
-    h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push(chip.uo_out & 1 == 1)));
+    h.monitor = Some(Box::new(move |chip, _| {
+        sink.borrow_mut().push(chip.uo_out & 1 == 1)
+    }));
     h.enable(1);
     let period = (usize::from(clkdiv) + 1) * usize::from(bit_steps);
     h.ticks(period * (bits.len() * 5 / 4 + 40) + 100);
     h.monitor = None;
     assert_eq!(h.read(reg::IRQ) & 1, 1, "the program reached its end");
-    assert_eq!(h.read(reg::IRQ) & 0xF0, 0, "no stuff error on a transmitter");
+    assert_eq!(
+        h.read(reg::IRQ) & 0xF0,
+        0,
+        "no stuff error on a transmitter"
+    );
     let samples = samples.borrow();
-    let start = samples.windows(2).position(|w| w[0] && !w[1]).expect("a falling edge") + 1;
+    let start = samples
+        .windows(2)
+        .position(|w| w[0] && !w[1])
+        .expect("a falling edge")
+        + 1;
     Ok(samples[start..].to_vec())
 }
 
@@ -146,7 +190,12 @@ fn can_stream(bits: &[bool]) -> Vec<bool> {
 fn can_tx_stuffing_and_crc() -> TestResult {
     let mut cases: Vec<Vec<bool>> = vec![
         // A classic frame start: SOF, ID 0x123, RTR, IDE, r0, DLC 2, 2 bytes.
-        [msb_first(0x123, 12), msb_first(0b000_0010, 7), bytes_msb_first(&[0xA5, 0x0F])].concat(),
+        [
+            msb_first(0x123, 12),
+            msb_first(0b000_0010, 7),
+            bytes_msb_first(&[0xA5, 0x0F]),
+        ]
+        .concat(),
         // Long runs: a stuff bit every four bits.
         vec![false; 40],
         [vec![false], vec![true; 31], vec![false; 32]].concat(),
@@ -175,7 +224,12 @@ fn can_tx_stuffing_and_crc() -> TestResult {
         for (clkdiv, bit_steps) in [(1, 5), (0, 4)] {
             let samples = run_can_tx(bits, clkdiv, bit_steps)?;
             let period = (usize::from(clkdiv) + 1) * usize::from(bit_steps);
-            assert_line(&samples, &line, period, &format!("case {number}, {period} clocks per bit"));
+            assert_line(
+                &samples,
+                &line,
+                period,
+                &format!("case {number}, {period} clocks per bit"),
+            );
         }
     }
     Ok(())
@@ -221,7 +275,12 @@ fn usb_tx_nrzi_stuffing_and_crc() -> TestResult {
     let packet_bits = |payload: &[u8]| {
         let data = lsb_first(payload);
         let check = !crc(16, USB_POLY, 0xFFFF, &data);
-        [lsb_first(&[0x80, 0xC3]), data, msb_first(u32::from(check), 16)].concat()
+        [
+            lsb_first(&[0x80, 0xC3]),
+            data,
+            msb_first(u32::from(check), 16),
+        ]
+        .concat()
     };
     let trailing = (1u64..)
         .map(|seed| pack(&random_bits(seed, 32), true)[0].to_le_bytes().to_vec())
@@ -236,26 +295,52 @@ fn usb_tx_nrzi_stuffing_and_crc() -> TestResult {
         let mut h = Harness::new(chip);
         // 3 clocks per step, 11 steps per bit: 33 clocks, 1.5 Mbit/s at 50 MHz.
         h.load(&program);
-        h.configure(1, &program, SmSetup { clkdiv: 2, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
+        h.configure(
+            1,
+            &program,
+            SmSetup {
+                clkdiv: 2,
+                pins: Pins {
+                    out_base: 8,
+                    set_base: 8,
+                    ..Pins::default()
+                },
+            },
+        );
         h.write(reg::txf(1), payload.len() as u32 * 8 - 1);
         let head_and_payload = [lsb_first(&[0x80, 0xC3]), lsb_first(payload)].concat();
         for word in pack(&head_and_payload, true) {
             h.write(reg::txf(1), word);
         }
         let sink = samples.clone();
-        h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push(chip.uo_out & 3)));
+        h.monitor = Some(Box::new(move |chip, _| {
+            sink.borrow_mut().push(chip.uo_out & 3)
+        }));
         h.enable(0b10);
         h.ticks(33 * (head_and_payload.len() * 7 / 6 + 40));
         h.monitor = None;
-        assert_eq!(h.read(reg::IRQ), 1, "the program reached its end, without stuff errors");
+        assert_eq!(
+            h.read(reg::IRQ),
+            1,
+            "the program reached its end, without stuff errors"
+        );
 
         let line = LineCode::USB.encode(&packet_bits(payload), true);
         // D- carries the level and D+ its complement; then SE0 for two bits and J.
-        let mut symbols: Vec<u8> = line.iter().map(|&level| if level { 0b01 } else { 0b10 }).collect();
+        let mut symbols: Vec<u8> = line
+            .iter()
+            .map(|&level| if level { 0b01 } else { 0b10 })
+            .collect();
         symbols.extend([0, 0, 0b01, 0b01, 0b01]);
         let samples = samples.borrow();
-        let start = samples.iter().position(|&s| s == 0b10).expect("the first K");
-        assert!(samples[..start].iter().rev().take(20).all(|&s| s == 0b01), "idle J before the packet");
+        let start = samples
+            .iter()
+            .position(|&s| s == 0b10)
+            .expect("the first K");
+        assert!(
+            samples[..start].iter().rev().take(20).all(|&s| s == 0b01),
+            "idle J before the packet"
+        );
         for (index, &symbol) in symbols.iter().enumerate() {
             let window = &samples[start + index * 33..start + (index + 1) * 33];
             assert!(
@@ -271,7 +356,14 @@ fn usb_tx_nrzi_stuffing_and_crc() -> TestResult {
 /// Receives `count` coded bits from `line` (one level per 10 clocks), the
 /// CRC register seeded with ones or zeros, and returns the FIFO words: the
 /// bits, then the CRC register; and the IRQ flags.
-fn run_rx(coder: Coder, seed_ones: bool, right: bool, line: Vec<bool>, idle: bool, count: usize) -> Result<(Vec<u32>, u32), Box<dyn std::error::Error>> {
+fn run_rx(
+    coder: Coder,
+    seed_ones: bool,
+    right: bool,
+    line: Vec<bool>,
+    idle: bool,
+    count: usize,
+) -> Result<(Vec<u32>, u32), Box<dyn std::error::Error>> {
     run_rx_at(coder, seed_ones, right, line, idle, count, 10.0)
 }
 
@@ -311,7 +403,17 @@ fn run_rx_at(
     let mut h = Harness::new(chip);
     // RX on GPIO 8 = ui_in[3]; 2 clocks per step, 5 steps per bit.
     h.load(&program);
-    h.configure(3, &program, SmSetup { clkdiv: 1, pins: Pins { in_base: 8, ..Pins::default() } });
+    h.configure(
+        3,
+        &program,
+        SmSetup {
+            clkdiv: 1,
+            pins: Pins {
+                in_base: 8,
+                ..Pins::default()
+            },
+        },
+    );
     h.write(reg::txf(3), count as u32 - 1);
     let levels = line.len();
     let start = h.cycle + 400;
@@ -319,7 +421,9 @@ fn run_rx_at(
         let level = if cycle < start {
             idle
         } else {
-            line.get(((cycle - start) as f64 / level_clocks) as usize).copied().unwrap_or(idle)
+            line.get(((cycle - start) as f64 / level_clocks) as usize)
+                .copied()
+                .unwrap_or(idle)
         };
         chip.ui_in = (chip.ui_in & !0b1000) | (u8::from(level) << 3);
     }));
@@ -333,9 +437,16 @@ fn run_rx_at(
 
 #[test]
 fn can_rx_destuffing_and_crc() -> TestResult {
-    let coder = Coder { bit_steps: 5, ..can_coder(false, 5) };
+    let coder = Coder {
+        bit_steps: 5,
+        ..can_coder(false, 5)
+    };
     for seed in 1..=4u64 {
-        let mut bits = if seed == 4 { vec![false; 45] } else { random_bits(seed + 100, 37 + 8 * seed as usize) };
+        let mut bits = if seed == 4 {
+            vec![false; 45]
+        } else {
+            random_bits(seed + 100, 37 + 8 * seed as usize)
+        };
         bits[0] = false;
         // Bits only: the FIFO returns them and the CRC register.
         let line = LineCode::CAN.encode(&bits, true);
@@ -365,7 +476,10 @@ fn can_rx_destuffing_and_crc() -> TestResult {
         .unwrap();
     let mut line = LineCode::CAN.encode(&trailing, true);
     let (words, irq) = run_rx(coder, false, false, line.clone(), true, trailing.len())?;
-    assert_eq!(words[..2], [pack(&trailing, false)[0], pack(&trailing, false)[1] >> 24]);
+    assert_eq!(
+        words[..2],
+        [pack(&trailing, false)[0], pack(&trailing, false)[1] >> 24]
+    );
     assert_eq!(irq, 0);
     // The same stream with its last stuff bit inverted is a stuff error on
     // state machine 3: flag 7.
@@ -381,7 +495,11 @@ fn usb_rx_nrzi_destuffing_and_crc() -> TestResult {
     let coder = usb_coder(false, 5);
     assert_eq!(coder.stuff_len, 6);
     assert!(matches!(LineCode::USB.stuff, Some(Stuff::Ones(6))));
-    for payload in [vec![0x00u8, 0x01, 0x02, 0x03], vec![0xFE, 0xFF, 0xFF, 0x3F, 0x55], vec![0x80, 0x7F, 0xFF]] {
+    for payload in [
+        vec![0x00u8, 0x01, 0x02, 0x03],
+        vec![0xFE, 0xFF, 0xFF, 0x3F, 0x55],
+        vec![0x80, 0x7F, 0xFF],
+    ] {
         let data = lsb_first(&payload);
         let check = !crc(16, USB_POLY, 0xFFFF, &data);
         let stream = [data, msb_first(u32::from(check), 16)].concat();
@@ -398,7 +516,11 @@ fn usb_rx_nrzi_destuffing_and_crc() -> TestResult {
         assert_eq!(words[..words.len() - 1], expected[..], "{payload:02x?}");
         // The leading zero went through the CRC as well, so compare with the model.
         let register = crc(16, USB_POLY, 0xFFFF, &stream);
-        assert_eq!(*words.last().unwrap(), u32::from(register.reverse_bits()), "{payload:02x?}");
+        assert_eq!(
+            *words.last().unwrap(),
+            u32::from(register.reverse_bits()),
+            "{payload:02x?}"
+        );
     }
     Ok(())
 }
@@ -408,7 +530,7 @@ fn usb_rx_nrzi_destuffing_and_crc() -> TestResult {
 fn rx_words(bits: &[bool]) -> Vec<u32> {
     let mut words = pack(bits, false);
     let last = words.len() - 1;
-    if bits.len() % 32 != 0 {
+    if !bits.len().is_multiple_of(32) {
         words[last] >>= 32 - bits.len() % 32;
     }
     words
@@ -424,10 +546,36 @@ fn resync_follows_a_transmitter_with_another_clock() -> TestResult {
     let line = LineCode::CAN.encode(&bits, true);
     let coder = can_coder(false, 5);
     for level_clocks in [9.6, 10.4] {
-        let (words, irq) = run_rx_at(Coder { resync: true, ..coder }, false, false, line.clone(), true, bits.len(), level_clocks)?;
-        assert_eq!(words[..words.len() - 1], rx_words(&bits)[..], "{level_clocks} clocks per bit, resync");
-        assert_eq!(irq, 0, "{level_clocks} clocks per bit, resync: no stuff error");
-        let (words, irq) = run_rx_at(coder, false, false, line.clone(), true, bits.len(), level_clocks)?;
+        let (words, irq) = run_rx_at(
+            Coder {
+                resync: true,
+                ..coder
+            },
+            false,
+            false,
+            line.clone(),
+            true,
+            bits.len(),
+            level_clocks,
+        )?;
+        assert_eq!(
+            words[..words.len() - 1],
+            rx_words(&bits)[..],
+            "{level_clocks} clocks per bit, resync"
+        );
+        assert_eq!(
+            irq, 0,
+            "{level_clocks} clocks per bit, resync: no stuff error"
+        );
+        let (words, irq) = run_rx_at(
+            coder,
+            false,
+            false,
+            line.clone(),
+            true,
+            bits.len(),
+            level_clocks,
+        )?;
         assert!(
             words[..words.len() - 1] != rx_words(&bits)[..] || irq != 0,
             "{level_clocks} clocks per bit: the frame should not survive without resync"
@@ -465,7 +613,18 @@ fn manchester_tx() -> TestResult {
         let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
         let mut h = Harness::new(chip);
         h.load(&program);
-        h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
+        h.configure(
+            0,
+            &program,
+            SmSetup {
+                clkdiv: 1,
+                pins: Pins {
+                    out_base: 8,
+                    set_base: 8,
+                    ..Pins::default()
+                },
+            },
+        );
         h.write(reg::txf(0), count as u32 - 1);
         let words = pack(&bits, false);
         assert!(words.len() <= 3, "the test preloads the FIFO");
@@ -473,40 +632,86 @@ fn manchester_tx() -> TestResult {
             h.write(reg::txf(0), word);
         }
         let sink = samples.clone();
-        h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push(chip.uo_out & 3)));
+        h.monitor = Some(Box::new(move |chip, _| {
+            sink.borrow_mut().push(chip.uo_out & 3)
+        }));
         h.enable(1);
         h.ticks(10 * (2 * count + 40) + 100);
         h.monitor = None;
-        assert_eq!(h.read(reg::IRQ), 1, "the program reached its end, without errors");
+        assert_eq!(
+            h.read(reg::IRQ),
+            1,
+            "the program reached its end, without errors"
+        );
         let samples = samples.borrow();
-        let start = samples.windows(2).position(|w| w[0] & 1 == 1 && w[1] & 1 == 0).expect("a falling edge") + 1;
+        let start = samples
+            .windows(2)
+            .position(|w| w[0] & 1 == 1 && w[1] & 1 == 0)
+            .expect("a falling edge")
+            + 1;
         let mut line = manchester_encode(&bits);
         line.extend([true; 4]);
         let levels: Vec<bool> = samples[start..].iter().map(|&s| s & 1 == 1).collect();
         assert_line(&levels, &line, 10, &format!("seed {seed}"));
         // The second OUT pin carries the complement.
-        assert!(samples[start..start + 10 * 2 * count].iter().all(|&s| s == 1 || s == 2), "seed {seed}: differential pair");
+        assert!(
+            samples[start..start + 10 * 2 * count]
+                .iter()
+                .all(|&s| s == 1 || s == 2),
+            "seed {seed}: differential pair"
+        );
     }
     Ok(())
 }
 
 #[test]
 fn manchester_rx() -> TestResult {
-    let coder = Coder { rx: true, manchester: true, bit_steps: 5, ..Coder::default() };
+    let coder = Coder {
+        rx: true,
+        manchester: true,
+        bit_steps: 5,
+        ..Coder::default()
+    };
     for (seed, count) in [(1u64, 20usize), (2, 64), (3, 77)] {
         let mut bits = random_bits(seed + 500, count);
         bits[0] = true;
         let line = manchester_encode(&bits);
         assert_eq!(manchester_decode(&line), Ok(bits.clone()));
         for resync in [false, true] {
-            let (words, irq) = run_rx(Coder { resync, ..coder }, false, false, line.clone(), true, count)?;
-            assert_eq!(words[..words.len() - 1], rx_words(&bits)[..], "seed {seed}, resync {resync}");
+            let (words, irq) = run_rx(
+                Coder { resync, ..coder },
+                false,
+                false,
+                line.clone(),
+                true,
+                count,
+            )?;
+            assert_eq!(
+                words[..words.len() - 1],
+                rx_words(&bits)[..],
+                "seed {seed}, resync {resync}"
+            );
             assert_eq!(irq, 0, "seed {seed}, resync {resync}: no Manchester error");
         }
         // With resync, a 4 % clock error is no problem: every bit has an edge.
         for level_clocks in [9.6, 10.4] {
-            let (words, irq) = run_rx_at(Coder { resync: true, ..coder }, false, false, line.clone(), true, count, level_clocks)?;
-            assert_eq!(words[..words.len() - 1], rx_words(&bits)[..], "seed {seed}, {level_clocks} clocks per half bit");
+            let (words, irq) = run_rx_at(
+                Coder {
+                    resync: true,
+                    ..coder
+                },
+                false,
+                false,
+                line.clone(),
+                true,
+                count,
+                level_clocks,
+            )?;
+            assert_eq!(
+                words[..words.len() - 1],
+                rx_words(&bits)[..],
+                "seed {seed}, {level_clocks} clocks per half bit"
+            );
             assert_eq!(irq, 0);
         }
         // A bit without its mid-bit transition sets the error flag of state
@@ -526,18 +731,38 @@ fn ethernet_rx_crc32() -> TestResult {
     // 10BASE-T style: Manchester, bytes LSB first, FCS = inverted CRC-32
     // sent highest term first. After the FCS the register holds the 802.3
     // residue 0xC704DD7B; `mov isr, crc` with right shifts reads it reversed.
-    let coder = Coder { rx: true, manchester: true, resync: true, bit_steps: 5, crc32: true, ..Coder::default() };
+    let coder = Coder {
+        rx: true,
+        manchester: true,
+        resync: true,
+        bit_steps: 5,
+        crc32: true,
+        ..Coder::default()
+    };
     for (seed, len) in [(1u64, 6usize), (2, 11)] {
-        let frame: Vec<u8> = random_bits(seed + 600, 8 * len).chunks(8)
-            .map(|b| b.iter().rev().fold(0u8, |a, &x| a << 1 | u8::from(x))).collect();
+        let frame: Vec<u8> = random_bits(seed + 600, 8 * len)
+            .chunks(8)
+            .map(|b| b.iter().rev().fold(0u8, |a, &x| a << 1 | u8::from(x)))
+            .collect();
         let mut bits = lsb_first(&frame);
         bits[0] = true; // the line falls when the frame starts
         let fcs = !crc_wide(32, CRC32_POLY, 0xFFFF_FFFF, &bits);
         bits.extend(msb_first(fcs, 32));
         let reg = crc_wide(32, CRC32_POLY, 0xFFFF_FFFF, &bits);
         assert_eq!(reg, 0xC704_DD7B);
-        let (words, irq) = run_rx(coder, true, true, manchester_encode(&bits), true, bits.len())?;
-        assert_eq!(*words.last().unwrap(), reg.reverse_bits(), "seed {seed}: CRC-32 residue");
+        let (words, irq) = run_rx(
+            coder,
+            true,
+            true,
+            manchester_encode(&bits),
+            true,
+            bits.len(),
+        )?;
+        assert_eq!(
+            *words.last().unwrap(),
+            reg.reverse_bits(),
+            "seed {seed}: CRC-32 residue"
+        );
         assert_eq!(irq, 0);
     }
     Ok(())

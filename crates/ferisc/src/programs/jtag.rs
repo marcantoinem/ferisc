@@ -15,10 +15,13 @@ use crate::prelude::*;
 #[program(
     side_set = 1,
     out_count = 2,
-    shift(autopull, autopush, out_right = true, in_right = true),
+    shift(autopull, autopush, out_right = true, in_right = true)
 )]
 pub fn probe(low_steps: u8, high_steps: u8) {
-    assert!((1..=16).contains(&low_steps) && (2..=17).contains(&high_steps), "jtag::probe: low 1 to 16 steps, high 2 to 17");
+    assert!(
+        (1..=16).contains(&low_steps) && (2..=17).contains(&high_steps),
+        "jtag::probe: low 1 to 16 steps, high 2 to 17"
+    );
     loop {
         pull().side(0);
         shift_out(x, 32).side(0);
@@ -37,19 +40,29 @@ pub fn pack(pairs: &[(bool, bool)]) -> Vec<u32> {
     assert!(!pairs.is_empty(), "jtag::pack: at least one TCK cycle");
     let mut words = vec![pairs.len() as u32 - 1];
     for chunk in pairs.chunks(16) {
-        words.push(chunk.iter().enumerate().fold(0, |w, (i, &(tms, tdi))| w | (u32::from(tms) << 1 | u32::from(tdi)) << (2 * i)));
+        words.push(chunk.iter().enumerate().fold(0, |w, (i, &(tms, tdi))| {
+            w | (u32::from(tms) << 1 | u32::from(tdi)) << (2 * i)
+        }));
     }
     words
 }
 
 /// The `n` TDO bits in the words [`probe`] returned for `n` cycles.
 pub fn unpack(words: &[u32], n: usize) -> Vec<bool> {
-    assert_eq!(words.len(), n / 32 + 1, "jtag::unpack: n / 32 + 1 words for n cycles");
+    assert_eq!(
+        words.len(),
+        n / 32 + 1,
+        "jtag::unpack: n / 32 + 1 words for n cycles"
+    );
     let rest = n % 32;
     (0..n)
         .map(|i| {
             let (word, bit) = (i / 32, i % 32);
-            if word < n / 32 { words[word] >> bit & 1 == 1 } else { words[word] >> (32 - rest + bit) & 1 == 1 }
+            if word < n / 32 {
+                words[word] >> bit & 1 == 1
+            } else {
+                words[word] >> (32 - rest + bit) & 1 == 1
+            }
         })
         .collect()
 }

@@ -53,7 +53,7 @@ fn load_isr(mantissa: u8, shift: u8) {
     out_count = 2,
     set_count = 2,
     shift(autopull, in_right = false),
-    coder(tx, manchester, crc32, bit_steps = 3),
+    coder(tx, manchester, crc32, bit_steps = 3)
 )]
 pub fn tx() {
     // Idle loop turns between link pulses, kept in ISR: a 5-bit mantissa and
