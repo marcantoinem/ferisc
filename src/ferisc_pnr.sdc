@@ -85,6 +85,19 @@
 # pins is FERISC_SRAM_HOLD_EXTRA (0.25 ns) larger, so that repair pads these
 # hundred or so paths that much more. Sign-off STA reads this file too and
 # keeps the normal uncertainty.
+#
+# FIFO write hold
+# ---------------
+# The master latches of the FIFOs (held_even, held_odd) close on the rising
+# edge on which the flops that feed them launch new data. Their clock goes
+# through the parity gate and a clock tree of its own, so it reaches them
+# about half a nanosecond after the flops' clock, and routing makes that gap
+# larger than timing repair estimated: it is the hold check with the least
+# slack once routed. Rather than raising the hold margin of the whole design
+# (GRT_RESIZER_HOLD_SLACK_MARGIN, whose padding of every short path breaks
+# routing past 0.5), the timing repair steps only add FERISC_FIFO_HOLD_EXTRA
+# (0.15 ns) to the hold uncertainty at the clock pins of these 512 latches.
+# Sign-off STA keeps the normal uncertainty.
 
 source $::env(SCRIPTS_DIR)/base.sdc
 
@@ -249,5 +262,31 @@ if {[info exists ::env(STEP_ID)] && [string match "OpenROAD.ResizerTiming*" $::e
         puts "\[INFO\] ferisc: hold uncertainty $ferisc_hold ns at [llength $ferisc_sram_clk] SRAM clock pins for timing repair."
     } else {
         puts "\[WARNING\] ferisc: SRAM clock pins not found, no extra hold margin on the SRAM inputs."
+    }    set ferisc_bank_gate {}
+    if {[catch {
+        foreach ferisc_net [get_nets -quiet {*held_even* *held_odd*}] {
+            foreach ferisc_pin [get_pins -quiet -of_objects $ferisc_net] {
+                if {[get_property $ferisc_pin direction] ne "output"} { continue }
+                set ferisc_cell [get_full_name [get_cells -of_objects $ferisc_pin]]
+                set ferisc_gate [get_pins -quiet "$ferisc_cell/GATE"]
+                if {[llength $ferisc_gate] > 0} { lappend ferisc_bank_gate $ferisc_gate }
+            }
+        }
+    } ferisc_err]} {
+        puts "\[WARNING\] ferisc: FIFO master latch clock pins not looked up: $ferisc_err"
+        set ferisc_bank_gate {}
+    }
+    if {[llength $ferisc_bank_gate] > 0} {
+        set ferisc_hold 0.25
+        if {[info exists ::env(CLOCK_UNCERTAINTY_CONSTRAINT)]} { set ferisc_hold $::env(CLOCK_UNCERTAINTY_CONSTRAINT) }
+        set ferisc_extra 0.15
+        if {[info exists ::env(FERISC_FIFO_HOLD_EXTRA)]} { set ferisc_extra $::env(FERISC_FIFO_HOLD_EXTRA) }
+        set ferisc_hold [expr {$ferisc_hold + $ferisc_extra}]
+        foreach ferisc_gate $ferisc_bank_gate {
+            set_clock_uncertainty -hold $ferisc_hold $ferisc_gate
+        }
+        puts "\[INFO\] ferisc: hold uncertainty $ferisc_hold ns at [llength $ferisc_bank_gate] FIFO master latch clock pins for timing repair."
+    } else {
+        puts "\[WARNING\] ferisc: FIFO master latch clock pins not found, no extra hold margin on the FIFO writes."
     }
 }
