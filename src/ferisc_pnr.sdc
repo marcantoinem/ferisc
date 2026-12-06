@@ -262,7 +262,8 @@ if {[info exists ::env(STEP_ID)] && [string match "OpenROAD.ResizerTiming*" $::e
         puts "\[INFO\] ferisc: hold uncertainty $ferisc_hold ns at [llength $ferisc_sram_clk] SRAM clock pins for timing repair."
     } else {
         puts "\[WARNING\] ferisc: SRAM clock pins not found, no extra hold margin on the SRAM inputs."
-    }    set ferisc_bank_gate {}
+    }
+    set ferisc_bank_gate {}
     if {[catch {
         foreach ferisc_net [get_nets -quiet {*held_even* *held_odd*}] {
             foreach ferisc_pin [get_pins -quiet -of_objects $ferisc_net] {
