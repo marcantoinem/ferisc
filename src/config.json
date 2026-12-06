@@ -1,4 +1,11 @@
 {
+  "meta": {
+    "flow": "Classic",
+    "substituting_steps": {
+      "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes"
+    }
+  },
+  "EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER": true,
   "PL_TARGET_DENSITY_PCT": 45,
   "PL_MAX_PHI_COEFFICIENT": 1.0,
   "CLOCK_PERIOD": 16.667,
@@ -9,8 +16,8 @@
   "CLOCK_PORT": "clk",
   "RUN_KLAYOUT_XOR": 0,
   "RUN_KLAYOUT_DRC": 1,
-  "RUN_IRDROP_REPORT": false,
   "ERROR_ON_PDN_VIOLATIONS": false,
+  "RUN_IRDROP_REPORT": false,
   "ERROR_ON_ILLEGAL_OVERLAPS": false,
   "DESIGN_REPAIR_BUFFER_OUTPUT_PORTS": 0,
   "DESIGN_REPAIR_REMOVE_BUFFERS": true,
@@ -98,28 +105,28 @@
       "instances": {
         "ferisc_core_0.imem_0.ferisc_imem_0.sram": {
           "location": [
-            5.65,
+            3.36,
             3.78
           ],
           "orientation": "FS"
         },
         "ferisc_core_0.imem_1.ferisc_imem_0.sram": {
           "location": [
-            477.73,
+            475.44,
             3.78
           ],
           "orientation": "FS"
         },
         "ferisc_core_0.imem_2.ferisc_imem_0.sram": {
           "location": [
-            949.81,
+            947.52,
             3.78
           ],
           "orientation": "FS"
         },
         "ferisc_core_0.imem_3.ferisc_imem_0.sram": {
           "location": [
-            1421.89,
+            1419.6,
             3.78
           ],
           "orientation": "FS"
@@ -132,7 +139,7 @@
     "ferisc_core_0.imem_.*sram VPWR VGND VDDARRAY! VSS!"
   ],
   "PDN_VSPACING": 3.52,
-  "PDN_VOFFSET": 20.0,
+  "PDN_VOFFSET": 17.39,
   "PDN_CFG": "dir::pdn_cfg.tcl",
   "PNR_SDC_FILE": "dir::ferisc_pnr.sdc",
   "SIGNOFF_SDC_FILE": "dir::ferisc_pnr.sdc",

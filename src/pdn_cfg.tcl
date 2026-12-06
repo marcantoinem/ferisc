@@ -1,6 +1,12 @@
-# PDN configuration for ferisc: LibreLane 3.1.0.dev3
-# scripts/openroad/common/pdn_cfg.tcl without its macro grid, then the
-# Metal4 hookup of the SRAM macros (ferisc part at the end).
+# LibreLane 3.1.0.dev4's scripts/openroad/common/pdn_cfg.tcl sans the
+# per-macro grid ("macro"). On the IHP SG13CMOS5L tile the PDN is a single
+# layer of vertical Metal4 stripes, the same layer as the SRAM's power pins,
+# so pdngen cannot connect the macro by itself: the macro grid would have no
+# shapes, and OpenROAD fails with PDN-0232 / PDN-0233. The SRAM is powered by
+# the Project.ExtendPowerStripes step (librelane_plugin_sram_pdn.py) instead,
+# which runs after OpenROAD.GeneratePDN.
+#
+# ---
 #
 # Copyright 2025 LibreLane Contributors
 #
@@ -187,114 +193,3 @@ if { $::env(PDN_CORE_RING) == 1 } {
     }
 }
 
-# ferisc: no macro grid (see ferisc_extend_macro_stripes below).
-
-# ferisc: SRAM macro power hookup on Metal4 only.
-# The IHP SRAM power pins (VDD!, VDDARRAY!, VSS!) are vertical Metal4
-# columns and TopMetal1 is not available to the tile, so pdngen cannot
-# connect them with vias: it cuts the core Metal4 stripes at each macro
-# and would drop any macro-grid stripe as floating. After pdngen, every
-# Metal4 stripe column that crosses a macro is run over the full grid
-# height. The macros are placed so that these columns lie inside the
-# matching pin columns (the macro GDS holds no other Metal4: the LEF OBS
-# between VDD! and VDDARRAY! is empty, so a VPWR stripe ties both).
-proc ferisc_macro_pin_columns {inst pin_names} {
-    set cols {}
-    set orient [$inst getOrient]
-    if {$orient ne "R0" && $orient ne "MX"} {
-        error "ferisc_extend_macro_stripes: unsupported orientation $orient for [$inst getName]"
-    }
-    set x0 [[$inst getBBox] xMin]
-    foreach mterm [[$inst getMaster] getMTerms] {
-        if {[lsearch -exact $pin_names [$mterm getName]] < 0} continue
-        foreach mpin [$mterm getMPins] {
-            foreach box [$mpin getGeometry] {
-                if {[[$box getTechLayer] getName] ne "Metal4"} continue
-                lappend cols [list [expr {$x0 + [$box xMin]}] [expr {$x0 + [$box xMax]}]]
-            }
-        }
-    }
-    return $cols
-}
-
-# The pin of a stripe that was run over a macro must cover the whole stripe
-# too: Tiny Tapeout's precheck wants every Metal4 power pin to reach within
-# 10 um of the top and bottom edges. Replaces the pin box of column xl-xh.
-proc ferisc_extend_stripe_pin {net layer xl xh ylo yhi} {
-    foreach bterm [$net getBTerms] {
-        set hits {}
-        foreach bpin [$bterm getBPins] {
-            foreach box [$bpin getBoxes] {
-                if {[$box getTechLayer] ne $layer} continue
-                if {[$box xMin] != $xl || [$box xMax] != $xh} continue
-                lappend hits [list $bpin [$bpin getPlacementStatus] [$box yMin] [$box yMax]]
-            }
-        }
-        foreach hit $hits {
-            lassign $hit bpin status by ty
-            odb::dbBPin_destroy $bpin
-            set nb [odb::dbBPin_create $bterm]
-            $nb setPlacementStatus $status
-            odb::dbBox_create $nb $layer $xl [expr {min($by, $ylo)}] $xh [expr {max($ty, $yhi)}]
-        }
-    }
-}
-
-proc ferisc_extend_macro_stripes {} {
-    set block [ord::get_db_block]
-    set m4 [[ord::get_db_tech] findLayer Metal4]
-    set pins [dict create VPWR {VDD! VDDARRAY!} VGND {VSS!}]
-    set macros {}
-    foreach inst [$block getInsts] {
-        if {[[$inst getMaster] isBlock]} { lappend macros $inst }
-    }
-    foreach net_name {VPWR VGND} {
-        set net [$block findNet $net_name]
-        set cols [dict create]
-        set ylo ""
-        set yhi ""
-        set swire ""
-        foreach sw [$net getSWires] {
-            set swire $sw
-            foreach sb [$sw getWires] {
-                if {[$sb isVia]} continue
-                if {[$sb getTechLayer] ne $m4} continue
-                if {[$sb getWireShapeType] ne "STRIPE"} continue
-                if {[$sb getDY] <= [$sb getDX]} continue
-                dict set cols "[$sb xMin] [$sb xMax]" 1
-                if {$ylo eq "" || [$sb yMin] < $ylo} { set ylo [$sb yMin] }
-                if {$yhi eq "" || [$sb yMax] > $yhi} { set yhi [$sb yMax] }
-            }
-        }
-        set done [dict create]
-        foreach inst $macros {
-            set ib [$inst getBBox]
-            set pcols [ferisc_macro_pin_columns $inst [dict get $pins $net_name]]
-            foreach col [dict keys $cols] {
-                lassign $col xl xh
-                if {$xh <= [$ib xMin] || $xl >= [$ib xMax]} continue
-                set ok 0
-                foreach p $pcols {
-                    lassign $p pl ph
-                    if {$xl >= $pl && $xh <= $ph} { set ok 1 }
-                }
-                if {!$ok} {
-                    error "ferisc_extend_macro_stripes: $net_name Metal4 stripe at x [expr {$xl/1000.0}]-[expr {$xh/1000.0}] crosses [$inst getName] outside its [dict get $pins $net_name] pin columns"
-                }
-                if {[dict exists $done $col]} continue
-                dict set done $col 1
-                odb::dbSBox_create $swire $m4 $xl $ylo $xh $yhi "STRIPE"
-                ferisc_extend_stripe_pin $net $m4 $xl $xh $ylo $yhi
-                puts "\[INFO\] ferisc: $net_name stripe x [expr {$xl/1000.0}]-[expr {$xh/1000.0}] run over [$inst getName]"
-            }
-        }
-    }
-}
-
-if {[info commands ferisc_pdngen_orig] eq ""} {
-    rename pdngen ferisc_pdngen_orig
-}
-proc pdngen {args} {
-    ferisc_pdngen_orig {*}$args
-    ferisc_extend_macro_stripes
-}

@@ -18,6 +18,7 @@ functions compiled to ferisc machine code, see
 | `src/host.spade` | Host SPI port, system clock side |
 | `src/ferisc_spi.sv` | Host SPI port, the flops that SCK clocks |
 | `src/ferisc_ram.sv` | Program memory SRAM wrapper and latch storage for the FIFOs (`src/ram.spade` wraps it) |
+| `librelane_plugin_sram_pdn.py`, `odb_stripes.py` | Power stripes over the program memory macros: the `Project.ExtendPowerStripes` step of the [Tiny Tapeout SRAM example](https://github.com/TinyTapeout/ttihp-cmos5l-sram-example), unchanged |
 | `crates/ferisc` | Host side: ISA, Rust frontend (`#[ferisc::program]`), protocol programs, text assembler |
 | `crates/ferisc-macros` | Procedural macros of the Rust frontend |
 | `src/harness.rs` | Cycle-level harness that speaks the host protocol |
