@@ -97,7 +97,11 @@
 # (GRT_RESIZER_HOLD_SLACK_MARGIN, whose padding of every short path breaks
 # routing past 0.5), the timing repair steps only add FERISC_FIFO_HOLD_EXTRA
 # (0.15 ns) to the hold uncertainty at the clock pins of these 512 latches.
-# Sign-off STA keeps the normal uncertainty.
+# The FIFO reads have the same kind of race: a word latch opens on the rising
+# edge on which the flops that read the head capture, with a clock that comes
+# later than theirs. The flops in the fan-out of the 2,048 word latches get
+# FERISC_FIFO_READ_HOLD_EXTRA (0.15 ns) more hold uncertainty on their clock
+# pin, in the same steps. Sign-off STA keeps the normal uncertainty.
 
 source $::env(SCRIPTS_DIR)/base.sdc
 
@@ -289,5 +293,40 @@ if {[info exists ::env(STEP_ID)] && [string match "OpenROAD.ResizerTiming*" $::e
         puts "\[INFO\] ferisc: hold uncertainty $ferisc_hold ns at [llength $ferisc_bank_gate] FIFO master latch clock pins for timing repair."
     } else {
         puts "\[WARNING\] ferisc: FIFO master latch clock pins not found, no extra hold margin on the FIFO writes."
+    }
+    set ferisc_read_clk {}
+    if {[catch {
+        set ferisc_word_q {}
+        foreach ferisc_cell [get_cells -quiet -hierarchical -filter "ref_name == sg13cmos5l_dlhq_1"] {
+            set ferisc_q [get_pins -quiet "[get_full_name $ferisc_cell]/Q"]
+            if {[llength $ferisc_q] == 0} { continue }
+            set ferisc_qnet [get_full_name [get_nets -of_objects $ferisc_q]]
+            if {[string match "*held_even*" $ferisc_qnet] || [string match "*held_odd*" $ferisc_qnet]} { continue }
+            lappend ferisc_word_q $ferisc_q
+        }
+        if {[llength $ferisc_word_q] > 0} {
+            foreach ferisc_end [all_fanout -from $ferisc_word_q -endpoints_only] {
+                set ferisc_cell [get_full_name [get_cells -of_objects $ferisc_end]]
+                set ferisc_clk_pin [get_pins -quiet "$ferisc_cell/CLK"]
+                if {[llength $ferisc_clk_pin] > 0} { lappend ferisc_read_clk $ferisc_clk_pin }
+            }
+        }
+    } ferisc_err]} {
+        puts "\[WARNING\] ferisc: FIFO read flops not looked up: $ferisc_err"
+        set ferisc_read_clk {}
+    }
+    if {[llength $ferisc_read_clk] > 0} {
+        set ferisc_hold 0.25
+        if {[info exists ::env(CLOCK_UNCERTAINTY_CONSTRAINT)]} { set ferisc_hold $::env(CLOCK_UNCERTAINTY_CONSTRAINT) }
+        set ferisc_extra 0.15
+        if {[info exists ::env(FERISC_FIFO_READ_HOLD_EXTRA)]} { set ferisc_extra $::env(FERISC_FIFO_READ_HOLD_EXTRA) }
+        set ferisc_hold [expr {$ferisc_hold + $ferisc_extra}]
+        set ferisc_read_clk [lsort -unique $ferisc_read_clk]
+        foreach ferisc_clk_pin $ferisc_read_clk {
+            set_clock_uncertainty -hold $ferisc_hold $ferisc_clk_pin
+        }
+        puts "\[INFO\] ferisc: hold uncertainty $ferisc_hold ns at [llength $ferisc_read_clk] flops that read the FIFO word latches, for timing repair."
+    } else {
+        puts "\[WARNING\] ferisc: flops that read the FIFO word latches not found, no extra hold margin on the FIFO reads."
     }
 }
