@@ -96,11 +96,11 @@
 # slack once routed. Rather than raising the hold margin of the whole design
 # (GRT_RESIZER_HOLD_SLACK_MARGIN, whose padding of every short path breaks
 # routing past 0.5), the timing repair steps only add FERISC_FIFO_HOLD_EXTRA
-# (0.15 ns) to the hold uncertainty at the clock pins of these 512 latches.
+# (0.10 ns) to the hold uncertainty at the clock pins of these 512 latches.
 # The FIFO reads have the same kind of race: a word latch opens on the rising
 # edge on which the flops that read the head capture, with a clock that comes
 # later than theirs. The flops in the fan-out of the 2,048 word latches get
-# FERISC_FIFO_READ_HOLD_EXTRA (0.15 ns) more hold uncertainty on their clock
+# FERISC_FIFO_READ_HOLD_EXTRA (0.07 ns) more hold uncertainty on their clock
 # pin, in the same steps. Sign-off STA keeps the normal uncertainty.
 #
 # Clock tree placement
@@ -270,9 +270,8 @@ if {[info exists ::env(STEP_ID)] && [string match "OpenROAD.ResizerTiming*" $::e
         foreach ferisc_inst [[ord::get_db_block] getInsts] {
             set ferisc_name [$ferisc_inst getName]
             if {![string match "clkbuf_*" $ferisc_name] && ![string match "delaybuf_*" $ferisc_name] && ![string match "clkload*" $ferisc_name]} { continue }
-            if {[$ferisc_inst getPlacementStatus] ne "PLACED"} { continue }
-            $ferisc_inst setPlacementStatus FIRM
-            incr ferisc_locked
+            if {[$ferisc_inst getPlacementStatus] eq "PLACED"} { $ferisc_inst setPlacementStatus FIRM }
+            if {[$ferisc_inst getPlacementStatus] eq "FIRM"} { incr ferisc_locked }
         }
         puts "\[INFO\] ferisc: $ferisc_locked clock tree cells kept in place for timing repair."
     } ferisc_err]} {
@@ -310,7 +309,7 @@ if {[info exists ::env(STEP_ID)] && [string match "OpenROAD.ResizerTiming*" $::e
     if {[llength $ferisc_bank_gate] > 0} {
         set ferisc_hold 0.25
         if {[info exists ::env(CLOCK_UNCERTAINTY_CONSTRAINT)]} { set ferisc_hold $::env(CLOCK_UNCERTAINTY_CONSTRAINT) }
-        set ferisc_extra 0.15
+        set ferisc_extra 0.10
         if {[info exists ::env(FERISC_FIFO_HOLD_EXTRA)]} { set ferisc_extra $::env(FERISC_FIFO_HOLD_EXTRA) }
         set ferisc_hold [expr {$ferisc_hold + $ferisc_extra}]
         foreach ferisc_gate $ferisc_bank_gate {
@@ -344,7 +343,7 @@ if {[info exists ::env(STEP_ID)] && [string match "OpenROAD.ResizerTiming*" $::e
     if {[llength $ferisc_read_clk] > 0} {
         set ferisc_hold 0.25
         if {[info exists ::env(CLOCK_UNCERTAINTY_CONSTRAINT)]} { set ferisc_hold $::env(CLOCK_UNCERTAINTY_CONSTRAINT) }
-        set ferisc_extra 0.15
+        set ferisc_extra 0.07
         if {[info exists ::env(FERISC_FIFO_READ_HOLD_EXTRA)]} { set ferisc_extra $::env(FERISC_FIFO_READ_HOLD_EXTRA) }
         set ferisc_hold [expr {$ferisc_hold + $ferisc_extra}]
         set ferisc_read_clk [lsort -unique $ferisc_read_clk]
