@@ -305,7 +305,7 @@ if {[info exists ::env(STEP_ID)] && [string match "OpenROAD.ResizerTiming*" $::e
             lappend ferisc_word_q $ferisc_q
         }
         if {[llength $ferisc_word_q] > 0} {
-            foreach ferisc_end [all_fanout -from $ferisc_word_q -endpoints_only] {
+            foreach ferisc_end [get_fanout -from $ferisc_word_q -endpoints_only -flat] {
                 set ferisc_cell [get_full_name [get_cells -of_objects $ferisc_end]]
                 set ferisc_clk_pin [get_pins -quiet "$ferisc_cell/CLK"]
                 if {[llength $ferisc_clk_pin] > 0} { lappend ferisc_read_clk $ferisc_clk_pin }
