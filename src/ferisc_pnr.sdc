@@ -102,6 +102,16 @@
 # later than theirs. The flops in the fan-out of the 2,048 word latches get
 # FERISC_FIFO_READ_HOLD_EXTRA (0.15 ns) more hold uncertainty on their clock
 # pin, in the same steps. Sign-off STA keeps the normal uncertainty.
+#
+# Clock tree placement
+# --------------------
+# Timing repair after CTS and after global routing inserts thousands of hold
+# buffers and then legalizes the placement, which may push a clock buffer
+# far from the sinks it was placed among: in one run a leaf buffer of a FIFO
+# master latch clock moved 280 um and that clock arrived 0.65 ns later. At
+# the start of both timing repair steps, the cells CTS added (clkbuf_*,
+# delaybuf_*, clkload*) are marked FIRM, so legalization places the new
+# cells around them and leaves them where CTS put them.
 
 source $::env(SCRIPTS_DIR)/base.sdc
 
@@ -251,6 +261,22 @@ if {[info exists ::env(STEP_ID)] && $::env(STEP_ID) eq "OpenROAD.ResizerTimingPo
     if {[info exists ::env(FERISC_SRAM_CLK_KEEP)]} { set ferisc_keep $::env(FERISC_SRAM_CLK_KEEP) }
     if {[catch {ferisc_eco::bypass $ferisc_keep} ferisc_err]} {
         puts "\[WARNING\] ferisc: SRAM clock bypass failed, design left as is: $ferisc_err"
+    }
+}
+
+if {[info exists ::env(STEP_ID)] && [string match "OpenROAD.ResizerTiming*" $::env(STEP_ID)]} {
+    if {[catch {
+        set ferisc_locked 0
+        foreach ferisc_inst [[ord::get_db_block] getInsts] {
+            set ferisc_name [$ferisc_inst getName]
+            if {![string match "clkbuf_*" $ferisc_name] && ![string match "delaybuf_*" $ferisc_name] && ![string match "clkload*" $ferisc_name]} { continue }
+            if {[$ferisc_inst getPlacementStatus] ne "PLACED"} { continue }
+            $ferisc_inst setPlacementStatus FIRM
+            incr ferisc_locked
+        }
+        puts "\[INFO\] ferisc: $ferisc_locked clock tree cells kept in place for timing repair."
+    } ferisc_err]} {
+        puts "\[WARNING\] ferisc: clock tree cells not kept in place: $ferisc_err"
     }
 }
 
