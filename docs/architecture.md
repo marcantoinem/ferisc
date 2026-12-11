@@ -494,6 +494,15 @@ in its page.
 | Pattern generator, logic analyser | `parallel::out`, `parallel::capture` | 1 each | 1, 2 | up to 32 OUT / IN pins | stepper half steps looped back, trigger on a pin |
 | 8080 display bus | `parallel::i8080` | 1 | 4 | D0 to D7, D/C, /WR (side-set) | transfers latched on /WR |
 | Sigma-delta ADC, touch key, key matrix | `sensing::sigma_delta`, `sensing::touch`, `sensing::keypad` | 1 each | 3, 10, 12 | comparator and RC; electrode; rows (GPIO 0 to 7) and columns | RC models: density, discharge time with and without a finger; 4x4 matrix |
+| USB Power Delivery | `spdif::tx` (host coder `usb_pd::encode`), `bmc::rx` | 1 each | 1, 18 | CC line (through a PHY or level shifter) | Source_Capabilities, GoodCRC, SOP' Request, Hard Reset looped back; 4b5b, CRC-32, the line decoded on its own (`tests/more_protocols_3.rs`) |
+| HX711 load cell ADC | `hx711::read` | 1 | 8 to 12 | PD_SCK (side-set), DOUT | ADC model: ready, 24 bits, 25 and 27 pulses |
+| RC PPM, pulse trains | `ppm::tx` | 1 | 6 | output | pulse widths and positions of two frames |
+| Frequency counter | `pulse::period` | 1 | 10 | input | the PPM line: every period to the step |
+| SK6812 RGBW LEDs | `ws2812::tx_rgbw` | 1 | 4 | data (side-set) | pulse widths decoded into 32-bit colours |
+| CRSF (ExpressLRS) | `uart::tx`, `uart::rx` (helpers `crsf`) | 1 each | 6, 9 | TX, RX | RC channels frame at exactly 420,000 baud (fractional divider), CRC-8 |
+| Quadrature encoder simulator | `parallel::out` (helper `quadrature::pattern`) | 1 | 1 | A, B | `quadrature::counter` on another SM: positions after each move |
+| Microwire EEPROM (93C46) | `spi::master_mode` (helpers `microwire`) | 1 | 6 | DI, SK (side-set), DO | 93C46 model: start bit, READ, dummy 0, 16 bits |
+| MAX31855 thermocouple | `spi::master_mode` (helper `max31855::decode`) | 1 | 6 | SCK (side-set), SO | chip model: the datasheet's temperatures, open thermocouple fault |
 
 Some patterns recur, and show how far the instruction set goes without new
 hardware:

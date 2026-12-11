@@ -1,20 +1,22 @@
 ## How it works
 
 ferisc is a programmable protocol engine. Four state machines (SM0 to SM3)
-run programs that the host loads over SPI, so serial protocols are software:
-UART (any frame, RS-485 with driver enable), SPI (modes 0 to 3, master
-and target), I2C (controller and target), 1-Wire, CAN, LIN, USB low
+run programs that the host loads over SPI, so serial protocols are
+software: UART (any frame, RS-485 with driver enable), SPI (modes 0 to 3,
+master and target), I2C (controller and target), 1-Wire, CAN, LIN, USB low
 speed, HDLC, 10BASE-T Ethernet and its MDIO, MIL-STD-1553B, JTAG, SWD,
 PS/2 (both ways), infrared remotes (NEC, RC5, SIRC, with the carrier),
 HDMI CEC, DMX512 (both ways), DALI, Modbus RTU, SDI-12, MIDI, S.BUS,
-DShot, I2S (out and in), TDM, S/PDIF, SMPTE and IRIG-B time codes, PDM
-microphones, WS2812 and APA102 LEDs, HD44780, TM1637, MAX7219 and 8080
-bus displays, quad SPI flash, SMBus with PEC, Manchester streams, PWM and
-servos, Wiegand, DHT11/22, HC-SR04, SSI and BiSS-C encoders, 74HC595/165,
-key matrices, touch keys, a sigma-delta ADC, a pattern generator and
-logic analyser, DCC, SENT, clock and pulse generators, pulse timing and
-quadrature encoders are programs, and new protocols can be loaded after
-fabrication.
+DShot, CRSF, RC PPM, USB Power Delivery (BMC), I2S (out and in), TDM,
+S/PDIF, SMPTE and IRIG-B time codes, PDM microphones, WS2812, SK6812 RGBW
+and APA102 LEDs, HD44780, TM1637, MAX7219 and 8080 bus displays, quad SPI
+flash, Microwire EEPROMs, MAX31855 thermocouple and HX711 scale
+converters, SMBus with PEC, Manchester streams, PWM and servos, Wiegand,
+DHT11/22, HC-SR04, SSI and BiSS-C encoders, 74HC595/165, key matrices,
+touch keys, a sigma-delta ADC, a pattern generator and logic analyser,
+DCC, SENT, clock and pulse generators, pulse timing, a frequency counter
+and quadrature encoders (and their simulator) are programs, and new
+protocols can be loaded after fabrication.
 
 Each state machine has:
 

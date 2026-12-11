@@ -79,3 +79,30 @@ pub fn levels() {
         push();
     }
 }
+
+/// Frequency counter: the period of the signal on the IN pin, which must
+/// also be the `jmp_pin`, from rising edge to rising edge, one word per
+/// period in units of 2 steps: a word `n` is a period of `2n + 6` steps,
+/// give or take one (the program sees the pin every other step). The first word starts at the
+/// first rising edge after a low level.
+#[program]
+pub fn period() {
+    wait(pin(0) == 0);
+    // As long as the steps between periods in the loop.
+    wait(pin(0) == 1).delay(2);
+    loop {
+        x = !null;
+        for _ in 0..=x {
+            if !jmp_pin() {
+                break;
+            }
+        }
+        for _ in 0..=x {
+            if jmp_pin() {
+                break;
+            }
+        }
+        isr = !x;
+        push();
+    }
+}

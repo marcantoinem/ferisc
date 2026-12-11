@@ -84,3 +84,25 @@ pub fn counter() {
     osr = isr;
     pc = isr;
 }
+
+/// Encoder simulator: samples of (B, A) for `parallel::out(2, steps)`
+/// (16 to a word), from position `from` (state 00 at a multiple of 4)
+/// through each signed number of `moves` in turn, one state per sample;
+/// the last word is padded with the final state. Feeds [`counter`], or a
+/// motor controller's encoder input under test.
+pub fn pattern(from: i32, moves: &[i32]) -> Vec<u32> {
+    const FORWARD: [u32; 4] = [0b00, 0b01, 0b11, 0b10];
+    let mut at = from;
+    let mut states = vec![FORWARD[at.rem_euclid(4) as usize]];
+    for &m in moves {
+        for _ in 0..m.unsigned_abs() {
+            at += m.signum();
+            states.push(FORWARD[at.rem_euclid(4) as usize]);
+        }
+    }
+    let last = *states.last().unwrap();
+    while states.len() % 16 != 0 {
+        states.push(last);
+    }
+    states.chunks(16).map(|c| c.iter().enumerate().fold(0, |w, (i, &s)| w | s << (2 * i))).collect()
+}
