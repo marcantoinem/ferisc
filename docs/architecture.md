@@ -480,6 +480,12 @@ in its page.
 | S.BUS (RC receivers) | `sbus::tx`, `sbus::rx` | 1 each | 6, 10 | inverted line | 25-byte frame looped back, 16 channels |
 | PS/2 host to device | `ps2::host_tx` | 1 | 13 | DATA, CLK open drain (GPIO 0 to 7) | keyboard model: request to send, bits, parity, ACK |
 | APA102 / SK9822 LEDs, MAX7219 | `spi::master`, `shift_register::out` (helpers `apa102`, `max7219`) | 1 each | 2, 5 | data and clock (and LOAD) | frames and registers decoded |
+| Manchester stream (RFID, radio modules) | `manchester::tx`, `manchester::rx` | 1 each | 3, 5 | output; input (and `jmp_pin`) | payload looped back with the sender 3 % slow (clock recovery) |
+| MIDI | `uart::tx`, `uart::rx` (helpers `midi`) | 1 each | 6, 9 | TX, RX | channel messages looped back, running status |
+| SMPTE linear timecode (LTC) | `spdif::tx` (host coder `ltc::encode`) | 1 | 1 | output | biphase-mark decoder: timecodes, sync word, polarity bit |
+| Quad SPI flash read (0x6B) | `qspi::read` | 1 | 16 | IO0 to IO3 (GPIO 0 to 7), SCK and CS (side-set) | flash model: command, address, dummy clocks, nibbles |
+| SMBus with PEC | `i2c::controller` (helpers `smbus`) | 1 | 29 | SDA, SCL open drain | device model: Write Word, Read Word with PEC, absent device |
+| HDMI CEC initiator | `cec::initiator` | 1 | 13 | CEC line open drain (GPIO 0 to 7) | TV model: start bit, blocks, ACK, unacknowledged poll |
 
 Some patterns recur, and show how far the instruction set goes without new
 hardware:

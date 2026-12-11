@@ -52,7 +52,7 @@ fn out_pin(chip: &Chip<'_>, n: u8) -> bool {
 }
 
 /// Queues `words` on TX FIFO `sm`, waiting while it is full; `idle` runs
-/// on every wait (to drain an RX FIFO, for example).
+/// after each word and on every wait (to drain an RX FIFO, for example).
 fn feed(h: &mut Harness<'_>, sm: u8, words: &[u32], mut idle: impl FnMut(&mut Harness<'_>)) {
     for &w in words {
         while h.read(reg::FSTAT) >> (16 + sm) & 1 == 1 {
@@ -60,6 +60,7 @@ fn feed(h: &mut Harness<'_>, sm: u8, words: &[u32], mut idle: impl FnMut(&mut Ha
             idle(h);
         }
         h.write(reg::txf(sm), w);
+        idle(h);
     }
 }
 
@@ -599,7 +600,7 @@ fn ir_segments(samples: &[bool], step: usize) -> Vec<(bool, usize)> {
 #[test]
 fn ir_remote_frames() -> TestResult {
     use programs::{ir, pulse};
-    // Carrier of 3 steps (1 high, 2 low) at CLKDIV 2; a demodulating
+    // Carrier of 3 steps (1 high, 2 low) at CLKDIV 3; a demodulating
     // receiver (low while it sees the carrier) on GPIO 9, timed by
     // pulse::levels on SM1.
     let tx = ir::tx(1, 2);
@@ -608,14 +609,14 @@ fn ir_remote_frames() -> TestResult {
     with_chip(|mut h| {
         h.load_into(0b01, &tx);
         h.load_into(0b10, &levels);
-        h.configure(0, &tx, SmSetup { clkdiv: 2, pins: Pins { out_base: 8, ..Pins::default() } });
+        h.configure(0, &tx, SmSetup { clkdiv: 3, pins: Pins { out_base: 8, ..Pins::default() } });
         h.configure(1, &levels, SmSetup { clkdiv: 0, pins: Pins { in_base: 9, jmp_pin: 9, ..Pins::default() } });
         let mut last_high: Option<u64> = None;
         h.external = Some(Box::new(move |chip, cycle| {
             if out_pin(chip, 0) {
                 last_high = Some(cycle);
             }
-            drive(chip, 1, last_high.is_none_or(|t| cycle - t > 12));
+            drive(chip, 1, last_high.is_none_or(|t| cycle - t > 16));
         }));
         let lines = Rc::new(RefCell::new(Vec::new()));
         let sink = lines.clone();
@@ -631,7 +632,7 @@ fn ir_remote_frames() -> TestResult {
             };
             feed(&mut h, 0, words, |h| drain(h, &mut units));
             let periods: u32 = words.iter().map(|w| (w >> 1) + 1).sum();
-            let end = h.cycle + 9 * periods as u64 + 300;
+            let end = h.cycle + 12 * periods as u64 + 300;
             while h.cycle < end {
                 h.ticks(50);
                 drain(&mut h, &mut units);
@@ -647,7 +648,7 @@ fn ir_remote_frames() -> TestResult {
                     if w & 1 == 1 { (true, n) } else { (false, 3 * n + 6) }
                 })
                 .collect();
-            assert_eq!(ir_segments(&led, 3), expected);
+            assert_eq!(ir_segments(&led, 4), expected);
         }
         // The protocols' own timing.
         let rc5 = &frames[0];
@@ -1474,5 +1475,410 @@ fn apa102_and_max7219() -> TestResult {
         assert_eq!(frames, [0, 0xFF00_00FF, 0xE4FF_8000, 0]);
         let regs: Vec<(u8, u8)> = latched.borrow().iter().map(|&w| ((w >> 8) as u8, w as u8)).collect();
         assert_eq!(regs, [(0x0F, 0), (0x0B, 7), (0x09, 0xFF), (0x0A, 8), (0x0C, 1), (1, 1), (2, 2), (3, 3)]);
+    })
+}
+
+/// Bits of `words`, first at the top.
+fn word_bits(words: &[u32]) -> Vec<bool> {
+    words.iter().flat_map(|&w| (0..32).rev().map(move |i| w >> i & 1 == 1)).collect()
+}
+
+#[test]
+fn manchester_stream() -> TestResult {
+    use programs::manchester;
+    // TX on SM0 and RX on SM1, half bits of 8 steps, the TX 3 % slow.
+    let (tx, rx) = (manchester::tx(8), manchester::rx(8));
+    let data = [0x5555_5555u32, 0xD391_A5C3, 0x0000_0000, 0xFFFF_FFFF, 0x1234_5678];
+    with_chip(|mut h| {
+        h.load_into(0b01, &tx);
+        h.load_into(0b10, &rx);
+        h.configure(0, &tx, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, ..Pins::default() } });
+        h.configure(1, &rx, SmSetup { clkdiv: 1, pins: Pins { in_base: 8, jmp_pin: 8, ..Pins::default() } });
+        // The transmitter 3 % slow: 2.0625 clocks a step.
+        h.set_clkdiv(0, 1, 16);
+        h.external = Some(Box::new(|chip, _| {
+            let level = out_pin(chip, 0);
+            drive(chip, 0, level);
+        }));
+        for &w in &data[..4] {
+            h.write(reg::txf(0), w);
+        }
+        h.enable(0b11);
+        h.write(reg::txf(0), data[4]);
+        let mut got = Vec::new();
+        for _ in 0..8 {
+            h.ticks(600);
+            while h.read(reg::FSTAT) >> 9 & 1 == 0 {
+                got.push(h.read(reg::rxf(1)));
+            }
+        }
+        // The payload after the 0101... preamble, as sent.
+        let rx_bits = word_bits(&got);
+        let payload = word_bits(&data[1..]);
+        let found = rx_bits.windows(payload.len()).any(|w| w == &payload[..]);
+        assert!(found, "payload not found in {got:08x?}");
+    })
+}
+
+#[test]
+fn midi_messages() -> TestResult {
+    use programs::{midi, uart};
+    let (tx, rx) = (uart::tx(8), uart::rx(8, 4));
+    let messages: Vec<u32> = [
+        midi::note_on(0, 60, 100).to_vec(),
+        midi::control_change(9, 7, 127).to_vec(),
+        midi::program_change(2, 5).to_vec(),
+        midi::pitch_bend(1, 8192).to_vec(),
+        midi::note_off(0, 60, 0).to_vec(),
+    ]
+    .concat();
+    with_chip(|mut h| {
+        h.load_into(0b01, &tx);
+        h.load_into(0b10, &rx);
+        let pins = Pins { out_base: 8, set_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
+        h.configure(0, &tx, SmSetup { clkdiv: 1, pins });
+        h.configure(1, &rx, SmSetup { clkdiv: 1, pins });
+        h.exec(0, instr!(set(pins, 1)));
+        h.external = Some(Box::new(|chip, _| {
+            let level = out_pin(chip, 0);
+            drive(chip, 0, level);
+        }));
+        let wire = record(&mut h, |chip| out_pin(chip, 0));
+        h.enable(0b11);
+        let mut got = Vec::new();
+        feed(&mut h, 0, &messages, |h| {
+            while h.read(reg::FSTAT) >> 9 & 1 == 0 {
+                got.push((h.read(reg::rxf(1)) >> 24) as u8);
+            }
+        });
+        for _ in 0..6 {
+            h.ticks(200);
+            while h.read(reg::FSTAT) >> 9 & 1 == 0 {
+                got.push((h.read(reg::rxf(1)) >> 24) as u8);
+            }
+        }
+        assert_eq!(uart_frames(&wire.borrow(), 16, 8, 1).len(), messages.len());
+        assert_eq!(h.read(reg::IRQ) >> 4 & 1, 0, "no framing error");
+        let parsed = midi::parse(&got);
+        assert_eq!(
+            parsed,
+            [
+                (0x90, vec![60, 100]),
+                (0xB9, vec![7, 127]),
+                (0xC2, vec![5]),
+                (0xE1, vec![0, 64]),
+                (0x80, vec![60, 0]),
+            ]
+        );
+        // Running status and a real-time clock in the middle of a message.
+        assert_eq!(midi::parse(&[0x90, 60, 0xF8, 100, 62, 90]), [(0xF8, vec![]), (0x90, vec![60, 100]), (0x90, vec![62, 90])]);
+        assert_eq!(midi::step_hz(), 250_000);
+    })
+}
+
+#[test]
+fn ltc_timecode() -> TestResult {
+    use programs::{ltc, spdif};
+    use ltc::Timecode;
+    let program = spdif::tx();
+    let frames = [
+        (Timecode { hours: 23, minutes: 59, seconds: 59, frames: 29 }, 0x1234_5678u32),
+        (Timecode { hours: 0, minutes: 0, seconds: 0, frames: 0 }, 0),
+    ];
+    let words = ltc::encode(&frames);
+    assert_eq!(words.len(), 10);
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup { clkdiv: 3, pins: Pins { out_base: 8, ..Pins::default() } });
+        let line = record(&mut h, |chip| out_pin(chip, 0));
+        for &w in &words[..8] {
+            h.write(reg::txf(0), w);
+        }
+        h.enable(1);
+        feed(&mut h, 0, &words[8..], |_| {});
+        h.ticks(1400);
+        // A biphase-mark decoder: a transition at every bit boundary, a 1
+        // has one more in its middle.
+        let l = line.borrow();
+        let start = l.iter().position(|&x| x).unwrap();
+        let cells: Vec<bool> = l[start..].iter().step_by(4).take(320).copied().collect();
+        let mut prev = false;
+        let mut bits = Vec::new();
+        for c in cells.chunks(2) {
+            assert_ne!(c[0], prev, "a transition starts every bit");
+            bits.push(c[0] != c[1]);
+            prev = c[1];
+        }
+        for (i, (tc, _)) in frames.iter().enumerate() {
+            let b: [bool; 80] = bits[80 * i..80 * (i + 1)].try_into().unwrap();
+            assert_eq!(ltc::decode(&b), Some(*tc));
+            assert_eq!(b.iter().filter(|&&x| !x).count() % 2, 0, "polarity correction");
+        }
+        assert_eq!(ltc::step_hz(30), 4_800);
+    })
+}
+
+#[test]
+fn qspi_flash_read() -> TestResult {
+    use programs::qspi;
+    // IO0..IO3 on GPIO 0 to 3, SCK GPIO 8, CS GPIO 9. A flash model:
+    // command and address on IO0 as SCK rises, 8 dummy clocks, then
+    // nibbles put out as SCK falls.
+    let program = qspi::read();
+    let memory: Vec<u8> = (0..1024u32).map(|i| (i * 7 + 3) as u8).collect();
+    let commands = Rc::new(RefCell::new(Vec::new()));
+    let sink = commands.clone();
+    with_chip(|mut h| {
+        h.load(&program);
+        let pins = Pins { out_base: 0, set_base: 0, in_base: 0, side_base: 8, ..Pins::default() };
+        h.configure(0, &program, SmSetup { clkdiv: 1, pins });
+        let (mut sck, mut rises, mut cmd, mut out) = (false, 0usize, 0u32, 0xFu8);
+        let mem = memory.clone();
+        h.external = Some(Box::new(move |chip, _| {
+            let (s, cs) = (out_pin(chip, 0), out_pin(chip, 1));
+            if cs {
+                rises = 0;
+                cmd = 0;
+                out = 0xF;
+            } else if s && !sck {
+                if rises < 32 {
+                    let io0 = chip.uio_oe & 1 == 1 && chip.uio_out & 1 == 1;
+                    cmd = cmd << 1 | u32::from(io0);
+                    if rises == 31 {
+                        sink.borrow_mut().push(cmd);
+                    }
+                }
+                rises += 1;
+            } else if !s && sck && rises >= 40 && cmd >> 24 == 0x6B {
+                let n = rises - 40;
+                let byte = mem[((cmd & 0xFF_FFFF) as usize + n / 2) % mem.len()];
+                out = if n % 2 == 0 { byte >> 4 } else { byte & 15 };
+            }
+            sck = s;
+            chip.uio_in = (chip.uio_in & !15) | out;
+        }));
+        h.enable(1);
+        let mut words = Vec::new();
+        for (address, count) in [(0x100u32, 3u32), (0x3FE, 1)] {
+            h.write(reg::txf(0), qspi::read_command(address));
+            h.write(reg::txf(0), count - 1);
+            h.ticks(4 * (40 + 8 * count as usize * 3) + 100);
+            words.extend(read_words(&mut h, 0, count as usize));
+            let expected: Vec<u32> = (0..count as usize)
+                .map(|w| (0..4).fold(0u32, |v, b| v << 8 | u32::from(memory[(address as usize + 4 * w + b) % 1024])))
+                .collect();
+            assert_eq!(words[words.len() - count as usize..], expected, "read at {address:#x}");
+        }
+        assert_eq!(*commands.borrow(), [0x6B00_0100, 0x6B00_03FE]);
+    })
+}
+
+/// An SMBus device at `address` (GPIO 0 SDA, GPIO 1 SCL, open drain): its
+/// register file answers Read Word with PEC, Write Word transactions are
+/// recorded.
+fn smbus_device(address: u8, regs: [[u8; 2]; 4], writes: Rc<RefCell<Vec<Vec<u8>>>>) -> impl FnMut(&mut Chip<'_>, u64) {
+    use programs::smbus;
+    let (mut sda, mut scl) = (true, true);
+    let (mut index, mut byte, mut bytes) = (0usize, 0u8, Vec::<u8>::new());
+    let (mut active, mut sending, mut tx) = (false, false, Vec::<u8>::new());
+    let mut drive_low = false;
+    let mut regs = regs;
+    move |chip, _| {
+        let driven = |n: u8| chip.uio_oe >> n & 1 == 1 && chip.uio_out >> n & 1 == 0;
+        let (d, c) = (!driven(0) && !drive_low, !driven(1));
+        if c && scl && d != sda {
+            if !d {
+                // (Repeated) start.
+                active = true;
+                sending = false;
+                index = 0;
+                if bytes.first().is_some_and(|&a| a >> 1 != address) {
+                    bytes.clear();
+                }
+            } else {
+                // Stop: a write transaction ends.
+                if active && bytes.len() >= 2 && bytes[0] & 1 == 0 && bytes[0] >> 1 == address {
+                    let cmd = bytes[1] as usize & 3;
+                    if bytes.len() == 5 && smbus::pec(&bytes[..4]) == bytes[4] {
+                        regs[cmd] = [bytes[2], bytes[3]];
+                    }
+                    writes.borrow_mut().push(bytes.clone());
+                }
+                bytes.clear();
+                active = false;
+            }
+        }
+        if active && c && !scl {
+            // Rising edge of SCL: a bit.
+            if index < 8 && !sending {
+                byte = byte << 1 | u8::from(d);
+            }
+            index += 1;
+            if index == 8 && !sending {
+                bytes.push(byte);
+            }
+        }
+        if active && !c && scl {
+            // Falling edge: what the device drives next.
+            drive_low = false;
+            if index == 8 {
+                let ours = bytes.first().is_some_and(|&a| a >> 1 == address);
+                if !sending && ours {
+                    drive_low = true; // ACK
+                    if bytes.len() == 3 && bytes[2] & 1 == 1 {
+                        // Read Word: the register's two bytes and the PEC.
+                        let r = regs[bytes[1] as usize & 3];
+                        let mut all = bytes.clone();
+                        all.extend_from_slice(&r);
+                        tx = vec![r[0], r[1], smbus::pec(&all)];
+                        tx.reverse();
+                    }
+                }
+            } else if index == 9 {
+                index = 0;
+                if !tx.is_empty() && (sending || bytes.len() == 3) && (!sending || !d) {
+                    sending = true;
+                    byte = tx.pop().unwrap();
+                } else if sending {
+                    sending = false;
+                }
+            }
+            if sending && index < 8 {
+                drive_low = byte >> (7 - index) & 1 == 0;
+            }
+        }
+        sda = !driven(0) && !drive_low;
+        scl = c;
+        chip.uio_in = (chip.uio_in & !3) | u8::from(sda) | u8::from(scl) << 1;
+    }
+}
+
+#[test]
+fn smbus_with_pec() -> TestResult {
+    use programs::{i2c, smbus};
+    let program = i2c::controller(2);
+    let writes = Rc::new(RefCell::new(Vec::new()));
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { set_base: 0, in_base: 0, ..Pins::default() } });
+        h.exec(0, instr!(set(pins, 0)));
+        h.exec(0, instr!(set(pindirs, 0)));
+        h.external = Some(Box::new(smbus_device(0x5A, [[0x11, 0x22], [0, 0], [0, 0], [0, 0]], writes.clone())));
+        h.enable(1);
+        let mut got = Vec::new();
+        let mut run = |h: &mut Harness<'_>, words: Vec<u32>| {
+            let n = words.len();
+            feed(h, 0, &words, |h| {
+                while h.read(reg::FSTAT) >> 8 & 1 == 0 {
+                    got.push(h.read(reg::rxf(0)));
+                }
+            });
+            h.ticks(n * 9 * 16 + 200);
+            while h.read(reg::FSTAT) >> 8 & 1 == 0 {
+                got.push(h.read(reg::rxf(0)));
+            }
+            std::mem::take(&mut got)
+        };
+        let w = run(&mut h, smbus::write(0x5A, 0x02, &[0x34, 0x12]));
+        assert!(w.iter().all(|&x| x & 1 == 0), "every byte acknowledged");
+        let r = run(&mut h, smbus::read(0x5A, 0x02, 2));
+        assert_eq!(smbus::check_read(0x5A, 0x02, &r), Some(vec![0x34, 0x12]), "Read Word, PEC checked");
+        let r0 = run(&mut h, smbus::read(0x5A, 0x00, 2));
+        assert_eq!(smbus::check_read(0x5A, 0x00, &r0), Some(vec![0x11, 0x22]));
+        let mut bad = r0.clone();
+        bad[3] ^= 2;
+        assert_eq!(smbus::check_read(0x5A, 0x00, &bad), None, "a corrupted byte");
+        let none = run(&mut h, smbus::write(0x33, 0x00, &[1]));
+        assert_eq!(none[0] & 1, 1, "no device at 0x33");
+        assert_eq!(writes.borrow()[0], [0xB4, 0x02, 0x34, 0x12, smbus::pec(&[0xB4, 0x02, 0x34, 0x12])]);
+        // The SMBus specification's example: CRC-8 of "123456789" is 0xF4.
+        assert_eq!(smbus::pec(b"123456789"), 0xF4);
+    })
+}
+
+#[test]
+fn cec_messages() -> TestResult {
+    use programs::cec;
+    // The CEC line on GPIO 0 (open drain), steps of 4 clocks instead of
+    // 50 us. A follower at logical address 0 (the TV) reads each bit 21
+    // steps after its falling edge and acknowledges the blocks sent to it
+    // by holding the ACK bit low to 30 steps.
+    const STEP: u64 = 4;
+    let program = cec::initiator();
+    let seen = Rc::new(RefCell::new(Vec::<Vec<u8>>::new()));
+    let sink = seen.clone();
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup { clkdiv: 3, pins: Pins { set_base: 0, out_base: 0, in_base: 0, ..Pins::default() } });
+        h.exec(0, instr!(set(pins, 0)));
+        h.exec(0, instr!(set(pindirs, 0)));
+        let (mut line, mut fell, mut bit) = (true, None::<u64>, 0usize);
+        let (mut byte, mut eom, mut ours, mut started) = (0u8, false, false, false);
+        let mut message: Vec<u8> = Vec::new();
+        let mut ack_until = 0u64;
+        h.external = Some(Box::new(move |chip, cycle| {
+            let initiator_low = chip.uio_oe & 1 == 1 && chip.uio_out & 1 == 0;
+            let now = !(initiator_low || cycle < ack_until);
+            if line && !now {
+                fell = Some(cycle);
+            }
+            if !line && now && fell.is_some_and(|f| cycle - f > 60 * STEP) {
+                // A start bit.
+                started = true;
+                bit = 0;
+                byte = 0;
+                message.clear();
+                fell = None;
+            }
+            if let Some(f) = fell
+                && started
+                && cycle - f == 21 * STEP
+            {
+                let b = now;
+                match bit {
+                    0..=7 => byte = byte << 1 | u8::from(b),
+                    8 => eom = b,
+                    _ => {}
+                }
+                bit += 1;
+                if bit == 9 {
+                    message.push(byte);
+                    ours = message[0] & 15 == 0;
+                }
+                if bit == 10 {
+                    bit = 0;
+                    byte = 0;
+                    if eom {
+                        sink.borrow_mut().push(message.clone());
+                        started = false;
+                    }
+                }
+            }
+            // The ACK bit's falling edge: hold the line to 30 steps.
+            if let Some(f) = fell
+                && started
+                && bit == 9
+                && ours
+                && cycle == f
+            {
+                ack_until = f + 30 * STEP;
+            }
+            let level = !(initiator_low || cycle < ack_until);
+            line = level;
+            chip.uio_in = (chip.uio_in & !1) | u8::from(level);
+        }));
+        h.enable(1);
+        // Image View On from a player (4) to the TV (0), then a poll of
+        // address 5, which nobody acknowledges.
+        let mut words = cec::message(4, 0, &[0x04]);
+        words.extend(cec::message(4, 5, &[]));
+        for &w in &words {
+            h.write(reg::txf(0), w);
+        }
+        h.ticks((STEP as usize) * (2 * 90 + 3 * 52 * 10) + 200);
+        let got: Vec<(u8, bool, bool)> = read_words(&mut h, 0, 3).iter().map(|&w| cec::received(w)).collect();
+        assert_eq!(got, [(0x40, false, true), (0x04, true, true), (0x45, true, false)]);
+        assert_eq!(seen.borrow()[0], [0x40, 0x04]);
+        assert_eq!(seen.borrow()[1], [0x45]);
     })
 }
