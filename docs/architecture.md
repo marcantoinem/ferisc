@@ -486,6 +486,14 @@ in its page.
 | Quad SPI flash read (0x6B) | `qspi::read` | 1 | 16 | IO0 to IO3 (GPIO 0 to 7), SCK and CS (side-set) | flash model: command, address, dummy clocks, nibbles |
 | SMBus with PEC | `i2c::controller` (helpers `smbus`) | 1 | 29 | SDA, SCL open drain | device model: Write Word, Read Word with PEC, absent device |
 | HDMI CEC initiator | `cec::initiator` | 1 | 13 | CEC line open drain (GPIO 0 to 7) | TV model: start bit, blocks, ACK, unacknowledged poll |
+| DMX512 receiver | `dmx512::rx` | 1 | 10 | from an RS-485 receiver | two packets from `dmx512::tx`: break marker, start code, slots (`tests/more_protocols_2.rs`) |
+| Modbus RTU | `rs485::tx`, `uart::rx_frame` (helpers `modbus`) | 1 each | 12, 9 | DI, DE; RO | 8E1 request and response looped back, CRC-16 |
+| IRIG-B time code | `spdif::tx` (host coder `irig::encode`) | 1 | 1 | output | pulse widths decoded into times |
+| BiSS-C encoders | `biss::read` | 1 | 15 | MA (side-set), SLO in | encoder model: ack, start, CDS, 18-bit position, error and warning, CRC-6 |
+| SDI-12 | `sdi12::tx`, `sdi12::rx` | 1 each | 10, 10 | data line (GPIO 0 to 7) | sensor model: break, "0M!", answer after the line is released |
+| Pattern generator, logic analyser | `parallel::out`, `parallel::capture` | 1 each | 1, 2 | up to 32 OUT / IN pins | stepper half steps looped back, trigger on a pin |
+| 8080 display bus | `parallel::i8080` | 1 | 4 | D0 to D7, D/C, /WR (side-set) | transfers latched on /WR |
+| Sigma-delta ADC, touch key, key matrix | `sensing::sigma_delta`, `sensing::touch`, `sensing::keypad` | 1 each | 3, 10, 12 | comparator and RC; electrode; rows (GPIO 0 to 7) and columns | RC models: density, discharge time with and without a finger; 4x4 matrix |
 
 Some patterns recur, and show how far the instruction set goes without new
 hardware:

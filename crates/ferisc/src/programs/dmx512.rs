@@ -35,3 +35,34 @@ pub fn tx() {
         }
     }
 }
+
+/// What [`rx`] returns for a break (or any byte without its stop bit): no
+/// slot word has bits in its low 24 bits.
+pub const BREAK: u32 = u32::MAX;
+
+/// Receiver, for fixtures and DMX recorders: the IN pin (from an RS-485
+/// receiver) is also the `jmp_pin`. Steps of 1 us as for [`tx`]. Each slot
+/// comes back as a word with the byte in bits 31 to 24; a break (a byte
+/// whose stop bit is low: the line is held low for 88 us and more) comes
+/// back as [`BREAK`], so the word after it is the start code, then the
+/// channels in order. The second stop bit is not checked.
+#[program(shift(in_right = true))]
+pub fn rx() {
+    loop {
+        wait(pin(0) == 0);
+        // To the middle of bit 0: 1.5 bits.
+        #[delay(4)]
+        x = 7;
+        #[delay(2)]
+        for _ in 0..=x {
+            shift_in(pins, 1);
+        }
+        if jmp_pin() {
+            push();
+        } else {
+            isr = !null;
+            push();
+            wait(pin(0) == 1);
+        }
+    }
+}
