@@ -1,6 +1,6 @@
 //! An assembled program and what the host needs to load and start it.
 
-use crate::config::{Config, Pins, Registers};
+use crate::config::{Config, Pins, Registers, clock_divider};
 use crate::isa::{Instr, MEMORY_WORDS, Op, PAGE_WORDS};
 use std::collections::HashMap;
 use std::fmt;
@@ -53,6 +53,19 @@ impl Program {
             pinctrl: self.pinctrl(pins),
             codectrl: self.config.coder.codectrl(),
             crcpoly: self.config.coder.crcpoly(),
+        }
+    }
+
+    /// Like [`registers`](Self::registers), with the clock divider for one
+    /// step at `step_hz` from a `clk_hz` system clock, fraction included (see
+    /// [`clock_divider`]). Panics when the rate is out of reach (a step
+    /// faster than the clock, or slower than 65,536 cycles).
+    pub fn registers_at(&self, clk_hz: u64, step_hz: u64, pins: Pins) -> Registers {
+        let clkdiv = clock_divider(clk_hz, step_hz)
+            .unwrap_or_else(|| panic!("no clock divider for {step_hz} Hz steps from {clk_hz} Hz"));
+        Registers {
+            clkdiv,
+            ..self.registers(0, pins)
         }
     }
 

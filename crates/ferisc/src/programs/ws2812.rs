@@ -6,8 +6,10 @@ use crate::prelude::*;
 /// Transmitter on the side-set pin. A bit lasts `t1 + t2 + t3` steps: high
 /// for `t1` steps for a 0 and `t1 + t2` for a 1, then low (each 1 to 32).
 ///
-/// The datasheet's 1.25 us bit (0.4 us and 0.8 us high) is close to
-/// `CLKDIV` 7 with `(3, 4, 3)` at 60 MHz: 1.33 us, 0.40 us and 0.93 us.
+/// The datasheet's 1.25 us bit (0.4 us and 0.8 us high) is exactly
+/// `CLKDIV` 0x00800006 (7.5 clocks a step, 8 MHz) with `(3, 4, 3)` at
+/// 60 MHz: every bit 75 clocks, high for 0.37 or 0.38 us (0) and 0.87 or
+/// 0.88 us (1). Without the fraction, `CLKDIV` 7 gives 1.33 us bits.
 ///
 /// The host queues one LED per word: green, red and blue in bits 31 to 8
 /// (24 bits, most significant first). The line rests low between words;

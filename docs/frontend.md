@@ -432,6 +432,22 @@ let registers = program.registers(5, Pins { out_base: 8, set_base: 8, ..Pins::de
 assert_eq!(registers.pinctrl, 8 | 1 << 4 | 8 << 9 | 1 << 13);
 ```
 
+[`Program::registers_at`](crate::Program::registers_at) takes a step rate
+instead and computes `CLKDIV` with its fractional part, so a rate that is
+not a whole fraction of the clock still comes out right on average (steps
+are then one clock apart at most from the ideal):
+
+```rust
+use ferisc::config::Pins;
+use ferisc::programs::{i2s, uart};
+
+let pins = Pins { out_base: 8, set_base: 8, ..Pins::default() };
+let serial = uart::tx(8).registers_at(60_000_000, uart::step_hz(115_200, 8), pins);
+assert_eq!(serial.clkdiv, 0x001B_0040); // 65 + 27/256 clocks a step
+let audio = i2s::tx(16).registers_at(60_000_000, i2s::step_hz(48_000, 16), pins);
+assert_eq!(audio.clkdiv, 0x0088_0012); // exactly 19.53125 clocks a step
+```
+
 ## Without a function
 
 `code!` builds a program in place and `instr!` encodes one instruction, for

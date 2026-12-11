@@ -1126,6 +1126,34 @@ fn dmx512_packets() -> TestResult {
     Ok(())
 }
 
+/// An I2S receiver: samples (LRCLK, data) on rising BCLK (bit 0 of each
+/// sample, LRCLK bit 1, data bit 2); a 16-bit word starts one bit after
+/// LRCLK changes. Returns (right channel, word).
+fn i2s_words(samples: &[u8]) -> Vec<(bool, u16)> {
+    let mut edges = Vec::new();
+    for w in samples.windows(2) {
+        if w[0] & 1 == 0 && w[1] & 1 == 1 {
+            edges.push((w[1] >> 1 & 1 == 1, w[1] >> 2 & 1 == 1));
+        }
+    }
+    let mut words: Vec<(bool, u16)> = Vec::new();
+    let mut k = 1;
+    while k + 16 < edges.len() {
+        if edges[k].0 != edges[k - 1].0 {
+            let right = edges[k].0;
+            assert!(edges[k..k + 16].iter().all(|e| e.0 == right) || k + 16 == edges.len());
+            let value = edges[k + 1..=k + 16]
+                .iter()
+                .fold(0u16, |v, e| v << 1 | u16::from(e.1));
+            words.push((right, value));
+            k += 16;
+        } else {
+            k += 1;
+        }
+    }
+    words
+}
+
 #[test]
 fn i2s_stereo_samples() -> TestResult {
     use ferisc::programs::i2s;
@@ -1163,30 +1191,8 @@ fn i2s_stereo_samples() -> TestResult {
     h.enable(0b10);
     h.ticks(4 * 32 * 4 + 200);
 
-    // A receiver: samples (LRCLK, data) on rising BCLK; a word starts one
-    // bit after LRCLK changes.
     let samples = pins.borrow();
-    let mut edges = Vec::new();
-    for w in samples.windows(2) {
-        if w[0] & 1 == 0 && w[1] & 1 == 1 {
-            edges.push((w[1] >> 1 & 1 == 1, w[1] >> 2 & 1 == 1));
-        }
-    }
-    let mut words: Vec<(bool, u16)> = Vec::new();
-    let mut k = 1;
-    while k + 16 < edges.len() {
-        if edges[k].0 != edges[k - 1].0 {
-            let right = edges[k].0;
-            assert!(edges[k..k + 16].iter().all(|e| e.0 == right) || k + 16 == edges.len());
-            let value = edges[k + 1..=k + 16]
-                .iter()
-                .fold(0u16, |v, e| v << 1 | u16::from(e.1));
-            words.push((right, value));
-            k += 16;
-        } else {
-            k += 1;
-        }
-    }
+    let words = i2s_words(&samples);
     // The first left sample has no LRCLK edge before it, as after any start:
     // a receiver takes the words from the first edge on.
     let expected: Vec<(bool, u16)> = frames
@@ -1208,6 +1214,109 @@ fn i2s_stereo_samples() -> TestResult {
     {
         assert_eq!(run.1, 2, "BCLK half period {i}");
     }
+    Ok(())
+}
+
+#[test]
+fn i2s_exact_48_khz() -> TestResult {
+    // 48 kHz, 16 bits: steps at 3.072 MHz, 19.53125 clocks at 60 MHz. With
+    // the fractional divider every frame takes exactly 1,250 clocks.
+    use ferisc::programs::i2s;
+    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
+    let mut h = new_chip(&runtime)?;
+    let program = i2s::tx(16);
+    h.load(&program);
+    let pins = Pins {
+        side_base: 8,
+        out_base: 10,
+        ..Pins::default()
+    };
+    h.configure_at(1, &program, i2s::step_hz(48_000, 16), pins);
+    assert_eq!(h.read(reg::clkdiv(1)), 0x0088_0012);
+    let samples = Rc::new(RefCell::new(Vec::<u8>::new()));
+    let sink = samples.clone();
+    h.monitor = Some(Box::new(move |chip, _| {
+        sink.borrow_mut().push(chip.uo_out & 0b111)
+    }));
+    let frames: Vec<(u16, u16)> = (0..8u16).map(|i| (0x1111 * i, !(0x0F0F * i))).collect();
+    for &(left, right) in &frames {
+        h.write(reg::txf(1), u32::from(left) << 16 | u32::from(right));
+    }
+    h.enable(0b10);
+    h.ticks(8 * 1250 + 300);
+    let samples = samples.borrow();
+
+    let expected: Vec<(bool, u16)> = frames
+        .iter()
+        .flat_map(|&(l, r)| [(false, l), (true, r)])
+        .skip(1)
+        .collect();
+    assert_eq!(&i2s_words(&samples)[..expected.len()], &expected[..]);
+    // LRCLK falls once a frame, exactly every 1,250 clocks (48 kHz).
+    let falls: Vec<usize> = samples
+        .windows(2)
+        .enumerate()
+        .filter(|(_, w)| w[0] & 2 != 0 && w[1] & 2 == 0)
+        .map(|(i, _)| i)
+        .collect();
+    assert!(falls.len() >= 6, "{} frames", falls.len());
+    for w in falls.windows(2) {
+        assert_eq!(w[1] - w[0], 1250, "frame period");
+    }
+    // BCLK half periods are 19 or 20 clocks (one step each).
+    let first = falls[0];
+    let bclk: Vec<bool> = samples[first..falls[falls.len() - 1]].iter().map(|&s| s & 1 == 1).collect();
+    let halves = runs(&bclk);
+    assert!(
+        halves[1..halves.len() - 1].iter().all(|r| r.1 == 19 || r.1 == 20),
+        "BCLK half periods: {:?}",
+        &halves[..8]
+    );
+    Ok(())
+}
+
+#[test]
+fn ws2812_exact_800_khz() -> TestResult {
+    // (3, 4, 3) steps of 7.5 clocks: every bit exactly 75 clocks (1.25 us).
+    use ferisc::programs::ws2812;
+    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
+    let mut h = new_chip(&runtime)?;
+    let program = ws2812::tx(3, 4, 3);
+    h.load(&program);
+    let pins = Pins {
+        side_base: 8,
+        ..Pins::default()
+    };
+    h.configure_at(0, &program, 8_000_000, pins);
+    assert_eq!(h.read(reg::clkdiv(0)), 0x0080_0006);
+    let line = record(&mut h, |chip| chip.uo_out & 1 == 1);
+    h.enable(1);
+    let colours = [(0xFF, 0x00, 0x80), (0x12, 0x34, 0x56)];
+    for &(r, g, b) in &colours {
+        h.write(reg::txf(0), ws2812::rgb(r, g, b));
+    }
+    h.ticks(2 * 24 * 75 + 2000);
+    let expected: Vec<bool> = colours
+        .iter()
+        .flat_map(|&(r, g, b)| msb_first(u32::from(g) << 16 | u32::from(r) << 8 | u32::from(b), 24))
+        .collect();
+    let samples = line.borrow();
+    let first = samples.iter().position(|&s| s).expect("a first pulse");
+    let pulses = runs(&samples[first..]);
+    let mut bits = Vec::new();
+    for (index, pair) in pulses.chunks(2).enumerate().take(expected.len()) {
+        let (high, len) = pair[0];
+        assert!(high);
+        bits.push(match len {
+            22 | 23 => false,
+            52 | 53 => true,
+            other => panic!("pulse {index}: {other} clocks high"),
+        });
+        if index + 1 < expected.len() {
+            assert_eq!(len + pair[1].1, 75, "bit {index}: 75 clocks");
+        }
+    }
+    assert_eq!(bits, expected);
     Ok(())
 }
 

@@ -204,13 +204,14 @@ After reset every state machine is disabled with `CLKDIV = 0`,
    (`uo[0]`):
    - write `0x80`, then the 6 instructions `0x80A0 0xE600 0xE027 0x6601
      0x0043 0xE601` (`INSTR[0..5]`);
-   - write `0xB0`, then `0x40 0x500 0xC 0x3018` (`CLKDIV`, `EXECCTRL`,
-     `SHIFTCTRL`, `PINCTRL` of SM0: one step every 65 clocks, 8 steps per
-     bit, wrap 0 to 5, shift right, OUT and SET on GPIO 8);
+   - write `0xB0`, then `0x1B0040 0x500 0xC 0x3018` (`CLKDIV`,
+     `EXECCTRL`, `SHIFTCTRL`, `PINCTRL` of SM0: one step every 65 + 27/256
+     clocks, 8 steps per bit, wrap 0 to 5, shift right, OUT and SET on
+     GPIO 8);
    - write `0xC4`, then `0xE001` (`EXEC[0]`: `set pins, 1`, the idle level);
    - write `0xA0`, then `0x1` (`CTRL`: enable SM0).
 5. Write bytes to `TXF[0]` (command `0xA8`, one byte per word). They come
-   out of `uo[0]` at 115,200 baud, 8N1.
+   out of `uo[0]` at 115,200 baud (within 20 ppm), 8N1.
 
 The program is:
 
@@ -255,7 +256,7 @@ pub fn tx(steps_per_bit: u8) {
 
 let uart = tx(8);  // the 6 words above
 let pins = Pins { out_base: 8, set_base: 8, ..Pins::default() };
-let regs = uart.registers(64, pins);  // CLKDIV 64
+let regs = uart.registers_at(60_000_000, step_hz(115_200, 8), pins);  // CLKDIV 0x1B0040
 ```
 
 The full reference is in the repository:

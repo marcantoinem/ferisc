@@ -4,8 +4,9 @@
 use crate::prelude::*;
 
 /// Receiver: IN is the receiver's output and `jmp_pin` too. A step is an
-/// eighth of the 562.5 us unit of the protocol: `CLKDIV` 4218 at 60 MHz
-/// (70.3 us).
+/// eighth of the 562.5 us unit of the protocol, 70.3125 us: exactly
+/// `CLKDIV` 0x00C01079 at 60 MHz (4,218.75 clocks), or `CLKDIV` 4218
+/// (+0.006 %, as good for a remote control).
 ///
 /// A frame is a 9 ms burst, 4.5 ms space, then 32 bits, each a 562.5 us
 /// burst and a 562.5 us (0) or 1687.5 us (1) space, least significant bit

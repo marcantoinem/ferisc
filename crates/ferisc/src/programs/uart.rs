@@ -2,6 +2,17 @@
 
 use crate::prelude::*;
 
+/// Step rate for `baud` with `steps_per_bit` steps per bit, for
+/// [`Program::registers_at`](crate::Program::registers_at). With the
+/// fractional divider a step is right to 1/512 of a clock, so any common
+/// baud rate comes out within a few tens of ppm, far inside what UARTs
+/// accept (about 2 %): 115,200 baud at 8 steps per bit is `CLKDIV`
+/// 0x001B0040 at 60 MHz (65.105 clocks a step, -20 ppm; `CLKDIV` 64 alone
+/// gives +0.16 %).
+pub const fn step_hz(baud: u64, steps_per_bit: u8) -> u64 {
+    baud * steps_per_bit as u64
+}
+
 /// Transmitter, `steps_per_bit` steps per bit (2 to 33).
 ///
 /// TX is the OUT and SET pin. The host pushes one byte per word; drive the

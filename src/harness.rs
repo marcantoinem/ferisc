@@ -68,6 +68,9 @@ pub mod reg {
 
 pub const ID_VALUE: u32 = 0x4652_000A;
 
+/// System clock of the chip on the Tiny Tapeout board.
+pub const CLOCK_HZ: u64 = 60_000_000;
+
 /// Depth of the TX and RX FIFOs of each state machine (the `slot` generics in
 /// src/core.spade).
 pub const FIFO_DEPTHS: [u32; 4] = [8, 8, 8, 8];
@@ -319,6 +322,14 @@ impl<'a> Harness<'a> {
         self.write(reg::pinctrl(sm), r.pinctrl);
         self.write(reg::codectrl(sm), r.codectrl);
         self.write(reg::crcpoly(sm), r.crcpoly);
+    }
+
+    /// Like [`configure`](Self::configure), with the clock divider for one
+    /// step at `step_hz` (fraction included) at [`CLOCK_HZ`].
+    pub fn configure_at(&mut self, sm: u8, program: &Program, step_hz: u64, pins: Pins) {
+        self.configure(sm, program, SmSetup { clkdiv: 0, pins });
+        let r = program.registers_at(CLOCK_HZ, step_hz, pins);
+        self.write(reg::clkdiv(sm), r.clkdiv);
     }
 
     /// Sets the clock divider of state machine `sm`: one step every

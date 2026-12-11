@@ -560,6 +560,56 @@ fn uart_tx() -> TestResult {
 }
 
 #[test]
+fn uart_tx_at_115200_baud() -> TestResult {
+    // 8 steps per bit at exactly 115,200 baud with the fractional divider
+    // (65.105 clocks a step), read by a receiver with an exact baud clock
+    // that samples each bit at its centre.
+    let program = programs::uart::tx(8);
+    let samples = Rc::new(RefCell::new(Vec::new()));
+    with_chip(|mut h| {
+        h.load(&program);
+        let pins = Pins {
+            out_base: 8,
+            set_base: 8,
+            ..Pins::default()
+        };
+        h.configure_at(2, &program, programs::uart::step_hz(115_200, 8), pins);
+        assert_eq!(h.read(reg::clkdiv(2)), 0x001B_0040);
+        h.exec(2, instr!(set(pins, 1)));
+        let bytes = [0x55u32, 0xA3, 0x00, 0xFF, 0x0F, 0x80];
+        for byte in bytes {
+            h.write(reg::txf(2), byte);
+        }
+        let sink = samples.clone();
+        h.monitor = Some(Box::new(move |chip, _| {
+            sink.borrow_mut().push(chip.uo_out & 1 == 1)
+        }));
+        h.enable(0b100);
+        h.ticks(6 * 5209 + 500);
+    })?;
+    let samples = samples.borrow();
+    let bit = 60_000_000.0 / 115_200.0; // 520.83 clocks
+    let start = samples.iter().position(|&s| !s).expect("a start bit");
+    let mut got = Vec::new();
+    for k in 0..6 {
+        // Back to back frames: frame k starts 10 bits after the first, to
+        // within 2 clocks (steps land on whole clocks, and the rate is 20 ppm
+        // slow: half a clock after 5 frames).
+        let frame = start as f64 + 10.0 * bit * k as f64;
+        let edge = (frame.floor() as usize - 2..frame.ceil() as usize + 2)
+            .find(|&i| samples[i - 1] && !samples[i])
+            .unwrap_or_else(|| panic!("frame {k}: no start edge near {frame:.1}"));
+        assert!((edge as f64 - frame).abs() <= 2.0, "frame {k} at {edge}, expected {frame:.1}");
+        let at = |n: f64| samples[(edge as f64 + (n + 0.5) * bit) as usize];
+        assert!(!at(0.0), "start bit");
+        assert!(at(9.0), "stop bit");
+        got.push((1..=8).fold(0u32, |v, n| v | u32::from(at(n as f64)) << (n - 1)));
+    }
+    assert_eq!(got, [0x55, 0xA3, 0x00, 0xFF, 0x0F, 0x80]);
+    Ok(())
+}
+
+#[test]
 fn uart_rx() -> TestResult {
     // 8 steps per bit, framing errors on IRQ 4.
     let program = programs::uart::rx(8, 4);
