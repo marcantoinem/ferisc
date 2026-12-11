@@ -504,6 +504,23 @@ in its page.
 | Microwire EEPROM (93C46) | `spi::master_mode` (helpers `microwire`) | 1 | 6 | DI, SK (side-set), DO | 93C46 model: start bit, READ, dummy 0, 16 bits |
 | MAX31855 thermocouple | `spi::master_mode` (helper `max31855::decode`) | 1 | 6 | SCK (side-set), SO | chip model: the datasheet's temperatures, open thermocouple fault |
 
+### Independent decoders
+
+The tests above check each program against models written for ferisc. In
+`tests/sigrok.rs` the pads are recorded instead and decoded by sigrok's
+protocol decoders (libsigrokdecode, through `sigrok-cli` in
+`nix develop .#sim`), which share no code or assumptions with ferisc: a
+capture's sample rate is chosen so that the test's step rate becomes the
+protocol's real rate, so the decoders also check the timing. The tests
+compare the decoders' annotations (bytes, fields, ACKs, CRC verdicts and
+warnings) with what was sent. Covered: UART, SPI in all four modes, I2C
+(controller and target on one bus), CAN (stuffing, CRC-15, ACK), 1-Wire
+(reset, presence, READ ROM and its CRC), I2S, WS2812 and SK6812, DMX512,
+MIDI, Modbus RTU (request and response CRCs), S.BUS, S/PDIF, USB Power
+Delivery (4b5b, CRC-32, Hard Reset), Wiegand, NEC, RC5 and SIRC remotes
+(through a receiver model), LIN, MDIO and DALI. The captures stay in
+`target/tmp/sigrok/` to look at in PulseView.
+
 Some patterns recur, and show how far the instruction set goes without new
 hardware:
 

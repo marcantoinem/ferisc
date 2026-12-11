@@ -40,6 +40,8 @@
           yosys
           yices
           bitwuzla
+          # Independent protocol decoders for tests/sigrok.rs
+          sigrok-cli
         ];
       };
 

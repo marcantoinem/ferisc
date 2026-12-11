@@ -791,7 +791,7 @@ fn dali_forward_and_backward_frames() -> TestResult {
         assert_eq!(read_words(&mut h, 1, 4), expected16, "forward frames received");
         assert_eq!(read_words(&mut h, 3, 3), expected8, "backward frames received");
         assert_eq!(expected16[0], 0x0AFE, "DAPC 254 to short address 5");
-        assert_eq!(expected16[1], 0x8705, "GOTO SCENE 5 (command 5) to group 3");
+        assert_eq!(expected16[1], 0x8705, "RECALL MAX LEVEL (command 5) to group 3");
     })
 }
 

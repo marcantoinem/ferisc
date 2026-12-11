@@ -55,8 +55,9 @@ pub fn bits(words: &[u32]) -> Vec<bool> {
 }
 
 /// The half cells of `bits` coded from a low line, packed 32 to a word,
-/// the first at the top, for `spdif::tx` (one half cell per step). If the
-/// line ends high, one more low half cell brings it back; the last word is
+/// the first at the top, for `spdif::tx` (one half cell per step). The
+/// last bit gets a closing edge, as USB-PD requires: a low half cell if it
+/// ends high, a high then a low one if it ends low. The last word is
 /// padded low.
 pub fn encode(bits: &[bool]) -> Vec<u32> {
     let mut level = false;
@@ -69,9 +70,10 @@ pub fn encode(bits: &[bool]) -> Vec<u32> {
         }
         cells.push(level);
     }
-    if level {
-        cells.push(false);
+    if !level {
+        cells.push(true);
     }
+    cells.push(false);
     cells
         .chunks(32)
         .map(|c| c.iter().enumerate().fold(0, |w, (i, &x)| w | u32::from(x) << (31 - i)))
