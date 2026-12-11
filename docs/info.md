@@ -2,12 +2,14 @@
 
 ferisc is a programmable protocol engine. Four state machines (SM0 to SM3)
 run programs that the host loads over SPI, so serial protocols are software:
-UART (any frame), SPI, I2C (controller and target), 1-Wire, CAN, USB low
-speed, HDLC, 10BASE-T Ethernet, MIL-STD-1553B, JTAG, SWD, PS/2, NEC
-infrared, DMX512, I2S (out and in), PDM microphones, WS2812 LEDs, PWM and
-servos, Wiegand, DHT11/22, HC-SR04, 74HC595/165, DCC, SENT, clock and pulse
-generators and quadrature encoders are programs, and new protocols can be
-loaded after fabrication.
+UART (any frame), SPI (modes 0 to 3, master and target), I2C (controller
+and target), 1-Wire, CAN, LIN, USB low speed, HDLC, 10BASE-T Ethernet and
+its MDIO, MIL-STD-1553B, JTAG, SWD, PS/2, infrared remotes (NEC, RC5,
+SIRC, with the carrier), DMX512, DALI, I2S (out and in), TDM, PDM
+microphones, WS2812 LEDs, HD44780 displays, PWM and servos, Wiegand,
+DHT11/22, HC-SR04, 74HC595/165, DCC, SENT, clock and pulse generators,
+pulse timing and quadrature encoders are programs, and new protocols can
+be loaded after fabrication.
 
 Each state machine has:
 

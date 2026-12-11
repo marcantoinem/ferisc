@@ -84,3 +84,48 @@ pub fn select() {
         set(pindirs, 0);
     }
 }
+
+/// Master in any SPI mode (0 to 3: CPOL is bit 1, CPHA bit 0): MOSI is the
+/// OUT pin, SCK the side-set pin, MISO the IN pin. SCK idles at CPOL and
+/// spends `idle_steps` at that level and `active_steps` at the other in
+/// each bit (2 to 16 each). With CPHA 0 MOSI changes as SCK returns to
+/// idle and MISO is read as SCK leaves it; with CPHA 1, the opposite. The
+/// device's output must be stable 2 system clocks (input synchroniser)
+/// before the read edge.
+///
+/// One frame of `bits` bits (1 to 32) per word, most significant first, at
+/// the top of the TX word; the received frame is pushed at the bottom of a
+/// word. SCK stays idle between frames (3 steps at least); chip select is
+/// the host's (another GPIO through `EXEC`) or [`select`]-like programs'.
+/// In modes 2 and 3 SCK is low until the state machine is enabled: enable
+/// it before selecting the device.
+#[program(side_set = 1, out_count = 1, shift(in_right = false, out_right = false))]
+pub fn master_mode(mode: u8, idle_steps: u8, active_steps: u8, bits: u8) {
+    assert!(mode <= 3, "spi::master_mode: modes 0 to 3");
+    assert!(
+        (2..=16).contains(&idle_steps) && (2..=16).contains(&active_steps),
+        "spi::master_mode: phases of 2 to 16 steps"
+    );
+    assert!((1..=32).contains(&bits), "spi::master_mode: frames of 1 to 32 bits");
+    let idle = mode >> 1;
+    let active = 1 - idle;
+    loop {
+        pull().side(idle);
+        #[side(idle)]
+        x = bits - 1;
+        if mode & 1 == 0 {
+            #[side(active)]
+            for _ in 0..=x {
+                shift_out(pins, 1).side(idle).delay(idle_steps - 1);
+                shift_in(pins, 1).side(active).delay(active_steps - 2);
+            }
+        } else {
+            #[side(idle)]
+            for _ in 0..=x {
+                shift_out(pins, 1).side(active).delay(active_steps - 1);
+                shift_in(pins, 1).side(idle).delay(idle_steps - 2);
+            }
+        }
+        push().side(idle);
+    }
+}

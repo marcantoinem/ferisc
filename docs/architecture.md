@@ -464,6 +464,14 @@ in its page.
 | DHT11 / DHT22 | `dht::read` | 1 | 23 | one open-drain pin (GPIO 0 to 7) | DHT22 model: start pulse, response, 40 bits, checksum |
 | DCC (model railway) | `dcc::tx` | 1 | 9 | two opposite outputs to an H-bridge | half-bit widths of a speed and an idle packet |
 | SENT (SAE J2716) | `sent::tx` | 1 | 10 | output | synchronisation pulse and nibble periods |
+| SPI modes 0 to 3 | `spi::master_mode` | 1 | 6 | MOSI, SCK (side-set), MISO | device model in each mode, both directions |
+| Infrared remote TX (NEC, RC5, SIRC) | `ir::tx` | 1 | 5 | IR LED (carrier on OUT) | bursts and spaces of each frame; demodulator model into `pulse::levels` |
+| Pulse timing (IR receivers, logic analyser) | `pulse::levels` | 1 | 11 | input (and `jmp_pin`) | every run of an IR envelope |
+| LIN | `lin::tx` (+ `uart::rx`) | 1 (+ 1) | 6 | TXD (RXD) of a LIN transceiver | break (as a framing error), sync, PID, enhanced checksum, looped back |
+| DALI | `dali::tx`, `dali::rx` | 1 each | 13, 6 | bus interface out and in | 16-bit forward and 8-bit backward frames on the wire and looped back |
+| MDIO (clause 22, 45) | `mdio::controller` | 1 | 11 | MDIO open drain (GPIO 0 to 7), MDC (side-set) | PHY model: identifier, write then read back, absent PHY |
+| HD44780 LCD (4-bit) | `hd44780::write` | 1 | 6 | D4 to D7, RS, E (side-set) | controller model: init into 4-bit mode, commands, text, waits |
+| TDM (DSP mode) | `tdm::tx` | 1 | 10 | data, BCLK and FSYNC (side-set) | receiver model: 4 slots of 16 bits |
 
 Some patterns recur, and show how far the instruction set goes without new
 hardware:

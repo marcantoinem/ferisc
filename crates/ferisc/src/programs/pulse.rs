@@ -48,3 +48,34 @@ pub fn ranger(trigger_steps: u8) {
         push();
     }
 }
+
+/// Times every level of the IN pin, which must also be the `jmp_pin`: one
+/// word per run of equal levels, low and high in turn from a low run, its
+/// length in units of 2 steps. A low run of `n` units lasts `2n + 4` to
+/// `2n + 6` steps and a high run `2n + 3` to `2n + 5` (the program spends
+/// a few steps between runs, and sees each level every other step). The
+/// program starts with a low run: on a high line its first word is 0, and
+/// the second the rest of that high run. A logic analyser for slow
+/// signals, and the receiver of any infrared protocol behind a
+/// demodulating receiver (RC5, SIRC, ...): the host decodes the widths.
+#[program]
+pub fn levels() {
+    loop {
+        x = !null;
+        for _ in 0..=x {
+            if jmp_pin() {
+                break;
+            }
+        }
+        isr = !x;
+        push();
+        x = !null;
+        for _ in 0..=x {
+            if !jmp_pin() {
+                break;
+            }
+        }
+        isr = !x;
+        push();
+    }
+}
