@@ -78,3 +78,43 @@ pub fn decode(word: u32) -> Result<u8, FrameError> {
         Ok(byte)
     }
 }
+
+/// Sender of host-to-device frames (commands to a keyboard: set LEDs
+/// 0xED, reset 0xFF, ...): DATA and CLK on GPIO 0 to 7 in a row, open
+/// drain (the SET pins are DATA then CLK, OUT and IN start at DATA). Steps
+/// of 4 us (`CLKDIV` 239 at 60 MHz). For each word from [`command`] the
+/// program holds CLK low for 128 us, pulls DATA low (the start bit) and
+/// releases CLK; the device then clocks the 8 data bits, the parity and
+/// the stop bit in, the program setting each one after a falling edge of
+/// CLK, and answers with its ACK bit. One word comes back per command: 0
+/// if the device acknowledged it. The device's answer (0xFA, ...) is a
+/// device-to-host frame for [`rx`], which also sees this frame go by and
+/// returns it: the host drops that echo. Before enabling, the host runs
+/// `set(pins, 0)` and `set(pindirs, 0)`.
+#[program(set_count = 2, out_count = 1, shift(out_right = true, in_right = false))]
+pub fn host_tx() {
+    loop {
+        pull();
+        set(pindirs, 0b10).delay(31); // CLK low: request to send
+        set(pindirs, 0b11).delay(4);
+        set(pindirs, 0b01); // CLK released, DATA low: start bit
+        x = 9;
+        for _ in 0..=x {
+            wait(pin(1) == 0);
+            shift_out(pindirs, 1);
+            wait(pin(1) == 1);
+        }
+        // The device pulls DATA low with one more clock pulse: its ACK.
+        wait(pin(1) == 0);
+        shift_in(pins, 1);
+        wait(pin(1) == 1);
+        push();
+    }
+}
+
+/// A word for [`host_tx`]: `byte`, its odd parity and the stop bit, as
+/// pin directions (a 1 drives DATA low).
+pub const fn command(byte: u8) -> u32 {
+    let parity = 1 ^ (byte.count_ones() & 1);
+    !(byte as u32 | parity << 8 | 1 << 9) & 0x3FF
+}

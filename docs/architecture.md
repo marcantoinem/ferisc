@@ -472,6 +472,14 @@ in its page.
 | MDIO (clause 22, 45) | `mdio::controller` | 1 | 11 | MDIO open drain (GPIO 0 to 7), MDC (side-set) | PHY model: identifier, write then read back, absent PHY |
 | HD44780 LCD (4-bit) | `hd44780::write` | 1 | 6 | D4 to D7, RS, E (side-set) | controller model: init into 4-bit mode, commands, text, waits |
 | TDM (DSP mode) | `tdm::tx` | 1 | 10 | data, BCLK and FSYNC (side-set) | receiver model: 4 slots of 16 bits |
+| DShot (drone ESCs) | `dshot::tx` | 1 | 4 | side-set | bit widths and periods, checksums |
+| S/PDIF, AES3 out | `spdif::tx` (host biphase-mark coder `spdif::encode`) | 1 | 1 | output | decoder: preambles B/M/W, samples, parity, channel status |
+| SSI absolute encoders | `ssi::read` | 1 | 7 | CLK (side-set), DATA in | 13-bit Gray code encoder model with monoflop |
+| TM1637 LED display | `i2c::controller` (bytes reversed by `tm1637::*`) | 1 | 29 | DIO, CLK open drain (GPIO 0 to 7) | driver model: commands, ACKs |
+| RS-485 with driver enable (Modbus RTU) | `rs485::tx` | 1 | 12 | DI, DE (side-set) | frames back to back and alone, DE timing |
+| S.BUS (RC receivers) | `sbus::tx`, `sbus::rx` | 1 each | 6, 10 | inverted line | 25-byte frame looped back, 16 channels |
+| PS/2 host to device | `ps2::host_tx` | 1 | 13 | DATA, CLK open drain (GPIO 0 to 7) | keyboard model: request to send, bits, parity, ACK |
+| APA102 / SK9822 LEDs, MAX7219 | `spi::master`, `shift_register::out` (helpers `apa102`, `max7219`) | 1 each | 2, 5 | data and clock (and LOAD) | frames and registers decoded |
 
 Some patterns recur, and show how far the instruction set goes without new
 hardware:

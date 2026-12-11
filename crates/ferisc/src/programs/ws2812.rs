@@ -4,7 +4,7 @@
 use crate::prelude::*;
 
 /// Transmitter on the side-set pin. A bit lasts `t1 + t2 + t3` steps: high
-/// for `t1` steps for a 0 and `t1 + t2` for a 1, then low (each 1 to 32).
+/// for `t1` steps for a 0 and `t1 + t2` for a 1, then low (each 1 to 16).
 ///
 /// The datasheet's 1.25 us bit (0.4 us and 0.8 us high) is exactly
 /// `CLKDIV` 0x00800006 (7.5 clocks a step, 8 MHz) with `(3, 4, 3)` at
@@ -17,8 +17,8 @@ use crate::prelude::*;
 #[program(side_set = 1, shift(autopull, out_right = false, pull_threshold = 24))]
 pub fn tx(t1: u8, t2: u8, t3: u8) {
     assert!(
-        [t1, t2, t3].iter().all(|t| (1..=32).contains(t)),
-        "ws2812::tx: phases of 1 to 32 steps"
+        [t1, t2, t3].iter().all(|t| (1..=16).contains(t)),
+        "ws2812::tx: phases of 1 to 16 steps"
     );
     loop {
         shift_out(x, 1).side(0).delay(t3 - 1);
