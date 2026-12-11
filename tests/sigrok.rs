@@ -50,6 +50,13 @@ fn feed(h: &mut Harness<'_>, sm: u8, words: &[u32], mut idle: impl FnMut(&mut Ha
     }
 }
 
+/// Reads every word of RX FIFO `sm` into `into`.
+fn drain(h: &mut Harness<'_>, sm: u8, into: &mut Vec<u32>) {
+    while h.read(reg::FSTAT) >> (8 + sm) & 1 == 0 {
+        into.push(h.read(reg::rxf(sm)));
+    }
+}
+
 /// Loops output GPIO 8 back to input GPIO 8.
 fn loopback(h: &mut Harness<'_>) {
     h.external = Some(Box::new(|chip, _| {
@@ -843,5 +850,216 @@ fn dali() -> TestResult {
                 "Startbit: 1", "Raw data: FF", "Raw data: 00", "BROADCAST", "Command: 0 (Immediate Off)",
             ]
         );
+    })
+}
+
+#[test]
+fn tdm() -> TestResult {
+    use programs::tdm;
+    // 4 slots of 16 bits: BCLK GPIO 8, FSYNC GPIO 9, data GPIO 10.
+    let program = tdm::tx(4, 16);
+    let slots: Vec<u16> = (0..16u16).map(|i| 0x1111u16.wrapping_mul(i) ^ 0x8001).collect();
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { side_base: 8, out_base: 10, ..Pins::default() } });
+        let lines = capture(&mut h, vec![output(0), output(1), output(2)]);
+        h.enable(1);
+        // The decoder expects DSP mode A (data one bit after the frame sync):
+        // the host starts the data one bit late, then a frame of padding.
+        let mut bits = vec![false];
+        bits.extend(slots.iter().flat_map(|&s| (0..16).rev().map(move |i| s >> i & 1 == 1)));
+        bits.resize(20 * 16, false);
+        let words: Vec<u32> = bits.chunks(16).map(|c| c.iter().fold(0u32, |w, &b| w << 1 | u32::from(b)) << 16).collect();
+        feed(&mut h, 0, &words, |_| {});
+        h.ticks(6 * 64 * 2);
+        // BCLK = clk / 2: 48 kHz frames of 4 x 16 bits at 6.144 Msamples/s.
+        let got = sigrok("tdm", &lines.borrow(), 6_144_000, "tdm_audio:clock=0:frame=1:data=2:bps=16:channels=4", "tdm_audio");
+        let expected: Vec<String> = slots.iter().enumerate().map(|(i, s)| format!("Channel {}: {s:04x}", i % 4 + 1)).collect();
+        assert_eq!(got[..16], expected);
+    })
+}
+
+#[test]
+fn cec() -> TestResult {
+    use programs::cec;
+    // The CEC line on GPIO 0 (open drain), steps of 4 clocks instead of
+    // 50 us; a TV at logical address 0 acknowledges its blocks.
+    const STEP: u64 = 4;
+    let program = cec::initiator();
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup { clkdiv: 3, pins: Pins { set_base: 0, out_base: 0, in_base: 0, ..Pins::default() } });
+        h.exec(0, instr!(set(pins, 0)));
+        h.exec(0, instr!(set(pindirs, 0)));
+        let (mut line, mut fell, mut bit) = (true, None::<u64>, 0usize);
+        let (mut byte, mut eom, mut ours, mut started) = (0u8, false, false, false);
+        let mut message: Vec<u8> = Vec::new();
+        let mut ack_until = 0u64;
+        h.external = Some(Box::new(move |chip, cycle| {
+            let initiator_low = chip.uio_oe & 1 == 1 && chip.uio_out & 1 == 0;
+            let now = !(initiator_low || cycle < ack_until);
+            if line && !now {
+                fell = Some(cycle);
+            }
+            if !line && now && fell.is_some_and(|f| cycle - f > 60 * STEP) {
+                // A start bit.
+                started = true;
+                bit = 0;
+                byte = 0;
+                message.clear();
+                fell = None;
+            }
+            if let Some(f) = fell
+                && started
+                && cycle - f == 21 * STEP
+            {
+                let b = now;
+                match bit {
+                    0..=7 => byte = byte << 1 | u8::from(b),
+                    8 => eom = b,
+                    _ => {}
+                }
+                bit += 1;
+                if bit == 9 {
+                    message.push(byte);
+                    ours = message[0] & 15 == 0;
+                }
+                if bit == 10 {
+                    bit = 0;
+                    byte = 0;
+                    if eom {
+                        _ = message.len();
+                        started = false;
+                    }
+                }
+            }
+            // The ACK bit's falling edge: hold the line to 30 steps.
+            if let Some(f) = fell
+                && started
+                && bit == 9
+                && ours
+                && cycle == f
+            {
+                ack_until = f + 30 * STEP;
+            }
+            let level = !(initiator_low || cycle < ack_until);
+            line = level;
+            chip.uio_in = (chip.uio_in & !1) | u8::from(level);
+        }));
+        let line = capture(&mut h, vec![Box::new(|chip: &Chip<'_>| chip.uio_in & 1 == 1)]);
+        h.enable(1);
+        // Image View On from a player (4) to the TV (0), then a poll of
+        // address 5, which nobody acknowledges.
+        let mut words = cec::message(4, 0, &[0x04]);
+        words.extend(cec::message(4, 5, &[]));
+        for &w in &words {
+            h.write(reg::txf(0), w);
+        }
+        h.ticks((STEP as usize) * (2 * 90 + 3 * 52 * 10) + 2000);
+        // 50 us steps of 4 clocks: 80,000 samples/s.
+        let got = sigrok("cec", &line.borrow(), 80_000, "cec:cec=0", "cec=st:byte:eom-0:eom-1:ack:nack:warning:frame");
+        assert_eq!(got, ["ST", "0x40", "EOM=N", "ACK", "0x04", "EOM=Y", "ACK", "40:04", "ST", "0x45", "EOM=Y", "NACK", "45"]);
+    })
+}
+
+#[test]
+fn jtag() -> TestResult {
+    use programs::jtag;
+    // TDI GPIO 8, TMS 9, TCK 10; TDO (input GPIO 8) is TDI looped back.
+    let program = jtag::probe(2, 2);
+    let mut pairs = vec![(true, false); 5]; // Test-Logic-Reset
+    pairs.extend([(false, false), (true, false), (true, false), (false, false), (false, false)]); // to Shift-IR
+    let ir = 0b1110u32;
+    pairs.extend((0..4).map(|i| (i == 3, ir >> i & 1 == 1)));
+    pairs.extend([(true, false), (false, false), (true, false), (false, false), (false, false)]); // Update-IR, Idle, to Shift-DR
+    let dr = 0xDEAD_BEEFu32;
+    pairs.extend((0..32).map(|i| (i == 31, dr >> i & 1 == 1)));
+    pairs.extend([(true, false), (false, false), (false, false)]); // Update-DR, Idle
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, side_base: 10, in_base: 8, ..Pins::default() } });
+        loopback(&mut h);
+        let lines = capture(&mut h, vec![output(0), output(1), output(2), input(0)]);
+        h.enable(1);
+        feed(&mut h, 0, &jtag::pack(&pairs), |_| {});
+        h.ticks(pairs.len() * 8 + 200);
+        let got = sigrok(
+            "jtag",
+            &lines.borrow(),
+            8_000_000,
+            "jtag:tdi=0:tms=1:tck=2:tdo=3",
+            "jtag=bitstring-tdi:bitstring-tdo:update-ir:update-dr",
+        );
+        let dr_bits = format!("{dr:032b} (0x{dr:x}), 32 bits");
+        assert_eq!(
+            got,
+            [
+                "IR TDI: 1110 (0xe), 4 bits".to_string(),
+                "IR TDO: 1110 (0xe), 4 bits".into(),
+                "UPDATE-IR".into(),
+                format!("DR TDI: {dr_bits}"),
+                format!("DR TDO: {dr_bits}"),
+                "UPDATE-DR".into(),
+            ]
+        );
+    })
+}
+
+#[test]
+fn usb_low_speed() -> TestResult {
+    use programs::usb;
+    // The link on SM0 drives D- GPIO 8 and D+ GPIO 9, looped back to the
+    // inputs for its end of packet detector and the receiver on SM1.
+    // 3 clocks a step, 11 steps a bit: 1.5 Mbit/s at 49.5 Msamples/s.
+    let (link, rx) = (usb::half_duplex(11, 3, 5), usb::rx(11, 5));
+    let setup = [0x80u8, 0x06, 0x00, 0x01, 0x00, 0x00, 0x12, 0x00];
+    let packets: Vec<Vec<u8>> = vec![
+        vec![0x2D, 0x00, 0x10], // SETUP to address 0, endpoint 0
+        [&[0xC3][..], &setup, &usb::crc16(&setup)].concat(),
+        vec![0xD2], // ACK
+        [&[0x4B][..], &[0xFF, 0xFF, 0xFF, 0xFD][..], &usb::crc16(&[0xFF, 0xFF, 0xFF, 0xFD])].concat(),
+    ];
+    with_chip(|mut h| {
+        h.load_into(0b01, &link);
+        h.load_into(0b10, &rx);
+        let pins = Pins { out_base: 8, set_base: 8, in_base: 8, ..Pins::default() };
+        h.configure(0, &link, SmSetup { clkdiv: 2, pins });
+        h.configure(1, &rx, SmSetup { clkdiv: 2, pins });
+        h.exec(0, instr!(set(pins, 1))); // idle J
+        h.external = Some(Box::new(|chip, _| chip.ui_in = (chip.ui_in & !0b1_1000) | (chip.uo_out & 0b11) << 3));
+        let lines = capture(&mut h, vec![output(0), output(1)]);
+        h.ticks(10);
+        h.enable(0b11);
+        let mut sink = Vec::new();
+        for p in &packets {
+            feed(&mut h, 0, &usb::frame(p), |h| {
+                drain(h, 1, &mut sink);
+                drain(h, 0, &mut sink);
+            });
+            for _ in 0..8 {
+                h.ticks(200);
+                drain(&mut h, 1, &mut sink);
+                drain(&mut h, 0, &mut sink);
+            }
+        }
+        let got = sigrok(
+            "usb",
+            &lines.borrow(),
+            49_500_000,
+            "usb_signalling:dp=1:dm=0:signalling=low-speed,usb_packet:signalling=low-speed",
+            "usb_packet",
+        );
+        // The decoder checks CRC5 and CRC16 and NRZI with stuff bits.
+        let crc = |p: &[u8]| u16::from_le_bytes([p[p.len() - 2], p[p.len() - 1]]);
+        let mut expected: Vec<String> = ["SYNC: 00000001", "PID: SETUP", "Address: 0", "Endpoint: 0", "CRC5: 0x02", "SETUP ADDR 0 EP 0", "SYNC: 00000001", "PID: DATA0"]
+            .map(String::from)
+            .to_vec();
+        expected.extend(setup.iter().map(|b| format!("Databyte: {b:02X}")));
+        expected.push(format!("CRC16: 0x{:04X}", crc(&packets[1])));
+        expected.extend(["DATA0 [ 80 06 00 01 00 00 12 00 ]", "SYNC: 00000001", "PID: ACK", "ACK", "SYNC: 00000001", "PID: DATA1"].map(String::from));
+        expected.extend(["FF", "FF", "FF", "FD"].map(|b| format!("Databyte: {b}")));
+        expected.push(format!("CRC16: 0x{:04X}", crc(&packets[3])));
+        expected.push("DATA1 [ FF FF FF FD ]".into());
+        assert_eq!(got, expected);
     })
 }

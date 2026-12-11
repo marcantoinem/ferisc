@@ -508,18 +508,21 @@ in its page.
 
 The tests above check each program against models written for ferisc. In
 `tests/sigrok.rs` the pads are recorded instead and decoded by sigrok's
-protocol decoders (libsigrokdecode, through `sigrok-cli` in
-`nix develop .#sim`), which share no code or assumptions with ferisc: a
-capture's sample rate is chosen so that the test's step rate becomes the
-protocol's real rate, so the decoders also check the timing. The tests
-compare the decoders' annotations (bytes, fields, ACKs, CRC verdicts and
-warnings) with what was sent. Covered: UART, SPI in all four modes, I2C
-(controller and target on one bus), CAN (stuffing, CRC-15, ACK), 1-Wire
-(reset, presence, READ ROM and its CRC), I2S, WS2812 and SK6812, DMX512,
-MIDI, Modbus RTU (request and response CRCs), S.BUS, S/PDIF, USB Power
-Delivery (4b5b, CRC-32, Hard Reset), Wiegand, NEC, RC5 and SIRC remotes
-(through a receiver model), LIN, MDIO and DALI. The captures stay in
-`target/tmp/sigrok/` to look at in PulseView.
+protocol decoders (libsigrokdecode, through `sigrok-cli` in `nix develop
+.#sim`), which share no code or assumptions with ferisc: a capture's
+sample rate is chosen so that the test's step rate becomes the protocol's
+real rate, so the decoders also check the timing. The tests compare the
+decoders' annotations (bytes, fields, ACKs, CRC verdicts and warnings)
+with what was sent. Covered (26 protocols, 22 tests): UART, SPI in all
+four modes, I2C (controller and target on one bus), CAN (stuffing, CRC-15,
+ACK), 1-Wire (reset, presence, READ ROM and its CRC), USB low speed (NRZI,
+stuff bits, CRC5 and CRC16), JTAG (TAP states, IR and DR scans), MDIO,
+I2S, TDM (DSP mode A: the host starts the data one bit late), WS2812 and
+SK6812, DMX512, MIDI, Modbus RTU (request and response CRCs), S.BUS,
+S/PDIF, USB Power Delivery (4b5b, CRC-32, Hard Reset), HDMI CEC (with a
+TV's ACKs), DALI, Wiegand, NEC, RC5 and SIRC remotes (through a receiver
+model), and LIN. The captures stay in `target/tmp/sigrok/` to look at in
+PulseView.
 
 Some patterns recur, and show how far the instruction set goes without new
 hardware:
