@@ -1,0 +1,33 @@
+[tasks]
+prove
+cover
+
+[options]
+multiclock on
+cover: mode cover
+cover: depth 40
+prove: mode prove
+prove: depth 8
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -sv -formal -DSYNTHESIS ferisc.sv ferisc_ram.sv ferisc_spi.sv
+read_verilog -sv -formal -DLATCH_CLOCK fifo.sv
+prep -top fifo_formal
+flatten
+cd fifo_formal
+connect -set p_wr dut.wr_ptr
+connect -set p_rd dut.rd_ptr
+connect -set p_mem dut.mem
+connect -set p_bank dut.latch_ram_0.ferisc_latch_ram_0.bank_odd
+cd ..
+opt_clean
+
+[files]
+../src/ferisc.sv
+../src/ferisc_ram.sv
+../src/ferisc_spi.sv
+fifo.sv
+fifo_held.vh

@@ -3,7 +3,7 @@ VIVADO ?= vivado
 CARGO ?= cargo
 SURFER ?= surfer
 
-.PHONY: all build test waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gds gds-check clean
+.PHONY: all build test formal waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gds gds-check clean
 all: bitstream
 
 build:
@@ -20,6 +20,14 @@ tt-test: tt-sources
 
 tt-lockstep: tt-sources
 	$(MAKE) -C test/lockstep
+
+# Formal proofs of the FIFO (flop and latch RAM) and of the CRC: formal/README.md
+# (Spade numbers the FIFO module after its generics: formal/fifo_held.vh
+# names it for formal/fifo.sv.)
+formal: tt-sources
+	grep -o 'module \\ferisc::fifo::fifo_held\[[0-9]*\]' src/ferisc.sv | head -n 1 \
+		| sed 's/^module /`define FIFO_HELD /' > formal/fifo_held.vh
+	cd formal && for proof in fifo fifo_latch crc; do sby -f $$proof.sby || exit 1; done
 
 gds: tt-sources
 	bash scripts/harden.sh

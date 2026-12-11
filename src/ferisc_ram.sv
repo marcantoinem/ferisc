@@ -77,6 +77,23 @@ module ferisc_latch_ram #(
         if (gate_odd) held_odd = data;
     end
 
+`ifdef FORMAL
+    // What makes the latches safe (formal/fifo_latch.sby proves it inside
+    // the FIFO): a write goes to a word of the parity of the open bank, and
+    // the bank that opens in the cycle after a write is the other one, so
+    // the word being written keeps its data until it closes.
+    reg f_past = 1'b0;
+    reg f_wrote = 1'b0;
+    reg f_parity = 1'b0;
+    always @(posedge clk) begin
+        f_past <= 1'b1;
+        f_wrote <= we;
+        f_parity <= addr[0];
+        if (f_past && we) assert(bank_odd == addr[0]);
+        if (f_past && f_wrote) assert(bank_odd != f_parity);
+    end
+`endif
+
     genvar i;
     generate
         for (i = 0; i < WORDS; i = i + 1) begin : word

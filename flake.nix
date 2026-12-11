@@ -35,6 +35,11 @@
           verilator
           iverilog
           (python313.withPackages (ps: with ps; [ cocotb pytest ]))
+          # Formal proofs (`make formal`)
+          sby
+          yosys
+          yices
+          bitwuzla
         ];
       };
 
