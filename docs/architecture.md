@@ -453,6 +453,17 @@ in its page.
 | HDLC | `hdlc::tx` | 1 | 16 | TX | flags, stuffing, CRC-16 |
 | 10BASE-T | `ethernet::tx`, `ethernet::rx` | 2 | 32, 19 | TD+/TD-, comparator | 802.3 encoding |
 | 10BASE-T bridge, 2 ports | `ethernet::tx`, `ethernet::rx` twice | 4 | 32, 19 | two pairs, two comparators | the host forwards frames both ways (`tests/ethernet.rs`) |
+| UART, any frame (7E1, 8E1, 8N2, 9-bit, ...) | `uart::tx_frame`, `uart::rx_frame` | 1 each | 7, 9 | TX, RX; parity computed by the host (`with_parity`, `check_parity`) | 8E2 looped back, UART decoder (`tests/more_protocols.rs`) |
+| I2S receiver (clock master) | `i2s::rx` | 1 | 11 | data in, BCLK and LRCLK (side-set) | I2S ADC model |
+| PDM microphone, PDM output | `pdm::mic`, `pdm::out` | 1 each | 2, 1 | clock (side-set) and data in; data out | microphone model; bit stream |
+| PWM, RC servo | `pwm::out` | 1 | 11 | SET pin | high and low times at 5 levels, 0 %, change on the fly |
+| Clock, pulse bursts (stepper STEP) | `clock::square`, `clock::burst` | 1 each | 2, 6 | side-set | periods, pulse counts, one word per burst |
+| Pulse width, HC-SR04 ranger | `pulse::high_width`, `pulse::ranger` | 1 each | 8, 10 | input (and `jmp_pin`); trigger on SET | widths from 7 to 1,001 clocks; sensor model |
+| Wiegand | `wiegand::tx`, `wiegand::rx` | 1 each | 9, 11 | D0, D1 | 26-bit H10301 frames looped back, pulses on the wire |
+| 74HC595, 74HC165 chains | `shift_register::out`, `shift_register::input` | 1 each | 5, 6 | data, clock and latch or load (side-set) | models of both chips |
+| DHT11 / DHT22 | `dht::read` | 1 | 23 | one open-drain pin (GPIO 0 to 7) | DHT22 model: start pulse, response, 40 bits, checksum |
+| DCC (model railway) | `dcc::tx` | 1 | 9 | two opposite outputs to an H-bridge | half-bit widths of a speed and an idle packet |
+| SENT (SAE J2716) | `sent::tx` | 1 | 10 | output | synchronisation pulse and nibble periods |
 
 Some patterns recur, and show how far the instruction set goes without new
 hardware:

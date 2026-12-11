@@ -5,6 +5,9 @@
 //! `CLKDIV + 1` system clock cycles.
 
 pub mod can;
+pub mod clock;
+pub mod dcc;
+pub mod dht;
 pub mod dmx512;
 pub mod ethernet;
 pub mod hdlc;
@@ -14,10 +17,16 @@ pub mod jtag;
 pub mod mil1553;
 pub mod nec;
 pub mod onewire;
+pub mod pdm;
 pub mod ps2;
+pub mod pulse;
+pub mod pwm;
 pub mod quadrature;
+pub mod sent;
+pub mod shift_register;
 pub mod spi;
 pub mod swd;
 pub mod uart;
 pub mod usb;
+pub mod wiegand;
 pub mod ws2812;

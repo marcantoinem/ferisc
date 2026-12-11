@@ -65,3 +65,86 @@ pub fn rx(steps_per_bit: u8, framing_error_irq: u8) {
         }
     }
 }
+
+/// Transmitter of frames of `data_bits` bits (1 to 32, least significant
+/// first) and 1 or 2 stop bits, `steps_per_bit` steps per bit (2 to 33).
+/// For a parity bit, send one more data bit: [`with_parity`] adds it
+/// (7E1 is `data_bits` 8 with even parity over 7 bits; 8E1 and Modbus RTU
+/// are 9; 9-bit multiprocessor mode is 9). Pins as for [`tx`].
+#[program(out_count = 1, set_count = 1)]
+pub fn tx_frame(steps_per_bit: u8, data_bits: u8, stop_bits: u8) {
+    assert!((2..=33).contains(&steps_per_bit), "uart::tx_frame: 2 to 33 steps per bit");
+    assert!((1..=32).contains(&data_bits), "uart::tx_frame: 1 to 32 data bits");
+    assert!((1..=2).contains(&stop_bits), "uart::tx_frame: 1 or 2 stop bits");
+    let hold = steps_per_bit - 2;
+    loop {
+        pull();
+        set(pins, 0).delay(hold);
+        x = data_bits - 1;
+        for _ in 0..=x {
+            shift_out(pins, 1).delay(hold);
+        }
+        set(pins, 1).delay(hold);
+        if stop_bits == 2 {
+            nop().delay(steps_per_bit - 1);
+        }
+    }
+}
+
+/// Receiver of frames of `data_bits` bits (1 to 32), `steps_per_bit` steps
+/// per bit (even, 4 to 22). The bits arrive at the top of each word: shift
+/// it right by `32 - data_bits`. Pins and framing errors as for [`rx`].
+#[program]
+pub fn rx_frame(steps_per_bit: u8, data_bits: u8, framing_error_irq: u8) {
+    assert!(
+        steps_per_bit.is_multiple_of(2) && (4..=22).contains(&steps_per_bit),
+        "uart::rx_frame: even, 4 to 22 steps per bit"
+    );
+    assert!((1..=32).contains(&data_bits), "uart::rx_frame: 1 to 32 data bits");
+    loop {
+        wait(pin(0) == 0);
+        #[delay(steps_per_bit + steps_per_bit / 2 - 2)]
+        x = data_bits - 1;
+        #[delay(steps_per_bit - 2)]
+        for _ in 0..=x {
+            shift_in(pins, 1);
+        }
+        if jmp_pin() {
+            push();
+        } else {
+            irq_set(framing_error_irq);
+            wait(pin(0) == 1);
+        }
+    }
+}
+
+/// Parity of a frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Parity {
+    /// The data and parity bits hold an even number of ones.
+    Even,
+    /// An odd number.
+    Odd,
+}
+
+/// `value` (its low `bits` bits) with a parity bit above them.
+pub const fn with_parity(value: u32, bits: u8, parity: Parity) -> u32 {
+    let data = value & ((1u64 << bits) - 1) as u32;
+    let ones = data.count_ones() & 1;
+    let bit = match parity {
+        Parity::Even => ones,
+        Parity::Odd => ones ^ 1,
+    };
+    data | bit << bits
+}
+
+/// Checks and drops the parity bit of a frame of `bits` data bits plus
+/// parity, as [`rx_frame`] returns it already shifted down.
+pub const fn check_parity(frame: u32, bits: u8, parity: Parity) -> Option<u32> {
+    let data = frame & ((1u64 << bits) - 1) as u32;
+    if with_parity(data, bits, parity) == frame & ((1u64 << (bits + 1)) - 1) as u32 {
+        Some(data)
+    } else {
+        None
+    }
+}
