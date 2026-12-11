@@ -14,6 +14,8 @@ use super::bits::sat_add32;
 /// Decoded per-state-machine configuration (see docs/architecture.md).
 pub struct SmConfig {
     clkdiv: uint<16>,
+    // Fractional part of the divider, in 1/256 of a clock cycle.
+    clkfrac: uint<8>,
     wrap_bottom: uint<8>,
     wrap_top: uint<8>,
     jmp_pin: uint<4>,
@@ -124,10 +126,26 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     // ---------------------------------------------------------------- timing
     let running = i.enable || i.forced.is_some();
 
-    decl div_counter;
-    let tick = div_counter == 0u16;
-    reg(clk) div_counter: uint<16> reset(rst: 0u16) =
-        if i.restart { 0u16 } else if i.hold { div_counter } else if tick { cfg.clkdiv } else { div_counter -. 1u16 };
+    // One step every clkdiv + 1 + clkfrac / 256 cycles on average: the
+    // fraction adds up at each step, and each time it passes a whole cycle
+    // the next interval gets one cycle more. With clkfrac = 0 the sum stays
+    // at 0 and every interval is clkdiv + 1 cycles.
+    decl div_counter, div_frac;
+    let tick = div_counter == 0u17;
+    let frac_sum: uint<9> = zext(div_frac) + zext(cfg.clkfrac);
+    let frac_carry: uint<17> = zext(frac_sum >> 8u9);
+    reg(clk) div_counter: uint<17> reset(rst: 0u17) =
+        if i.restart {
+            0u17
+        } else if i.hold {
+            div_counter
+        } else if tick {
+            trunc(zext::<16, 17>(cfg.clkdiv) + frac_carry)
+        } else {
+            div_counter -. 1u17
+        };
+    reg(clk) div_frac: uint<8> reset(rst: 0u8) =
+        if i.restart { 0u8 } else if i.hold || !tick { div_frac } else { trunc(frac_sum) };
 
     let step = tick && running && !i.restart && !i.hold;
 

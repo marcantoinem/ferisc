@@ -55,7 +55,7 @@ fn program_memory_roundtrip() -> TestResult {
         h.write(reg::pinctrl(1), 0xFFFF_FFFF);
         assert_eq!(h.read(reg::pinctrl(1)), 0x0F7F_FFFF);
         h.write(reg::clkdiv(0), 0x1234_5678);
-        assert_eq!(h.read(reg::clkdiv(0)), 0x5678);
+        assert_eq!(h.read(reg::clkdiv(0)), 0x34_5678);
     })
 }
 
@@ -375,7 +375,7 @@ fn host_port_at_every_sck_speed() -> TestResult {
             // (Not the FIFO link bit: it would take an RX FIFO from the host.)
             let config: Vec<u32> = (0..3).map(|_| random() & !(1 << 4)).collect();
             h.write_burst(reg::clkdiv(2), &config);
-            let masks = [0xFFFF, 0x003F_FFFF, 0x001F_1F7F];
+            let masks = [0x00FF_FFFF, 0x003F_FFFF, 0x001F_1F7F];
             let expected: Vec<u32> = config.iter().zip(masks).map(|(c, m)| c & m).collect();
             assert_eq!(h.read_burst(reg::clkdiv(2), 3), expected, "{what}");
             // Program memory of state machine 3, a page in one burst.
@@ -1206,4 +1206,93 @@ fn host_quad_mode() -> TestResult {
         assert_eq!(h.read(reg::HOST_CFG), 0);
         assert_eq!(h.read(reg::ID), ID_VALUE);
     })
+}
+
+/// One step high, one step low (and the jump back, if the loop needs one).
+#[program(set_count = 1)]
+fn square_wave() {
+    loop {
+        set(pins, 1);
+        set(pins, 0);
+    }
+}
+
+/// Cycles at which SET pin 0 (GPIO 8) rises while SM0 runs `square_wave`
+/// for `cycles` cycles with the divider `clkdiv` + `frac` / 256.
+fn rising_edges(
+    clkdiv: u16,
+    frac: u8,
+    cycles: usize,
+) -> Result<Vec<u64>, Box<dyn std::error::Error>> {
+    let edges = Rc::new(RefCell::new(Vec::new()));
+    let log = edges.clone();
+    with_chip(|mut h| {
+        let program = square_wave();
+        h.load(&program);
+        let pins = Pins {
+            set_base: 8,
+            ..Pins::default()
+        };
+        h.configure(0, &program, SmSetup { clkdiv, pins });
+        h.set_clkdiv(0, clkdiv, frac);
+        let mut last = 0;
+        h.monitor = Some(Box::new(move |chip, cycle| {
+            let level = chip.uo_out & 1;
+            if level == 1 && last == 0 {
+                log.borrow_mut().push(cycle);
+            }
+            last = level;
+        }));
+        h.enable(1);
+        h.ticks(cycles);
+    })?;
+    Ok(edges.take())
+}
+
+#[test]
+fn fractional_clock_divider() -> TestResult {
+    for clkdiv in [0u16, 1, 4] {
+        // Without a fraction every step takes clkdiv + 1 cycles, as before.
+        let edges = rising_edges(clkdiv, 0, 600)?;
+        let gaps: Vec<u64> = edges.windows(2).map(|w| w[1] - w[0]).collect();
+        let steps = gaps[0] / (u64::from(clkdiv) + 1);
+        assert!(gaps.iter().all(|&g| g == gaps[0]), "clkdiv {clkdiv}: {gaps:?}");
+        assert_eq!(gaps[0], steps * (u64::from(clkdiv) + 1));
+
+        for frac in [1u8, 0x40, 0x80, 0xC5, 0xFF] {
+            // 256 loops: the fraction adds up to exactly `frac` cycles per
+            // 256 steps, so the time they take is exact.
+            let period = 256 * (u64::from(clkdiv) + 1) + u64::from(frac); // in 1/256 cycle
+            let cycles = (300 * steps * period / 256 + 200) as usize;
+            let edges = rising_edges(clkdiv, frac, cycles)?;
+            assert!(edges.len() > 257, "clkdiv {clkdiv} frac {frac}: {} edges", edges.len());
+            for start in [0, 7, 40] {
+                assert_eq!(
+                    edges[start + 256] - edges[start],
+                    steps * period,
+                    "clkdiv {clkdiv} frac {frac:#x}: 256 loops from loop {start}"
+                );
+            }
+            // And each loop is as close to the average as whole cycles allow.
+            let low = steps * period / 256;
+            for w in edges.windows(2) {
+                let gap = w[1] - w[0];
+                assert!(
+                    gap == low || gap == low + 1,
+                    "clkdiv {clkdiv} frac {frac:#x}: a loop of {gap} cycles, average {}",
+                    steps as f64 * period as f64 / 256.0
+                );
+            }
+        }
+    }
+
+    // The register value for a step rate, rounded to 1/256 cycle: I2S at
+    // 48 kHz with 64 bits per frame and 2 steps per bit from 60 MHz is
+    // 6.144 MHz, 9.765625 cycles per step.
+    let value = ferisc::config::clock_divider(60_000_000, 6_144_000).unwrap();
+    assert_eq!(value, 8 | 196 << 16);
+    assert_eq!(ferisc::config::clock_divider(60_000_000, 60_000_000), Some(0));
+    assert_eq!(ferisc::config::clock_divider(60_000_000, 600), None, "over 65,536 cycles");
+    assert_eq!(ferisc::config::clock_divider(60_000_000, 120_000_000), None, "under a cycle");
+    Ok(())
 }

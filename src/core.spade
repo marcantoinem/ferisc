@@ -17,7 +17,7 @@ fn addr_padout() -> uint<7> { 36u7 }
 fn addr_padin() -> uint<7> { 37u7 }
 fn addr_id() -> uint<7> { 38u7 }
 fn addr_fdebug() -> uint<7> { 39u7 }
-fn id_value() -> uint<32> { 1179779081u32 } // 0x46520009
+fn id_value() -> uint<32> { 1179779082u32 } // 0x4652000A
 fn addr_imem_page() -> uint<7> { 76u7 }
 fn reset_imem_page() -> uint<8> { 240u8 } // page 0, all state machines
 fn addr_host_cfg() -> uint<7> { 77u7 }
@@ -59,6 +59,7 @@ fn decode_config(
     let poly = if flag(codectrl, 14u32) { crcpoly } else { codectrl & 4294901760u32 }; // 0xFFFF0000
     SmConfig$(
         clkdiv: trunc(clkdiv),
+        clkfrac: field(clkdiv, 16u32),
         wrap_bottom: field(execctrl, 0u32),
         wrap_top: field(execctrl, 8u32),
         jmp_pin: field(execctrl, 16u32),
@@ -137,7 +138,7 @@ entity slot<#uint D, #uint AW>(
     let n7: uint<7> = zext(n);
     let cfg_base: uint<7> = 48u7 +. (n7 << 2u7);
     reg(clk) clkdiv: uint<32> reset(rst: 0u32) =
-        if wr_addr == Some(cfg_base) { wr_data & 65535u32 } else { clkdiv };
+        if wr_addr == Some(cfg_base) { wr_data & 16777215u32 } else { clkdiv }; // [23:0]
     reg(clk) execctrl: uint<32> reset(rst: reset_execctrl()) =
         if wr_addr == Some(cfg_base +. 1u7) { wr_data & 4194303u32 } else { execctrl }; // 0x003FFFFF
     reg(clk) shiftctrl: uint<32> reset(rst: reset_shiftctrl()) =

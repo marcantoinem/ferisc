@@ -14,8 +14,9 @@ Each state machine has:
 - 32-bit scratch registers `X` and `Y`, and input and output shift
   registers `ISR` and `OSR`;
 - a TX and an RX FIFO of 32-bit words to the host, 8 words deep;
-- a 16-bit clock divider: one step every `CLKDIV + 1` cycles of the 60 MHz
-  clock;
+- a 16.8 fractional clock divider: one step every `CLKDIV + 1` cycles of the
+  60 MHz clock plus 0 to 255/256 of a cycle on average (exact 48 kHz audio
+  bit clocks, odd baud rates);
 - a line coder for serial lines: bit stuffing, NRZI, Manchester, a CRC (any
   polynomial up to 32 bits: CRC-5 and CRC-16 of USB, CRC-15 of CAN, CRC-17
   and CRC-21 of CAN FD, CRC-24, CRC-32 of IEEE 802.3, CRC-32C) and
@@ -172,11 +173,11 @@ then, and a word that was fetched but never clocked stays in its FIFO.
 | 0x23 | `IRQ_FORCE` | W | Write 1 to set IRQ flags |
 | 0x24 | `PADOUT` | R | `[15:0]` GPIO outputs, `[31:16]` directions |
 | 0x25 | `PADIN` | R | `[15:0]` GPIO inputs |
-| 0x26 | `ID` | R | `0x46520009` |
+| 0x26 | `ID` | R | `0x4652000A` |
 | 0x27 | `FDEBUG` | RW | Sticky, write 1 to clear: `[3:0]` host read an empty RX FIFO, `[11:8]` SM stalled on a full RX FIFO or dropped a word, `[19:16]` host wrote a full TX FIFO, `[27:24]` SM stalled on an empty TX FIFO |
 | 0x28 + n | `TXF[n]` | W | Push to the TX FIFO of SM n |
 | 0x2C + n | `RXF[n]` | R | Pop from the RX FIFO of SM n (0 when empty) |
-| 0x30 + 4n | `CLKDIV[n]` | RW | `[15:0]` clock divider |
+| 0x30 + 4n | `CLKDIV[n]` | RW | `[15:0]` clock divider (whole cycles - 1), `[23:16]` fraction in 1/256 cycle: one step every `[15:0] + 1 + [23:16] / 256` cycles on average |
 | 0x31 + 4n | `EXECCTRL[n]` | RW | `[7:0]` wrap_bottom, `[15:8]` wrap_top, `[19:16]` jmp_pin, `[20]` jmp_irq, `[21]` wait_timeout |
 | 0x32 + 4n | `SHIFTCTRL[n]` | RW | `[0]` autopush, `[1]` autopull, `[2]` in right, `[3]` out right, `[4]` tx_link, `[6:5]` its source SM, `[12:8]` push threshold, `[20:16]` pull threshold (0 = 32) |
 | 0x33 + 4n | `PINCTRL[n]` | RW | `[3:0]` out_base, `[8:4]` out_count, `[12:9]` set_base, `[15:13]` set_count, `[19:16]` side_base, `[22:20]` side_count, `[27:24]` in_base |
@@ -198,7 +199,7 @@ After reset every state machine is disabled with `CLKDIV = 0`,
 2. From the RP2350, use SPI mode 0 on `ui[0]` (SCK), `ui[1]` (CS),
    `ui[2]` (MOSI) and `uo[7]` (MISO), at any SCK up to the system clock.
 3. Read `ID`: send `0x26` and a dummy byte, then clock 32 bits. MISO
-   returns `0x46520009`.
+   returns `0x4652000A`.
 4. Load a 115,200 baud UART transmitter on SM0, with TX on GPIO 8
    (`uo[0]`):
    - write `0x80`, then the 6 instructions `0x80A0 0xE600 0xE027 0x6601

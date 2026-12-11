@@ -83,9 +83,18 @@ the instruction's own pin write.
 
 ## Timing
 
-Each state machine has a 16-bit clock divider `CLKDIV`. It executes one
-step every `CLKDIV + 1` system clock cycles, so `CLKDIV = 0` runs at full
-speed. A step either issues an instruction or burns one delay cycle.
+Each state machine has a clock divider `CLKDIV`: 16 bits of whole cycles in
+`[15:0]` and 8 bits of fraction in `[23:16]`. It executes one step every
+`CLKDIV[15:0] + 1 + CLKDIV[23:16] / 256` system clock cycles on average, so
+`CLKDIV = 0` runs at full speed. The fraction adds up at every step, and
+each time the sum passes a whole cycle the next step comes one cycle later:
+steps are `[15:0] + 1` or `[15:0] + 2` cycles apart, and any 256 steps take
+exactly `256 * ([15:0] + 1) + [23:16]` cycles. With a fraction of 0 every
+step is `[15:0] + 1` cycles apart. This gives rates that are not a whole
+fraction of 60 MHz, such as the 6.144 MHz bit clock of 48 kHz audio
+(`CLKDIV = 0x00C40008`, 9.765625 cycles). `ferisc::config::clock_divider`
+computes the value for a rate. A step either issues an instruction or burns
+one delay cycle.
 
 An instruction normally takes one step. It takes more steps when it stalls
 (`wait`, blocking `push`/`pull`, autopull or autopush on a full or empty

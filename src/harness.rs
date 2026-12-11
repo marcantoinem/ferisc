@@ -66,7 +66,7 @@ pub mod reg {
     pub const HOST_CFG: u8 = 0x4D;
 }
 
-pub const ID_VALUE: u32 = 0x4652_0009;
+pub const ID_VALUE: u32 = 0x4652_000A;
 
 /// Depth of the TX and RX FIFOs of each state machine (the `slot` generics in
 /// src/core.spade).
@@ -319,6 +319,12 @@ impl<'a> Harness<'a> {
         self.write(reg::pinctrl(sm), r.pinctrl);
         self.write(reg::codectrl(sm), r.codectrl);
         self.write(reg::crcpoly(sm), r.crcpoly);
+    }
+
+    /// Sets the clock divider of state machine `sm`: one step every
+    /// `clkdiv + 1 + frac / 256` cycles on average.
+    pub fn set_clkdiv(&mut self, sm: u8, clkdiv: u16, frac: u8) {
+        self.write(reg::clkdiv(sm), u32::from(clkdiv) | u32::from(frac) << 16);
     }
 
     /// Runs one instruction on a state machine through `EXEC`.

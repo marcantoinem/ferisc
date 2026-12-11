@@ -108,6 +108,24 @@ impl Coder {
 /// Polynomial of the CRC-32 of IEEE 802.3, the reset value of `CRCPOLY`.
 pub const CRC32_IEEE: u32 = 0x04C1_1DB7;
 
+/// `CLKDIV` for one step at `step_hz` with a system clock of `clk_hz`: the
+/// step period, `clk_hz / step_hz` cycles rounded to 1/256 of a cycle, goes
+/// in as `[15:0]` = whole cycles - 1 and `[23:16]` = the fraction. Steps then
+/// come every `[15:0] + 1` or `[15:0] + 2` cycles, at the right rate on
+/// average. `None` when the period is under one cycle or over 65,536.
+pub fn clock_divider(clk_hz: u64, step_hz: u64) -> Option<u32> {
+    if step_hz == 0 {
+        return None;
+    }
+    // Period in 1/256 of a cycle, rounded to the nearest.
+    let period = (u128::from(clk_hz) * 256 + u128::from(step_hz) / 2) / u128::from(step_hz);
+    let whole = period >> 8;
+    if !(1..=65_536).contains(&whole) {
+        return None;
+    }
+    Some(((whole - 1) as u32) | ((period & 255) as u32) << 16)
+}
+
 /// What a program expects of its state machine besides its code. The side-set
 /// width is [`Program::side_count`](crate::Program::side_count).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
