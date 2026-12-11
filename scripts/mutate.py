@@ -20,6 +20,7 @@ stopped and resumed) and mutation/report.md.
 import argparse
 import json
 import random
+import signal
 import re
 import subprocess
 import sys
@@ -30,6 +31,7 @@ from pathlib import Path
 FILES = ["src/core.spade", "src/sm.spade", "src/fifo.spade", "src/ram.spade",
          "src/host.spade", "src/bits.spade", "src/main.spade"]
 TESTS = ["coder", "protocols", "ethernet", "integration"]  # fastest first
+PROOFS = ["bits", "crc", "fifo", "fifo_latch"]  # formal/*.sby, with --formal
 
 # (name, pattern, replacement). Patterns need spaces or word boundaries
 # around them so they never hit generics (uint<32>), shifts or arrows.
@@ -98,12 +100,37 @@ def run(cmd, root, timeout):
         return None, "timeout"
 
 
+def prove(root, timeout):
+    """Runs the formal proofs on the mutant (`make formal` without make)."""
+    sv = (root / "build/spade.sv").read_text()
+    (root / "src/ferisc.sv").write_text(sv)
+    fifo = re.search(r"module (\\ferisc::fifo::fifo_held\[\d+\])", sv)
+    if fifo:
+        (root / "formal/fifo_held.vh").write_text(f"`define FIFO_HELD {fifo.group(1)}\n")
+    for proof in PROOFS:
+        code, log = run(["sby", "-f", f"{proof}.sby"], root / "formal", timeout)
+        # sby: 2 = an assertion fails, 4 = the induction no longer holds.
+        if code in (2, 4):
+            return "killed", f"proof {proof}", log
+        if code != 0:
+            return "survived", f"proof {proof} did not run ({code})", log
+    return "survived", None, ""
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--count", type=int, default=150)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--timeout", type=int, default=900, help="seconds per test run")
+    ap.add_argument("--formal", action="store_true",
+                    help="also run the formal proofs on mutants the tests miss")
+    ap.add_argument("--recheck", action="store_true",
+                    help="test the survivors of an earlier run again (with --formal)")
+    ap.add_argument("--max-seconds", type=int, default=0,
+                    help="stop between mutants after this long (resume later)")
     args = ap.parse_args()
+    # Killed from outside: leave the source as it was (the `finally` below).
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     root = Path.cwd()
     outdir = root / "mutation"
     outdir.mkdir(exist_ok=True)
@@ -114,15 +141,23 @@ def main():
             r = json.loads(l)
             done[r["id"]] = r
 
+    if args.recheck:
+        done = {k: r for k, r in done.items()
+                if r["status"] != "survived" or r.get("formal") == args.formal}
+
     all_sites = sites(root)
     random.Random(args.seed).shuffle(all_sites)
     chosen = all_sites[:args.count]
     print(f"{len(all_sites)} mutation sites, testing {len(chosen)}", flush=True)
 
+    started = time.time()
     for k, mut in enumerate(chosen):
         mid = f'{mut["file"]}:{mut["line"]}:{mut["col"]}:{mut["op"]}'
         if mid in done:
             continue
+        if args.max_seconds and time.time() - started > args.max_seconds:
+            print("time is up, run again to resume", flush=True)
+            break
         path = root / mut["file"]
         original = path.read_text()
         t0 = time.time()
@@ -146,11 +181,13 @@ def main():
                         else:
                             status, test = "killed", t
                         break
+                if status == "survived" and args.formal:
+                    status, test, log = prove(root, args.timeout)
         finally:
             path.write_text(original)
         r = dict(id=mid, file=mut["file"], line=mut["line"], op=mut["op"],
                  old=mut["old"], new=mut["new"], text=text, status=status,
-                 test=test, seconds=round(time.time() - t0),
+                 test=test, seconds=round(time.time() - t0), formal=args.formal,
                  log=log[-600:] if status != "survived" else "")
         with results_path.open("a") as fp:
             fp.write(json.dumps(r) + "\n")
@@ -165,7 +202,9 @@ def main():
     lines = ["# Mutation testing of the RTL", "",
              f"{len(rs)} mutants, {len(rs) - len(valid)} rejected by the compiler, "
              f"{len(valid)} valid: **{len(killed)} killed "
-             f"({100 * len(killed) / max(1, len(valid)):.1f} %)**.", "",
+             f"({100 * len(killed) / max(1, len(valid)):.1f} %)**, "
+             f"{sum((r['test'] or '').startswith('proof') for r in killed)} of them "
+             "by a formal proof only.", "",
              "| File | Valid | Killed |", "|---|---|---|"]
     for f in FILES:
         v = [r for r in valid if r["file"] == f]
@@ -174,7 +213,8 @@ def main():
     lines += ["", "## Survivors", "", "| Where | Change | Line after the change |", "|---|---|---|"]
     for r in valid:
         if r["status"] == "survived":
-            lines.append(f"| {r['file']}:{r['line']} | `{r['old']}` -> `{r['new']}` | `{r['text']}` |")
+            text = r["text"].replace("|", "\\|")
+            lines.append(f"| {r['file']}:{r['line']} | `{r['old']}` -> `{r['new']}` | `{text}` |")
     (outdir / "report.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines[:3]))
 

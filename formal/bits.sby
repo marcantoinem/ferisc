@@ -1,0 +1,17 @@
+[options]
+mode prove
+depth 1
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read_verilog -sv -formal -DSYNTHESIS ferisc.sv ferisc_ram.sv ferisc_spi.sv
+read_verilog -sv -formal bits.sv
+prep -top bits_formal
+
+[files]
+../src/ferisc.sv
+../src/ferisc_ram.sv
+../src/ferisc_spi.sv
+bits.sv

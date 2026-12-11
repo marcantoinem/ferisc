@@ -234,8 +234,14 @@ fn fifo_order_and_capacity() -> TestResult {
                 h.write(reg::txf(sm), 100 + w);
             }
             assert_ne!(h.read(reg::FSTAT) & full_bit, 0, "TX FIFO {sm} full");
+            assert_eq!(
+                h.read(reg::FDEBUG),
+                1 << (16 + sm),
+                "host wrote to the full TX FIFO {sm}"
+            );
             h.enable(1 << sm);
             h.ticks(80);
+            assert_eq!(h.read(reg::FSTAT) & 0xF, 1 << sm, "RX FIFO {sm} full");
             // TX empties into RX (as deep) while the state machine drains it;
             // the words pushed while TX was full were dropped.
             let got: Vec<u32> = (0..depth).map(|_| h.read(reg::rxf(sm))).collect();
@@ -661,12 +667,15 @@ fn spi_master_loopback() -> TestResult {
 
 #[test]
 fn jmp_on_an_irq_flag() -> TestResult {
-    // Every turn checks IRQ flag 3 and pushes a word when it was set.
+    // Every turn checks IRQ flag 3 and pushes a word when it was set. (No
+    // `mov isr` in the loop: its destination field reads like the `pin`
+    // condition of a jump, and must not clear the flag either.)
     let program = code! {
         jmp_irq = 3;
+        x = !null;
         loop {
             if jmp_pin() {
-                isr = !null;
+                shift_in(x, 32);
                 push();
             }
         }
@@ -1295,4 +1304,62 @@ fn fractional_clock_divider() -> TestResult {
     assert_eq!(ferisc::config::clock_divider(60_000_000, 600), None, "over 65,536 cycles");
     assert_eq!(ferisc::config::clock_divider(60_000_000, 120_000_000), None, "under a cycle");
     Ok(())
+}
+
+#[test]
+fn push_if_full_at_the_threshold() -> TestResult {
+    // Four bits per `in`, threshold 8: the second `in` reaches it exactly,
+    // so each word holds two nibbles, never three.
+    let program = code! {
+        shift(push_threshold = 8);
+        x = 15;
+        loop {
+            shift_in(x, 4);
+            push().if_full();
+        }
+    };
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup::default());
+        h.enable(1);
+        h.ticks(40);
+        h.enable(0);
+        let words: Vec<u32> = (0..3).map(|_| h.read(reg::rxf(0))).collect();
+        assert!(
+            words.iter().all(|w| w.count_ones() == 8),
+            "8 bits per word: {words:x?}"
+        );
+    })
+}
+
+#[test]
+fn restart_clears_the_registers() -> TestResult {
+    // A CRC that keeps all 32 bits, so a load of ones stays ones.
+    let program = code! {
+        coder(crc32);
+        loop {}
+    };
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup::default());
+        let read_back = |h: &mut Harness<'_>| {
+            let mut words = Vec::new();
+            for statement in [instr!(isr = x), instr!(isr = y), instr!(isr = crc)] {
+                h.exec(0, statement);
+                h.exec(0, instr!(push()));
+                words.push(h.read(reg::rxf(0)));
+            }
+            words
+        };
+        h.exec(0, instr!(x = !null));
+        h.exec(0, instr!(y = !null));
+        h.exec(0, instr!(crc = !null));
+        assert_eq!(read_back(&mut h), [u32::MAX; 3], "X, Y and CRC loaded");
+        h.exec(0, instr!(x = !null));
+        h.exec(0, instr!(y = !null));
+        h.exec(0, instr!(crc = !null));
+        h.restart(1, 0);
+        h.ticks(4);
+        assert_eq!(read_back(&mut h), [0; 3], "X, Y and CRC after a restart");
+    })
 }

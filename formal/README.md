@@ -18,6 +18,7 @@ a 17-bit CRC, ...).
 |---|---|---|
 | `fifo.sby` | The FIFO (8 words, any depth 1 to 8) never loses, duplicates or reorders a word; empty, full and head are always right, through any mix of pushes, pops and flushes. | k-induction against a reference queue, simulation RAM model (flops). |
 | `fifo_latch.sby` | The same with the real latch RAM of the chip (two master latch banks, word latches), with both clock phases. Also proves the invariant that makes the latches safe: a write always goes to the open bank, and the next write goes to the other one. | k-induction, `multiclock on`, the assertions in `src/ferisc_ram.sv` (`ifdef FORMAL`). |
+| `bits.sby` | The rotators, masks, bit reversals and the capped counter add of `src/bits.spade` (shifts, pin groups, shift counters) equal their plain definition for every input. | Exhaustive (SMT). |
 | `crc.sby` | For every polynomial of every width from 1 to 32 bits, every state and every input bit: one step of the register is one step of the textbook w-bit CRC (so after any message the top w bits are its CRC), the load mask keeps exactly the CRC bits, and bits below the CRC stay 0. | Exhaustive (SMT) on `crc_step` and `crc_mask`. |
 
 The proofs assume a reset of at least two cycles with nothing pushed during
@@ -36,5 +37,31 @@ repository, since it edits the sources:
 
     cp -a . /tmp/ferisc-mut && cd /tmp/ferisc-mut
     nix develop .#sim -c python3 scripts/mutate.py --count 150 --seed 1
+    nix develop .#sim -c python3 scripts/mutate.py --count 150 --seed 1 --formal --recheck
 
-The report goes to `mutation/report.md`, with the list of survivors.
+The second run puts the survivors through the formal proofs too. The
+report goes to `mutation/report.md`, with the list of survivors. A run
+stops cleanly between mutants with `--max-seconds` and resumes where it was.
+
+### Result (December 2026, 150 mutants, seed 1)
+
+148 mutants compiled. The chip tests alone killed 123 (83 %). The survivors
+showed four real gaps, now covered: the bit helpers (now proven by
+`bits.sby`, 9 mutants), `push iffull` exactly at the threshold, the
+per-state-machine FSTAT and FDEBUG bits, the IRQ flag cleared by a taken
+`jmp pin` with `jmp_irq` (the test's `mov isr` cleared it by accident in the
+mutant), and X, Y and the CRC cleared by a restart. With them, **138 of 148
+are killed (93 %)**. The 10 left change nothing that can be observed:
+
+| Mutant | Why nothing changes |
+|---|---|
+| `is_op` shift 13 -> 12 (`sm.spade`) | Function no longer used. |
+| `push_need` with `>` instead of `>=` | At equality both give 0. |
+| `low_mask32` with `n >= 33` | `n` is at most 32, and n = 32 gives all ones either way. |
+| `sat_add32` with `sum > 32` | At 32 both give 32. |
+| FIFO write data `unwrap_or(1)` | Only used when nothing is written. |
+| `rst` register initial value (`main.spade`) | Simulation start value; the reset pin sets it. |
+| `pull noblock` on an empty FIFO also pops | A pop of an empty FIFO does nothing (proven by `fifo.sby`). |
+| `side_count` 6 or 7 clamped to 4 | Out of range (0 to 5), never generated. |
+| `wait` on reserved source 3 | Reserved encoding, never generated. |
+| Resync half period with `bit_steps = 0` | One step per bit: resync has nothing to centre. |
