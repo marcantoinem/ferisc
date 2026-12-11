@@ -90,6 +90,32 @@ fn codectrl_register() -> TestResult {
     })
 }
 
+#[test]
+fn crcpoly_register() -> TestResult {
+    with_chip(|mut h| {
+        for sm in 0..4 {
+            assert_eq!(h.read(reg::crcpoly(sm)), CRC32_POLY, "IEEE 802.3 after reset");
+        }
+        h.write(reg::crcpoly(1), 0x1EDC_6F41);
+        assert_eq!(h.read(reg::crcpoly(1)), 0x1EDC_6F41);
+        assert_eq!(h.read(reg::crcpoly(0)), CRC32_POLY);
+        assert_eq!(h.read(reg::crcpoly(2)), CRC32_POLY);
+        let coder = Coder {
+            crc32: true,
+            ..Coder::default()
+        };
+        assert_eq!(coder.crcpoly(), CRC32_POLY, "0 stands for IEEE 802.3");
+        assert_eq!(
+            Coder {
+                crc_poly32: 0x1EDC_6F41,
+                ..coder
+            }
+            .crcpoly(),
+            0x1EDC_6F41
+        );
+    })
+}
+
 /// Sends a bit count, then that many bits and their CRC-15, bit-stuffed.
 fn can_tx_program(bit_steps: u8) -> Program {
     code! {
@@ -722,6 +748,40 @@ fn manchester_rx() -> TestResult {
         assert_eq!(manchester_decode(&broken), Err(index));
         let (_, irq) = run_rx(coder, false, false, broken, true, count)?;
         assert_eq!(irq, 1 << 7, "seed {seed}: Manchester error");
+    }
+    Ok(())
+}
+
+/// CRCs of 17 to 32 bits with a polynomial of their own (`CRCPOLY`): a
+/// receiver seeded with ones reads back what the model computes, top-aligned
+/// in the register. CRC-17 and CRC-21 are those of CAN FD, CRC-24 the one of
+/// Bluetooth LE, CRC-32C the one of iSCSI and ext4.
+#[test]
+fn rx_crc_any_polynomial() -> TestResult {
+    for (seed, width, poly) in [
+        (1u64, 32u32, 0x1EDC_6F41u32),
+        (2, 17, 0x1_685B),
+        (3, 21, 0x10_2899),
+        (4, 24, 0x00_065B),
+    ] {
+        let coder = Coder {
+            rx: true,
+            bit_steps: 5,
+            crc32: true,
+            crc_poly32: poly << (32 - width),
+            ..Coder::default()
+        };
+        let mut bits = random_bits(seed + 700, 45);
+        bits[0] = false; // the line falls when the frame starts
+        let init = (1u32 << (width - 1) << 1).wrapping_sub(1);
+        let reg = crc_wide(width, poly, init, &bits) << (32 - width);
+        let (words, irq) = run_rx(coder, true, false, bits.clone(), true, bits.len())?;
+        assert_eq!(
+            *words.last().unwrap(),
+            reg,
+            "CRC-{width} polynomial {poly:#x}"
+        );
+        assert_eq!(irq, 0);
     }
     Ok(())
 }

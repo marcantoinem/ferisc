@@ -54,6 +54,10 @@ pub struct SmConfig {
     crc_poly: uint<32>,
     // 32-bit CRC; otherwise the register keeps only its top 16 bits.
     crc32: bool,
+    // Bits of the CRC register a `mov crc` loads: from the top down to the
+    // lowest term of `crc_poly`, so a CRC shorter than the register never
+    // carries bits below it.
+    crc_mask: uint<32>,
 }
 
 pub struct SmInputs {
@@ -489,7 +493,7 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
         if code_level == level { run_inc } else { 1u3 }
     };
     let crc_load_raw: uint<32> = if cfg.out_right { reverse32(mov_val) } else { mov_val };
-    let crc_load = if cfg.crc32 { crc_load_raw } else { crc_load_raw & 4294901760u32 }; // 0xFFFF0000
+    let crc_load = crc_load_raw & cfg.crc_mask;
     reg(clk) crc: uint<32> reset(rst: 0u32) =
         if i.restart {
             0u32

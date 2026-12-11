@@ -77,8 +77,12 @@ pub struct Coder {
     pub bit_steps: u8,
     /// CRC polynomial, top-aligned in 16 bits, without its leading term.
     pub crc_poly: u16,
-    /// CRC-32 of IEEE 802.3 (polynomial 0x04C11DB7) instead of `crc_poly`.
+    /// 32-bit CRC instead of `crc_poly`, with the polynomial `crc_poly32`.
     pub crc32: bool,
+    /// Polynomial of the 32-bit CRC (`CRCPOLY`), top-aligned in 32 bits,
+    /// without its leading term: CRC-32C is 0x1EDC6F41, CRC-17 of CAN FD
+    /// 0x1685B << 15. 0 stands for the CRC-32 of IEEE 802.3 (0x04C11DB7).
+    pub crc_poly32: u32,
 }
 
 impl Coder {
@@ -94,7 +98,15 @@ impl Coder {
             | u32::from(self.crc32) << 14
             | u32::from(self.crc_poly) << 16
     }
+
+    /// Value of `CRCPOLY`.
+    pub fn crcpoly(self) -> u32 {
+        if self.crc_poly32 == 0 { CRC32_IEEE } else { self.crc_poly32 }
+    }
 }
+
+/// Polynomial of the CRC-32 of IEEE 802.3, the reset value of `CRCPOLY`.
+pub const CRC32_IEEE: u32 = 0x04C1_1DB7;
 
 /// What a program expects of its state machine besides its code. The side-set
 /// width is [`Program::side_count`](crate::Program::side_count).
@@ -172,4 +184,5 @@ pub struct Registers {
     pub shiftctrl: u32,
     pub pinctrl: u32,
     pub codectrl: u32,
+    pub crcpoly: u32,
 }

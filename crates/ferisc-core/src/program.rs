@@ -52,6 +52,7 @@ impl Program {
             shiftctrl: self.config.shift.shiftctrl(),
             pinctrl: self.pinctrl(pins),
             codectrl: self.config.coder.codectrl(),
+            crcpoly: self.config.coder.crcpoly(),
         }
     }
 

@@ -57,12 +57,16 @@ pub mod reg {
     pub const fn codectrl(sm: u8) -> u8 {
         0x48 + sm
     }
+    /// Polynomial of the 32-bit CRC, IEEE 802.3 after reset.
+    pub const fn crcpoly(sm: u8) -> u8 {
+        0x50 + sm
+    }
     /// `[2:0]` page of 32 words seen at 0..31, `[7:4]` state machines.
     pub const IMEM_PAGE: u8 = 0x4C;
     pub const HOST_CFG: u8 = 0x4D;
 }
 
-pub const ID_VALUE: u32 = 0x4652_0008;
+pub const ID_VALUE: u32 = 0x4652_0009;
 
 /// Depth of the TX and RX FIFOs of each state machine (the `slot` generics in
 /// src/core.spade).
@@ -314,6 +318,7 @@ impl<'a> Harness<'a> {
         self.write(reg::shiftctrl(sm), r.shiftctrl);
         self.write(reg::pinctrl(sm), r.pinctrl);
         self.write(reg::codectrl(sm), r.codectrl);
+        self.write(reg::crcpoly(sm), r.crcpoly);
     }
 
     /// Runs one instruction on a state machine through `EXEC`.

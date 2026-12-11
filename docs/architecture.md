@@ -276,7 +276,7 @@ configured with `CODECTRL`:
 | `manchester` | Manchester code (IEEE 802.3, 10BASE-T, DALI, RC5): each bit is two half periods, its complement then itself. `bit_steps` is then half a bit; `nrzi` and stuffing are ignored |
 | `bit_steps` | Bit period in steps, minus one |
 | `crc_poly` | CRC polynomial without its leading term, most significant coefficient in bit 15. Shorter CRCs sit at the top: CRC-15 of CAN is `0x4599 << 1` |
-| `crc32` | 32-bit CRC of IEEE 802.3 (Ethernet FCS, zip, HDLC-32), polynomial `0x04C11DB7`; `crc_poly` is then ignored |
+| `crc32` | CRC of up to 32 bits with the polynomial of `CRCPOLY[n]` (host register `0x50 + n`), top-aligned, without its leading term; `crc_poly` is then ignored. `CRCPOLY` is `0x04C11DB7` after reset, the CRC-32 of IEEE 802.3 (Ethernet FCS, zip, HDLC-32). CRC-32C is `0x1EDC6F41`, CRC-17 of CAN FD `0x1685B << 15` |
 
 With `tx_code` or `rx_code` set, three instructions become line operations:
 
@@ -341,7 +341,10 @@ Every coded data bit, sent or received, also steps the CRC. Stuff bits and
 raw levels do not.
 
 - `mov crc, source` loads the CRC, for example `mov crc, null` or
-  `mov crc, ~null`. It takes the value from the position described below.
+  `mov crc, ~null`. It takes the value from the position described below,
+  and only the bits the CRC uses: from the top down to the lowest term of
+  the polynomial (bit 27 for a CRC-5, bit 15 for a CRC-17 with `crc32`).
+  The bits below stay 0, so they never shift up into the CRC.
 - `mov destination, crc` reads it in the order `out` will send it, highest
   coefficient first: in bits 31 to 16 when `OSR` shifts left, bit-reversed
   in bits 15 to 0 when it shifts right (the whole word, plain or reversed,

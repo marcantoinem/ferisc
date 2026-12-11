@@ -17,8 +17,9 @@ Each state machine has:
 - a 16-bit clock divider: one step every `CLKDIV + 1` cycles of the 60 MHz
   clock;
 - a line coder for serial lines: bit stuffing, NRZI, Manchester, a CRC (any
-  polynomial up to 16 bits, or the CRC-32 of IEEE 802.3) and resynchronisation
-  on the sender's edges.
+  polynomial up to 32 bits: CRC-5 and CRC-16 of USB, CRC-15 of CAN, CRC-17
+  and CRC-21 of CAN FD, CRC-24, CRC-32 of IEEE 802.3, CRC-32C) and
+  resynchronisation on the sender's edges.
 
 Eight IRQ flags are shared by the state machines and the host.
 
@@ -171,7 +172,7 @@ then, and a word that was fetched but never clocked stays in its FIFO.
 | 0x23 | `IRQ_FORCE` | W | Write 1 to set IRQ flags |
 | 0x24 | `PADOUT` | R | `[15:0]` GPIO outputs, `[31:16]` directions |
 | 0x25 | `PADIN` | R | `[15:0]` GPIO inputs |
-| 0x26 | `ID` | R | `0x46520008` |
+| 0x26 | `ID` | R | `0x46520009` |
 | 0x27 | `FDEBUG` | RW | Sticky, write 1 to clear: `[3:0]` host read an empty RX FIFO, `[11:8]` SM stalled on a full RX FIFO or dropped a word, `[19:16]` host wrote a full TX FIFO, `[27:24]` SM stalled on an empty TX FIFO |
 | 0x28 + n | `TXF[n]` | W | Push to the TX FIFO of SM n |
 | 0x2C + n | `RXF[n]` | R | Pop from the RX FIFO of SM n (0 when empty) |
@@ -184,6 +185,7 @@ then, and a word that was fetched but never clocked stays in its FIFO.
 | 0x48 + n | `CODECTRL[n]` | RW | `[0]` tx_code, `[1]` rx_code, `[2]` nrzi, `[3]` stuff_ones, `[6:4]` stuff_len, `[7]` resync, `[12:8]` bit_steps, `[13]` manchester, `[14]` crc32, `[31:16]` crc_poly |
 | 0x4C | `IMEM_PAGE` | RW | `[2:0]` page seen at `INSTR`, `[7:4]` memories that `INSTR` writes. Reset `0xF0` |
 | 0x4D | `HOST_CFG` | RW | `[0]` quad mode |
+| 0x50 + n | `CRCPOLY[n]` | RW | Polynomial of the CRC with `crc32`, top-aligned, without its leading term. Reset `0x04C11DB7` (IEEE 802.3) |
 
 After reset every state machine is disabled with `CLKDIV = 0`,
 `wrap_top = 31`, both shifts to the right and both thresholds 32. A write to
@@ -196,7 +198,7 @@ After reset every state machine is disabled with `CLKDIV = 0`,
 2. From the RP2350, use SPI mode 0 on `ui[0]` (SCK), `ui[1]` (CS),
    `ui[2]` (MOSI) and `uo[7]` (MISO), at any SCK up to the system clock.
 3. Read `ID`: send `0x26` and a dummy byte, then clock 32 bits. MISO
-   returns `0x46520008`.
+   returns `0x46520009`.
 4. Load a 115,200 baud UART transmitter on SM0, with TX on GPIO 8
    (`uo[0]`):
    - write `0x80`, then the 6 instructions `0x80A0 0xE600 0xE027 0x6601

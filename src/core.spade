@@ -17,7 +17,7 @@ fn addr_padout() -> uint<7> { 36u7 }
 fn addr_padin() -> uint<7> { 37u7 }
 fn addr_id() -> uint<7> { 38u7 }
 fn addr_fdebug() -> uint<7> { 39u7 }
-fn id_value() -> uint<32> { 1179779080u32 } // 0x46520008
+fn id_value() -> uint<32> { 1179779081u32 } // 0x46520009
 fn addr_imem_page() -> uint<7> { 76u7 }
 fn reset_imem_page() -> uint<8> { 240u8 } // page 0, all state machines
 fn addr_host_cfg() -> uint<7> { 77u7 }
@@ -33,6 +33,17 @@ fn field<#uint N>(v: uint<32>, lsb: uint<32>) -> uint<N> {
     trunc(v >> lsb)
 }
 
+/// Bits from the lowest set bit of `poly` up to bit 31: the part of the CRC
+/// register a top-aligned CRC uses, given that its polynomial always has a
+/// constant term.
+fn crc_mask(poly: uint<32>) -> uint<32> {
+    let m1 = poly | (poly << 1u32);
+    let m2 = m1 | (m1 << 2u32);
+    let m4 = m2 | (m2 << 4u32);
+    let m8 = m4 | (m4 << 8u32);
+    m8 | (m8 << 16u32)
+}
+
 fn flag(v: uint<32>, b: uint<32>) -> bool {
     ((v >> b) & 1u32) == 1u32
 }
@@ -43,7 +54,9 @@ fn decode_config(
     shiftctrl: uint<32>,
     pinctrl: uint<32>,
     codectrl: uint<32>,
+    crcpoly: uint<32>,
 ) -> SmConfig {
+    let poly = if flag(codectrl, 14u32) { crcpoly } else { codectrl & 4294901760u32 }; // 0xFFFF0000
     SmConfig$(
         clkdiv: trunc(clkdiv),
         wrap_bottom: field(execctrl, 0u32),
@@ -72,10 +85,12 @@ fn decode_config(
         manchester: flag(codectrl, 13u32),
         stuff_len: field(codectrl, 4u32),
         bit_steps: field(codectrl, 8u32),
-        // CODECTRL[14] selects the CRC-32 of IEEE 802.3, else [31:16] is
-        // the top of the polynomial.
+        // CODECTRL[14] selects a 32-bit CRC with the polynomial of CRCPOLY
+        // (IEEE 802.3 after reset), else [31:16] is the top of the
+        // polynomial.
         crc32: flag(codectrl, 14u32),
-        crc_poly: if flag(codectrl, 14u32) { 79764919u32 } else { codectrl & 4294901760u32 }, // 0x04C11DB7, 0xFFFF0000
+        crc_poly: poly,
+        crc_mask: crc_mask(poly),
     )
 }
 
@@ -132,6 +147,9 @@ entity slot<#uint D, #uint AW>(
 
     reg(clk) codectrl: uint<32> reset(rst: 0u32) =
         if wr_addr == Some(72u7 +. n7) { wr_data & 4294934527u32 } else { codectrl }; // 0xFFFF7FFF
+    // CRCPOLY: the polynomial of the 32-bit CRC, IEEE 802.3 after reset.
+    reg(clk) crcpoly: uint<32> reset(rst: 79764919u32) = // 0x04C11DB7
+        if wr_addr == Some(80u7 +. n7) { wr_data } else { crcpoly };
 
     decl sm_out, exec_pending;
 
@@ -157,7 +175,7 @@ entity slot<#uint D, #uint AW>(
     let tx = inst fifo_held::<D, AW>(clk, rst, depth, restart, tx_push, sm_out.tx_pop);
     let rx = inst fifo_held::<D, AW>(clk, rst, depth, restart, sm_out.rx_push, rx_pop);
 
-    let cfg = decode_config(clkdiv, execctrl, shiftctrl, pinctrl, codectrl);
+    let cfg = decode_config(clkdiv, execctrl, shiftctrl, pinctrl, codectrl, crcpoly);
     let sm_out = inst sm(clk, rst, cfg, SmInputs$(
         enable,
         restart,
@@ -186,6 +204,8 @@ entity slot<#uint D, #uint AW>(
         zext(sm_out.pc)
     } else if rd_addr == 72u7 +. n7 {
         codectrl
+    } else if rd_addr == 80u7 +. n7 {
+        crcpoly
     } else {
         0u32
     };

@@ -435,7 +435,8 @@ pub mod options {
     pub const shift: Option<Shift> = None;
     /// `coder(..)`: the line coder (`CODECTRL`), off by default: `tx`, `rx`,
     /// `nrzi`, `stuff_ones`, `resync`, `manchester`, `crc32` (flags),
-    /// `stuff_len = n`, `bit_steps = n`, `crc_poly = p`. `coder = value`
+    /// `stuff_len = n`, `bit_steps = n`, `crc_poly = p`, `crc_poly32 = p`
+    /// (the polynomial of `crc32`, IEEE 802.3 when left out). `coder = value`
     /// takes a whole [`Coder`].
     pub const coder: Option<Coder> = None;
 }

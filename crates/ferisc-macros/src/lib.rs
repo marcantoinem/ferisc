@@ -39,7 +39,7 @@ const CODER_FIELDS: (&[&str], &[&str]) = (
         "manchester",
         "crc32",
     ],
-    &["stuff_len", "bit_steps", "crc_poly"],
+    &["stuff_len", "bit_steps", "crc_poly", "crc_poly32"],
 );
 
 enum OptionValue {
