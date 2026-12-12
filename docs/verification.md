@@ -29,7 +29,7 @@ They see only what the demo board's RP2350 sees: the pads and the SPI
 protocol. `src/harness.rs` is that host: it runs the SPI port at the speed
 of the system clock (the hardest case), in single or quad lane, and offers
 `load`, `configure`, `exec`, `write`, `read` and a per-cycle pin monitor.
-There are about 180 Rust tests in all (including 25 for the frontend).
+There are about 200 Rust tests in all (including 25 for the frontend and 15 examples of the documentation).
 
 ## Protocol programs
 

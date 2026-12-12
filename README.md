@@ -23,7 +23,7 @@ on the IHP SG13CMOS5L shuttle of Tiny Tapeout.
 | Clock | 60 MHz: 10BASE-T is 3 clocks per half bit, USB full speed 5 per bit | [decisions.md](docs/decisions.md#d2-60-mhz-system-clock) |
 | Host port | SPI, SCK up to the system clock, single or quad lane (240 Mbit/s raw) | [host-interface.md](docs/host-interface.md) |
 | Protocols | 78 programs for 70 protocols, each tested on the whole chip | [programs.md](docs/programs.md) |
-| Verification | about 180 whole-chip and unit tests, sigrok decoders, 4 formal proofs, 93 % of RTL mutants killed, gate-level lockstep | [verification.md](docs/verification.md) |
+| Verification | about 200 whole-chip and unit tests, sigrok decoders, 4 formal proofs, 93 % of RTL mutants killed, gate-level lockstep | [verification.md](docs/verification.md) |
 | Silicon | IHP SG13CMOS5L 130 nm, 8x4 tiles (1,724 x 711 µm), 64 % utilisation, signoff and Tiny Tapeout precheck clean | [physical-design.md](docs/physical-design.md) |
 
 ## What it looks like
