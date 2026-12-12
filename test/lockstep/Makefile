@@ -27,7 +27,7 @@ $(BUILD)/ref.sv: $(REF) $(REF_RAM)
 	| sed -e 's/\\ferisc::/\\ref::/g' -e 's/\\std::/\\refstd::/g' -e 's/\\core::/\\refcore::/g' \
 	      -e 's/tt_um_marcantoinem_ferisc/ref_top/g' -e 's/pynq_top/ref_pynq_top/g' \
 	      -e 's/clk_wiz_200/ref_clk_wiz_200/g' \
-	      -e 's/ferisc_\(latch_ram\|gate_delay\|data_delay\|read_port\|imem\)/ref_\1/g' > $@
+	      -e 's/ferisc_\(latch_ram\|gate_delay\|clock_and\|data_delay\|read_port\|imem\)/ref_\1/g' > $@
 
 # The host SPI port (ferisc_spi.sv) is the same module in both builds.
 $(BUILD)/lockstep.vvp: tb.sv $(BUILD)/ref.sv $(SRC)/ferisc.sv $(SRC)/ferisc_ram.sv $(SRC)/ferisc_spi.sv

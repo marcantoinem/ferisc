@@ -109,7 +109,8 @@ module ferisc_latch_ram #(
             end
             wire en_late;
             ferisc_gate_delay en_delay (.a(en), .x(en_late));
-            wire gclk = clk & en_late;
+            wire gclk;
+            ferisc_clock_and gate (.clk(clk), .en(en_late), .gclk(gclk));
 
             reg [WIDTH-1:0] bits;
             always_latch begin
@@ -178,6 +179,21 @@ module ferisc_gate_delay (
     (* keep *) sg13cmos5l_dlygate4sd3_1 d2 (.A(mid1), .X(x));
 `else
     assign x = a;
+`endif
+endmodule
+
+// AND of a clock and its enable. With FERISC_IHP_CELLS it is one AND cell:
+// left to synthesis it becomes a NAND and an inverter, and clock tree
+// synthesis then gives every latch behind it an inverter of its own.
+module ferisc_clock_and (
+    input wire clk,
+    input wire en,
+    output wire gclk
+);
+`ifdef FERISC_IHP_CELLS
+    (* keep *) sg13cmos5l_and2_1 gate (.A(clk), .B(en), .X(gclk));
+`else
+    assign gclk = clk & en;
 `endif
 endmodule
 
