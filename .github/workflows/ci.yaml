@@ -111,10 +111,17 @@ jobs:
             '.RUN_MAGIC_DRC = false | .OPENROAD_THREADS = $threads' \
             src/config.json > src/config.ci.json
           mv src/config.ci.json src/config.json
+      # LibreLane 3.1.0.dev4, as Tiny Tapeout recommends for designs with the
+      # IHP SRAM: from 3.1.0.dev6 on, OpenROAD's power grid check reports a
+      # short where the Metal4 stripes cross the gap in the SRAM's Metal4
+      # obstruction between its VDD! and VDDARRAY! segments. There is no metal
+      # there in the SRAM's GDS: the short is not real, and with dev4 the
+      # IR-drop report runs (RUN_IRDROP_REPORT in src/config.json).
       - name: Build IHP CMOS5L GDS
         uses: TinyTapeout/tt-gds-action@ttihp27a
         with:
           pdk: ihp-sg13cmos5l
+          librelane-version: 3.1.0.dev4
 
   precheck:
     needs: gds
@@ -163,14 +170,15 @@ jobs:
         if: runner.environment != 'github-hosted'
         working-directory: tt/precheck
         run: pip install -r requirements.txt
-      # Same version and installer as tt-gds-action/precheck@ttihp27a.
+      # The installer of tt-gds-action/precheck@ttihp27a, with the PDK the GDS
+      # was built with (each LibreLane version pins its own).
       - name: Install ihp-sg13cmos5l PDK
         if: runner.environment != 'github-hosted'
         env:
           PDK_ROOT: /home/runner/pdk/ciel
         run: |
           pip install -q ciel==3.3.0
-          ciel enable --pdk ihp-sg13cmos5l e73adb4045731ddec21634146d536380057f6a26
+          ciel enable --pdk ihp-sg13cmos5l "$(jq -r .PDK_VERSION $GITHUB_WORKSPACE/tt_submission/pdk.json)"
       - name: Run precheck
         if: runner.environment != 'github-hosted'
         working-directory: tt/precheck
