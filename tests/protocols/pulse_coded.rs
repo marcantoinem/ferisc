@@ -1,0 +1,830 @@
+//! Single-wire and pulse-coded devices: the programs of this family in
+//! [docs/programs.md](../../docs/programs.md), on the whole chip.
+
+use crate::common::*;
+
+/// Dallas/Maxim CRC-8 (polynomial x^8 + x^5 + x^4 + 1, reflected).
+fn crc8_maxim(bytes: &[u8]) -> u8 {
+    let mut crc = 0u8;
+    for &byte in bytes {
+        let mut b = byte;
+        for _ in 0..8 {
+            let mix = (crc ^ b) & 1;
+            crc >>= 1;
+            if mix != 0 {
+                crc ^= 0x8C;
+            }
+            b >>= 1;
+        }
+    }
+    crc
+}
+
+/// Levels of (DATA, CLK) for frames a PS/2 device sends, one pair per
+/// clock: data set while CLK is high, CLK low for `half` clocks.
+fn ps2_wave(frames: &[[bool; 11]], half: usize) -> Vec<(bool, bool)> {
+    let mut wave = vec![(true, true); 4 * half];
+    for frame in frames {
+        for &bit in frame {
+            wave.extend(std::iter::repeat_n((bit, true), half / 2));
+            wave.extend(std::iter::repeat_n((bit, false), half));
+            wave.extend(std::iter::repeat_n((bit, true), half / 2));
+        }
+        wave.extend(std::iter::repeat_n((true, true), 4 * half));
+    }
+    wave
+}
+
+fn ps2_frame(byte: u8, good_parity: bool) -> [bool; 11] {
+    let mut frame = [false; 11];
+    for i in 0..8 {
+        frame[1 + i] = byte >> i & 1 == 1;
+    }
+    frame[9] = byte.count_ones().is_multiple_of(2) == good_parity;
+    frame[10] = true;
+    frame
+}
+
+/// A DHT22 on GPIO 0: answers a start pulse of at least `min_low` clocks
+/// with its response and 40 bits, `us` clocks per microsecond.
+fn dht_sensor(bytes: [u8; 5], us: u64, min_low: u64) -> impl FnMut(&mut Chip<'_>, u64) {
+    let bits: Vec<bool> = bytes.iter().flat_map(|&b| (0..8).rev().map(move |i| b >> i & 1 == 1)).collect();
+    // Levels the sensor drives (true = pulls low) from its start, in us.
+    let mut script: Vec<(bool, u64)> = vec![(false, 30), (true, 80), (false, 80)];
+    for &b in &bits {
+        script.push((true, 50));
+        script.push((false, if b { 70 } else { 27 }));
+    }
+    script.push((true, 50));
+    let mut low_since: Option<u64> = None;
+    let mut started: Option<u64> = None;
+    move |chip, cycle| {
+        let host_low = chip.uio_oe & 1 == 1 && chip.uio_out & 1 == 0;
+        if host_low {
+            low_since.get_or_insert(cycle);
+        } else if let Some(t) = low_since.take()
+            && cycle - t >= min_low
+        {
+            started = Some(cycle);
+        }
+        let mut sensor_low = false;
+        if let Some(s) = started {
+            let mut at = (cycle - s) / us;
+            for &(low, len) in &script {
+                if at < len {
+                    sensor_low = low;
+                    break;
+                }
+                at -= len;
+            }
+        }
+        chip.uio_in = (chip.uio_in & !1) | u8::from(!(host_low || sensor_low));
+    }
+}
+
+/// Manchester bits of a DALI line (1 = low then high), `half` clocks a half
+/// bit, after each falling edge from idle: the frames of `bits` bits.
+fn dali_frames(samples: &[bool], half: usize, bits: usize) -> Vec<u32> {
+    let mut frames = Vec::new();
+    let mut i = 1;
+    while i < samples.len() {
+        if samples[i - 1] && !samples[i] {
+            let at = |n: usize| samples.get(i + n).copied().unwrap_or(true);
+            // Start bit: low then high.
+            assert!(!at(half / 2) && at(half + half / 2), "start bit at {i}");
+            let mut v = 0u32;
+            for b in 1..=bits {
+                let (first, second) = (at(2 * b * half + half / 2), at(2 * b * half + half + half / 2));
+                assert_ne!(first, second, "bit {b} of the frame at {i} is bi-phase");
+                v = v << 1 | u32::from(second);
+            }
+            // Two stop bits of idle line.
+            assert!((0..4 * half).all(|n| at(2 * (bits + 1) * half + n)), "stop bits at {i}");
+            frames.push(v);
+            i += 2 * (bits + 1) * half;
+        } else {
+            i += 1;
+        }
+    }
+    frames
+}
+
+#[test]
+fn ws2812_pixels() -> TestResult {
+    use ferisc::programs::ws2812;
+    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
+    let mut h = new_chip(&runtime)?;
+    let program = ws2812::tx(3, 4, 3);
+    h.load(&program);
+    // 8 clocks per step: a bit is 80 clocks, high for 24 (0) or 56 (1).
+    h.configure(
+        0,
+        &program,
+        SmSetup {
+            clkdiv: 7,
+            pins: Pins {
+                side_base: 8,
+                ..Pins::default()
+            },
+        },
+    );
+    let line = record(&mut h, |chip| chip.uo_out & 1 == 1);
+    h.enable(1);
+    let colours = [(0xFF, 0x00, 0x80), (0x12, 0x34, 0x56), (0x00, 0x00, 0x00)];
+    for &(r, g, b) in &colours {
+        h.write(reg::txf(0), ws2812::rgb(r, g, b));
+    }
+    h.ticks(3 * 24 * 80 + 2000);
+    let expected: Vec<bool> = colours
+        .iter()
+        .flat_map(|&(r, g, b)| msb_first(u32::from(g) << 16 | u32::from(r) << 8 | u32::from(b), 24))
+        .collect();
+
+    let samples = line.borrow();
+    let first = samples.iter().position(|&s| s).expect("a first pulse");
+    let pulses = runs(&samples[first..]);
+    let mut bits = Vec::new();
+    for (index, pair) in pulses.chunks(2).enumerate() {
+        let (high, len) = pair[0];
+        assert!(high);
+        bits.push(match len {
+            24 => false,
+            56 => true,
+            other => panic!("pulse {index}: {other} clocks high"),
+        });
+        if index + 1 < expected.len() {
+            assert_eq!(len + pair[1].1, 80, "bit {index}: 80 clocks");
+        } else {
+            assert!(
+                pair.len() == 1 || pair[1].1 > 1000,
+                "the line rests low after the last bit"
+            );
+        }
+    }
+    assert_eq!(bits, expected);
+    Ok(())
+}
+
+#[test]
+fn onewire_read_rom() -> TestResult {
+    use ferisc::programs::onewire;
+    const US: u64 = 60; // clocks per microsecond
+    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
+    let mut h = new_chip(&runtime)?;
+    let mut rom = vec![0x28, 0xFF, 0x4C, 0x8A, 0x10, 0x16, 0x03];
+    rom.push(crc8_maxim(&rom));
+    let rom_bits = lsb_first(&rom);
+
+    // A device on GPIO 4: presence pulse after a reset, then READ ROM.
+    #[derive(Debug)]
+    enum State {
+        Idle,
+        Command(u8, u8),
+        Rom(usize),
+    }
+    let present = Rc::new(RefCell::new(true));
+    let pulses = Rc::new(RefCell::new(Vec::<u64>::new()));
+    let (here, lows) = (present.clone(), pulses.clone());
+    let (mut state, mut fell, mut was_low) = (State::Idle, 0u64, false);
+    let (mut hold_until, mut presence) = (0u64, (0u64, 0u64));
+    h.external = Some(Box::new(move |chip, cycle| {
+        assert_eq!(
+            chip.uio_out & chip.uio_oe & 1 << 4,
+            0,
+            "the bus driven high"
+        );
+        let low = chip.uio_oe & 1 << 4 != 0;
+        if low && !was_low {
+            fell = cycle;
+            if let State::Rom(i) = state
+                && !rom_bits[i]
+            {
+                hold_until = cycle + 30 * US;
+            }
+        } else if !low && was_low {
+            let width = cycle - fell;
+            lows.borrow_mut().push(width);
+            if width >= 480 * US {
+                if *here.borrow() {
+                    presence = (cycle + 30 * US, cycle + 150 * US);
+                    state = State::Command(0, 0);
+                }
+            } else {
+                state = match state {
+                    State::Command(n, value) => {
+                        let value = value >> 1 | u8::from(width < 15 * US) << 7;
+                        match n + 1 {
+                            8 if value == 0x33 => State::Rom(0),
+                            8 => State::Idle,
+                            n => State::Command(n, value),
+                        }
+                    }
+                    State::Rom(i) if i + 1 < rom_bits.len() => State::Rom(i + 1),
+                    _ => State::Idle,
+                };
+            }
+        }
+        was_low = low;
+        let device_low = cycle < hold_until || (presence.0..presence.1).contains(&cycle);
+        let bus = !(low || device_low);
+        chip.uio_in = (chip.uio_in & !(1 << 4)) | u8::from(bus) << 4;
+    }));
+
+    let program = onewire::controller();
+    h.load(&program);
+    h.configure(
+        1,
+        &program,
+        SmSetup {
+            clkdiv: 59,
+            pins: Pins {
+                set_base: 4,
+                out_base: 4,
+                in_base: 4,
+                ..Pins::default()
+            },
+        },
+    );
+    h.exec(1, instr!(set(pins, 0)));
+    h.exec(1, instr!(set(pindirs, 0)));
+    h.enable(0b10);
+
+    queue(&mut h, 1, onewire::reset());
+    queue(&mut h, 1, onewire::byte(0x33));
+    let mut replies = vec![receive(&mut h, 1), receive(&mut h, 1)];
+    for _ in 0..8 {
+        queue(&mut h, 1, onewire::byte(0xFF));
+        replies.push(receive(&mut h, 1));
+    }
+    assert_eq!(replies[0], 0, "presence pulse");
+    assert_eq!(replies[1], 0x33, "the command reads back");
+    let got: Vec<u8> = replies[2..].iter().map(|&w| w as u8).collect();
+    assert_eq!(got, rom);
+    assert_eq!(crc8_maxim(&got), 0, "the ROM passes its CRC");
+
+    // Slot timing as the master drives it: reset, then write-0 and write-1
+    // slots.
+    let lows = pulses.borrow().clone();
+    assert!(
+        (480 * US..=520 * US).contains(&lows[0]),
+        "reset pulse of {} us",
+        lows[0] / US
+    );
+    for (i, &width) in lows[1..].iter().enumerate() {
+        let us = width as f64 / US as f64;
+        assert!(
+            (5.0..=7.0).contains(&us) || (60.0..=62.0).contains(&us),
+            "slot {i}: low for {us} us"
+        );
+    }
+
+    // Nobody on the bus: no presence pulse.
+    *present.borrow_mut() = false;
+    queue(&mut h, 1, onewire::reset());
+    assert_eq!(receive(&mut h, 1), 1, "no presence pulse");
+    Ok(())
+}
+
+#[test]
+fn ps2_keyboard_frames() -> TestResult {
+    use ferisc::programs::ps2;
+    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
+    let mut h = new_chip(&runtime)?;
+    let program = ps2::rx();
+    h.load(&program);
+    // A step of 4 us at 60 MHz.
+    h.configure(
+        2,
+        &program,
+        SmSetup {
+            clkdiv: 239,
+            pins: Pins {
+                in_base: 8,
+                ..Pins::default()
+            },
+        },
+    );
+    // 'A' pressed and released, then a frame with a parity error. A CLK
+    // half period of 2400 clocks: 12.5 kHz at 60 MHz.
+    let codes = [0x1C, 0xF0, 0x1C];
+    let mut frames: Vec<[bool; 11]> = codes.iter().map(|&c| ps2_frame(c, true)).collect();
+    frames.push(ps2_frame(0x5A, false));
+    let mut wave = ps2_wave(&frames, 2400);
+    // A frame the device gives up after five bits, CLK back high; one the
+    // host stops by holding CLK low in its seventh bit; then a whole one.
+    let whole = ps2_wave(&[ps2_frame(0x2D, true)], 2400);
+    let bit = |n: usize| 4 * 2400 + n * 2 * 2400;
+    wave.extend(&whole[..bit(5)]);
+    wave.extend(vec![(true, true); 4 * 2400]);
+    wave.extend(&whole[..bit(6) + 2400]);
+    wave.extend(vec![(true, false); 8 * 2400]);
+    wave.extend(&whole);
+    let length = wave.len() as u64;
+    let start = h.cycle;
+    h.external = Some(Box::new(move |chip, cycle| {
+        let (data, clk) = wave[((cycle - start).min(length - 1)) as usize];
+        chip.ui_in = (chip.ui_in & !0b1_1000) | u8::from(data) << 3 | u8::from(clk) << 4;
+    }));
+    h.enable(0b100);
+    h.ticks(length as usize + 100);
+    let words: Vec<u32> = (0..4).map(|_| h.read(reg::rxf(2))).collect();
+    let decoded: Vec<_> = words.iter().map(|&w| ps2::decode(w)).collect();
+    assert_eq!(
+        decoded,
+        [Ok(0x1C), Ok(0xF0), Ok(0x1C), Err(ps2::FrameError::Parity)]
+    );
+    assert_eq!(
+        ps2::decode(h.read(reg::rxf(2))),
+        Ok(0x2D),
+        "the frame after the two cut short"
+    );
+    assert_eq!(h.read(reg::FSTAT) >> 10 & 1, 1, "five frames, five words");
+    Ok(())
+}
+
+#[test]
+fn ws2812_exact_800_khz() -> TestResult {
+    // (3, 4, 3) steps of 7.5 clocks: every bit exactly 75 clocks (1.25 us).
+    use ferisc::programs::ws2812;
+    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
+    let mut h = new_chip(&runtime)?;
+    let program = ws2812::tx(3, 4, 3);
+    h.load(&program);
+    let pins = Pins {
+        side_base: 8,
+        ..Pins::default()
+    };
+    h.configure_at(0, &program, 8_000_000, pins);
+    assert_eq!(h.read(reg::clkdiv(0)), 0x0080_0006);
+    let line = record(&mut h, |chip| chip.uo_out & 1 == 1);
+    h.enable(1);
+    let colours = [(0xFF, 0x00, 0x80), (0x12, 0x34, 0x56)];
+    for &(r, g, b) in &colours {
+        h.write(reg::txf(0), ws2812::rgb(r, g, b));
+    }
+    h.ticks(2 * 24 * 75 + 2000);
+    let expected: Vec<bool> = colours
+        .iter()
+        .flat_map(|&(r, g, b)| msb_first(u32::from(g) << 16 | u32::from(r) << 8 | u32::from(b), 24))
+        .collect();
+    let samples = line.borrow();
+    let first = samples.iter().position(|&s| s).expect("a first pulse");
+    let pulses = runs(&samples[first..]);
+    let mut bits = Vec::new();
+    for (index, pair) in pulses.chunks(2).enumerate().take(expected.len()) {
+        let (high, len) = pair[0];
+        assert!(high);
+        bits.push(match len {
+            22 | 23 => false,
+            52 | 53 => true,
+            other => panic!("pulse {index}: {other} clocks high"),
+        });
+        if index + 1 < expected.len() {
+            assert_eq!(len + pair[1].1, 75, "bit {index}: 75 clocks");
+        }
+    }
+    assert_eq!(bits, expected);
+    Ok(())
+}
+
+#[test]
+fn wiegand_frames() -> TestResult {
+    use programs::wiegand;
+    let frames = [wiegand::h10301(42, 12345), wiegand::h10301(255, 0), wiegand::h10301(1, 0xFFFF)];
+    assert_eq!(wiegand::h10301(42, 12345) >> 1 & 0xFF_FFFF, 42 << 16 | 12345);
+    let tx = wiegand::tx(26, 5, 0);
+    let rx = wiegand::rx(26);
+    with_chip(|mut h| {
+        h.load_into(0b01, &tx);
+        h.load_into(0b10, &rx);
+        h.configure(0, &tx, SmSetup { clkdiv: 3, pins: Pins { set_base: 8, ..Pins::default() } });
+        h.configure(1, &rx, SmSetup { clkdiv: 0, pins: Pins { in_base: 8, ..Pins::default() } });
+        h.exec(0, instr!(set(pins, 3)));
+        // The bus: D0 = GPIO 8, D1 = GPIO 9, looped back to the inputs; a
+        // reader of the wire records each pulse.
+        let pulses = Rc::new(RefCell::new(Vec::new()));
+        let sink = pulses.clone();
+        let mut last = (true, true);
+        h.external = Some(Box::new(move |chip, _| {
+            let d = (out_pin(chip, 0), out_pin(chip, 1));
+            drive(chip, 0, d.0);
+            drive(chip, 1, d.1);
+            if last == (true, true) && d != last {
+                assert!(d.0 != d.1, "one line at a time");
+                sink.borrow_mut().push(!d.1);
+            }
+            last = d;
+        }));
+        for f in frames {
+            h.write(reg::txf(0), f << 6);
+        }
+        h.enable(0b11);
+        h.ticks(3 * 26 * 200 + 500);
+        let bits: Vec<bool> = frames.iter().flat_map(|&f| (0..26).rev().map(move |i| f >> i & 1 == 1)).collect();
+        assert_eq!(*pulses.borrow(), bits, "pulses on the wire");
+        assert_eq!(read_words(&mut h, 1, 3), frames, "frames received");
+    })
+}
+
+#[test]
+fn dht22_reading() -> TestResult {
+    use programs::dht;
+    // 65.3 % and -10.1 degrees.
+    let bytes = [0x02, 0x8D, 0x80, 0x65, 0x02u8.wrapping_add(0x8D).wrapping_add(0x80).wrapping_add(0x65)];
+    let program = dht::read(1);
+    with_chip(|mut h| {
+        h.load(&program);
+        let pins = Pins { set_base: 0, in_base: 0, ..Pins::default() };
+        h.configure(0, &program, SmSetup { clkdiv: 59, pins });
+        h.exec(0, instr!(set(pins, 0)));
+        h.exec(0, instr!(set(pindirs, 0)));
+        h.external = Some(Box::new(dht_sensor(bytes, 60, 60 * 900)));
+        h.enable(1);
+        h.write(reg::txf(0), 0);
+        h.ticks(60 * (1100 + 200 + 40 * 130 + 200));
+        let words = read_words(&mut h, 0, 2);
+        let got = dht::decode([words[0], words[1]]).expect("checksum");
+        assert_eq!(got, bytes);
+        assert_eq!(dht::dht22_temperature(got), -101);
+        assert_eq!(u16::from(got[0]) << 8 | u16::from(got[1]), 653);
+        assert_eq!(dht::decode([words[0] ^ 1, words[1]]), None, "a bad checksum");
+    })
+}
+
+#[test]
+fn dcc_packets() -> TestResult {
+    use programs::dcc;
+    // Locomotive 3, speed step forward 6; then an idle packet.
+    let bits = [dcc::packet(&[0x03, 0x66]), dcc::packet(&[0xFF, 0x00])].concat();
+    let words = dcc::pack(&bits);
+    let program = dcc::tx();
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { set_base: 8, ..Pins::default() } });
+        let lines = Rc::new(RefCell::new(Vec::new()));
+        let sink = lines.clone();
+        h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push((out_pin(chip, 0), out_pin(chip, 1)))));
+        for &w in &words {
+            h.write(reg::txf(0), w);
+        }
+        h.enable(1);
+        h.ticks(words.len() * 32 * 100 + 200);
+        let l = lines.borrow();
+        let first = l.iter().position(|&(a, _)| a).unwrap();
+        assert!(l[first..].iter().all(|&(a, b)| a != b), "the two outputs are opposite");
+        // Half periods: 29 for a 1, 50 for a 0; two per bit.
+        let halves: Vec<usize> = runs(&l[first..].iter().map(|x| x.0).collect::<Vec<_>>()).iter().map(|r| r.1).collect();
+        let mut got = Vec::new();
+        for pair in halves.chunks(2).take(bits.len()) {
+            assert_eq!(pair[0], pair[1], "both halves of a bit");
+            got.push(match pair[0] {
+                29 => true,
+                50 => false,
+                other => panic!("half bit of {other} steps"),
+            });
+        }
+        assert_eq!(got, bits);
+        assert_eq!(&bits[..15], &[true, true, true, true, true, true, true, true, true, true, true, true, true, true, false]);
+    })
+}
+
+#[test]
+fn sent_frames() -> TestResult {
+    use programs::sent;
+    let frames = [[0u8, 1, 2, 3, 4, 5, 6, 7], [3, 15, 0, 15, 0, 9, 12, 5]];
+    let program = sent::tx();
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { set_base: 8, ..Pins::default() } });
+        h.exec(0, instr!(set(pins, 1)));
+        let line = record(&mut h, |chip| out_pin(chip, 0));
+        for f in frames {
+            h.write(reg::txf(0), sent::frame(f));
+        }
+        h.enable(1);
+        h.ticks(2 * (56 + 8 * 27) + 200);
+        let l = line.borrow();
+        let falls: Vec<usize> = (1..l.len()).filter(|&i| l[i - 1] && !l[i]).collect();
+        let periods: Vec<usize> = falls.windows(2).map(|w| w[1] - w[0]).collect();
+        let lows: Vec<usize> = runs(&l[falls[0]..]).iter().filter(|r| !r.0).map(|r| r.1).collect();
+        assert!(lows.iter().all(|&n| n == 5), "low for 5 ticks: {lows:?}");
+        let mut expected = Vec::new();
+        for f in frames {
+            expected.push(56);
+            expected.extend(f.iter().map(|&n| 12 + usize::from(n)));
+        }
+        // The last nibble ends with the next synchronisation pulse, which
+        // then waits for a frame.
+        assert_eq!(periods, expected);
+        assert!(l[l.len() - 1], "resting high");
+    })
+}
+
+#[test]
+fn dali_forward_and_backward_frames() -> TestResult {
+    use programs::dali;
+    // Forward frames (16 bits) from SM0 to SM1 on GPIO 8, backward frames
+    // (8 bits) from SM2 to SM3 on GPIO 9; half bits of 8 steps at CLKDIV 1.
+    let forward = [
+        dali::forward(dali::short_address(5, true), 254),
+        dali::forward(dali::group_address(3, false), 0x05),
+        dali::forward(dali::broadcast(false), 0x00),
+        dali::forward(0xA5, 0x5A),
+    ];
+    let backward = [0xFFu32 << 24, 0x00, 0x96 << 24];
+    with_chip(|mut h| {
+        let (tx16, rx16, tx8, rx8) = (dali::tx(8, 16), dali::rx(8, 16), dali::tx(8, 8), dali::rx(8, 8));
+        h.load_into(0b0001, &tx16);
+        h.load_into(0b0010, &rx16);
+        h.load_into(0b0100, &tx8);
+        h.load_into(0b1000, &rx8);
+        for (sm, p, pin) in [(0, &tx16, 8), (1, &rx16, 8), (2, &tx8, 9), (3, &rx8, 9)] {
+            let pins = Pins { out_base: pin, set_base: pin, in_base: pin, ..Pins::default() };
+            h.configure(sm, p, SmSetup { clkdiv: 1, pins });
+        }
+        h.exec(0, instr!(set(pins, 1)));
+        h.exec(2, instr!(set(pins, 1)));
+        h.external = Some(Box::new(|chip, _| {
+            let (a, b) = (out_pin(chip, 0), out_pin(chip, 1));
+            drive(chip, 0, a);
+            drive(chip, 1, b);
+        }));
+        let lines = Rc::new(RefCell::new(Vec::new()));
+        let sink = lines.clone();
+        h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push((out_pin(chip, 0), out_pin(chip, 1)))));
+        h.enable(0b1111);
+        h.ticks(50);
+        for &w in &forward {
+            h.write(reg::txf(0), w);
+        }
+        for &w in &backward {
+            h.write(reg::txf(2), w);
+        }
+        h.ticks(4 * 2 * 16 * 19 + 400);
+        let l = lines.borrow().clone();
+        let a: Vec<bool> = l.iter().map(|x| x.0).collect();
+        let b: Vec<bool> = l.iter().map(|x| x.1).collect();
+        let expected16: Vec<u32> = forward.iter().map(|w| w >> 16).collect();
+        let expected8: Vec<u32> = backward.iter().map(|w| w >> 24).collect();
+        assert_eq!(dali_frames(&a, 16, 16), expected16, "forward frames on the wire");
+        assert_eq!(dali_frames(&b, 16, 8), expected8, "backward frames on the wire");
+        assert_eq!(read_words(&mut h, 1, 4), expected16, "forward frames received");
+        assert_eq!(read_words(&mut h, 3, 3), expected8, "backward frames received");
+        assert_eq!(expected16[0], 0x0AFE, "DAPC 254 to short address 5");
+        assert_eq!(expected16[1], 0x8705, "RECALL MAX LEVEL (command 5) to group 3");
+    })
+}
+
+#[test]
+fn dshot_frames() -> TestResult {
+    use programs::dshot;
+    let program = dshot::tx();
+    let frames = [dshot::frame(48, false), dshot::frame(1046, true), dshot::frame(2047, false)];
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { side_base: 8, ..Pins::default() } });
+        let line = record(&mut h, |chip| out_pin(chip, 0));
+        h.enable(1);
+        for f in frames {
+            h.write(reg::txf(0), f);
+            h.ticks(16 * 8 + 60);
+        }
+        // Each bit: 8 steps, high for 3 (0) or 6 (1).
+        let r = runs(&line.borrow());
+        let highs: Vec<usize> = r.iter().filter(|x| x.0).map(|x| x.1).collect();
+        assert!(highs.iter().all(|&n| n == 3 || n == 6), "{highs:?}");
+        let bits: Vec<bool> = highs.iter().map(|&n| n == 6).collect();
+        let got: Vec<u32> = bits.chunks(16).map(|c| c.iter().fold(0u32, |v, &b| v << 1 | u32::from(b)) << 16).collect();
+        assert_eq!(got, frames);
+        // Inside a frame, bits follow each other every 8 steps.
+        let periods: Vec<usize> = r.windows(2).filter(|w| w[0].0 && w[1].1 < 8).map(|w| w[0].1 + w[1].1).collect();
+        assert!(periods.iter().all(|&n| n == 8), "{periods:?}");
+        // The usual example: throttle 1046 without telemetry, checksum 6.
+        assert_eq!(dshot::frame(1046, false) >> 16, 1046 << 5 | 6);
+        assert_eq!(dshot::step_hz(600), 4_800_000);
+    })
+}
+
+#[test]
+fn ps2_host_to_device() -> TestResult {
+    use programs::ps2;
+    // DATA GPIO 0, CLK GPIO 1, open drain. A keyboard model: sees CLK held
+    // low, then DATA low after CLK is released, and clocks 10 bits in (data
+    // read while CLK is high) and gives its ACK. Steps of 4 clocks; the
+    // keyboard's clock period is 160 clocks.
+    let program = ps2::host_tx();
+    let received = Rc::new(RefCell::new(Vec::new()));
+    let sink = received.clone();
+    with_chip(|mut h| {
+        h.load(&program);
+        let pins = Pins { set_base: 0, out_base: 0, in_base: 0, ..Pins::default() };
+        h.configure(0, &program, SmSetup { clkdiv: 3, pins });
+        h.exec(0, instr!(set(pins, 0)));
+        h.exec(0, instr!(set(pindirs, 0)));
+        let mut clk_low_since: Option<u64> = None;
+        let mut requested = false;
+        let mut started: Option<u64> = None;
+        let mut bits = Vec::new();
+        h.external = Some(Box::new(move |chip, cycle| {
+            let driven = |n: u8| chip.uio_oe >> n & 1 == 1 && chip.uio_out >> n & 1 == 0;
+            let (host_data, host_clk) = (driven(0), driven(1));
+            if host_clk {
+                clk_low_since.get_or_insert(cycle);
+            } else if let Some(t) = clk_low_since.take() {
+                requested = cycle - t >= 100;
+            }
+            if requested && !host_clk && host_data && started.is_none() {
+                started = Some(cycle);
+                bits.clear();
+            }
+            // 11 clock pulses: low 80 clocks, then high 80; the bits are read
+            // in the middle of the high half, the ACK driven in pulse 11.
+            let (mut dev_clk_low, mut dev_data_low) = (false, false);
+            if let Some(s) = started {
+                let t = cycle - s;
+                let n = (t / 160) as usize;
+                let phase = t % 160;
+                if n < 11 {
+                    dev_clk_low = phase < 80;
+                    if phase == 120 && n < 10 {
+                        bits.push(!host_data);
+                    }
+                    dev_data_low = n == 10;
+                } else {
+                    started = None;
+                    requested = false;
+                    sink.borrow_mut().push(bits.clone());
+                }
+            }
+            let data = !(host_data || dev_data_low);
+            let clk = !(host_clk || dev_clk_low);
+            chip.uio_in = (chip.uio_in & !3) | u8::from(data) | u8::from(clk) << 1;
+        }));
+        h.enable(1);
+        for b in [0xEDu8, 0x02] {
+            h.write(reg::txf(0), ps2::command(b));
+            h.ticks(160 * 4 + 12 * 160 + 400);
+        }
+        let frames = received.borrow().clone();
+        assert_eq!(frames.len(), 2);
+        for (bits, b) in frames.iter().zip([0xEDu8, 0x02]) {
+            let byte = bits[..8].iter().rev().fold(0u8, |v, &x| v << 1 | u8::from(x));
+            assert_eq!(byte, b);
+            let ones = bits[..9].iter().filter(|&&x| x).count();
+            assert_eq!(ones % 2, 1, "odd parity");
+            assert!(bits[9], "stop bit");
+        }
+        assert_eq!(read_words(&mut h, 0, 2), [0, 0], "acknowledged");
+    })
+}
+
+#[test]
+fn cec_messages() -> TestResult {
+    use programs::cec;
+    // The CEC line on GPIO 0 (open drain), steps of 4 clocks instead of
+    // 50 us. A follower at logical address 0 (the TV) reads each bit 21
+    // steps after its falling edge and acknowledges the blocks sent to it
+    // by holding the ACK bit low to 30 steps.
+    const STEP: u64 = 4;
+    let program = cec::initiator();
+    let seen = Rc::new(RefCell::new(Vec::<Vec<u8>>::new()));
+    let sink = seen.clone();
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup { clkdiv: 3, pins: Pins { set_base: 0, out_base: 0, in_base: 0, ..Pins::default() } });
+        h.exec(0, instr!(set(pins, 0)));
+        h.exec(0, instr!(set(pindirs, 0)));
+        let (mut line, mut fell, mut bit) = (true, None::<u64>, 0usize);
+        let (mut byte, mut eom, mut ours, mut started) = (0u8, false, false, false);
+        let mut message: Vec<u8> = Vec::new();
+        let mut ack_until = 0u64;
+        h.external = Some(Box::new(move |chip, cycle| {
+            let initiator_low = chip.uio_oe & 1 == 1 && chip.uio_out & 1 == 0;
+            let now = !(initiator_low || cycle < ack_until);
+            if line && !now {
+                fell = Some(cycle);
+            }
+            if !line && now && fell.is_some_and(|f| cycle - f > 60 * STEP) {
+                // A start bit.
+                started = true;
+                bit = 0;
+                byte = 0;
+                message.clear();
+                fell = None;
+            }
+            if let Some(f) = fell
+                && started
+                && cycle - f == 21 * STEP
+            {
+                let b = now;
+                match bit {
+                    0..=7 => byte = byte << 1 | u8::from(b),
+                    8 => eom = b,
+                    _ => {}
+                }
+                bit += 1;
+                if bit == 9 {
+                    message.push(byte);
+                    ours = message[0] & 15 == 0;
+                }
+                if bit == 10 {
+                    bit = 0;
+                    byte = 0;
+                    if eom {
+                        sink.borrow_mut().push(message.clone());
+                        started = false;
+                    }
+                }
+            }
+            // The ACK bit's falling edge: hold the line to 30 steps.
+            if let Some(f) = fell
+                && started
+                && bit == 9
+                && ours
+                && cycle == f
+            {
+                ack_until = f + 30 * STEP;
+            }
+            let level = !(initiator_low || cycle < ack_until);
+            line = level;
+            chip.uio_in = (chip.uio_in & !1) | u8::from(level);
+        }));
+        h.enable(1);
+        // Image View On from a player (4) to the TV (0), then a poll of
+        // address 5, which nobody acknowledges.
+        let mut words = cec::message(4, 0, &[0x04]);
+        words.extend(cec::message(4, 5, &[]));
+        for &w in &words {
+            h.write(reg::txf(0), w);
+        }
+        h.ticks((STEP as usize) * (2 * 90 + 3 * 52 * 10) + 200);
+        let got: Vec<(u8, bool, bool)> = read_words(&mut h, 0, 3).iter().map(|&w| cec::received(w)).collect();
+        assert_eq!(got, [(0x40, false, true), (0x04, true, true), (0x45, true, false)]);
+        assert_eq!(seen.borrow()[0], [0x40, 0x04]);
+        assert_eq!(seen.borrow()[1], [0x45]);
+    })
+}
+
+#[test]
+fn ppm_frames_and_period() -> TestResult {
+    use programs::{ppm, pulse};
+    // Steps of 1 clock: channels of 100 to 200 steps, pulses of 20, a
+    // frame of 1000 (1 us steps: 1 to 2 ms, 0.3 ms, 22.5 ms).
+    let channels = [100, 150, 200, 120];
+    let mut words = ppm::frame(&channels, 20, 1000);
+    words.extend(ppm::frame(&channels, 20, 1000));
+    let (tx, counter) = (ppm::tx(false), pulse::period());
+    with_chip(|mut h| {
+        h.load_into(0b01, &tx);
+        h.load_into(0b10, &counter);
+        let pins = Pins { set_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
+        h.configure(0, &tx, SmSetup { clkdiv: 0, pins });
+        h.configure(1, &counter, SmSetup { clkdiv: 0, pins });
+        h.exec(0, instr!(set(pins, 1)));
+        loopback(&mut h);
+        let line = record(&mut h, |chip| out_pin(chip, 0));
+        feed(&mut h, 0, &words[..8], |_| {});
+        h.enable(0b11);
+        let mut periods = Vec::new();
+        feed(&mut h, 0, &words[8..], |h| drain(h, 1, &mut periods));
+        for _ in 0..12 {
+            h.ticks(200);
+            drain(&mut h, 1, &mut periods);
+        }
+        let r = runs(&line.borrow());
+        // Low pulses of 20 clocks, and the times between their starts.
+        let pulses: Vec<usize> = r.iter().filter(|x| !x.0).map(|x| x.1).collect();
+        assert!(pulses.iter().all(|&p| p == 20), "{pulses:?}");
+        let gaps: Vec<usize> = r[1..].chunks(2).map(|c| c.iter().map(|x| x.1).sum()).collect();
+        assert_eq!(gaps[..9], [100, 150, 200, 120, 430, 100, 150, 200, 120]);
+        // The frequency counter: the same times, rising edge to rising edge.
+        let measured: Vec<usize> = periods.iter().map(|&n| 2 * n as usize + 6).collect();
+        for (m, g) in measured.iter().zip(&gaps) {
+            assert!(m.abs_diff(*g) <= 1, "{measured:?} vs {gaps:?}");
+        }
+        assert_eq!(measured.len(), 9);
+    })
+}
+
+#[test]
+fn sk6812_rgbw() -> TestResult {
+    use programs::ws2812;
+    let leds = [ws2812::rgbw(0x12, 0x34, 0x56, 0x78), ws2812::rgbw(0xFF, 0, 0x80, 1)];
+    assert_eq!(leds[0], 0x3412_5678);
+    let program = ws2812::tx_rgbw(3, 4, 3);
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { side_base: 8, ..Pins::default() } });
+        let line = record(&mut h, |chip| out_pin(chip, 0));
+        for &w in &leds {
+            h.write(reg::txf(0), w);
+        }
+        h.enable(1);
+        h.ticks(800);
+        let r = runs(&line.borrow());
+        let bits: Vec<bool> = r.iter().filter(|x| x.0).map(|x| x.1 == 7).collect();
+        assert!(r.iter().filter(|x| x.0).all(|x| x.1 == 3 || x.1 == 7));
+        let words: Vec<u32> = bits.chunks(32).map(|c| c.iter().fold(0, |w, &b| w << 1 | u32::from(b))).collect();
+        assert_eq!(words, leds);
+    })
+}
