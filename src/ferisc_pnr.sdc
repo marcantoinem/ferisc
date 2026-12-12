@@ -116,7 +116,14 @@
 source $::env(SCRIPTS_DIR)/base.sdc
 
 set ferisc_sck_port [get_ports {ui_in[0]}]
-set ferisc_clk [get_clocks $clock_name]
+# LibreLane's base.sdc keeps the name of the system clock in `clock_name`
+# (3.1.0.dev8 and later) or in `clock_port` (3.1.0.dev4).
+if {[info exists clock_name]} {
+    set ferisc_clk_name $clock_name
+} else {
+    set ferisc_clk_name $clock_port
+}
+set ferisc_clk [get_clocks $ferisc_clk_name]
 create_clock $ferisc_sck_port -name sck -period $::env(CLOCK_PERIOD)
 set ferisc_sck [get_clocks sck]
 set_clock_groups -asynchronous -name ferisc_host -group $ferisc_sck -group $ferisc_clk
@@ -137,7 +144,7 @@ set_input_delay -clock $ferisc_sck -add_delay -max [expr {$::env(CLOCK_PERIOD) -
 set_input_delay -clock $ferisc_sck -add_delay -min $ferisc_sck_hold $ferisc_sck_in
 set_output_delay -clock $ferisc_sck -add_delay -max [expr {$::env(CLOCK_PERIOD) - $ferisc_sck_tco}] $ferisc_sck_out
 set_output_delay -clock $ferisc_sck -add_delay -min 0 $ferisc_sck_out
-puts "\[INFO\] ferisc: host SPI clock sck on ui_in\[0\], period $::env(CLOCK_PERIOD) ns, asynchronous to $clock_name; inputs settle $ferisc_sck_setup ns before SCK and hold $ferisc_sck_hold ns after it, outputs valid $ferisc_sck_tco ns after it."
+puts "\[INFO\] ferisc: host SPI clock sck on ui_in\[0\], period $::env(CLOCK_PERIOD) ns, asynchronous to $ferisc_clk_name; inputs settle $ferisc_sck_setup ns before SCK and hold $ferisc_sck_hold ns after it, outputs valid $ferisc_sck_tco ns after it."
 
 set ferisc_held [get_nets -quiet {*held_even* *held_odd*}]
 if {[llength $ferisc_held] > 0} {
