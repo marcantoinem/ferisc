@@ -508,9 +508,10 @@ fn programs_carry_their_setup() {
     );
     assert_eq!(hdlc.clkdiv, 24);
     assert_eq!(
-        hdlc.codectrl, 0x1021_0359,
-        "tx_code, stuff_ones, stuff_len 5, 4 steps per bit, CRC 0x1021"
+        hdlc.codectrl, 0x0359,
+        "tx_code, stuff_ones, stuff_len 5, 4 steps per bit"
     );
+    assert_eq!(hdlc.crcpoly, 0x1021_0000, "CRC 0x1021");
     assert_eq!(hdlc.shiftctrl, 0b1110, "autopull, both directions right");
     assert_eq!(
         hdlc.pinctrl,

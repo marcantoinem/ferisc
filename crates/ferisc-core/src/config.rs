@@ -75,12 +75,14 @@ pub struct Coder {
     pub stuff_len: u8,
     /// Bit period in state machine steps, 1 to 32.
     pub bit_steps: u8,
-    /// CRC polynomial, top-aligned in 16 bits, without its leading term.
+    /// CRC polynomial of up to 16 bits, top-aligned in 16 bits, without its
+    /// leading term: the top half of `CRCPOLY`.
     pub crc_poly: u16,
-    /// 32-bit CRC instead of `crc_poly`, with the polynomial `crc_poly32`.
+    /// CRC of up to 32 bits instead of `crc_poly`, with the polynomial
+    /// `crc_poly32`.
     pub crc32: bool,
-    /// Polynomial of the 32-bit CRC (`CRCPOLY`), top-aligned in 32 bits,
-    /// without its leading term: CRC-32C is 0x1EDC6F41, CRC-17 of CAN FD
+    /// Polynomial of the CRC with `crc32`, top-aligned in 32 bits, without
+    /// its leading term: CRC-32C is 0x1EDC6F41, CRC-17 of CAN FD
     /// 0x1685B << 15. 0 stands for the CRC-32 of IEEE 802.3 (0x04C11DB7).
     pub crc_poly32: u32,
 }
@@ -95,13 +97,18 @@ impl Coder {
             | u32::from(self.resync) << 7
             | u32::from((self.bit_steps.max(1) - 1) & 31) << 8
             | u32::from(self.manchester) << 13
-            | u32::from(self.crc32) << 14
-            | u32::from(self.crc_poly) << 16
     }
 
-    /// Value of `CRCPOLY`.
+    /// Value of `CRCPOLY`: the polynomial of the CRC, of any width up to 32
+    /// bits, top-aligned.
     pub fn crcpoly(self) -> u32 {
-        if self.crc_poly32 == 0 { CRC32_IEEE } else { self.crc_poly32 }
+        if !self.crc32 {
+            u32::from(self.crc_poly) << 16
+        } else if self.crc_poly32 == 0 {
+            CRC32_IEEE
+        } else {
+            self.crc_poly32
+        }
     }
 }
 

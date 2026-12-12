@@ -54,8 +54,6 @@ pub struct SmConfig {
     bit_steps: uint<5>,
     // CRC polynomial without its leading term, top-aligned in 32 bits.
     crc_poly: uint<32>,
-    // 32-bit CRC; otherwise the register keeps only its top 16 bits.
-    crc32: bool,
     // Bits of the CRC register a `mov crc` loads: from the top down to the
     // lowest term of `crc_poly`, so a CRC shorter than the register never
     // carries bits below it.

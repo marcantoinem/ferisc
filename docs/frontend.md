@@ -365,7 +365,7 @@ A program also says how its state machine must be set up, with options of
 | `jmp_irq = n` | `EXECCTRL` | `jmp pin` tests IRQ flag `n` (0 to 7) instead of a GPIO, and a taken jump clears it |
 | `wait_timeout` | `EXECCTRL` | a stalled `wait` counts X down once per step and gives up when X is 0 (see below) |
 | `shift(..)` | `SHIFTCTRL` | `autopush`, `autopull`, `in_right`, `out_right`, `push_threshold = n`, `pull_threshold = n`, `tx_link = n` (the TX FIFO is fed by the RX FIFO of state machine `n`, not the host) |
-| `coder(..)` | `CODECTRL` | the line coder: `tx`, `rx`, `nrzi`, `stuff_ones`, `resync`, `manchester`, `crc32`, `stuff_len = n`, `bit_steps = n`, `crc_poly = p` |
+| `coder(..)` | `CODECTRL`, `CRCPOLY` | the line coder: `tx`, `rx`, `nrzi`, `stuff_ones`, `resync`, `manchester`, `crc32`, `stuff_len = n`, `bit_steps = n`, `crc_poly = p`, `crc_poly32 = p` |
 
 With `wait_timeout`, X is the time limit of every `wait`: each step the
 condition is not met counts X down, and the wait ends without it once X is
@@ -416,13 +416,14 @@ fn framer(steps: u8) {
     }
 }
 
-assert_eq!(framer(4).config.coder.codectrl(), 0x1021_0359);
+assert_eq!(framer(4).config.coder.codectrl(), 0x0359);
+assert_eq!(framer(4).config.coder.crcpoly(), 0x1021_0000);
 ```
 
 The host adds what depends on the board: the first GPIO of each pin group
 and the `jmp pin` ([`Pins`](crate::config::Pins)), and the clock divider.
 [`Program::registers`](crate::Program::registers) then gives the values of
-`CLKDIV`, `EXECCTRL`, `SHIFTCTRL`, `PINCTRL` and `CODECTRL`:
+`CLKDIV`, `EXECCTRL`, `SHIFTCTRL`, `PINCTRL`, `CODECTRL` and `CRCPOLY`:
 
 ```rust
 use ferisc::config::Pins;

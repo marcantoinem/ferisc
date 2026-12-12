@@ -66,7 +66,7 @@ pub mod reg {
     pub const HOST_CFG: u8 = 0x4D;
 }
 
-pub const ID_VALUE: u32 = 0x4652_000A;
+pub const ID_VALUE: u32 = 0x4652_000B;
 
 /// System clock of the chip on the Tiny Tapeout board.
 pub const CLOCK_HZ: u64 = 60_000_000;

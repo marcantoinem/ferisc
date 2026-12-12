@@ -397,7 +397,7 @@ pub const osr: Register = Register(());
 pub const null: Register = Register(());
 
 /// The line coder's CRC register: `crc = null` seeds it, `osr = crc` sends
-/// it. 16 bits at the top, or 32 with `coder(crc32)`.
+/// it. As wide as its polynomial, at the top of the word.
 pub const crc: Register = Register(());
 
 /// Status, as a `mov` source: all ones while the TX FIFO is empty, zero
@@ -433,7 +433,7 @@ pub mod options {
     /// state machine `n` (0 to 3, its own included) instead of the host.
     /// `shift = value` takes a whole [`Shift`].
     pub const shift: Option<Shift> = None;
-    /// `coder(..)`: the line coder (`CODECTRL`), off by default: `tx`, `rx`,
+    /// `coder(..)`: the line coder (`CODECTRL`, `CRCPOLY`), off by default: `tx`, `rx`,
     /// `nrzi`, `stuff_ones`, `resync`, `manchester`, `crc32` (flags),
     /// `stuff_len = n`, `bit_steps = n`, `crc_poly = p`, `crc_poly32 = p`
     /// (the polynomial of `crc32`, IEEE 802.3 when left out). `coder = value`

@@ -119,7 +119,7 @@ step and the `in`.
 | `ISR` | 32 | 0 | Input shift register, emptied into the RX FIFO |
 | `isr_count` | 6 | 0 | Bits shifted into `ISR` since the last push |
 | `delay` | 5 | 0 | Remaining delay steps |
-| `crc` | 32 | 0 | Line coder: CRC register (top 16 bits unless `crc32`) |
+| `crc` | 32 | 0 | Line coder: CRC register, as wide as the polynomial of `CRCPOLY`, at the top |
 | `run`, `level`, `pace` | 3, 1, 5 | 0 | Line coder: stuffing run, last line level, steps left in the bit period |
 | `half`, `last` | 1, 1 | 0 | Line coder: a Manchester bit is half done; level of the RX pin at the previous step |
 
@@ -284,8 +284,19 @@ configured with `CODECTRL`:
 | `resync` | With `rx_code`: every edge of the first IN pin moves the next sample to the middle of the period that starts with it |
 | `manchester` | Manchester code (IEEE 802.3, 10BASE-T, DALI, RC5): each bit is two half periods, its complement then itself. `bit_steps` is then half a bit; `nrzi` and stuffing are ignored |
 | `bit_steps` | Bit period in steps, minus one |
-| `crc_poly` | CRC polynomial without its leading term, most significant coefficient in bit 15. Shorter CRCs sit at the top: CRC-15 of CAN is `0x4599 << 1` |
-| `crc32` | CRC of up to 32 bits with the polynomial of `CRCPOLY[n]` (host register `0x50 + n`), top-aligned, without its leading term; `crc_poly` is then ignored. `CRCPOLY` is `0x04C11DB7` after reset, the CRC-32 of IEEE 802.3 (Ethernet FCS, zip, HDLC-32). CRC-32C is `0x1EDC6F41`, CRC-17 of CAN FD `0x1685B << 15` |
+
+The CRC polynomial has a register of its own, `CRCPOLY[n]` (host register
+`0x50 + n`): any polynomial of 1 to 32 bits, without its leading term,
+top-aligned (most significant coefficient in bit 31). It is `0x04C11DB7`
+after reset, the CRC-32 of IEEE 802.3 (Ethernet FCS, zip, HDLC-32). CRC-32C
+is `0x1EDC6F41`, CRC-17 of CAN FD `0x1685B << 15`, CRC-16 of USB
+`0x8005 << 16`, CRC-15 of CAN `0x4599 << 17`. The frontend has two ways to
+give it:
+
+| Frontend field | Meaning |
+|---|---|
+| `crc_poly` | Polynomial of up to 16 bits, most significant coefficient in bit 15: the top half of `CRCPOLY`. CRC-15 of CAN is `0x4599 << 1` |
+| `crc32`, `crc_poly32` | Polynomial of up to 32 bits, the whole of `CRCPOLY`; IEEE 802.3 when `crc_poly32` is left out |
 
 With `tx_code` or `rx_code` set, three instructions become line operations:
 
@@ -352,15 +363,15 @@ raw levels do not.
 - `mov crc, source` loads the CRC, for example `mov crc, null` or
   `mov crc, ~null`. It takes the value from the position described below,
   and only the bits the CRC uses: from the top down to the lowest term of
-  the polynomial (bit 27 for a CRC-5, bit 15 for a CRC-17 with `crc32`).
+  the polynomial (bit 27 for a CRC-5, bit 15 for a CRC-17).
   The bits below stay 0, so they never shift up into the CRC.
 - `mov destination, crc` reads it in the order `out` will send it, highest
   coefficient first: in bits 31 to 16 when `OSR` shifts left, bit-reversed
   in bits 15 to 0 when it shifts right (the whole word, plain or reversed,
-  with `crc32`). `mov osr, ~crc` gives the inverted CRC of USB and HDLC. A
+  for a CRC of more than 16 bits). `mov osr, ~crc` gives the inverted CRC of USB and HDLC. A
   receiver that runs the received CRC through the coder can test the
   remainder with `mov x, crc`.
-- Ethernet FCS: `crc32`, bytes sent LSB first (`OSR` shifting right),
+- Ethernet FCS: `CRCPOLY` as after reset (`crc32` in the frontend), bytes sent LSB first (`OSR` shifting right),
   `mov crc, ~null` after the SFD, `mov osr, ~crc` then 32 `out pins, 1`
   after the data. A receiver that also runs the FCS through the coder ends
   with the residue `0xC704DD7B`, which `mov` reads bit-reversed
@@ -697,7 +708,7 @@ it completes.
 ## Typical host sequence
 
 1. Write the program into `INSTR[0..]` in one burst.
-2. Write `CLKDIV`, `EXECCTRL`, `SHIFTCTRL`, `PINCTRL` and, for coded protocols, `CODECTRL` for each state machine used. A program built with the `ferisc` crate carries everything but the pins and the clock divider: `Program::registers` gives the five values.
+2. Write `CLKDIV`, `EXECCTRL`, `SHIFTCTRL`, `PINCTRL` and, for coded protocols, `CODECTRL` and `CRCPOLY` for each state machine used. A program built with the `ferisc` crate carries everything but the pins and the clock divider: `Program::registers` gives the six values.
 3. Optionally use `EXEC` to run setup instructions such as `set pindirs, 1` or `jmp start`.
 4. Set the enable bits in `CTRL`.
 5. Stream data through `TXF`/`RXF`, polling `FSTAT`.

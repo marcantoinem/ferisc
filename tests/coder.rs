@@ -84,9 +84,10 @@ fn codectrl_register() -> TestResult {
     with_chip(|mut h| {
         assert_eq!(h.read(reg::codectrl(0)), 0, "the coder is off after reset");
         h.write(reg::codectrl(2), 0xFFFF_FFFF);
-        assert_eq!(h.read(reg::codectrl(2)), 0xFFFF_7FFF);
+        assert_eq!(h.read(reg::codectrl(2)), 0x0000_3FFF);
         assert_eq!(h.read(reg::codectrl(1)), 0);
-        assert_eq!(usb_coder(true, 11).codectrl(), 0x8005_0A6D);
+        assert_eq!(usb_coder(true, 11).codectrl(), 0x0A6D);
+        assert_eq!(usb_coder(true, 11).crcpoly(), 0x8005_0000, "CRC-16 at the top of CRCPOLY");
     })
 }
 
@@ -105,6 +106,7 @@ fn crcpoly_register() -> TestResult {
             ..Coder::default()
         };
         assert_eq!(coder.crcpoly(), CRC32_POLY, "0 stands for IEEE 802.3");
+        assert_eq!(Coder::default().crcpoly(), 0, "no CRC");
         assert_eq!(
             Coder {
                 crc_poly32: 0x1EDC_6F41,
