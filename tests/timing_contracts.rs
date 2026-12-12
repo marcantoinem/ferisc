@@ -1,0 +1,223 @@
+//! Timing contracts: for every protocol program, the step counts between
+//! the events of its timing (output and side-set edges, input samples), on
+//! every path through the code, as `ferisc::timing::intervals` finds them
+//! without running it. A program whose edges could come early or late on
+//! some path (a branch one step longer than the other, a forgotten delay)
+//! gets an interval its contract does not allow, so this test fails.
+//!
+//! Where the timing is a function of the program's parameters, the
+//! contract is that function, checked at two parameter sets; the others are
+//! the exact sets of the programs as they are, so any change to their
+//! timing must be looked at and the contract updated.
+
+use ferisc::programs::*;
+use ferisc::timing::{Timing, intervals};
+use std::collections::BTreeSet;
+
+#[track_caller]
+fn check(name: &str, program: &ferisc::Program, expected: &[u32], after_wait: &[u32], data_dependent: bool) {
+    let t = intervals(program);
+    let want = Timing {
+        intervals: expected.iter().copied().collect::<BTreeSet<_>>(),
+        after_wait: after_wait.iter().copied().collect(),
+        data_dependent,
+        computed_jump: t.computed_jump,
+    };
+    assert_eq!(t, want, "{name}");
+}
+
+/// Contracts that follow from the parameters (`n` steps a bit, `h` a half
+/// bit, phases of a clock...).
+#[test]
+fn parametric_contracts() {
+    for n in [8u8, 16] {
+        let (b, h) = (u32::from(n), 3 * u32::from(n) / 2);
+        // UART: every edge one bit after the last; the receiver samples the
+        // first data bit 1.5 bits after the start bit's edge, then every bit.
+        check("uart::tx", &uart::tx(n), &[b], &[], false);
+        check("uart::rx", &uart::rx(n, 4), &[b, h], &[h], false);
+        check("uart::tx_frame 1 stop", &uart::tx_frame(n, 7, 1), &[b], &[], false);
+        check("uart::tx_frame 2 stops", &uart::tx_frame(n, 8, 2), &[b, 2 * b], &[], false);
+        check("uart::rx_frame", &uart::rx_frame(n, 9, 4), &[b, h], &[h], false);
+        check("lin::tx", &lin::tx(n), &[b], &[], false);
+        check("sdi12::rx", &sdi12::rx(n, 4), &[b, h], &[h], false);
+        // SDI-12 and RS-485: the driver enable 1 step before the start bit.
+        check("sdi12::tx", &sdi12::tx(n), &[1, 2, b, b + 1], &[], false);
+        check("rs485::tx", &rs485::tx(n, 8), &[1, b], &[], false);
+    }
+    for half in [4u8, 6] {
+        check("manchester::tx", &manchester::tx(half), &[u32::from(half)], &[], false);
+    }
+    for half in [8u8, 12] {
+        // Read 3/4 of a bit after the edge in the middle of each bit.
+        let h = u32::from(half);
+        check("manchester::rx", &manchester::rx(half), &[1, 2, 3 * h / 2 - 1], &[1, 2], false);
+    }
+    for half in [10u8, 14] {
+        let h = u32::from(half);
+        check("bmc::rx", &bmc::rx(half), &[1, 2, 3 * h / 2 - 2], &[1, 2], false);
+    }
+    for half in [8u8, 10] {
+        let h = u32::from(half);
+        // Half bits, and the 4 half bits of the stop condition; the
+        // receiver samples at 3/4 of each bit.
+        check("dali::tx", &dali::tx(half, 16), &[h, 4 * h], &[], false);
+        check("dali::rx", &dali::rx(half, 16), &[2 * h, 7 * h / 2], &[7 * h / 2], false);
+    }
+    for (width, steps) in [(2u8, 4u8), (8, 7)] {
+        check("parallel::out", &parallel::out(width, steps), &[u32::from(steps)], &[], false);
+        check("parallel::capture", &parallel::capture(width, steps, None), &[u32::from(steps)], &[], false);
+    }
+    for (low, high) in [(2u8, 2u8), (3, 5)] {
+        let (l, hi) = (u32::from(low), u32::from(high));
+        check("spi::master", &spi::master(low, high, 8), &[l, hi], &[], false);
+        check("clock::square", &clock::square(high, low), &[l, hi], &[], false);
+    }
+    for (high, low) in [(3u8, 5u8), (4, 7)] {
+        let (hi, l) = (u32::from(high), u32::from(low));
+        check("clock::burst", &clock::burst(high, low), &[2, hi, l, l + 3], &[], false);
+    }
+    for (t1, t2, t3) in [(3u8, 4u8, 3u8), (2, 5, 4)] {
+        // High for t1 (0) or t1 + t2 (1), low for the rest of the bit.
+        let [a, b, c] = [t1, t2, t3].map(u32::from);
+        let w = [a, c, a + b, b + c];
+        check("ws2812::tx", &ws2812::tx(t1, t2, t3), &w, &[], false);
+        check("ws2812::tx_rgbw", &ws2812::tx_rgbw(t1, t2, t3), &w, &[], false);
+    }
+    for (pulses, high, low) in [(25u8, 2u8, 2u8), (27, 3, 5), (25, 1, 1)] {
+        // High phases, low phases (one more step in the 24 data bits).
+        let (hi, l) = (u32::from(high), u32::from(low));
+        let mut w = vec![2, hi, l + 1];
+        if pulses > 25 {
+            w.push(l);
+        }
+        check("hx711::read", &hx711::read(pulses, high, low), &w, &[2], false);
+    }
+    for settle in [4u8, 6] {
+        check("sensing::keypad", &sensing::keypad(4, 4, settle), &[1, 3, u32::from(settle)], &[], false);
+    }
+    for trigger in [10u8, 20] {
+        check("pulse::ranger", &pulse::ranger(trigger), &[2, 5, u32::from(trigger)], &[2], false);
+    }
+    for half in [3u8, 5] {
+        let h = u32::from(half);
+        check("mdio::controller", &mdio::controller(half), &[h, h + 1, h + 3], &[], false);
+    }
+    for quarter in [4u8, 6] {
+        let q = u32::from(quarter);
+        let w: Vec<u32> = [0, 3, 4, 6, 7, 9, 10].iter().map(|d| q + d).collect();
+        check("i2c::controller", &i2c::controller(quarter), &w, &[q], false);
+    }
+    for (high, low) in [(1u8, 2u8), (3, 5)] {
+        let (hi, l) = (u32::from(high), u32::from(low));
+        check("ir::tx", &ir::tx(high, low), &[hi, l, l + 2], &[], false);
+    }
+    for half in [4u8, 6] {
+        check("ssi::read", &ssi::read(13, half), &[2, 3, u32::from(half)], &[], false);
+    }
+    for pulse in [5u8, 9] {
+        // The gap between pulses is a loop of 32-step turns.
+        let p = u32::from(pulse);
+        check("wiegand::tx", &wiegand::tx(26, pulse, 0), &[p, p + 1, 37], &[], true);
+    }
+}
+
+/// The exact timing of the other programs (parameters as in their tests).
+#[test]
+fn fixed_contracts() {
+    let list: Vec<(&str, ferisc::Program, &[u32], &[u32], bool, bool)> = vec![
+        ("biss::read(18,4)", biss::read(18, 4), &[1, 2, 3, 4, 5], &[], false, false),
+        ("can::tx", can::tx(), &[1, 2, 4, 6, 64, 65], &[], false, false),
+        ("can::rx", can::rx(1), &[2, 4, 5, 6, 9, 37], &[6], false, false),
+        ("cec::initiator", cec::initiator(), &[9, 12, 16, 18, 21, 22, 74], &[], false, false),
+        ("dcc::tx", dcc::tx(), &[29, 50], &[], false, false),
+        ("dht::read(18)", dht::read(18), &[3, 36, 41], &[3, 41], true, false),
+        ("dmx512::tx", dmx512::tx(), &[4, 8, 9, 13, 35], &[], true, false),
+        ("dmx512::rx", dmx512::rx(), &[4, 6], &[6], false, false),
+        ("dshot::tx", dshot::tx(), &[2, 3, 5, 6], &[], false, false),
+        ("ethernet::tx", ethernet::tx(), &[1, 2, 3, 6, 16, 37, 70], &[], true, false),
+        ("ethernet::rx", ethernet::rx(1, 2), &[1, 2, 3], &[1], false, false),
+        ("hd44780::write", hd44780::write(), &[2, 19], &[], true, false),
+        ("hdlc::tx", hdlc::tx(), &[1, 2, 3, 4, 24], &[], false, false),
+        ("i2c::monitor", i2c::monitor(0, 2), &[1], &[1], false, false),
+        ("i2c::target", i2c::target(0x42, 0), &[1, 2, 6], &[1, 2, 6], false, true),
+        ("i2s::tx(16)", i2s::tx(16), &[1], &[], false, false),
+        ("i2s::rx(16)", i2s::rx(16), &[2], &[], false, false),
+        ("jtag::probe(2,2)", jtag::probe(2, 2), &[2, 3], &[], false, false),
+        ("mil1553::tx(3)", mil1553::tx(3), &[1, 2, 3, 4, 5, 7], &[], false, false),
+        ("mil1553::rx(3)", mil1553::rx(3), &[2, 3, 5, 8], &[2, 3, 8], false, false),
+        ("nec::rx", nec::rx(), &[1, 12, 36, 67], &[12, 36, 67], false, false),
+        ("onewire::controller", onewire::controller(), &[6, 9, 13, 14, 33, 40, 41, 45, 69], &[], true, false),
+        ("parallel::i8080", parallel::i8080(), &[1], &[], false, false),
+        ("pdm::mic", pdm::mic(), &[1], &[], false, false),
+        ("pdm::out", pdm::out(), &[1], &[], false, false),
+        ("ppm::tx", ppm::tx(false), &[3], &[], true, false),
+        ("ps2::rx", ps2::rx(), &[3], &[3], false, false),
+        ("ps2::host_tx", ps2::host_tx(), &[1, 3, 5, 32], &[1, 3], false, false),
+        ("pulse::high_width", pulse::high_width(), &[2], &[2], false, false),
+        ("pulse::levels", pulse::levels(), &[2, 4, 5], &[], false, false),
+        ("pulse::period", pulse::period(), &[2, 4, 5], &[], false, false),
+        ("pwm::out", pwm::out(), &[2, 4, 6, 8], &[], true, false),
+        ("qspi::read", qspi::read(), &[1, 2, 3], &[], false, false),
+        ("quadrature::counter", quadrature::counter(), &[], &[], false, true),
+        ("sbus::rx", sbus::rx(4), &[10, 15], &[15], false, false),
+        ("sbus::tx", sbus::tx(), &[10, 21], &[], false, false),
+        ("sensing::sigma_delta", sensing::sigma_delta(), &[1, 2], &[], false, false),
+        ("sensing::touch", sensing::touch(), &[2, 5, 32], &[], false, false),
+        ("sent::tx", sent::tx(), &[5, 7, 51], &[], true, false),
+        ("shift_register::out(8)", shift_register::out(8), &[1, 2], &[], false, false),
+        ("shift_register::input(8)", shift_register::input(8), &[1, 2], &[], false, false),
+        ("spdif::tx", spdif::tx(), &[1], &[], false, false),
+        ("spi::target(8)", spi::target(8), &[1, 2, 3], &[1, 2, 3], false, false),
+        ("spi::select", spi::select(), &[1], &[1], false, false),
+        ("spi::master_mode(0,3,2,16)", spi::master_mode(0, 3, 2, 16), &[2, 3], &[], false, false),
+        ("spi::master_mode(3,3,2,16)", spi::master_mode(3, 3, 2, 16), &[2, 3, 6], &[], false, false),
+        ("swd::probe(2,2)", swd::probe(2, 2), &[2, 3, 4, 6], &[], false, false),
+        ("tdm::tx(4,16)", tdm::tx(4, 16), &[1], &[], false, false),
+        ("usb::rx(11)", usb::rx(11, 5), &[1, 2, 4, 6], &[1], false, false),
+        ("usb::half_duplex(11,3)", usb::half_duplex(11, 3, 5), &[1, 2, 3, 4, 5, 6, 7, 11], &[3, 4], false, false),
+        ("wiegand::rx(26)", wiegand::rx(26), &[3, 4], &[], false, false),    ];
+    for (name, program, expected, after_wait, data_dependent, computed_jump) in &list {
+        check(name, program, expected, after_wait, *data_dependent);
+        assert_eq!(intervals(program).computed_jump, *computed_jump, "{name}: jumps through pc");
+    }
+}
+
+mod broken {
+    use ferisc::prelude::*;
+
+    /// `uart::tx` with its data bits one step too long.
+    #[program(out_count = 1, set_count = 1)]
+    pub fn uart_tx_late() {
+        loop {
+            pull();
+            set(pins, 0).delay(6);
+            x = 7;
+            for _ in 0..=x {
+                shift_out(pins, 1).delay(7);
+            }
+            set(pins, 1).delay(6);
+        }
+    }
+
+    /// A bit whose two branches differ by a step.
+    #[program(out_count = 1, set_count = 1)]
+    pub fn uneven_branches() {
+        loop {
+            shift_out(x, 1);
+            if x == 0 {
+                set(pins, 0).delay(3);
+            } else {
+                set(pins, 1).delay(4);
+            }
+        }
+    }
+}
+
+#[test]
+fn late_edges_are_caught() {
+    let t = intervals(&broken::uart_tx_late());
+    assert_eq!(t.intervals, [8, 9].into(), "the data bits are 9 steps, the start and stop bits 8");
+    let t = intervals(&broken::uneven_branches());
+    assert!(t.intervals.len() > 1, "{:?}", t.intervals);
+}

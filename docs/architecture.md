@@ -524,6 +524,25 @@ TV's ACKs), DALI, Wiegand, NEC, RC5 and SIRC remotes (through a receiver
 model), and LIN. The captures stay in `target/tmp/sigrok/` to look at in
 PulseView.
 
+### Timing contracts
+
+`ferisc::timing::intervals` reads a compiled program and walks every path
+through its code, without running it, from each event of its timing to the
+next one: an output or pin direction write, a side-set change, an input
+sample. A `wait` is where the outside world sets the time, so measures
+start at its completion and never cross it; FIFOs are taken not to stall,
+and both ways of every branch are followed. The result is the set of step
+counts between events, plus whether a loop without events (a delay counted
+by X or Y) or a jump through `pc` makes timing depend on data.
+`tests/timing_contracts.rs` holds a contract for each of the protocol
+programs: for those whose timing follows from their parameters (UART, LIN,
+SDI-12 and RS-485 bit times and sample points, Manchester, BMC and DALI
+half bits, I2C quarters, WS2812 phases, SPI and clock phases...) the
+contract is that formula, checked at two parameter sets, and for the
+others the exact set as it is. A branch one step longer than its twin or a
+forgotten delay adds an interval, and the test fails (it checks this on
+two broken programs).
+
 Some patterns recur, and show how far the instruction set goes without new
 hardware:
 

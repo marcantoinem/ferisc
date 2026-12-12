@@ -10,7 +10,7 @@ pub mod asm;
 pub mod builtins;
 pub mod programs;
 
-pub use ferisc_core::{BuildError, Builder, Fragment, Label, Program, Value, builder, config, isa};
+pub use ferisc_core::{BuildError, Builder, Fragment, Label, Program, Value, builder, config, isa, timing};
 pub use ferisc_macros::{code, fragment, program};
 
 /// Everything a module of programs needs: `use ferisc::prelude::*;`.

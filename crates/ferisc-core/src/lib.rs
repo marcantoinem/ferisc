@@ -6,6 +6,7 @@ pub mod builder;
 pub mod config;
 pub mod isa;
 mod program;
+pub mod timing;
 
 pub use builder::{BuildError, Builder, Fragment, Label, Value};
 pub use program::Program;
