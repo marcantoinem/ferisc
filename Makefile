@@ -3,7 +3,7 @@ VIVADO ?= vivado
 CARGO ?= cargo
 SURFER ?= surfer
 
-.PHONY: all build test formal waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gds gds-check clean
+.PHONY: all build test formal waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gds gds-check clean
 all: bitstream
 
 build:
@@ -20,6 +20,10 @@ tt-test: tt-sources
 
 tt-lockstep: tt-sources
 	$(MAKE) -C test/lockstep
+
+# The routed netlist against the RTL: NETLIST=path/to/final/nl/....nl.v
+gl-lockstep:
+	$(MAKE) -C test/lockstep gl-seeds
 
 # Formal proofs of the FIFO (flop and latch RAM), the CRC and the bit helpers: formal/README.md
 # (Spade numbers the FIFO module after its generics: formal/fifo_held.vh

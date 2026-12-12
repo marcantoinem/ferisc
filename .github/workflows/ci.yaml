@@ -242,6 +242,14 @@ jobs:
           # make succeeds even when a test fails.
           test -f results.xml
           ! grep -E '<(failure|error)' results.xml
+      - name: Gate-level lockstep against the RTL
+        if: runner.environment != 'github-hosted'
+        env:
+          PDK_ROOT: /home/runner/pdk/ciel
+        run: |
+          # The netlist and the RTL, cycle for cycle, under random host
+          # traffic: 8 seeds of 1,000 operations (about 2.5 M cycles).
+          make -C test/lockstep -j8 gl-seeds SEEDS="1 2 3 4 5 6 7 8" NOPS=1000
       - name: Upload waveform and test results
         if: always() && runner.environment != 'github-hosted'
         uses: actions/upload-artifact@v7
