@@ -100,8 +100,10 @@
 # The FIFO reads have the same kind of race: a word latch opens on the rising
 # edge on which the flops that read the head capture, with a clock that comes
 # later than theirs. The flops in the fan-out of the 2,048 word latches get
-# FERISC_FIFO_READ_HOLD_EXTRA (0.07 ns) more hold uncertainty on their clock
-# pin, in the same steps. Sign-off STA keeps the normal uncertainty.
+# FERISC_FIFO_READ_HOLD_EXTRA (0.12 ns) more hold uncertainty on their clock
+# pin, in the same steps. Sign-off STA keeps the normal uncertainty. With
+# 0.07 ns, the AREA 0 netlist under LibreLane 3.1.0.dev4 signed off with
+# only +0.074 ns on these paths at the fast corner.
 #
 # Clock tree placement
 # --------------------
@@ -350,7 +352,7 @@ if {[info exists ::env(STEP_ID)] && [string match "OpenROAD.ResizerTiming*" $::e
     if {[llength $ferisc_read_clk] > 0} {
         set ferisc_hold 0.25
         if {[info exists ::env(CLOCK_UNCERTAINTY_CONSTRAINT)]} { set ferisc_hold $::env(CLOCK_UNCERTAINTY_CONSTRAINT) }
-        set ferisc_extra 0.07
+        set ferisc_extra 0.12
         if {[info exists ::env(FERISC_FIFO_READ_HOLD_EXTRA)]} { set ferisc_extra $::env(FERISC_FIFO_READ_HOLD_EXTRA) }
         set ferisc_hold [expr {$ferisc_hold + $ferisc_extra}]
         set ferisc_read_clk [lsort -unique $ferisc_read_clk]
