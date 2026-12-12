@@ -1,4 +1,4 @@
-//! Text assembler for the ferisc instruction set (docs/architecture.md).
+//! Text assembler for the ferisc instruction set (docs/isa.md).
 //!
 //! Programs written in Rust with [`crate::program`] do not need it; it stays
 //! for listings ([`Program`] prints as assembler) and for tools that take text.

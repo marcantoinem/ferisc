@@ -270,13 +270,24 @@ let pins = Pins { out_base: 8, set_base: 8, ..Pins::default() };
 let regs = uart.registers_at(60_000_000, step_hz(115_200, 8), pins);  // CLKDIV 0x1B0040
 ```
 
-The full reference is in the repository:
+The full documentation is in the repository:
 
-- [docs/architecture.md](https://github.com/marcantoinem/ferisc/blob/master/docs/architecture.md):
-  the state machines, the line coder, the host interface, the 10BASE-T
-  node and the table of protocol programs;
-- [docs/frontend.md](https://github.com/marcantoinem/ferisc/blob/master/docs/frontend.md):
-  writing programs in Rust.
+- [getting-started.md](https://github.com/marcantoinem/ferisc/blob/master/docs/getting-started.md):
+  from a clone to a program on the simulated chip;
+- [architecture.md](https://github.com/marcantoinem/ferisc/blob/master/docs/architecture.md):
+  the parts of the chip, the pins, the timing;
+- [isa.md](https://github.com/marcantoinem/ferisc/blob/master/docs/isa.md) and
+  [host-interface.md](https://github.com/marcantoinem/ferisc/blob/master/docs/host-interface.md):
+  the instruction set, the register map, the SPI protocol;
+- [line-coder.md](https://github.com/marcantoinem/ferisc/blob/master/docs/line-coder.md):
+  stuffing, NRZI, Manchester, CRC;
+- [programs.md](https://github.com/marcantoinem/ferisc/blob/master/docs/programs.md):
+  the 78 protocol programs and their tests;
+- [frontend.md](https://github.com/marcantoinem/ferisc/blob/master/docs/frontend.md):
+  writing programs in Rust;
+- [verification.md](https://github.com/marcantoinem/ferisc/blob/master/docs/verification.md)
+  and [physical-design.md](https://github.com/marcantoinem/ferisc/blob/master/docs/physical-design.md):
+  how it is checked, and the layout.
 
 ## External hardware
 

@@ -1,0 +1,255 @@
+# Protocol programs
+
+ferisc has no protocol logic: every protocol below is a program of
+`ferisc::programs` (`crates/ferisc/src/programs/`, one module per protocol,
+written with the Rust frontend of [frontend.md](frontend.md)). There are 78
+programs in 60 modules, covering the 70 protocols and device families of the
+tables. A program is a Rust function: its parameters (bit period, pins,
+polarity, IRQ flag...) are evaluated when it is built, so one function
+serves every rate and wiring.
+
+Every row has a whole-chip test that drives the pads through the host SPI
+port against a model of the other side: a device, a bus decoder,
+or a second program on the same chip. Many are also checked by
+[sigrok's decoders](#independent-decoders), and all by
+[timing contracts](#timing-contracts).
+
+- **Words**: size in instruction words, out of 256 per state machine. A
+  program must keep each loop in one 32-word page, since `jmp` stays in its
+  page ([isa.md](isa.md#jmp-cond-addr)).
+- **SMs**: state machines used. The chip has four, each with its own
+  memory, so four programs run at once (for example a USB device next to a
+  10BASE-T node).
+- Helpers named in the Programs column (`midi`, `modbus`, `crsf`...) are
+  host-side Rust functions that build or check frames for a generic program.
+
+## Catalog
+
+The tests live in `tests/protocols/`, one module per family below:
+`cargo test --test protocols serial::` runs one family,
+`cargo test --test protocols dmx512` the tests of one protocol.
+
+### Serial links (UART family) and fieldbuses
+
+Tests: `tests/protocols/serial.rs`.
+
+| Protocol | Programs | SMs | Words | Pins | Test against |
+| --- | --- | --- | --- | --- | --- |
+| UART 8N1 | `uart::tx`, `uart::rx` | 1 each | 6, 9 | TX, RX | UART decoder, generated line |
+| UART, any frame (7E1, 8E1, 8N2, 9-bit, ...) | `uart::tx_frame`, `uart::rx_frame` | 1 each | 7, 9 | TX, RX; parity computed by the host (`with_parity`, `check_parity`) | 8E2 looped back, UART decoder |
+| RS-485 with driver enable (Modbus RTU) | `rs485::tx` | 1 | 12 | DI, DE (side-set) | frames back to back and alone, DE timing |
+| Modbus RTU | `rs485::tx`, `uart::rx_frame` (helpers `modbus`) | 1 each | 12, 9 | DI, DE; RO | 8E1 request and response looped back, CRC-16 |
+| LIN | `lin::tx` (+ `uart::rx`) | 1 (+ 1) | 6 | TXD (RXD) of a LIN transceiver | break (as a framing error), sync, PID, enhanced checksum, looped back |
+| DMX512 | `dmx512::tx` | 1 | 14 | to an RS-485 driver | break, mark after break, 8N2 slots |
+| DMX512 receiver | `dmx512::rx` | 1 | 10 | from an RS-485 receiver | two packets from `dmx512::tx`: break marker, start code, slots |
+| MIDI | `uart::tx`, `uart::rx` (helpers `midi`) | 1 each | 6, 9 | TX, RX | channel messages looped back, running status |
+| S.BUS (RC receivers) | `sbus::tx`, `sbus::rx` | 1 each | 6, 10 | inverted line | 25-byte frame looped back, 16 channels |
+| CRSF (ExpressLRS) | `uart::tx`, `uart::rx` (helpers `crsf`) | 1 each | 6, 9 | TX, RX | RC channels frame at exactly 420,000 baud (fractional divider), CRC-8 |
+| SDI-12 | `sdi12::tx`, `sdi12::rx` | 1 each | 10, 10 | data line (GPIO 0 to 7) | sensor model: break, "0M!", answer after the line is released |
+
+### Synchronous buses: SPI, I2C and relatives
+
+Tests: `tests/protocols/buses.rs`.
+
+| Protocol | Programs | SMs | Words | Pins | Test against |
+| --- | --- | --- | --- | --- | --- |
+| SPI mode 0 | `spi::master` | 1 | 2 | MOSI, SCK (side-set), MISO | MOSI looped back to MISO |
+| SPI modes 0 to 3 | `spi::master_mode` | 1 | 6 | MOSI, SCK (side-set), MISO | device model in each mode, both directions |
+| SPI mode 0 target (slave) | `spi::target`, `spi::select` | 1, or 2 to release MISO | 12, 4 | MOSI, SCK, CS inputs; MISO (GPIO 0 to 7 with `select`) | master model, another target on the bus, up to SCK = clk / 12 |
+| Quad SPI flash read (0x6B) | `qspi::read` | 1 | 16 | IO0 to IO3 (GPIO 0 to 7), SCK and CS (side-set) | flash model: command, address, dummy clocks, nibbles |
+| Microwire EEPROM (93C46) | `spi::master_mode` (helpers `microwire`) | 1 | 6 | DI, SK (side-set), DO | 93C46 model: start bit, READ, dummy 0, 16 bits |
+| I2C controller | `i2c::controller` | 1 | 29 | SDA, SCL open drain (GPIO 0 to 7) | bus decoder, clock stretching |
+| I2C target | `i2c::monitor`, `i2c::target` | 2 | 9, 54 | SDA, SCL open drain | the controller on the same bus |
+| SMBus with PEC | `i2c::controller` (helpers `smbus`) | 1 | 29 | SDA, SCL open drain | device model: Write Word, Read Word with PEC, absent device |
+| MDIO (clause 22, 45) | `mdio::controller` | 1 | 11 | MDIO open drain (GPIO 0 to 7), MDC (side-set) | PHY model: identifier, write then read back, absent PHY |
+| TM1637 LED display | `i2c::controller` (bytes reversed by `tm1637::*`) | 1 | 29 | DIO, CLK open drain (GPIO 0 to 7) | driver model: commands, ACKs |
+
+### Links that use the line coder
+
+Tests: `tests/protocols/line_coded.rs` (10BASE-T: `tests/ethernet.rs`).
+
+| Protocol | Programs | SMs | Words | Pins | Test against |
+| --- | --- | --- | --- | --- | --- |
+| CAN | `can::tx`, `can::rx` | 2 | 13, 20 | TX, RX | the two on one bus, corrupted frame |
+| USB low speed | `usb::rx`, `usb::half_duplex` | 2 | 18, 24 | D-, D+ (GPIO 0 to 7 to share the pair) | TX looped back to RX; host model: control transfer; next to Ethernet |
+| HDLC | `hdlc::tx` | 1 | 16 | TX | flags, stuffing, CRC-16 |
+| MIL-STD-1553B | `mil1553::tx`, `mil1553::rx` | 1 each (2 per bus) | 27, 29 | TX-/TX+ to a bus driver; receiver's positive and negative outputs | 1553 encoding; generated bus (1 % slow, parity error); buses A and B at once |
+| 10BASE-T | `ethernet::tx`, `ethernet::rx` | 2 | 32, 19 | TD+/TD-, comparator | 802.3 encoding |
+| 10BASE-T bridge, 2 ports | `ethernet::tx`, `ethernet::rx` twice | 4 | 32, 19 | two pairs, two comparators | the host forwards frames both ways (`tests/ethernet.rs`) |
+| Manchester stream (RFID, radio modules) | `manchester::tx`, `manchester::rx` | 1 each | 3, 5 | output; input (and `jmp_pin`) | payload looped back with the sender 3 % slow (clock recovery) |
+| USB Power Delivery | `spdif::tx` (host coder `usb_pd::encode`), `bmc::rx` | 1 each | 1, 18 | CC line (through a PHY or level shifter) | Source_Capabilities, GoodCRC, SOP' Request, Hard Reset looped back; 4b5b, CRC-32, the line decoded on its own |
+
+### Single-wire and pulse-coded devices
+
+Tests: `tests/protocols/pulse_coded.rs`.
+
+| Protocol | Programs | SMs | Words | Pins | Test against |
+| --- | --- | --- | --- | --- | --- |
+| 1-Wire controller | `onewire::controller` | 1 | 26 | one open-drain pin | DS18B20-like device: READ ROM, CRC-8 |
+| DHT11 / DHT22 | `dht::read` | 1 | 23 | one open-drain pin (GPIO 0 to 7) | DHT22 model: start pulse, response, 40 bits, checksum |
+| WS2812 LEDs | `ws2812::tx` | 1 | 4 | side-set | pulse widths |
+| SK6812 RGBW LEDs | `ws2812::tx_rgbw` | 1 | 4 | data (side-set) | pulse widths decoded into 32-bit colours |
+| PS/2 device to host | `ps2::rx` | 1 | 24 | DATA, CLK inputs | keyboard frames, parity error, frames cut short by the device or the host |
+| PS/2 host to device | `ps2::host_tx` | 1 | 13 | DATA, CLK open drain (GPIO 0 to 7) | keyboard model: request to send, bits, parity, ACK |
+| HDMI CEC initiator | `cec::initiator` | 1 | 13 | CEC line open drain (GPIO 0 to 7) | TV model: start bit, blocks, ACK, unacknowledged poll |
+| DALI | `dali::tx`, `dali::rx` | 1 each | 13, 6 | bus interface out and in | 16-bit forward and 8-bit backward frames on the wire and looped back |
+| Wiegand | `wiegand::tx`, `wiegand::rx` | 1 each | 9, 11 | D0, D1 | 26-bit H10301 frames looped back, pulses on the wire |
+| DShot (drone ESCs) | `dshot::tx` | 1 | 4 | side-set | bit widths and periods, checksums |
+| SENT (SAE J2716) | `sent::tx` | 1 | 10 | output | synchronisation pulse and nibble periods |
+| DCC (model railway) | `dcc::tx` | 1 | 9 | two opposite outputs to an H-bridge | half-bit widths of a speed and an idle packet |
+| RC PPM, pulse trains | `ppm::tx` | 1 | 6 | output | pulse widths and positions of two frames |
+
+### Audio and time codes
+
+Tests: `tests/protocols/audio.rs`.
+
+| Protocol | Programs | SMs | Words | Pins | Test against |
+| --- | --- | --- | --- | --- | --- |
+| I2S | `i2s::tx` | 1 | 8 | data, BCLK and LRCLK (side-set) | I2S receiver model |
+| I2S receiver (clock master) | `i2s::rx` | 1 | 11 | data in, BCLK and LRCLK (side-set) | I2S ADC model |
+| TDM (DSP mode) | `tdm::tx` | 1 | 10 | data, BCLK and FSYNC (side-set) | receiver model: 4 slots of 16 bits |
+| PDM microphone, PDM output | `pdm::mic`, `pdm::out` | 1 each | 2, 1 | clock (side-set) and data in; data out | microphone model; bit stream |
+| S/PDIF, AES3 out | `spdif::tx` (host biphase-mark coder `spdif::encode`) | 1 | 1 | output | decoder: preambles B/M/W, samples, parity, channel status |
+| SMPTE linear timecode (LTC) | `spdif::tx` (host coder `ltc::encode`) | 1 | 1 | output | biphase-mark decoder: timecodes, sync word, polarity bit |
+| IRIG-B time code | `spdif::tx` (host coder `irig::encode`) | 1 | 1 | output | pulse widths decoded into times |
+
+### Infrared
+
+Tests: `tests/protocols/infrared.rs`.
+
+| Protocol | Programs | SMs | Words | Pins | Test against |
+| --- | --- | --- | --- | --- | --- |
+| NEC infrared | `nec::rx` | 1 | 31 | IR receiver output | frames, repeat codes, glitch, distorted pulses, a frame cut short |
+| Infrared remote TX (NEC, RC5, SIRC) | `ir::tx` | 1 | 5 | IR LED (carrier on OUT) | bursts and spaces of each frame; demodulator model into `pulse::levels` |
+| Pulse timing (IR receivers, logic analyser) | `pulse::levels` | 1 | 11 | input (and `jmp_pin`) | every run of an IR envelope |
+
+### Debug probes
+
+Tests: `tests/protocols/debug_probes.rs`.
+
+| Protocol | Programs | SMs | Words | Pins | Test against |
+| --- | --- | --- | --- | --- | --- |
+| JTAG | `jtag::probe` | 1 | 6 | TDI, TMS, TCK (side-set), TDO | TAP controller: IDCODE, IR, user register |
+| SWD | `swd::probe` | 1 | 15 | SWDIO (GPIO 0 to 7), SWCLK (side-set) | SW-DP: line reset, IDCODE, CTRL/STAT |
+
+### Displays, LEDs and shift registers
+
+Tests: `tests/protocols/displays.rs`.
+
+| Protocol | Programs | SMs | Words | Pins | Test against |
+| --- | --- | --- | --- | --- | --- |
+| APA102 / SK9822 LEDs, MAX7219 | `spi::master`, `shift_register::out` (helpers `apa102`, `max7219`) | 1 each | 2, 5 | data and clock (and LOAD) | frames and registers decoded |
+| HD44780 LCD (4-bit) | `hd44780::write` | 1 | 6 | D4 to D7, RS, E (side-set) | controller model: init into 4-bit mode, commands, text, waits |
+| 8080 display bus | `parallel::i8080` | 1 | 4 | D0 to D7, D/C, /WR (side-set) | transfers latched on /WR |
+| 74HC595, 74HC165 chains | `shift_register::out`, `shift_register::input` | 1 each | 5, 6 | data, clock and latch or load (side-set) | models of both chips |
+
+### Sensors and converters
+
+Tests: `tests/protocols/sensors.rs`.
+
+| Protocol | Programs | SMs | Words | Pins | Test against |
+| --- | --- | --- | --- | --- | --- |
+| SSI absolute encoders | `ssi::read` | 1 | 7 | CLK (side-set), DATA in | 13-bit Gray code encoder model with monoflop |
+| BiSS-C encoders | `biss::read` | 1 | 15 | MA (side-set), SLO in | encoder model: ack, start, CDS, 18-bit position, error and warning, CRC-6 |
+| HX711 load cell ADC | `hx711::read` | 1 | 8 to 12 | PD_SCK (side-set), DOUT | ADC model: ready, 24 bits, 25 and 27 pulses |
+| MAX31855 thermocouple | `spi::master_mode` (helper `max31855::decode`) | 1 | 6 | SCK (side-set), SO | chip model: the datasheet's temperatures, open thermocouple fault |
+| Sigma-delta ADC, touch key, key matrix | `sensing::sigma_delta`, `sensing::touch`, `sensing::keypad` | 1 each | 3, 10, 12 | comparator and RC; electrode; rows (GPIO 0 to 7) and columns | RC models: density, discharge time with and without a finger; 4x4 matrix |
+| Pulse width, HC-SR04 ranger | `pulse::high_width`, `pulse::ranger` | 1 each | 8, 10 | input (and `jmp_pin`); trigger on SET | widths from 7 to 1,001 clocks; sensor model |
+
+### Motion, timing and instruments
+
+Tests: `tests/protocols/motion.rs`.
+
+| Protocol | Programs | SMs | Words | Pins | Test against |
+| --- | --- | --- | --- | --- | --- |
+| PWM, RC servo | `pwm::out` | 1 | 11 | SET pin | high and low times at 5 levels, 0 %, change on the fly |
+| Clock, pulse bursts (stepper STEP) | `clock::square`, `clock::burst` | 1 each | 2, 6 | side-set | periods, pulse counts, one word per burst |
+| Quadrature encoder | `quadrature::counter` | 1 | 66 (page 0 sets up, table at 32) | A, B inputs | steps both ways across 0, restart |
+| Quadrature encoder simulator | `parallel::out` (helper `quadrature::pattern`) | 1 | 1 | A, B | `quadrature::counter` on another SM: positions after each move |
+| Frequency counter | `pulse::period` | 1 | 10 | input | the PPM line: every period to the step |
+| Pattern generator, logic analyser | `parallel::out`, `parallel::capture` | 1 each | 1, 2 | up to 32 OUT / IN pins | stepper half steps looped back, trigger on a pin |
+
+## Independent decoders
+
+The tests above check each program against models written for ferisc. In
+`tests/sigrok.rs` the pads are recorded instead and decoded by sigrok's
+protocol decoders (libsigrokdecode, through `sigrok-cli` in `nix develop
+.#sim`), which share no code or assumptions with ferisc: a capture's
+sample rate is chosen so that the test's step rate becomes the protocol's
+real rate, so the decoders also check the timing. The tests compare the
+decoders' annotations (bytes, fields, ACKs, CRC verdicts and warnings)
+with what was sent. Covered (26 protocols, 22 tests): UART, SPI in all
+four modes, I2C (controller and target on one bus), CAN (stuffing, CRC-15,
+ACK), 1-Wire (reset, presence, READ ROM and its CRC), USB low speed (NRZI,
+stuff bits, CRC5 and CRC16), JTAG (TAP states, IR and DR scans), MDIO,
+I2S, TDM (DSP mode A: the host starts the data one bit late), WS2812 and
+SK6812, DMX512, MIDI, Modbus RTU (request and response CRCs), S.BUS,
+S/PDIF, USB Power Delivery (4b5b, CRC-32, Hard Reset), HDMI CEC (with a
+TV's ACKs), DALI, Wiegand, NEC, RC5 and SIRC remotes (through a receiver
+model), and LIN. The captures stay in `target/tmp/sigrok/` to look at in
+PulseView.
+
+## Timing contracts
+
+`ferisc::timing::intervals` reads a compiled program and walks every path
+through its code, without running it, from each event of its timing to the
+next one: an output or pin direction write, a side-set change, an input
+sample. A `wait` is where the outside world sets the time, so measures
+start at its completion and never cross it; FIFOs are taken not to stall,
+and both ways of every branch are followed. The result is the set of step
+counts between events, plus whether a loop without events (a delay counted
+by X or Y) or a jump through `pc` makes timing depend on data.
+`tests/timing_contracts.rs` holds a contract for each of the protocol
+programs: for those whose timing follows from their parameters (UART, LIN,
+SDI-12 and RS-485 bit times and sample points, Manchester, BMC and DALI
+half bits, I2C quarters, WS2812 phases, SPI and clock phases...) the
+contract is that formula, checked at two parameter sets, and for the
+others the exact set as it is. A branch one step longer than its twin or a
+forgotten delay adds an interval, and the test fails (it checks this on
+two broken programs).
+
+## Patterns
+
+Some patterns recur, and show how far the instruction set goes without new
+hardware:
+
+- Open drain (I2C, 1-Wire, SWD): the output value stays 0 and `set pindirs`
+  or `out pindirs` pulls the line low; a 1 bit releases it, so data is
+  inverted with `mov osr, ~osr` before `out pindirs`.
+- One word per transfer that carries its own framing bits (the I2C
+  controller's START and STOP flags, the 1-Wire reset flag, the SWD read
+  or write command), so the host never has to wait for the line.
+- Several state machines on one bus that signal each other through IRQ
+  flags: the I2C target's monitor raises START, which the target waits
+  for at idle and tests between bits with `jmp pin` and `jmp_irq`; the USB
+  receiver polls the end of packet flag of `usb::half_duplex` the same way.
+- Half duplex on one state machine: `usb::half_duplex` watches the line
+  for the end of packet while its TX FIFO is empty (`mov x, ~status`), and
+  when the host queues a packet it takes the pair with `set pindirs`,
+  sends it and lets go. With `usb::rx` it is a whole low-speed device on
+  two state machines, so a chip runs it next to 10BASE-T (tested in
+  `tests/ethernet.rs`): every state machine has its own line coder.
+- MIL-STD-1553: the sync, 1.5 bits positive then 1.5 negative, breaks the
+  Manchester code on purpose, so it goes out as raw `set pins` levels; the
+  receiver finds it as a level held longer than any data bit can hold it.
+  The odd parity bit is a 1-bit CRC (polynomial x + 1, `crc_poly` 0x8000),
+  computed by the line coder on both sides. Buses A and B run at once.
+- Two Ethernet ports: two receivers follow two partners' clocks at once,
+  so the chip is a 2-port bridge, the host storing and forwarding frames.
+  A receiver and a transmitter at full rate together need 20 Mbit/s plus
+  the SPI commands, the dummy cycles and the status polls. With SCK at the
+  speed of the system clock (240 Mbit/s raw in quad mode) the bridge keeps
+  up with both lines at full rate, frames one 802.3 gap apart; with SCK at
+  clk / 8 (30 Mbit/s) it holds at about 60 % of the line's capacity
+  (`two_port_bridge` in `tests/ethernet.rs`).
+- Computed jumps: the quadrature counter jumps through a 16-entry table
+  with `mov pc, isr`, indexed by the previous and the new pin state. The
+  frontend's `place(32)` puts the table at address 32, after set-up code
+  on page 0 that the state machine runs into at every start.
+- Timeouts as loops: long delays are `jmp x--` loops of `nop [31]` (the
+  1-Wire reset pulse is 500 us at 1 MHz).
+- Bounded waits: the PS/2 and NEC receivers run with `wait_timeout`. X is
+  set to 31 before a `wait` for the next clock edge or burst, and `jmp !x`
+  after it drops a frame that stopped half way, so the next frame is not
+  read out of step. A wait that has no limit (the line idle between
+  frames) is the same `wait` in a loop that repeats while X ends at 0.

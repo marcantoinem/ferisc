@@ -2,84 +2,143 @@
 
 [![ci](../../actions/workflows/ci.yaml/badge.svg)](../../actions/workflows/ci.yaml)
 
-## Development
+**A programmable protocol engine on a Tiny Tapeout chip.** Four small state
+machines run programs from writable memory and drive 16 GPIOs with
+cycle-exact timing, so UART, SPI, I2C, CAN, USB, 10BASE-T and 64 other
+protocols are software: the chip learns a new protocol after fabrication.
+The programming model follows the RP2040 PIO, with a line coder per state
+machine for the framing of CAN, USB and Ethernet. Programs are Rust
+functions.
 
-ferisc is a programmable protocol engine for the Jane Street protocol
-emulator ASIC competition: four state machines run protocol programs (UART,
-SPI, I2C, ...) loaded by the host over SPI. The ISA, pin map and register map
-are in [docs/architecture.md](docs/architecture.md). Programs are Rust
-functions compiled to ferisc machine code, see
-[docs/frontend.md](docs/frontend.md).
+ferisc is an entry for the
+[Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/),
+on the IHP SG13CMOS5L shuttle of Tiny Tapeout.
+
+## At a glance
+
+| | | Details |
+| --- | --- | --- |
+| State machines | 4, each with a 256-word program SRAM, 8-word TX and RX FIFOs, a 16.8 fractional clock divider and a line coder | [architecture.md](docs/architecture.md) |
+| Line coder | bit stuffing, NRZI, Manchester, CRC of any polynomial up to 32 bits, clock recovery | [line-coder.md](docs/line-coder.md) |
+| Clock | 60 MHz: 10BASE-T is 3 clocks per half bit, USB full speed 5 per bit | [decisions.md](docs/decisions.md#d2-60-mhz-system-clock) |
+| Host port | SPI, SCK up to the system clock, single or quad lane (240 Mbit/s raw) | [host-interface.md](docs/host-interface.md) |
+| Protocols | 78 programs for 70 protocols, each tested on the whole chip | [programs.md](docs/programs.md) |
+| Verification | about 180 whole-chip and unit tests, sigrok decoders, 4 formal proofs, 93 % of RTL mutants killed, gate-level lockstep | [verification.md](docs/verification.md) |
+| Silicon | IHP SG13CMOS5L 130 nm, 8x4 tiles (1,724 x 711 µm), 64 % utilisation, signoff and Tiny Tapeout precheck clean | [physical-design.md](docs/physical-design.md) |
+
+## What it looks like
+
+```
+   host (microcontroller)
+     │ SPI or quad SPI: load programs, configure, FIFO data
+┌────┴─────────────────────────────────────────────────┐
+│ host port · registers · IRQ flags · FIFO link        │
+├─────────────┬─────────────┬─────────────┬────────────┤
+│ SM0         │ SM1         │ SM2         │ SM3        │
+│ 256 words   │ 256 words   │ 256 words   │ 256 words  │
+│ TX/RX FIFOs │ TX/RX FIFOs │ TX/RX FIFOs │ TX/RX FIFOs│
+│ line coder  │ line coder  │ line coder  │ line coder │
+└─────────────┴──────┬──────┴─────────────┴────────────┘
+                     │ 16 GPIOs
+           the devices and buses
+```
+
+A UART transmitter, as a program:
+
+```rust
+#[program(out_count = 1, set_count = 1)]
+fn uart_tx() {
+    loop {
+        pull(); // wait for a byte from the host
+        set(pins, 0).delay(6); // start bit: 8 steps
+        x = 7;
+        for _ in 0..=x {
+            shift_out(pins, 1).delay(6); // 8 data bits
+        }
+        set(pins, 1).delay(6); // stop bit
+    }
+}
+```
+
+`uart_tx()` returns six machine words to load into a state machine; the
+fractional clock divider sets the step rate (115,200 baud x 8 here). The
+programs of the chip are written the same way, with the rate, pins and
+options as function parameters.
+
+## Protocols
+
+| Family | Protocols |
+| --- | --- |
+| Serial links and fieldbuses | UART (any frame), RS-485, Modbus RTU, LIN, DMX512, MIDI, S.BUS, CRSF, SDI-12 |
+| Synchronous buses | SPI (4 modes, target), quad SPI flash, Microwire, I2C controller and target, SMBus, MDIO, TM1637 |
+| With the line coder | CAN, USB low speed, USB Power Delivery, HDLC, MIL-STD-1553B, 10BASE-T (and a 2-port bridge), Manchester |
+| Single-wire and pulse-coded | 1-Wire, DHT22, WS2812, SK6812, PS/2, HDMI CEC, DALI, Wiegand, DShot, SENT, DCC, RC PPM |
+| Audio and time codes | I2S (TX, RX), TDM, PDM, S/PDIF, SMPTE LTC, IRIG-B |
+| Infrared, debug | NEC, RC5, SIRC, pulse timing; JTAG, SWD |
+| Displays, sensors, motion | APA102, MAX7219, HD44780, 8080 bus, 74HC595/165, SSI, BiSS-C, HX711, MAX31855, sigma-delta ADC, touch, keypad, PWM, quadrature, frequency counter, logic analyser |
+
+Every row of the [catalog](docs/programs.md) says how many words and state
+machines the program takes and what it is tested against.
+
+## Documentation
+
+| Start here | Reference | Background |
+| --- | --- | --- |
+| [Getting started](docs/getting-started.md): tools, tests, a first program | [Instruction set](docs/isa.md) | [Architecture](docs/architecture.md) |
+| [Writing programs in Rust](docs/frontend.md) | [Host interface and registers](docs/host-interface.md) | [Design decisions](docs/decisions.md) |
+| [Protocol programs](docs/programs.md) | [Line coder](docs/line-coder.md) | [Verification](docs/verification.md) |
+| | [Tiny Tapeout datasheet](docs/info.md) | [Physical design](docs/physical-design.md) |
+
+## Quick start
+
+```sh
+nix develop .#sim  # Spade, Verilator, Icarus, cocotb, sigrok, SymbiYosys, Rust
+make test          # all Rust tests, the whole-chip ones included
+make formal        # the SymbiYosys proofs
+make tt-test       # cocotb on the Tiny Tapeout top level (Icarus)
+make tt-lockstep   # latch memories against flop memories, cycle by cycle
+make tt-sources    # compile Spade and export src/ferisc.sv for Tiny Tapeout
+```
+
+`cargo test --test protocols serial::` runs one family of protocol tests;
+[getting-started.md](docs/getting-started.md) walks through the rest.
+
+## Repository
 
 | Path | Content |
 | --- | --- |
-| `src/sm.spade` | One state machine: decode, shift registers, pins, stalls |
-| `src/core.spade` | Four state machines, program memory, FIFOs, IRQ flags, register map |
-| `src/host.spade` | Host SPI port, system clock side |
-| `src/ferisc_spi.sv` | Host SPI port, the flops that SCK clocks |
-| `src/ferisc_ram.sv` | Program memory SRAM wrapper and latch storage for the FIFOs (`src/ram.spade` wraps it) |
-| `librelane_plugin_sram_pdn.py`, `odb_stripes.py` | Power stripes over the program memory macros: the `Project.ExtendPowerStripes` step of the [Tiny Tapeout SRAM example](https://github.com/TinyTapeout/ttihp-cmos5l-sram-example), unchanged |
-| `crates/ferisc` | Host side: ISA, Rust frontend (`#[ferisc::program]`), protocol programs, text assembler |
-| `crates/ferisc-macros` | Procedural macros of the Rust frontend |
-| `src/harness.rs` | Cycle-level harness that speaks the host protocol |
-| `tests/integration.rs` | Whole-chip tests: UART TX/RX, SPI master, FIFOs and their FDEBUG flags, IRQs and `jmp pin` on an IRQ flag |
-| `tests/coder.rs` | Line coder against the reference model in `src/coder.rs`: CAN and USB low-speed framing, both directions |
-| `tests/protocols.rs` | The programs of `ferisc::programs` on the whole chip: CAN node (transmitter and acknowledging receiver), USB low-speed data packets, HDLC frames |
-| `tests/ethernet.rs` | 10BASE-T at 60 MHz: the transmitter's line against 802.3, link pulses, the receiver on generated lines with clock drift, transmitter to receiver |
-| `test/` | cocotb smoke test, also run on the gate-level netlist |
-| `test/lockstep/` | Random-traffic comparison of the latch memories against the flop memories, or against another build |
+| `src/sm.spade` | One state machine: decode, shift registers, pins, stalls, line coder |
+| `src/core.spade` | Four state machines, program memory, FIFOs, IRQ flags, register map, FIFO link |
+| `src/host.spade`, `src/ferisc_spi.sv` | Host SPI port: system clock side, and the flops SCK clocks |
+| `src/ferisc_ram.sv` | Program SRAM wrapper and the latch storage of the FIFOs |
+| `src/main.spade`, `src/fpga.spade` | Tiny Tapeout and PYNQ-Z2 top levels |
+| `src/config.json`, `src/ferisc_pnr.sdc` | Layout settings and timing constraints |
+| `librelane_plugin_sram_pdn.py`, `odb_stripes.py` | Power stripes over the SRAMs, from the [Tiny Tapeout SRAM example](https://github.com/TinyTapeout/ttihp-cmos5l-sram-example), unchanged |
+| `crates/ferisc` | Host side: Rust frontend (`#[ferisc::program]`), the protocol programs, text assembler |
+| `crates/ferisc-core`, `crates/ferisc-macros` | Instruction set and configuration types; the frontend's macros |
+| `src/harness.rs` | The host as a test harness: SPI transactions on the simulated chip |
+| `tests/` | Whole-chip tests (`tests/protocols/` has one module per protocol family) |
+| `formal/` | SymbiYosys proofs and the mutation testing results |
+| `test/`, `test/lockstep/` | cocotb test (RTL and gate level), lockstep comparisons |
 
-```sh
-nix develop .#sim  # Light shell: Spade, Verilator, Icarus, cocotb, Rust
-make test          # Frontend and assembler tests, whole-chip Rust/Marlin tests
-make tt-test       # Test the Tiny Tapeout interface with cocotb/Icarus
-make tt-lockstep   # Compare the ASIC (latch) and FPGA (flop) memories cycle by cycle
-make waveform      # Open build/ferisc.vcd in Surfer
-make tt-sources    # Compile Spade and export src/ferisc.sv for Tiny Tapeout
-```
+## Building the layout
 
-The `sim` shell is what CI uses. The default shell (`nix develop`) adds the
-full physical-design toolchain below.
+CI builds the layout with Tiny Tapeout's
+[tt-gds-action](https://github.com/TinyTapeout/tt-gds-action/tree/ttihp27a)
+and LibreLane 3.1.0.dev4, as Tiny Tapeout recommends for designs with the
+IHP SRAM. The `gds` job runs on a pull request with the label `gds`, on
+`master` and on a manual run; the Tiny Tapeout precheck runs on the label
+`precheck` or the manual run's checkbox.
 
-## ASIC tools and CI
-
-```sh
-librelane --version
-```
-
-The default development shell also supplies the full LibreLane toolchain.
-The target PDK is **ihp-sg13cmos5l**, not SG13G2. CI uses Tiny Tapeout's
-[tt-gds-action at the ttihp27a shuttle tag](https://github.com/TinyTapeout/tt-gds-action/tree/ttihp27a),
-which takes tt-support-tools from its main branch and installs the PDK with ciel.
-The PDK is installed separately; entering the shell does not download it. For a
-matching local setup:
-
-```sh
-git clone https://github.com/TinyTapeout/tt-support-tools tt
-pip install ciel==3.3.0
-PDK_ROOT="$PWD/pdk" ciel enable --pdk ihp-sg13cmos5l e73adb4045731ddec21634146d536380057f6a26
-make gds
-```
-
-`make gds` compiles Spade, generates the tile configuration, and runs LibreLane.
-It uses `./pdk` unless `PDK_ROOT` is set. Each run gets a timestamped directory
-under `runs/`, with GDS and signoff reports in `final/`. Set `RUN_TAG` to choose
-a run name; existing runs are preserved. GitHub CI also packages the submission.
-On a pull request, the label `gds` runs the layout and the gate-level
-simulation in CI; the label `precheck` also runs the Tiny Tapeout precheck,
-which takes several hours. A manual run has a checkbox for the precheck.
-
-After hardening, run the Tiny Tapeout layout precheck and gate-level simulation
-against that run:
-
-```sh
-make gds-check RUN_DIR=runs/<tag>
-```
+Locally, `nix develop` adds LibreLane and `make gds` runs it; see
+[physical-design.md](docs/physical-design.md#building-the-layout) for the
+PDK setup, the precheck (`make gds-check`), the gate-level lockstep, and
+the difference between the flake's LibreLane and CI's.
 
 ## PYNQ-Z2
 
-The separate `pynq_top` in `src/fpga.spade` uses a 125 MHz board oscillator
-and a 200 MHz generated core clock.
+The separate `pynq_top` in `src/fpga.spade` runs the same core on a PYNQ-Z2
+(125 MHz board oscillator, 200 MHz generated core clock):
 
 ```sh
 make project     # Compile Spade and create the Vivado project

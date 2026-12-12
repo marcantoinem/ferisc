@@ -11,7 +11,7 @@ use super::bits::bit8;
 use super::bits::onehot8;
 use super::bits::sat_add32;
 
-/// Decoded per-state-machine configuration (see docs/architecture.md).
+/// Decoded per-state-machine configuration (see docs/isa.md and docs/host-interface.md).
 pub struct SmConfig {
     clkdiv: uint<16>,
     // Fractional part of the divider, in 1/256 of a clock cycle.

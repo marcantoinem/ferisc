@@ -55,8 +55,8 @@ impl Shift {
     }
 }
 
-/// Line coder of one state machine (`CODECTRL`), off by default. See the
-/// line coder section of `docs/architecture.md`.
+/// Line coder of one state machine (`CODECTRL`), off by default. See
+/// docs/line-coder.md.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Coder {
     /// `out pins` sends coded bits.

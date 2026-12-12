@@ -1,4 +1,4 @@
-//! The ferisc instruction set (docs/architecture.md): typed instructions,
+//! The ferisc instruction set (docs/isa.md): typed instructions,
 //! their 16-bit encoding, and the reverse.
 
 use std::fmt;

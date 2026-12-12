@@ -29,7 +29,7 @@ print!("{program}"); // the assembler listing
 
 The idea comes from [CubeCL](https://github.com/tracel-ai/cubecl), where a
 `#[cube]` function is Rust that compiles to a GPU kernel. Here it compiles
-to the instruction set of [architecture.md](architecture.md), and the split
+to the instruction set of [isa.md](isa.md), and the split
 is the same:
 
 - What names a **register** or an **instruction** runs on the chip.

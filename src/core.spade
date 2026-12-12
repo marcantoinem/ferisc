@@ -8,7 +8,7 @@ use super::fifo::fifo_held;
 use super::fifo::FifoStatus;
 use super::host::host_spi;
 
-// Register addresses (docs/architecture.md)
+// Register addresses (docs/host-interface.md)
 fn addr_ctrl() -> uint<7> { 32u7 }
 fn addr_fstat() -> uint<7> { 33u7 }
 fn addr_irq() -> uint<7> { 34u7 }

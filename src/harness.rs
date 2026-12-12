@@ -102,7 +102,7 @@ impl Default for SpiTiming {
 }
 
 /// System clock cycles that CS stays high after a transaction: what the
-/// port needs (docs/architecture.md), so that a write has taken effect when
+/// port needs (docs/host-interface.md), so that a write has taken effect when
 /// `transaction` returns.
 pub const SPI_CS_HIGH: usize = 4;
 

@@ -8,7 +8,7 @@ mod fpga;
 
 use core::ferisc_core;
 
-/// Tiny Tapeout wrapper. Pinout: docs/architecture.md.
+/// Tiny Tapeout wrapper. Pinout: docs/architecture.md#pins.
 #[no_mangle(all)]
 pub entity tt_um_marcantoinem_ferisc(
     ui_in: uint<8>,

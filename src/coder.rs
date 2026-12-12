@@ -1,4 +1,4 @@
-//! Reference model of the line coder (docs/architecture.md): bit stuffing,
+//! Reference model of the line coder (docs/line-coder.md): bit stuffing,
 //! NRZI and the serial CRC, written the way the protocol documents describe
 //! them and independent of the hardware's structure.
 

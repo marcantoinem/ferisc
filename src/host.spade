@@ -56,7 +56,7 @@ entity toggle_event(clk: clock, rst: bool, toggle: bool) -> bool {
 ///
 /// Protocol: one command byte (bit 7 = write, bits 6..0 = address) followed
 /// by 32-bit words; a read has dummy edges between the two. See
-/// docs/architecture.md and src/ferisc_spi.sv, which holds the flops that
+/// docs/host-interface.md and src/ferisc_spi.sv, which holds the flops that
 /// SCK clocks. This entity is the system clock side.
 ///
 /// Quad mode (`quad`): each SCK edge carries 4 bits, MSB nibble first, the

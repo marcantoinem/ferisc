@@ -1,0 +1,154 @@
+# Verification
+
+This page lists what is checked, how, and how far each check goes. The
+short version:
+
+| Claim | Evidence | Strength | Where |
+| --- | --- | --- | --- |
+| Each instruction, register and FIFO does what [isa.md](isa.md) and [host-interface.md](host-interface.md) say | 34 whole-chip tests through the pads and the SPI port | tested | `tests/integration.rs` |
+| The line coder follows its reference model | 11 tests against `src/coder.rs` (CAN, USB framing, both directions) | tested | `tests/coder.rs` |
+| The 78 protocol programs work | whole-chip tests against device and bus models | tested | `tests/protocols/` (one module per family), `tests/ethernet.rs` |
+| ...as an outside implementation reads them | sigrok's decoders on the recorded pads, 26 protocols | tested, independent | `tests/sigrok.rs` |
+| Their timing is what the protocol needs, on every path | static timing contracts on every program | checked on all paths | `tests/timing_contracts.rs` |
+| The FIFOs never lose, duplicate or reorder a word (flop and latch versions), the CRC is the textbook CRC for every polynomial of 1 to 32 bits, the bit helpers are exact | SymbiYosys proofs on the generated Verilog | proved | `formal/` |
+| The tests would notice a bug | mutation testing: 138 of 148 mutants killed, the 10 others proven equivalent | measured | `scripts/mutate.py`, [formal/README.md](../formal/README.md) |
+| The latch memories of the chip behave like flop memories | random-traffic lockstep, every output every cycle | tested | `make tt-lockstep` |
+| The routed netlist computes what the RTL does | gate-level lockstep: 16 seeds, 3,063,237 cycles, 0 mismatch, 0 X (v122) | tested | `make gl-lockstep` |
+| The netlist answers on the Tiny Tapeout pins | cocotb on the RTL and on the gate-level netlist | tested | `test/test.py` |
+| The layout is manufacturable and meets timing | DRC, LVS, antenna, STA at 3 corners, IR drop, Tiny Tapeout precheck: all clean | signed off | [physical-design.md](physical-design.md) |
+| It works on silicon | no chip yet | not done | |
+
+"Tested" means checked on the cases the tests run; "proved" means for every
+input sequence, within the stated assumptions.
+
+## What the tests run on
+
+The whole-chip tests (`make test`) simulate the Spade RTL with Verilator
+through [Marlin](https://github.com/ethanuppal/marlin), driven from Rust.
+They see only what the demo board's RP2350 sees: the pads and the SPI
+protocol. `src/harness.rs` is that host: it runs the SPI port at the speed
+of the system clock (the hardest case), in single or quad lane, and offers
+`load`, `configure`, `exec`, `write`, `read` and a per-cycle pin monitor.
+There are about 180 Rust tests in all (including 25 for the frontend).
+
+## Protocol programs
+
+Each program of [programs.md](programs.md) has a test that runs it on the
+whole chip against a model of the other side:
+
+- a **device model** that answers on the pins with the device's own timing:
+  a DS18B20-like 1-Wire sensor, a JTAG TAP, an SWD debug port, an MDIO PHY,
+  a DHT22, a PS/2 keyboard, a TV for HDMI CEC, a quad SPI flash, an HX711,
+  a 93C46 EEPROM...;
+- a **decoder** that reads the recorded line and checks bit times;
+- **another program** on the same chip: the CAN transmitter and receiver
+  on one bus, USB TX looped back to RX, a 2-port Ethernet bridge, the
+  quadrature simulator feeding the quadrature counter.
+
+Error cases are part of the tests: CAN frames with a corrupted bit, parity
+errors, frames cut short, glitches, a receiver 1 % or 3 % slower than the
+sender, an absent device.
+
+### Independent decoders
+
+The models above were written for ferisc. `tests/sigrok.rs` removes that
+bias: it records the pads and hands them to
+[sigrok](https://sigrok.org/)'s protocol decoders, which share no code or
+assumptions with ferisc. The capture's sample rate is chosen so that the
+test's step rate becomes the protocol's real rate, so the decoders check the
+timing too. 22 tests cover 26 protocols; see
+[programs.md](programs.md#independent-decoders) for the list. The captures
+stay in `target/tmp/sigrok/` to open in PulseView.
+
+### Timing contracts
+
+`ferisc::timing::intervals` walks every path of a compiled program, without
+running it, and returns the step counts between pin events.
+`tests/timing_contracts.rs` states, for every protocol program, the
+intervals it must have (a formula of its parameters, checked at two
+parameter sets, or the exact set). A branch one step longer than its twin or
+a forgotten delay fails the test; the test shows this on two deliberately
+broken programs. Details in [programs.md](programs.md#timing-contracts).
+
+## Formal proofs
+
+`make formal` runs four SymbiYosys proofs on the generated `src/ferisc.sv`,
+the same Verilog that is hardened, against reference models written
+separately in `formal/` (about a minute):
+
+| Proof | What it shows | Method |
+| --- | --- | --- |
+| `fifo.sby` | The FIFO never loses, duplicates or reorders a word; empty, full and head are always right | k-induction against a reference queue |
+| `fifo_latch.sby` | The same with the chip's latch RAM and both clock phases, and the invariant that keeps the latches safe | k-induction, multiclock |
+| `bits.sby` | Rotators, masks, bit reversals and capped adds equal their definitions | exhaustive (SMT) |
+| `crc.sby` | For every polynomial of every width from 1 to 32 bits, one step of the hardware is one step of the textbook CRC, and the load mask is exact | exhaustive (SMT) |
+
+Each proof has a cover task, so that its assumptions cannot hide the cases
+that matter. Details and assumptions: [formal/README.md](../formal/README.md).
+
+## Mutation testing
+
+`scripts/mutate.py` makes copies of the Spade source with one small bug each
+and runs the chip tests on them. Of 148 mutants that compile, the tests
+alone killed 123 (83 %). The survivors pointed at four real gaps, which new
+tests and `bits.sby` now cover: **138 of 148 are killed (93 %)**, and each
+of the 10 left is shown to change nothing observable. The table is in
+[formal/README.md](../formal/README.md#result-december-2026-150-mutants-seed-1).
+
+## Lockstep comparisons
+
+`test/lockstep/tb.sv` runs two builds of the chip side by side under the
+same random host traffic (SPI transactions at random SCK speeds, random
+programs and configuration, random input pins) and compares every output on
+every cycle.
+
+| Target | Compares | Typical run |
+| --- | --- | --- |
+| `make tt-lockstep` | the latch memories of the chip against flop memories (the FPGA build) | CI, every push |
+| `make -C test/lockstep REF=old/ferisc.sv` | the current RTL against another generated `ferisc.sv` | before an RTL refactor |
+| `make gl-lockstep NETLIST=...` | the routed netlist of a hardening run, in zero delay, against the RTL | CI: 8 seeds, about 1.5 M cycles; final candidate: 16 seeds, 3,063,237 cycles, 0 mismatch |
+
+The gate-level comparison checks that synthesis, resizing, hold buffers and
+the clock tree kept the function. It does not check timing: that is static
+timing analysis ([physical-design.md](physical-design.md#timing)).
+
+## Gate-level smoke test
+
+`test/test.py` (cocotb, Icarus) resets the chip, reads `ID` at several SCK
+speeds, loads a program, reads it back and runs an instruction through
+`EXEC`. CI runs it on the RTL and on the hardened netlist (`gl_test` job).
+
+## Continuous integration
+
+| Job | Runs |
+| --- | --- |
+| `test` | `make test`, `make tt-test`, `make tt-lockstep`, `make formal` |
+| `gds` | the Tiny Tapeout action with LibreLane 3.1.0.dev4 ([physical-design.md](physical-design.md)) |
+| `gl_test` | cocotb on the netlist, then the gate-level lockstep (8 seeds) |
+| `precheck` | Tiny Tapeout precheck, on request (PR label `precheck` or a manual run) |
+| `docs` | the datasheet PDF from `docs/info.md` |
+
+`gds`, `gl_test` and `precheck` run on master and on pull requests labelled
+`gds`.
+
+## What is not verified
+
+- **Silicon.** There is no chip yet; everything here is simulation, proof or
+  signoff.
+- **Timing in simulation.** The netlist is simulated without delays. An
+  SDF-annotated run was tried and is not a pass/fail test: the host pins and
+  the inputs are asynchronous, so a synchroniser may legally capture one
+  cycle earlier or later than the RTL. Timing is covered by static analysis
+  instead.
+- **Netlist equivalence.** The netlist is compared to the RTL by simulation,
+  not by a formal equivalence check.
+- **Whole state machine proofs.** The proofs cover the FIFOs, the CRC and the
+  bit helpers, not the full instruction semantics; those rest on the tests
+  and the mutation score.
+- **Device models.** Except for the sigrok decoders, the models of the other
+  side were written for this project and can share a misreading of a
+  specification with the program.
+- **The pads.** The port is verified with SCK up to the system clock in RTL
+  and in STA to the pins. The real limit at high SCK is the pad and board
+  delay, which a host should calibrate (see
+  [host-interface.md](host-interface.md#timing-of-the-port)).
