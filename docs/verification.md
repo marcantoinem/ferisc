@@ -10,7 +10,8 @@ short version:
 | The 87 protocol programs work | whole-chip tests against device and bus models | tested | `tests/protocols/` (one module per family), `tests/ethernet.rs` |
 | ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 57 of the 87 programs, every one that sigrok has a working decoder for | tested, independent | `tests/sigrok.rs`, `tests/protocols/` |
 | Their timing is what the protocol needs, on every path | static timing contracts on all 87 programs | checked on all paths | `tests/timing_contracts.rs` |
-| The FIFOs never lose, duplicate or reorder a word (flop and latch versions), the CRC is the textbook CRC for every polynomial of 1 to 32 bits, the fractional clock divider never drifts, the bit helpers are exact | SymbiYosys proofs on the generated Verilog | proved | `formal/` |
+| Every instruction does what isa.md says from any state, the line coder sends what line-coder.md says, the FIFOs never lose, duplicate or reorder a word (flop and latch versions), the CRC is the textbook CRC for every polynomial of 1 to 32 bits, the fractional clock divider never drifts, the bit helpers are exact | 7 SymbiYosys proofs on the generated Verilog | proved | `formal/` |
+| ...on frames nobody chose | blind round: frames drawn at random from a seed given at run time (a public beacon for a held-out round), 12 protocols, decoded by sigrok | tested, blind | `tests/sigrok.rs` (`blind_*`) |
 | The tests would notice a bug | mutation testing: 138 of 148 mutants killed, the 10 others proven equivalent | measured | `scripts/mutate.py`, [formal/README.md](../formal/README.md) |
 | The latch memories of the chip behave like flop memories | random-traffic lockstep, every output every cycle | tested | `make tt-lockstep` |
 | The routed netlist computes what the RTL does | formal equivalence by key points (every register, latch and SRAM pin, the clock tree included): 6,482 of 6,482 points on the netlist of the 6 December CI run | proved | `make gl-equiv` |
@@ -66,6 +67,25 @@ sigrok ships, or none that reads them correctly. The list, program by
 program, is in [programs.md](programs.md#independent-decoders). The
 captures stay in `target/tmp/sigrok/` to open in PulseView.
 
+### Blind round
+
+The frames of the tests above were chosen by whoever wrote them. The
+`blind_*` tests of `tests/sigrok.rs` draw them at random instead (lengths,
+bytes, addresses, identifiers, SPI mode and word size, UART baud rate,
+FlexRay sync and cycle fields, Modbus registers, ...), from a seed given
+at run time, and check that sigrok reads back exactly what was drawn. 12
+protocols: UART, SPI, I2C (writes, repeated start, reads), CAN, FlexRay,
+Modbus RTU, I2S, WS2812, DMX512, Wiegand, NEC, SIRC and RC5 remotes, LIN.
+
+    FERISC_BLIND_SEED=<any text> FERISC_BLIND_ROUNDS=200 cargo test --test sigrok blind
+
+Without `FERISC_BLIND_SEED` the seed is the clock, so every run draws new
+frames; a failure prints its seed and draw to replay it. For a held-out
+round, take as seed a public random value published after the code is
+frozen (a [drand](https://drand.love) round, for example): nobody could
+have tuned the programs to it. 200 draws per protocol (2,400 frames, 1.5
+minutes) pass.
+
 ### Timing contracts
 
 `ferisc::timing::intervals` walks every path of a compiled program, without
@@ -78,7 +98,7 @@ broken programs. Details in [programs.md](programs.md#timing-contracts).
 
 ## Formal proofs
 
-`make formal` runs five SymbiYosys proofs on the generated `src/ferisc.sv`,
+`make formal` runs seven SymbiYosys proofs on the generated `src/ferisc.sv`,
 the same Verilog that is hardened, against reference models written
 separately in `formal/` (about a minute and a half, with no warning left in
 the logs):
@@ -88,6 +108,8 @@ the logs):
 | `fifo.sby` | The FIFO never loses, duplicates or reorders a word; empty, full and head are always right | k-induction against a reference queue |
 | `fifo_latch.sby` | The same with the chip's latch RAM and both clock phases, and the invariant that keeps the latches safe | k-induction, multiclock |
 | `bits.sby` | Rotators, masks, bit reversals and capped adds equal their definitions | exhaustive (SMT) |
+| `isa.sby` | Every instruction, from any state with any configuration and inputs, does what [isa.md](isa.md) says: stall or completion, next PC, X, Y, ISR, OSR, counts, delay, pins, side-set, FIFO push and pop, IRQ flags, `wait` timeout, restart | induction against a reference model of the ISA |
+| `coder.sby` | The line coder's transmit side follows [line-coder.md](line-coder.md): bit period, stuff bits (both rules), NRZ, NRZI, Manchester, differential pair, CRC step per data bit, `set pins` | induction against the rules |
 | `clkdiv.sby` | For every integer part and every fraction of CLKDIV, step k of a state machine comes at cycle floor(k * P), P = CLKDIV + 1 + FRAC / 256: no drift, ever | induction against an ideal time |
 | `crc.sby` | For every polynomial of every width from 1 to 32 bits, one step of the hardware is one step of the textbook CRC, and the load mask is exact | exhaustive (SMT) |
 
@@ -177,9 +199,11 @@ speeds, loads a program, reads it back and runs an instruction through
   netlist of the 6 December CI run equivalent; it is to be run on the
   final layout's netlist with that run's `src/` (Spade's net names change
   from build to build). The gate-level lockstep covers it in simulation.
-- **Whole state machine proofs.** The proofs cover the FIFOs, the CRC, the
-  clock divider and the bit helpers, not the full instruction semantics;
-  those rest on the tests and the mutation score.
+- **The receive side of the line coder, and the chip as a whole, formally.**
+  `isa.sby` and `coder.sby` prove a state machine step by step; the
+  receiver (sampling, destuffing, resync, Manchester decoding) rests on
+  `tests/coder.rs`, the protocol tests and sigrok, and the composition of
+  state machines, FIFOs, host port and pads on the whole-chip tests.
 - **Device models.** Except for the sigrok decoders, the models of the other
   side were written for this project and can share a misreading of a
   specification with the program.
