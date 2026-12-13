@@ -158,13 +158,21 @@ fn assert_symbols(samples: &[u8], symbols: &[u8], period: usize, what: &str) {
 }
 
 /// Reads a packet of `len` bytes (from the PID on) from `usb::rx` on state
-/// machine `sm`: its data words, then the count word `n`, one or two bits
-/// over the packet (the end of packet).
+/// machine `sm`: its data words, then the count word `n`, one to three bits
+/// over the packet (the end of packet; three only at full speed).
 fn usb_packet(h: &mut Harness<'_>, sm: u8, len: usize) -> Vec<u8> {
     let bits = 8 * len;
-    let mut words: Vec<u32> = (0..(bits + 2) / 32 + 1).map(|_| receive(h, sm)).collect();
-    let n = receive(h, sm) as usize;
-    assert!(n == bits + 1 || n == bits + 2, "{n} bits for {len} bytes");
+    let mut words: Vec<u32> = Vec::new();
+    let n = loop {
+        // The count word comes after (bits + extra) / 32 + 1 data words.
+        let word = receive(h, sm);
+        if words.len() >= (bits + 1) / 32 + 1 && words.len() == (word as usize) / 32 + 1 {
+            assert!((bits + 1..=bits + 3).contains(&(word as usize)), "{word} bits for {len} bytes");
+            break word as usize;
+        }
+        assert!(words.len() <= (bits + 3) / 32 + 1, "no count word for {len} bytes: {words:x?}");
+        words.push(word);
+    };
     words.push(n as u32);
     ferisc::programs::usb::packet(&words)
 }
@@ -492,14 +500,29 @@ fn usb_low_speed_loopback() -> TestResult {
 
 #[test]
 fn usb_low_speed_device_on_two_state_machines() -> TestResult {
+    // 1.5 Mbit/s at 60 MHz: 40 clocks per bit, 10 steps of 4 clocks. D- on
+    // GPIO 0, D+ on GPIO 1 (the line idles at J with D- high).
+    usb_device_control_read(10, 3)
+}
+
+#[test]
+fn usb_full_speed_device_on_two_state_machines() -> TestResult {
+    // 12 Mbit/s at 60 MHz: 5 clocks per bit, 5 steps of 1 clock. The same
+    // programs with the pair the other way round: D+ on GPIO 0, D- on
+    // GPIO 1 (a full-speed line idles at J with D+ high).
+    usb_device_control_read(5, 0)
+}
+
+/// A control read between the host model and a device on SM2 (`usb::rx`)
+/// and SM3 (`usb::half_duplex`, the 4-word FIFO), `bit_steps` steps of
+/// `clkdiv + 1` clocks per bit, the pair on GPIO 0 and 1 (J's high line
+/// first).
+fn usb_device_control_read(bit_steps: u8, clkdiv: u16) -> TestResult {
     use ferisc::programs::usb;
     use ferisc_test::usb_host::UsbHost;
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
     let mut h = new_chip(&runtime)?;
-    // 1.5 Mbit/s at 60 MHz: 40 clocks per bit, 10 steps of 4 clocks. D- on
-    // GPIO 0, D+ on GPIO 1; the receiver on SM2, the transmitter and end of
-    // packet detector on SM3 (the 4-word FIFOs).
-    let (rx, link) = (usb::rx(10, 2), usb::half_duplex(10, 3, 2));
+    let (rx, link) = (usb::rx(bit_steps, 2), usb::half_duplex(bit_steps, if bit_steps > 5 { 3 } else { 1 }, 2));
     h.load_into(0b0100, &rx);
     h.load_into(0b1000, &link);
     let pins = Pins {
@@ -508,9 +531,11 @@ fn usb_low_speed_device_on_two_state_machines() -> TestResult {
         set_base: 0,
         ..Pins::default()
     };
-    h.configure(2, &rx, SmSetup { clkdiv: 3, pins });
-    h.configure(3, &link, SmSetup { clkdiv: 3, pins });
-    let host = Rc::new(RefCell::new(UsbHost::new(40, 0)));
+    h.configure(2, &rx, SmSetup { clkdiv, pins });
+    h.configure(3, &link, SmSetup { clkdiv, pins });
+    let clocks = usize::from(bit_steps) * (usize::from(clkdiv) + 1);
+    h.set_quad(true);
+    let host = Rc::new(RefCell::new(UsbHost::new(clocks, 0)));
     let model = host.clone();
     h.external = Some(Box::new(move |chip, _| model.borrow_mut().clock(chip)));
     h.ticks(10);
@@ -553,9 +578,8 @@ fn usb_low_speed_device_on_two_state_machines() -> TestResult {
             "packet {index}: what the device received"
         );
         if let Some(answer) = answer {
-            for word in usb::frame(answer) {
-                queue(&mut h, 3, word);
-            }
+            // One quad burst: at full speed a word lasts 160 clocks.
+            h.write_burst(reg::txf(3), &usb::frame(answer));
             // The device sends it, then lets the pair go.
             let mut tries = 0;
             while host.borrow().sent.len() == device_packets || h.chip.uio_oe & 0b11 != 0 {

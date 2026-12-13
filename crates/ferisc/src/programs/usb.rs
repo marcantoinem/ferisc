@@ -1,10 +1,27 @@
-//! USB low speed (1.5 Mbit/s): a whole device, or host, on two state
-//! machines. [`rx`] receives packets; [`half_duplex`] sends them and finds
-//! the end of each packet for [`rx`]. The line coders do NRZI and bit
-//! stuffing; the host checks and adds the CRCs ([`crc16`]).
+//! USB low speed (1.5 Mbit/s) and full speed (12 Mbit/s): a whole device,
+//! or host, on two state machines. [`rx`] receives packets; [`half_duplex`]
+//! sends them and finds the end of each packet for [`rx`]. The line coders
+//! do NRZI and bit stuffing; the host checks and adds the CRCs ([`crc16`]).
 //!
-//! 1.5 Mbit/s is 40 clocks per bit at 60 MHz: 10 steps per bit with
-//! `CLKDIV` 3.
+//! - Low speed: 1.5 Mbit/s is 40 clocks per bit at 60 MHz, 10 steps per
+//!   bit with `CLKDIV` 3. The pair is D-, D+ (J is D- high).
+//! - Full speed: 12 Mbit/s is 5 clocks per bit at 60 MHz, 5 steps per bit
+//!   with `CLKDIV` 0 ([`FULL_SPEED_BIT_STEPS`]), and `filter_steps` 1. The
+//!   same programs take the pair the other way round: D+, D- (J is D+
+//!   high). A data packet of 64 bytes is 17 FIFO words, sent at one word
+//!   per 160 clocks: the host feeds the TX FIFO in quad bursts.
+//!
+//! The programs send what the host queues and return what they receive;
+//! they do not answer on their own. USB leaves 7.5 bit times before an
+//! answer (ACK, NAK, data) must start: 5 us at low speed, 625 ns at full
+//! speed, which is shorter than a round trip through the host interface.
+//! At full speed these programs therefore suit bus monitoring and
+//! exchanges whose other side waits for the answer, as the tests' host
+//! model does; a full speed device on a real host would need the answer
+//! decided on the chip.
+
+/// Steps per bit at full speed with `CLKDIV` 0 at 60 MHz.
+pub const FULL_SPEED_BIT_STEPS: u8 = 5;
 
 use crate::prelude::*;
 
@@ -26,15 +43,14 @@ pub fn rx(bit_steps: u8, eop_irq: u8) {
         set(pins, 1); // the line is at J
         isr = null;
         wait(pin(0) == 0); // the first K of SYNC
-        // SYNC is seven 0s and a 1.
-        loop {
+        // SYNC is seven 0s and a 1. Four steps a bit, and one more before
+        // the first bit of the PID: 5 steps per bit is enough (full speed).
+        while {
             shift_in(pins, 1);
             x = isr;
             isr = null;
-            if x != 0 {
-                break;
-            }
-        }
+            x == 0
+        } {}
         x = !null;
         while {
             shift_in(pins, 1);
@@ -59,9 +75,12 @@ pub fn rx(bit_steps: u8, eop_irq: u8) {
 /// always on (a transmitter alone, or a receiver that never sends).
 /// Run both with the same `CLKDIV`, `bit_steps` steps per bit (1 to 32).
 ///
-/// While its TX FIFO is empty, it watches the line: SE0 for `filter_steps`
-/// (1 to 32) more steps raises IRQ flag `eop_irq` for [`rx`]; shorter ones
-/// are crossings between J and K.
+/// While its TX FIFO is empty, it watches the line: SE0 at two samples
+/// `filter_steps` (1 to 32) steps apart raises IRQ flag `eop_irq` for
+/// [`rx`]; shorter ones are crossings between J and K. The end of packet
+/// lasts two bits, so `filter_steps` must leave
+/// 6 + 2 × `filter_steps` <= 2 × `bit_steps` (3 at low speed with 10 steps
+/// per bit, 1 at full speed).
 /// A packet the host queues goes out at once: the program drives J, takes
 /// the pair, sends SYNC and the packet with NRZI and bit stuffing, then the
 /// end of packet, keeps J for one bit and lets the pair go.
@@ -80,8 +99,8 @@ pub fn rx(bit_steps: u8, eop_irq: u8) {
 )]
 pub fn half_duplex(bit_steps: u8, filter_steps: u8, eop_irq: u8) {
     assert!(
-        (1..=32).contains(&filter_steps),
-        "usb::half_duplex: filter of 1 to 32 steps"
+        (1..=32).contains(&filter_steps) && 6 + 2 * u16::from(filter_steps) <= 2 * u16::from(bit_steps),
+        "usb::half_duplex: filter of 1 to 32 steps, 6 + 2 × filter <= 2 × bit_steps"
     );
     loop {
         x = !status;
@@ -99,20 +118,17 @@ pub fn half_duplex(bit_steps: u8, filter_steps: u8, eop_irq: u8) {
             set(pins, 1).delay(bit_steps - 1); // J for one bit
             set(pindirs, 0);
         }
-        // SE0 for `filter_steps` more steps: crossings between J and K are
-        // shorter. `jmp x--` is the test for x != 0 (x is not used after).
+        // SE0 at two samples `filter_steps` steps apart: crossings between
+        // J and K are shorter. `jmp x--` is the test for x != 0 (x is not
+        // used after). A turn of this loop is 6 + `filter_steps` steps, so
+        // an end of packet (two bits of SE0) is seen as long as
+        // 6 + 2 × `filter_steps` <= 2 × `bit_steps`: 1 at full speed.
         isr = null;
+        shift_in(pins, 2).delay(filter_steps - 1);
         shift_in(pins, 2);
         x = isr;
         if dec(x) {
             continue; // J or K
-        }
-        nop().delay(filter_steps - 1);
-        isr = null;
-        shift_in(pins, 2);
-        x = isr;
-        if dec(x) {
-            continue;
         }
         irq_set(eop_irq);
         wait(pin(0) == 1);

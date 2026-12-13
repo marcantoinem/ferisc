@@ -1006,6 +1006,60 @@ fn jtag() -> TestResult {
 }
 
 #[test]
+fn usb_full_speed() -> TestResult {
+    use programs::usb;
+    // The same programs as at low speed, with D+ first (GPIO 8, the line
+    // that is high at J) and D- on GPIO 9. 1 clock a step, 5 steps a bit:
+    // 12 Mbit/s at 60 Msamples/s.
+    let (link, rx) = (usb::half_duplex(5, 1, 5), usb::rx(5, 5));
+    let payload = [0x12u8, 0x01, 0x00, 0x02, 0x00, 0x00, 0x00, 0x40];
+    let packets: Vec<Vec<u8>> = vec![
+        vec![0x69, 0x01, 0xE8], // IN to address 1, endpoint 0
+        [&[0x4B][..], &payload, &usb::crc16(&payload)].concat(),
+        vec![0xD2], // ACK
+    ];
+    with_chip(|mut h| {
+        h.load_into(0b01, &link);
+        h.load_into(0b10, &rx);
+        let pins = Pins { out_base: 8, set_base: 8, in_base: 8, ..Pins::default() };
+        h.configure(0, &link, SmSetup { clkdiv: 0, pins });
+        h.configure(1, &rx, SmSetup { clkdiv: 0, pins });
+        h.exec(0, instr!(set(pins, 1))); // idle J
+        h.external = Some(Box::new(|chip, _| chip.ui_in = (chip.ui_in & !0b1_1000) | (chip.uo_out & 0b11) << 3));
+        let lines = capture(&mut h, vec![output(0), output(1)]);
+        h.ticks(10);
+        h.enable(0b11);
+        // A word lasts 160 clocks on the line: the host sends each packet
+        // in one quad burst (at most 8 words, the FIFO).
+        h.set_quad(true);
+        let mut sink = Vec::new();
+        for p in &packets {
+            h.write_burst(reg::txf(0), &usb::frame(p));
+            for _ in 0..4 {
+                h.ticks(200);
+                drain(&mut h, 1, &mut sink);
+                drain(&mut h, 0, &mut sink);
+            }
+        }
+        let got = sigrok(
+            "usb_full_speed",
+            &lines.borrow(),
+            60_000_000,
+            "usb_signalling:dp=0:dm=1:signalling=full-speed,usb_packet:signalling=full-speed",
+            "usb_packet",
+        );
+        let crc = |p: &[u8]| u16::from_le_bytes([p[p.len() - 2], p[p.len() - 1]]);
+        let mut expected: Vec<String> =
+            ["SYNC: 00000001", "PID: IN", "Address: 1", "Endpoint: 0"].map(String::from).to_vec();
+        expected.extend(["CRC5: 0x1D", "IN ADDR 1 EP 0", "SYNC: 00000001", "PID: DATA1"].map(String::from));
+        expected.extend(payload.iter().map(|b| format!("Databyte: {b:02X}")));
+        expected.push(format!("CRC16: 0x{:04X}", crc(&packets[1])));
+        expected.extend(["DATA1 [ 12 01 00 02 00 00 00 40 ]", "SYNC: 00000001", "PID: ACK", "ACK"].map(String::from));
+        assert_eq!(got, expected);
+    })
+}
+
+#[test]
 fn usb_low_speed() -> TestResult {
     use programs::usb;
     // The link on SM0 drives D- GPIO 8 and D+ GPIO 9, looped back to the

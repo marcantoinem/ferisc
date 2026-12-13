@@ -174,8 +174,8 @@ fn fixed_contracts() {
         ("spi::master_mode(3,3,2,16)", spi::master_mode(3, 3, 2, 16), &[2, 3, 6], &[], false, false),
         ("swd::probe(2,2)", swd::probe(2, 2), &[2, 3, 4, 6], &[], false, false),
         ("tdm::tx(4,16)", tdm::tx(4, 16), &[1], &[], false, false),
-        ("usb::rx(11)", usb::rx(11, 5), &[1, 2, 4, 6], &[1], false, false),
-        ("usb::half_duplex(11,3)", usb::half_duplex(11, 3, 5), &[1, 2, 3, 4, 5, 6, 7, 11], &[3, 4], false, false),
+        ("usb::rx(11)", usb::rx(11, 5), &[1, 2, 4, 5], &[1], false, false),
+        ("usb::half_duplex(11,3)", usb::half_duplex(11, 3, 5), &[1, 2, 3, 4, 5, 6, 11], &[3, 4], false, false),
         ("wiegand::rx(26)", wiegand::rx(26), &[3, 4], &[], false, false),    ];
     for (name, program, expected, after_wait, data_dependent, computed_jump) in &list {
         check(name, program, expected, after_wait, *data_dependent);

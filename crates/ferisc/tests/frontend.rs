@@ -480,11 +480,7 @@ fn line_coder_programs() {
             set pindirs, 0
         watch:
             mov isr, null
-            in pins, 2
-            mov x, isr
-            jmp x-- top
-            nop                [2]
-            mov isr, null
+            in pins, 2         [2]
             in pins, 2
             mov x, isr
             jmp x-- top
