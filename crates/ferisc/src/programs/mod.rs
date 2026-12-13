@@ -50,6 +50,7 @@ pub mod qspi;
 pub mod quadrature;
 pub mod rs485;
 pub mod sbus;
+pub mod sd;
 pub mod sdi12;
 pub mod sensing;
 pub mod sent;

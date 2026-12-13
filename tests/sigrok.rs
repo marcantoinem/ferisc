@@ -1191,3 +1191,94 @@ fn flexray() -> TestResult {
         assert_eq!(got, expected);
     })
 }
+
+#[test]
+fn sd_bus_commands() -> TestResult {
+    use programs::sd::{self, Response};
+    let program = sd::bus();
+    with_chip(|mut h| {
+        h.load(&program);
+        // DAT0 on GPIO 0, CMD on GPIO 1, CLK on GPIO 2; 2 clocks a step,
+        // CLK at 15 MHz (sample rate as in the chip: 60 Msamples/s).
+        let pins = Pins { out_base: 1, set_base: 1, in_base: 0, jmp_pin: 1, side_base: 2 };
+        h.configure(0, &program, SmSetup { clkdiv: 1, pins });
+        h.exec(0, instr!(set(pins, 1)));
+        // CMD pulled up when nobody drives it.
+        h.external = Some(Box::new(|chip, _| {
+            let cmd = chip.uio_oe & 0b10 == 0 || chip.uio_out & 0b10 != 0;
+            chip.uio_in = (chip.uio_in & !0b11) | u8::from(cmd) << 1 | 1;
+        }));
+        let cmd: Probe = Box::new(|chip| chip.uio_oe & 0b10 == 0 || chip.uio_out & 0b10 != 0);
+        let clk: Probe = Box::new(|chip| chip.uio_out & 0b100 != 0);
+        let lines = capture(&mut h, vec![cmd, clk]);
+        h.set_quad(true);
+        h.enable(1);
+        let commands = [(0u8, 0u32, "GO_IDLE_STATE (0)"), (8, 0x1AA, "SEND_IF_COND (8)"), (55, 0, "APP_CMD (55)"), (41, 0x40FF_8000, "Unknown (41)"), (17, 0x200, "READ_SINGLE_BLOCK (17)")];
+        for (index, arg, _) in commands {
+            h.write_burst(reg::txf(0), &sd::transaction(index, arg, Response::None, 0));
+            h.ticks(4 * 60 + 200);
+        }
+        // No card answers: the decoder takes some commands for the
+        // responses it expects, but decodes each command's fields.
+        let got = sigrok("sd_bus_commands", &lines.borrow(), 60_000_000, "sdcard_sd:cmd=0:clk=1", "sdcard_sd");
+        let fields: Vec<&String> = got.iter().filter(|t| ["Command:", "Argument:", "CRC:"].iter().any(|p| t.starts_with(p))).collect();
+        let expected: Vec<String> = commands
+            .iter()
+            .flat_map(|&(index, arg, name)| {
+                let crc = sd::command(index, arg)[5] >> 1;
+                [format!("Command: {name}"), format!("Argument: 0x{arg:08x}"), format!("CRC: 0x{crc:x}")]
+            })
+            .collect();
+        assert_eq!(fields, expected.iter().collect::<Vec<_>>());
+    })
+}
+
+#[test]
+fn sd_spi_commands() -> TestResult {
+    use programs::{sd, spi};
+    let program = spi::master_mode(0, 2, 2, 8);
+    with_chip(|mut h| {
+        h.load(&program);
+        // MOSI on GPIO 8, SCK on GPIO 9; MISO (input GPIO 8) answers R1
+        // 0x01 to every command, after a byte of 0xFF.
+        h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, side_base: 9, in_base: 8, ..Pins::default() } });
+        let lines = capture(&mut h, vec![output(0), output(1), input(0)]);
+        let (mut sck, mut bit, mut byte, mut count) = (false, 0u32, 0u8, 0usize);
+        h.external = Some(Box::new(move |chip, _| {
+            let now = out_pin(chip, 1);
+            if now && !sck {
+                bit += 1;
+                if bit == 8 {
+                    bit = 0;
+                    count += 1;
+                }
+            }
+            if !now && sck || bit == 0 {
+                // The byte after the 6 command bytes and one byte of 0xFF.
+                byte = if count % 8 == 7 { 0x01 } else { 0xFF };
+            }
+            sck = now;
+            drive(chip, 0, byte >> (7 - bit) & 1 == 1);
+        }));
+        h.enable(1);
+        let commands = [(0u8, 0u32), (8, 0x1AA), (55, 0), (41, 0x4000_0000), (17, 0x200)];
+        let mut sink = Vec::new();
+        for (index, arg) in commands {
+            feed(&mut h, 0, &sd::spi_command(index, arg, 2), |h| drain(h, 0, &mut sink));
+        }
+        feed(&mut h, 0, &[0xFF << 24], |h| drain(h, 0, &mut sink));
+        h.ticks(2000);
+        let got = sigrok("sd_spi_commands", &lines.borrow(), 15_000_000, "spi:mosi=0:clk=1:miso=2,sdcard_spi", "sdcard_spi");
+        let fields: Vec<&String> = got.iter().filter(|t| ["Command:", "Argument:", "CRC7:", "R1:"].iter().any(|p| t.starts_with(p))).collect();
+        let names = ["CMD0 (GO_IDLE_STATE)", "CMD8 (SEND_IF_COND)", "CMD55 (APP_CMD)", "ACMD41 (SD_SEND_OP_COND)", "CMD17 (READ_SINGLE_BLOCK)"];
+        let expected: Vec<String> = commands
+            .iter()
+            .zip(names)
+            .flat_map(|(&(index, arg), name)| {
+                let crc = sd::command(index, arg)[5] >> 1;
+                [format!("Command: {name}"), format!("Argument: 0x{arg:04x}"), format!("CRC7: 0x{crc:x}"), "R1: 0x01".into()]
+            })
+            .collect();
+        assert_eq!(fields, expected.iter().collect::<Vec<_>>());
+    })
+}
