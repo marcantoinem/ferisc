@@ -1,1 +1,1 @@
-fn main() { print!("{}", ferisc::programs::j1850::tx()); print!("{}", ferisc::programs::j1850::rx()); }
+fn main() { let p = ferisc::programs::iso7816::reader(24); println!("{} words\n{p}", p.len()); }
