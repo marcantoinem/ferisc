@@ -16,6 +16,7 @@ use std::collections::BTreeSet;
 
 #[track_caller]
 fn check(name: &str, program: &ferisc::Program, expected: &[u32], after_wait: &[u32], data_dependent: bool) {
+    CHECKING.with(|c| c.set(true));
     let t = intervals(program);
     let want = Timing {
         intervals: expected.iter().copied().collect::<BTreeSet<_>>(),
@@ -24,67 +25,144 @@ fn check(name: &str, program: &ferisc::Program, expected: &[u32], after_wait: &[
         computed_jump: t.computed_jump,
     };
     assert_eq!(t, want, "{name}");
+    CHECKING.with(|c| c.set(false));
+}
+
+/// Every parameter value up to 255 (single parameter), every pair up to 63
+/// and every triple up to 31: the delay field of an instruction holds at
+/// most 31, so a larger value only goes into a counted loop the walk
+/// treats the same way.
+fn all1() -> Vec<u8> {
+    (0..=255).collect()
+}
+fn all2() -> Vec<(u8, u8)> {
+    (0..=63).flat_map(|a| (0..=63).map(move |b| (a, b))).collect()
+}
+fn all3() -> Vec<(u8, u8, u8)> {
+    (0..=31).flat_map(|a| (0..=31).flat_map(move |b| (0..=31).map(move |c| (a, b, c)))).collect()
+}
+
+thread_local!(static CHECKING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+
+/// Runs `body` for every parameter set that the programs accept: a set
+/// whose program cannot be built (the constructor rejects it) is skipped,
+/// a contract that does not hold fails the test.
+#[track_caller]
+fn every<P: Copy + std::fmt::Debug + std::panic::RefUnwindSafe>(name: &str, sets: Vec<P>, body: impl Fn(P) + std::panic::RefUnwindSafe) {
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let mut accepted = 0usize;
+    for p in sets {
+        CHECKING.with(|c| c.set(false));
+        match std::panic::catch_unwind(|| body(p)) {
+            Ok(()) => accepted += 1,
+            Err(e) if CHECKING.with(|c| c.get()) => {
+                std::panic::set_hook(hook);
+                let msg = e.downcast_ref::<String>().cloned().unwrap_or_default();
+                eprintln!("contract fails for {name} = {p:?}: {msg}");
+                std::panic::resume_unwind(e);
+            }
+            Err(_) => {}
+        }
+    }
+    std::panic::set_hook(hook);
+    eprintln!("{name}: {accepted} parameter sets");
+    assert!(accepted >= 2, "{name}: only {accepted} parameter sets accepted");
 }
 
 /// Contracts that follow from the parameters (`n` steps a bit, `h` a half
-/// bit, phases of a clock...).
+/// bit, phases of a clock...), for every parameter value the programs
+/// accept.
 #[test]
 fn parametric_contracts() {
-    for n in [8u8, 16] {
+    // UART: every edge one bit after the last; the receiver samples the
+    // first data bit 1.5 bits after the start bit's edge, then every bit.
+    every("uart::tx", all1(), |n| {
+        #[allow(unused_variables)]
         let (b, h) = (u32::from(n), 3 * u32::from(n) / 2);
-        // UART: every edge one bit after the last; the receiver samples the
-        // first data bit 1.5 bits after the start bit's edge, then every bit.
         check("uart::tx", &uart::tx(n), &[b], &[], false);
+    });
+    every("uart::rx", all1(), |n| {
+        #[allow(unused_variables)]
+        let (b, h) = (u32::from(n), 3 * u32::from(n) / 2);
         check("uart::rx", &uart::rx(n, 4), &[b, h], &[h], false);
+    });
+    every("uart::tx_frame 1 stop", all1(), |n| {
+        #[allow(unused_variables)]
+        let (b, h) = (u32::from(n), 3 * u32::from(n) / 2);
         check("uart::tx_frame 1 stop", &uart::tx_frame(n, 7, 1), &[b], &[], false);
+    });
+    every("uart::tx_frame 2 stops", all1(), |n| {
+        #[allow(unused_variables)]
+        let (b, h) = (u32::from(n), 3 * u32::from(n) / 2);
         check("uart::tx_frame 2 stops", &uart::tx_frame(n, 8, 2), &[b, 2 * b], &[], false);
+    });
+    every("uart::rx_frame", all1(), |n| {
+        #[allow(unused_variables)]
+        let (b, h) = (u32::from(n), 3 * u32::from(n) / 2);
         check("uart::rx_frame", &uart::rx_frame(n, 9, 4), &[b, h], &[h], false);
+    });
+    every("lin::tx", all1(), |n| {
+        #[allow(unused_variables)]
+        let (b, h) = (u32::from(n), 3 * u32::from(n) / 2);
         check("lin::tx", &lin::tx(n), &[b], &[], false);
+    });
+    every("sdi12::rx", all1(), |n| {
+        #[allow(unused_variables)]
+        let (b, h) = (u32::from(n), 3 * u32::from(n) / 2);
         check("sdi12::rx", &sdi12::rx(n, 4), &[b, h], &[h], false);
-        // SDI-12 and RS-485: the driver enable 1 step before the start bit.
+    });
+    // SDI-12 and RS-485: the driver enable 1 step before the start bit.
+    every("sdi12::tx", all1(), |n| {
+        #[allow(unused_variables)]
+        let (b, h) = (u32::from(n), 3 * u32::from(n) / 2);
         check("sdi12::tx", &sdi12::tx(n), &[1, 2, b, b + 1], &[], false);
+    });
+    every("rs485::tx", all1(), |n| {
+        #[allow(unused_variables)]
+        let (b, h) = (u32::from(n), 3 * u32::from(n) / 2);
         check("rs485::tx", &rs485::tx(n, 8), &[1, b], &[], false);
-    }
-    for half in [4u8, 6] {
+    });
+    every("manchester::tx", all1(), |half| {
         check("manchester::tx", &manchester::tx(half), &[u32::from(half)], &[], false);
-    }
-    for half in [8u8, 12] {
+    });
+    every("manchester::rx", all1(), |half| {
         // Read 3/4 of a bit after the edge in the middle of each bit.
         let h = u32::from(half);
         check("manchester::rx", &manchester::rx(half), &[1, 2, 3 * h / 2 - 1], &[1, 2], false);
-    }
-    for half in [10u8, 14] {
+    });
+    every("bmc::rx", all1(), |half| {
         let h = u32::from(half);
         check("bmc::rx", &bmc::rx(half), &[1, 2, 3 * h / 2 - 2], &[1, 2], false);
-    }
-    for half in [8u8, 10] {
+    });
+    every("dali::tx", all1(), |half| {
         let h = u32::from(half);
         // Half bits, and the 4 half bits of the stop condition; the
         // receiver samples at 3/4 of each bit.
         check("dali::tx", &dali::tx(half, 16), &[h, 4 * h], &[], false);
         check("dali::rx", &dali::rx(half, 16), &[2 * h, 7 * h / 2], &[7 * h / 2], false);
-    }
-    for (width, steps) in [(2u8, 4u8), (8, 7)] {
+    });
+    every("parallel::out", all2(), |(width, steps)| {
         check("parallel::out", &parallel::out(width, steps), &[u32::from(steps)], &[], false);
         check("parallel::capture", &parallel::capture(width, steps, None), &[u32::from(steps)], &[], false);
-    }
-    for (low, high) in [(2u8, 2u8), (3, 5)] {
+    });
+    every("spi::master", all2(), |(low, high)| {
         let (l, hi) = (u32::from(low), u32::from(high));
         check("spi::master", &spi::master(low, high, 8), &[l, hi], &[], false);
         check("clock::square", &clock::square(high, low), &[l, hi], &[], false);
-    }
-    for (high, low) in [(3u8, 5u8), (4, 7)] {
+    });
+    every("clock::burst", all2(), |(high, low)| {
         let (hi, l) = (u32::from(high), u32::from(low));
         check("clock::burst", &clock::burst(high, low), &[2, hi, l, l + 3], &[], false);
-    }
-    for (t1, t2, t3) in [(3u8, 4u8, 3u8), (2, 5, 4)] {
+    });
+    every("ws2812::tx", all3(), |(t1, t2, t3)| {
         // High for t1 (0) or t1 + t2 (1), low for the rest of the bit.
         let [a, b, c] = [t1, t2, t3].map(u32::from);
         let w = [a, c, a + b, b + c];
         check("ws2812::tx", &ws2812::tx(t1, t2, t3), &w, &[], false);
         check("ws2812::tx_rgbw", &ws2812::tx_rgbw(t1, t2, t3), &w, &[], false);
-    }
-    for (pulses, high, low) in [(25u8, 2u8, 2u8), (27, 3, 5), (25, 1, 1)] {
+    });
+    every("hx711::read", all3(), |(pulses, high, low)| {
         // High phases, low phases (one more step in the 24 data bits).
         let (hi, l) = (u32::from(high), u32::from(low));
         let mut w = vec![2, hi, l + 1];
@@ -92,34 +170,34 @@ fn parametric_contracts() {
             w.push(l);
         }
         check("hx711::read", &hx711::read(pulses, high, low), &w, &[2], false);
-    }
-    for settle in [4u8, 6] {
+    });
+    every("sensing::keypad", all1(), |settle| {
         check("sensing::keypad", &sensing::keypad(4, 4, settle), &[1, 3, u32::from(settle)], &[], false);
-    }
-    for trigger in [10u8, 20] {
+    });
+    every("pulse::ranger", all1(), |trigger| {
         check("pulse::ranger", &pulse::ranger(trigger), &[2, 5, u32::from(trigger)], &[2], false);
-    }
-    for half in [3u8, 5] {
+    });
+    every("mdio::controller", all1(), |half| {
         let h = u32::from(half);
         check("mdio::controller", &mdio::controller(half), &[h, h + 1, h + 3], &[], false);
-    }
-    for quarter in [4u8, 6] {
+    });
+    every("i2c::controller", all1(), |quarter| {
         let q = u32::from(quarter);
         let w: Vec<u32> = [0, 3, 4, 6, 7, 9, 10].iter().map(|d| q + d).collect();
         check("i2c::controller", &i2c::controller(quarter), &w, &[q], false);
-    }
-    for (high, low) in [(1u8, 2u8), (3, 5)] {
+    });
+    every("ir::tx", all2(), |(high, low)| {
         let (hi, l) = (u32::from(high), u32::from(low));
         check("ir::tx", &ir::tx(high, low), &[hi, l, l + 2], &[], false);
-    }
-    for half in [4u8, 6] {
+    });
+    every("ssi::read", all1(), |half| {
         check("ssi::read", &ssi::read(13, half), &[2, 3, u32::from(half)], &[], false);
-    }
-    for pulse in [5u8, 9] {
+    });
+    every("wiegand::tx", all1(), |pulse| {
         // The gap between pulses is a loop of 32-step turns.
         let p = u32::from(pulse);
         check("wiegand::tx", &wiegand::tx(26, pulse, 0), &[p, p + 1, 37], &[], true);
-    }
+    });
 }
 
 /// The exact timing of the other programs (parameters as in their tests).
