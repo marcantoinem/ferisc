@@ -945,3 +945,88 @@ fn usb_pd_messages() -> TestResult {
         assert_eq!(usb_pd::decode(&bits), [Packet::Bad(Sop::Sop)]);
     })
 }
+
+#[test]
+fn flexray_frames_at_10_mbit() -> TestResult {
+    use ferisc::programs::flexray;
+    // 10 Mbit/s: 6 steps of one clock per bit. TxD on GPIO 8, TxEN on
+    // GPIO 9; the transceiver model drives RxD (input GPIO 8) with TxD
+    // while TxEN is low, and keeps it high (idle) otherwise.
+    let (tx, rx) = (flexray::tx(6, 8), flexray::rx(6));
+    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
+    let mut h = new_chip(&runtime)?;
+    h.load_into(0b01, &tx);
+    h.load_into(0b10, &rx);
+    h.configure(0, &tx, SmSetup { clkdiv: 0, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
+    h.configure(1, &rx, SmSetup { clkdiv: 0, pins: Pins { in_base: 8, jmp_pin: 8, ..Pins::default() } });
+    h.exec(0, instr!(set(pins, 3)));
+    // Armed, the model inverts one data bit of the next frame: bit 3 of
+    // the second payload byte, 74 bits after the start of its TSS.
+    let corrupt = Rc::new(RefCell::new((false, None::<u64>)));
+    let flip = corrupt.clone();
+    h.external = Some(Box::new(move |chip, cycle| {
+        let enabled = chip.uo_out & 0b10 == 0;
+        let mut level = !enabled || chip.uo_out & 1 == 1;
+        let mut flip = flip.borrow_mut();
+        if flip.0 && flip.1.is_none() && enabled {
+            flip.1 = Some(cycle + 6 * 74);
+        }
+        if flip.1.is_some_and(|at| (at..at + 6).contains(&cycle)) {
+            level = !level;
+        }
+        drive(chip, 0, level);
+    }));
+    let line = record(&mut h, |chip| chip.uo_out & 0b10 != 0 || chip.uo_out & 1 == 1);
+    h.write(reg::txf(1), flexray::CHANNEL_A);
+    h.set_quad(true);
+    h.enable(0b11);
+    // A static frame of 8 payload bytes from a sync node, and one of 16.
+    let frames: [(u16, bool, &[u8]); 3] = [
+        (12, true, &[0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88]),
+        (300, false, &[0xFF; 16]),
+        (5, false, &[0x00, 0x01]),
+    ];
+    for (index, &(id, sync, payload)) in frames.iter().enumerate() {
+        let header = flexray::header(id, sync, false, (payload.len() / 2) as u8, index as u8);
+        let words = flexray::frame(flexray::CHANNEL_A, header, payload);
+        let from = line.borrow().len();
+        if index == 2 {
+            // The last frame gets a bit inverted in its payload.
+            corrupt.borrow_mut().0 = true;
+        }
+        h.write_burst(reg::txf(0), &words[..words.len().min(8)]);
+        if words.len() > 8 {
+            h.write_burst(reg::txf(0), &words[8..]);
+        }
+        let bytes: Vec<u8> = header.iter().chain(payload).copied().collect();
+        let crc = flexray::frame_crc(flexray::CHANNEL_A, &bytes);
+        let mut expected = bytes.clone();
+        expected.extend(&crc.to_be_bytes()[1..]);
+        let first = receive(&mut h, 1);
+        let mut got = vec![first];
+        while got.len() < flexray::words_of(first) {
+            got.push(receive(&mut h, 1));
+        }
+        if index == 2 {
+            assert_eq!(flexray::decode(&got), None, "frame CRC error found");
+            continue;
+        }
+        assert_eq!(flexray::decode(&got).as_deref(), Some(&expected[..]), "frame {index}");
+        // On the line: TSS 8 bits, FSS, BSS + 8 bits per byte, FES.
+        h.ticks(100);
+        let samples = line.borrow()[from..].to_vec();
+        let start = samples.iter().position(|&s| !s).unwrap();
+        let mut bits = vec![false; 8];
+        bits.push(true);
+        for &b in &expected {
+            bits.extend([true, false]);
+            bits.extend((0..8).rev().map(|i| b >> i & 1 == 1));
+        }
+        bits.extend([false, true]);
+        for (k, &bit) in bits.iter().enumerate() {
+            let window = &samples[start + 6 * k..start + 6 * k + 6];
+            assert!(window.iter().all(|&s| s == bit), "frame {index}, bit {k}: {window:?}");
+        }
+    }
+    Ok(())
+}

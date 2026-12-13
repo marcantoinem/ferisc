@@ -17,6 +17,7 @@ pub mod dht;
 pub mod dmx512;
 pub mod dshot;
 pub mod ethernet;
+pub mod flexray;
 pub mod hd44780;
 pub mod hdlc;
 pub mod hx711;

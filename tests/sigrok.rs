@@ -1149,3 +1149,45 @@ fn sae_j1850_vpw() -> TestResult {
         assert_eq!(got, expected);
     })
 }
+
+#[test]
+fn flexray() -> TestResult {
+    use programs::flexray;
+    let tx = flexray::tx(6, 8);
+    let payload = [0xCA, 0xFE, 0x00, 0x42];
+    with_chip(|mut h| {
+        h.load(&tx);
+        // One clock a step, 6 steps a bit: 10 Mbit/s at 60 Msamples/s.
+        h.configure(0, &tx, SmSetup { clkdiv: 0, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
+        h.exec(0, instr!(set(pins, 3)));
+        // RxD of the transceiver: TxD while TxEN is low, else idle high.
+        let bus: Probe = Box::new(|chip| chip.uo_out & 0b10 != 0 || chip.uo_out & 1 == 1);
+        let line = capture(&mut h, vec![bus]);
+        h.ticks(300);
+        h.set_quad(true);
+        h.enable(1);
+        h.write_burst(reg::txf(0), &flexray::frame(flexray::CHANNEL_A, flexray::header(17, true, true, 2, 9), &payload));
+        h.ticks(6 * 130 + 300);
+        let got = sigrok("flexray", &line.borrow(), 60_000_000, "flexray:channel=0:channel_type=A:bitrate=10000000", "flexray=fields:warnings");
+        let crc = flexray::frame_crc(flexray::CHANNEL_A, &[&flexray::header(17, true, true, 2, 9)[..], &payload].concat());
+        let mut expected: Vec<String> = [
+            "Transmission start sequence",
+            "FSS",
+            "Reserved bit: 0",
+            "Payload preamble indicator: 0",
+            "Null frame indicator: data frame",
+            "Sync frame indicator: 1",
+            "Startup frame indicator: 1",
+            "Frame ID: 17",
+            "Payload length: 2",
+            "Header CRC: 0x569 (OK)",
+            "Cycle: 9",
+        ]
+        .map(String::from)
+        .to_vec();
+        expected.extend(payload.iter().enumerate().map(|(i, b)| format!("Data byte {i}: 0x{b:02x}")));
+        // Both CRCs checked by the decoder.
+        expected.extend([format!("Frame CRC: 0x{crc:06X} (OK)"), "Frame end sequence".into(), "Channel idle delimiter".into()]);
+        assert_eq!(got, expected);
+    })
+}
