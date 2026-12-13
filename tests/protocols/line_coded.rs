@@ -923,6 +923,7 @@ fn usb_pd_messages() -> TestResult {
         h.configure(1, &rx, SmSetup { clkdiv: 0, pins });
         loopback(&mut h);
         let line = record(&mut h, |chip| out_pin(chip, 0));
+        let cc = capture(&mut h, vec![input(0)]);
         feed(&mut h, 0, &words[..8], |_| {});
         h.enable(0b11);
         let mut got = Vec::new();
@@ -931,6 +932,22 @@ fn usb_pd_messages() -> TestResult {
             h.ticks(200);
             drain(&mut h, 1, &mut got);
         }
+        // sigrok closes a packet after 1 ms of idle (4,800 samples).
+        h.ticks(5000);
+        // The CC line the receiver saw, at 4.8 Msamples/s: 300 kbit/s for
+        // sigrok. The trailing preambles have no start of packet.
+        let got_sigrok = sigrok("bmc_rx", &cc.borrow(), 4_800_000, "usb_power_delivery:cc1=0:fulltext=yes", "usb_power_delivery=text:warning");
+        let packets: Vec<&str> = got_sigrok.iter().take(4).map(|l| l.split_once("): ").map_or(l.as_str(), |x| x.1)).collect();
+        assert_eq!(
+            packets,
+            [
+                "(r3) SRC[0]: SOURCE CAP - [1] [Fixed] 5V 3A (15W) - [2] [Fixed] 9V 3A (27W)",
+                "(r3) SNK[0]: GOOD CRC",
+                "(r3) SNK[1]: REQUEST - [1] (PDO #2: Fixed 9V) 2A (operating) / 3A (max)",
+                "HRST",
+            ],
+            "sigrok: {got_sigrok:?}"
+        );
         let expected = [
             Packet::Message { sop: Sop::Sop, header: source_caps, objects: caps.to_vec() },
             Packet::Message { sop: Sop::Sop, header: good_crc, objects: vec![] },
@@ -977,6 +994,7 @@ fn flexray_frames_at_10_mbit() -> TestResult {
         drive(chip, 0, level);
     }));
     let line = record(&mut h, |chip| chip.uo_out & 0b10 != 0 || chip.uo_out & 1 == 1);
+    let rxd = capture(&mut h, vec![input(0)]);
     h.write(reg::txf(1), flexray::CHANNEL_A);
     h.set_quad(true);
     h.enable(0b11);
@@ -1028,6 +1046,20 @@ fn flexray_frames_at_10_mbit() -> TestResult {
             assert!(window.iter().all(|&s| s == bit), "frame {index}, bit {k}: {window:?}");
         }
     }
+    h.ticks(300);
+    // sigrok reads the RxD the receiver saw: both CRCs good on the first
+    // two frames, the frame CRC bad on the third.
+    let got = sigrok("flexray_rx", &rxd.borrow(), 60_000_000, "flexray:channel=0:channel_type=A:bitrate=10000000", "flexray=fields:warnings");
+    let verdicts: Vec<String> = got
+        .iter()
+        .filter(|l| l.starts_with("Frame ID") || l.contains("CRC"))
+        .map(|l| l.split_once(" 0x").map_or(l.clone(), |(field, rest)| format!("{field} {}", rest.split_once(' ').map_or("", |x| x.1))))
+        .collect();
+    assert_eq!(
+        verdicts,
+        ["Frame ID: 12", "Header CRC: (OK)", "Frame CRC: (OK)", "Frame ID: 300", "Header CRC: (OK)", "Frame CRC: (OK)", "Frame ID: 5", "Header CRC: (OK)", "Frame CRC: (bad)"],
+        "sigrok: {got:?}"
+    );
     Ok(())
 }
 

@@ -264,8 +264,15 @@ fn i2s_receiver() -> TestResult {
         h.load(&program);
         h.configure(3, &program, SmSetup { clkdiv: 1, pins: Pins { side_base: 8, in_base: 8, ..Pins::default() } });
         h.external = Some(Box::new(i2s_adc(samples.clone())));
+        let lines = capture(&mut h, vec![output(0), output(1), input(0)]);
         h.enable(0b1000);
         h.ticks(7 * 32 * 8 + 100);
+        // sigrok reads the bus the receiver clocked: the same pairs.
+        let got = sigrok("i2s_rx", &lines.borrow(), 60_000_000, "i2s:sck=0:ws=1:sd=2", "i2s=left:right");
+        let pairs: Vec<String> = (0..5)
+            .flat_map(|i| [format!("Left channel: {:08X}", samples[i].0), format!("Right channel: {:08X}", samples[i + 1].1)])
+            .collect();
+        assert!(got.windows(10).any(|w| w == &pairs[..]), "sigrok: {got:?}");
         let words = read_words(&mut h, 3, 6);
         // The ADC's first frame has no LRCLK edge before its left sample.
         // Its first channel is a right one, so each left sample i goes out

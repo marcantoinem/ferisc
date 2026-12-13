@@ -94,6 +94,9 @@ fn spi_target_run(half: usize) -> TestResult {
         let level = !driven || chip.uio_out & 1 == 1;
         sink.borrow_mut().push((level, driven, cs));
     }));
+    // MISO as the master reads it: pulled up when the target lets go.
+    let miso_line: Probe = Box::new(|chip| chip.uio_oe & 1 == 0 || chip.uio_out & 1 == 1);
+    let pins = capture(&mut h, vec![input(0), input(1), input(2), miso_line]);
     h.enable(0b11);
     origin.set(Some(h.cycle));
     h.ticks(length + 10);
@@ -117,6 +120,10 @@ fn spi_target_run(half: usize) -> TestResult {
     let received: Vec<u32> = (0..5).map(|_| h.read(reg::rxf(0))).collect();
     assert_eq!(received, [0x12, 0x34, 0x56, 0x78, 0x9A], "MOSI, half period {half}");
     assert_eq!(h.read(reg::FSTAT) >> 8 & 1, 1, "nothing more: the other target's bytes were ignored");
+    // sigrok reads the same transfers: MISO only while CS is low.
+    let got = sigrok(&format!("spi_target_{half}"), &pins.borrow(), 60_000_000, "spi:mosi=0:clk=1:cs=2:miso=3", "spi=mosi-data:miso-data");
+    let pairs = ["A5", "12", "3C", "34", "99", "56", "FF", "78", "FF", "9A"];
+    assert_eq!(got, pairs, "sigrok (MISO, MOSI), half period {half}");
     Ok(())
 }
 

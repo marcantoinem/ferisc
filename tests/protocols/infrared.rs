@@ -106,8 +106,23 @@ fn nec_remote_frames() -> TestResult {
         let level = wave[((cycle - start).min(length - 1)) as usize];
         chip.ui_in = (chip.ui_in & !0b1000) | u8::from(level) << 3;
     }));
+    let ir = capture(&mut h, vec![input(0)]);
     h.enable(0b1000);
     h.ticks(length as usize + 100);
+    // sigrok reads the same waveform (400 clocks a 562.5 us unit).
+    let got = sigrok("nec_rx", &ir.borrow(), 711_111, "ir_nec:ir=0", "ir_nec=addr:addr-inv:cmd:cmd-inv:repeat-code:warning");
+    let frame = ["Address: 0x04", "Address#: 0xFB", "Command: 0x08", "Command#: 0xF7"];
+    let mut expected = frame.to_vec();
+    expected.extend(["Repeat code", "Repeat code"]);
+    // An extended address (16 bits) is an inverse error to sigrok.
+    expected.extend(["Address: 0x34", "Address#: 0x12", "Address# error: 0x1234", "Command: 0x5A", "Command#: 0xA5"]);
+    expected.extend(frame);
+    // The cut frame, then the inverted one.
+    expected.extend(["Address: 0x34", "Address: 0xFB", "Address#: 0x04", "Command: 0xF7", "Command#: 0x08"]);
+    // sigrok takes the idle line at the start of the capture for the
+    // pause of a repeat code.
+    assert_eq!(got[0], "Repeat code");
+    assert_eq!(got[1..], expected);
     let words: Vec<u32> = (0..4).map(|_| h.read(reg::rxf(3))).collect();
     assert_eq!(words, [first, nec::REPEAT, nec::REPEAT, extended]);
     assert_eq!(h.read(reg::rxf(3)), first, "the distorted frame");

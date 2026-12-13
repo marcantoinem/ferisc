@@ -426,6 +426,7 @@ fn wiegand_frames() -> TestResult {
             }
             last = d;
         }));
+        let wire = capture(&mut h, vec![output(0), output(1)]);
         for f in frames {
             h.write(reg::txf(0), f << 6);
         }
@@ -434,6 +435,10 @@ fn wiegand_frames() -> TestResult {
         let bits: Vec<bool> = frames.iter().flat_map(|&f| (0..26).rev().map(move |i| f >> i & 1 == 1)).collect();
         assert_eq!(*pulses.borrow(), bits, "pulses on the wire");
         assert_eq!(read_words(&mut h, 1, 3), frames, "frames received");
+        // The receiver and sigrok's Wiegand decoder read the same bits.
+        let got = sigrok("wiegand_rx", &wire.borrow(), 136_000, "wiegand:d0=0:d1=1:bitwidth_ms=1", "wiegand=bit");
+        let expected: Vec<String> = bits.iter().map(|&b| u8::from(b).to_string()).collect();
+        assert_eq!(got, expected);
     })
 }
 
@@ -568,6 +573,7 @@ fn dali_forward_and_backward_frames() -> TestResult {
         let lines = Rc::new(RefCell::new(Vec::new()));
         let sink = lines.clone();
         h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push((out_pin(chip, 0), out_pin(chip, 1)))));
+        let wire = capture(&mut h, vec![output(0)]);
         h.enable(0b1111);
         h.ticks(50);
         for &w in &forward {
@@ -588,6 +594,14 @@ fn dali_forward_and_backward_frames() -> TestResult {
         assert_eq!(read_words(&mut h, 3, 3), expected8, "backward frames received");
         assert_eq!(expected16[0], 0x0AFE, "DAPC 254 to short address 5");
         assert_eq!(expected16[1], 0x8705, "RECALL MAX LEVEL (command 5) to group 3");
+        // The forward frames that SM1 received, as sigrok's DALI decoder
+        // reads them (half bits of 16 clocks: 1200 baud).
+        let got = sigrok("dali_rx", &wire.borrow(), 38_400, "dali:dali=0", "dali=raw");
+        let raw: Vec<String> = expected16
+            .iter()
+            .flat_map(|w| ["Startbit: 1".to_string(), format!("Raw data: {:02X}", w >> 8), format!("Raw data: {:02X}", w & 0xFF)])
+            .collect();
+        assert_eq!(got, raw);
     })
 }
 
@@ -877,6 +891,7 @@ fn j1850_vpw_frames_loop_back() -> TestResult {
         h.exec(0, instr!(set(pins, 0))); // passive
         loopback(&mut h);
         let line = record(&mut h, |chip| out_pin(chip, 0));
+        let wire = capture(&mut h, vec![output(0)]);
         h.enable(0b11);
         let mut got = Vec::new();
         for m in messages {
@@ -920,6 +935,18 @@ fn j1850_vpw_frames_loop_back() -> TestResult {
             at += used;
         }
         assert_eq!(at, got.len(), "nothing more: {got:x?}");
+        // The first frame as sigrok's J1850 VPW decoder reads it, CRC
+        // included, no timing warning. (This version of the decoder stops
+        // at a mode 0x41 answer with data: tests/sigrok.rs avoids those.)
+        let s = sigrok("j1850_rx", &wire.borrow(), 2_500_000, "sae_j1850_vpw:data=0", "sae_j1850_vpw=sof:byte:ifs:warn");
+        let expected: Vec<String> = messages
+            .iter()
+            .flat_map(|m| {
+                let bytes = m.iter().copied().chain([j1850::crc8(m)]);
+                std::iter::once("1x SOF".to_string()).chain(bytes.map(|b| format!("{b:02x}"))).chain(["EOF".to_string()])
+            })
+            .collect();
+        assert_eq!(s, expected[..8]);
     })
 }
 
