@@ -117,7 +117,8 @@
 # routing, every clock gate whose A pin has no driver is connected to the
 # clock net of the nearest clock gate whose A pin has one. Timing repair,
 # routing and sign-off STA then see it like the others. The gates are found
-# by structure (an and2 whose output drives latch GATE pins), not by name.
+# by structure (an and2 whose output clocks latch GATE pins, directly or
+# through the tree CTS built on it), not by name.
 # With nothing to repair, nothing changes.
 #
 # Clock tree placement
@@ -290,7 +291,13 @@ namespace eval ferisc_cts {
         return 0
     }
 
-    # The and2 cells whose output clocks latches (GATE pins): the FIFO word
+    proc cts_cell {inst} {
+        set name [$inst getName]
+        return [expr {[string match "clkbuf_*" $name] || [string match "clkload*" $name] || [string match "delaybuf_*" $name]}]
+    }
+
+    # The and2 cells whose output clocks latches (GATE pins), directly or,
+    # after CTS, through the tree CTS built on that output: the FIFO word
     # clock gates.
     proc clock_gates {} {
         set gates {}
@@ -299,7 +306,7 @@ namespace eval ferisc_cts {
             set x [$inst findITerm X]
             if {$x eq "NULL" || [$x getNet] eq "NULL"} { continue }
             foreach it [[$x getNet] getITerms] {
-                if {[[$it getMTerm] getName] eq "GATE"} {
+                if {[[$it getMTerm] getName] eq "GATE" || ([$it isInputSignal] && [cts_cell [$it getInst]])} {
                     lappend gates $inst
                     break
                 }
@@ -313,9 +320,7 @@ namespace eval ferisc_cts {
     proc on_tree {net} {
         if {[llength [$net getBTerms]] > 0} { return 1 }
         foreach it [$net getITerms] {
-            if {![$it isOutputSignal]} { continue }
-            set name [[$it getInst] getName]
-            if {[string match "clkbuf_*" $name] || [string match "clkload*" $name] || [string match "delaybuf_*" $name]} { return 1 }
+            if {[$it isOutputSignal] && [cts_cell [$it getInst]]} { return 1 }
         }
         return 0
     }
