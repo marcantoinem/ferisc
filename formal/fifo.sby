@@ -14,6 +14,8 @@ smtbmc yices
 [script]
 read_verilog -sv -formal -DFERISC_FLOP_RAM ferisc.sv ferisc_ram.sv ferisc_spi.sv
 read_verilog -sv -formal fifo.sv
+# The probes are driven only once the design is flat (connect below).
+logger -nowarn "Wire fifo_formal..p_[a-z]+( .[0-9]+.)? is used but has no driver"
 prep -top fifo_formal
 flatten
 cd fifo_formal

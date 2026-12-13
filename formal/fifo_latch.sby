@@ -15,6 +15,10 @@ smtbmc yices
 [script]
 read_verilog -sv -formal -DSYNTHESIS ferisc.sv ferisc_ram.sv ferisc_spi.sv
 read_verilog -sv -formal -DLATCH_CLOCK fifo.sv
+# The probes are driven only once the design is flat (connect below).
+logger -nowarn "Wire fifo_formal..p_[a-z]+( .[0-9]+.)? is used but has no driver"
+# The latch RAM is built from latches on purpose (src/ferisc_ram.sv).
+logger -nowarn "Latch inferred for signal .*ferisc_latch_ram"
 prep -top fifo_formal
 flatten
 cd fifo_formal

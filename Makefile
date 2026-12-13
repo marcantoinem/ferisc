@@ -25,13 +25,13 @@ tt-lockstep: tt-sources
 gl-lockstep:
 	$(MAKE) -C test/lockstep gl-seeds
 
-# Formal proofs of the FIFO (flop and latch RAM), the CRC and the bit helpers: formal/README.md
+# Formal proofs of the FIFO (flop and latch RAM), the CRC, the clock divider and the bit helpers: formal/README.md
 # (Spade numbers the FIFO module after its generics: formal/fifo_held.vh
 # names it for formal/fifo.sv.)
 formal: tt-sources
 	grep -o 'module \\ferisc::fifo::fifo_held\[[0-9]*\]' src/ferisc.sv | head -n 1 \
 		| sed 's/^module /`define FIFO_HELD /' > formal/fifo_held.vh
-	cd formal && for proof in bits crc fifo fifo_latch; do sby -f $$proof.sby || exit 1; done
+	cd formal && for proof in bits clkdiv crc fifo fifo_latch; do sby -f $$proof.sby || exit 1; done
 
 gds: tt-sources
 	bash scripts/harden.sh
