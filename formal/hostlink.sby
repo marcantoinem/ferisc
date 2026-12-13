@@ -1,0 +1,38 @@
+[tasks]
+write
+read
+cover
+
+[options]
+write: mode bmc
+write: depth 110
+read: mode bmc
+read: depth 110
+cover: mode cover
+cover: depth 70
+multiclock on
+
+[engines]
+write: abc bmc3
+read: abc bmc3
+cover: smtbmc bitwuzla
+
+[script]
+read_verilog -sv -formal -DSYNTHESIS ferisc.sv ferisc_spi.sv
+write: read_verilog -sv -formal -DCHECK_WRITE hostlink.sv
+read: read_verilog -sv -formal -DCHECK_READ hostlink.sv
+cover: read_verilog -sv -formal hostlink.sv
+prep -top hostlink_formal
+flatten
+# Don't-care values of the generated Verilog (payloads of None) may take
+# any value: make them free inputs, as the AIGER engines need.
+opt -full
+setundef -anyseq
+opt_clean -purge
+# Bus fields the checks do not read are left undriven: tie them off.
+setundef -undriven -zero
+
+[files]
+../src/ferisc.sv
+../src/ferisc_spi.sv
+hostlink.sv
