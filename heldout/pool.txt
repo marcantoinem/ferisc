@@ -1,0 +1,24 @@
+1 maple_bus     Sega Dreamcast Maple bus (two-wire, host side)
+2 swim          STM8 SWIM single-wire debug (host side)
+3 cjtag         IEEE 1149.7 compact JTAG, OScan1 (probe side)
+4 pjdl          PJON PJDL single-wire link
+5 avr_pdi       Atmel AVR PDI programming and debug interface (programmer side)
+6 sdq           TI SDQ single-wire (battery gauge / authentication)
+7 sle44xx       Siemens/Infineon SLE 4442 memory card (reader side)
+8 ieee488       IEEE-488 (GPIB) talker, 3-wire handshake
+9 miller        Miller (delay) line code
+10 ook_oregon   Oregon Scientific v2.1 weather sensor frames (OOK)
+11 caliper      Digital caliper two-wire clock/data output
+12 rc_encode    PT2262 / SC5262 remote control encoder frames
+13 t55xx        Atmel T5557/T55x7 RFID tag downlink (reader to tag)
+14 em4305       EM4305 RFID tag downlink (reader to tag)
+15 stepper_motor Stepper motor step/direction with a commanded move
+16 lpc          Intel LPC bus I/O cycles (host side)
+17 graycode     Gray-code absolute encoder output
+18 seven_segment Seven-segment display segment drive
+19 dsi          DSI (digital serial interface) lighting control
+20 aud          Renesas AUD debug trace output
+21 sda2506      Siemens SDA 2506 serial EEPROM
+22 x2444m       Xicor X2444M serial NOVRAM
+23 lfast        NXP LFAST inter-processor link frames
+24 rgb_led_spi  RGB LED strip over SPI (WS2801 style)
