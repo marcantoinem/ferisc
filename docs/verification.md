@@ -10,7 +10,7 @@ short version:
 | The 87 protocol programs work | whole-chip tests against device and bus models | tested | `tests/protocols/` (one module per family), `tests/ethernet.rs` |
 | ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 57 of the 87 programs, every one that sigrok has a working decoder for | tested, independent | `tests/sigrok.rs`, `tests/protocols/` |
 | Their timing is what the protocol needs, on every path | static timing contracts on all 87 programs | checked on all paths | `tests/timing_contracts.rs` |
-| Every instruction does what isa.md says from any state, the line coder sends what line-coder.md says, the FIFOs never lose, duplicate or reorder a word (flop and latch versions), the CRC is the textbook CRC for every polynomial of 1 to 32 bits, the fractional clock divider never drifts, the bit helpers are exact | 7 SymbiYosys proofs on the generated Verilog | proved | `formal/` |
+| Every instruction does what isa.md says from any state, the line coder sends and receives what line-coder.md says, the FIFOs never lose, duplicate or reorder a word (flop and latch versions), the CRC is the textbook CRC for every polynomial of 1 to 32 bits, the fractional clock divider never drifts, the bit helpers are exact; the core, the registers each state machine sees, the program memory path, the host port on each side of its clock crossing and across it, and the pins match the register map and pin tables | 15 SymbiYosys proofs on the generated Verilog (14 unbounded, the clock crossing bounded) | proved | `formal/` |
 | ...on frames nobody chose | blind round: frames drawn at random from a seed given at run time (a public beacon for a held-out round), 12 protocols, decoded by sigrok | tested, blind | `tests/sigrok.rs` (`blind_*`) |
 | The tests would notice a bug | mutation testing: 138 of 148 mutants killed, the 10 others proven equivalent | measured | `scripts/mutate.py`, [formal/README.md](../formal/README.md) |
 | The latch memories of the chip behave like flop memories | random-traffic lockstep, every output every cycle | tested | `make tt-lockstep` |
@@ -98,10 +98,12 @@ broken programs. Details in [programs.md](programs.md#timing-contracts).
 
 ## Formal proofs
 
-`make formal` runs seven SymbiYosys proofs on the generated `src/ferisc.sv`,
-the same Verilog that is hardened, against reference models written
-separately in `formal/` (about a minute and a half, with no warning left in
-the logs):
+`make formal` runs fifteen SymbiYosys proofs on the generated
+`src/ferisc.sv`, the same Verilog that is hardened, against reference models
+written separately in `formal/` (about four minutes, with no warning left in
+the logs). Together they cover every block of the chip, each against the
+document that specifies it; a block that another proof covers is cut out
+(its outputs left free), so each proof holds whatever the rest does.
 
 | Proof | What it shows | Method |
 | --- | --- | --- |
@@ -112,6 +114,14 @@ the logs):
 | `coder.sby` | The line coder's transmit side follows [line-coder.md](line-coder.md): bit period, stuff bits (both rules), NRZ, NRZI, Manchester, differential pair, CRC step per data bit, `set pins` | induction against the rules |
 | `clkdiv.sby` | For every integer part and every fraction of CLKDIV, step k of a state machine comes at cycle floor(k * P), P = CLKDIV + 1 + FRAC / 256: no drift, ever | induction against an ideal time |
 | `crc.sby` | For every polynomial of every width from 1 to 32 bits, one step of the hardware is one step of the textbook CRC, and the load mask is exact | exhaustive (SMT) |
+| `coder_rx.sby` | The receive side of the line coder follows [line-coder.md](line-coder.md): bit period, stuff bits checked and dropped, Manchester halves and their errors, NRZ and NRZI decoding into ISR, CRC step, resync on edges | induction against the rules |
+| `slot.sby` | Each state machine's configuration is its registers' bits as the tables of [host-interface.md](host-interface.md) give them, and its inputs are its own (enable, restart, program memory, hold, EXEC, FIFOs) or shared (pads, IRQ) | induction, state machines cut |
+| `core.sby` | The core follows [host-interface.md](host-interface.md): every register reads back as the map says, IRQ flags, pad merge, CTRL, EXEC, TXF and RXF, the FIFO link, FDEBUG, program memory sharing | induction, state machines, FIFOs, host port and memories cut |
+| `imem.sby` | What the host writes at `INSTR` is what the selected state machines fetch, and what the host reads back; a host access holds the state machine for a cycle | induction, one-word memory abstraction at any address |
+| `spi_front.sby` | The SCK side of the host port follows the transaction format, single and quad lane: command, written words, read words bit by bit, MISO 0 while there is nothing to send, CS high starts over | induction on SCK |
+| `host.sby` | The system clock side: one event per toggle, address increment (not at FIFOs), the read word prefetched one clock after it is asked for and 4 clocks after the SCK edge, a FIFO pops the word the host actually reads | induction, SCK side cut to its guarantees |
+| `hostlink.sby` | Both sides together, across the clock crossing, SCK at the system clock rate with either phase: every written word arrives once, in order, at its address, within 4 system clocks (2 measured); every read word is the value of its address | bounded: 55 system clocks from reset, multiclock |
+| `top.sby` | The Tiny Tapeout wrapper follows the pin tables of [architecture.md](architecture.md#pins): host pins, quad lanes, GPIO inputs through two flops, outputs and directions, reset | induction, core cut |
 
 Each proof has a cover task, so that its assumptions cannot hide the cases
 that matter. Details and assumptions: [formal/README.md](../formal/README.md).
@@ -199,11 +209,12 @@ speeds, loads a program, reads it back and runs an instruction through
   netlist of the 6 December CI run equivalent; it is to be run on the
   final layout's netlist with that run's `src/` (Spade's net names change
   from build to build). The gate-level lockstep covers it in simulation.
-- **The receive side of the line coder, and the chip as a whole, formally.**
-  `isa.sby` and `coder.sby` prove a state machine step by step; the
-  receiver (sampling, destuffing, resync, Manchester decoding) rests on
-  `tests/coder.rs`, the protocol tests and sigrok, and the composition of
-  state machines, FIFOs, host port and pads on the whole-chip tests.
+- **The whole chip in one proof.** Each block is proved against its
+  document with the blocks around it cut out, and the proofs meet at the
+  same interfaces; the chip as one piece rests on the whole-chip tests.
+  The clock crossing of the host port is proved bounded (55 system clocks
+  from reset, SCK at full rate); slower SCK, which only leaves more time,
+  is covered by `spi_front.sby` and `host.sby` and by the tests.
 - **Device models.** Except for the sigrok decoders, the models of the other
   side were written for this project and can share a misreading of a
   specification with the program.

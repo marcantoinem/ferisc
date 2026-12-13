@@ -50,7 +50,7 @@ chip on first use (a minute or two). The test files:
 
 To run part of them: `cargo test --test protocols serial::` (one family),
 `cargo test --test protocols dmx512` (by name). Other checks are
-`make formal` (proofs, a minute), `make tt-test` (cocotb on the Tiny Tapeout
+`make formal` (proofs, about four minutes), `make tt-test` (cocotb on the Tiny Tapeout
 top level) and `make tt-lockstep`; see [verification.md](verification.md).
 
 ## 3. Write a program
