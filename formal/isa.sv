@@ -14,8 +14,8 @@
 // The proof is by induction (from any state, not only from reset), so it
 // covers every reachable state, with any clock divider and host holds.
 // Out of scope here, with their own checks: when the divider ticks
-// (clkdiv.sby), the line coder (off here; tests/coder.rs and the protocol
-// tests), the FIFOs and the program memory (fifo.sby, fifo_latch.sby, the
+// (clkdiv.sby), the line operations of the coder (coder.sby and
+// coder_rx.sby; the coder may be on for every other instruction), the FIFOs and the program memory (fifo.sby, fifo_latch.sby, the
 // whole-chip tests). The thresholds are the ones the host can program
 // (1 to 32).
 `default_nettype none
@@ -63,9 +63,15 @@ module isa_formal (
     wire i_tx_empty = i_any[1];
     wire i_rx_full = i_any[0];
 
-    // Line coder off, thresholds 1 to 32; any clock divider, any hold.
+    // Thresholds 1 to 32; any clock divider, any hold. The line coder may
+    // be on, but the line operations it takes over (`out pins` with
+    // tx_code, `in pins` with rx_code, `set pins` with either) are
+    // coder.sby's and coder_rx.sby's.
+    wire [15:0] instr_any = i_any[74] ? i_any[73:58] : i_any[91:76];
     always @* begin
-        assume(!c_tx_code && !c_rx_code);
+        assume(!(c_tx_code && instr_any[15:13] == 3'd3 && instr_any[7:5] == 3'd0));
+        assume(!(c_rx_code && instr_any[15:13] == 3'd2 && instr_any[7:5] == 3'd0));
+        assume(!((c_tx_code || c_rx_code) && instr_any[15:13] == 3'd7 && instr_any[7:5] == 3'd0));
         assume(c_push_thresh >= 1 && c_push_thresh <= 32);
         assume(c_pull_thresh >= 1 && c_pull_thresh <= 32);
     end
