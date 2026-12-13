@@ -241,6 +241,7 @@ All 0 after reset. Details in [line-coder.md](line-coder.md).
 | Bits | Reset | Description |
 | --- | --- | --- |
 | `[2:0]` | 0 | Page (32 words) that `INSTR` shows |
+| `[3]` | 0 | Unused: stored and read back, no effect |
 | `[7:4]` | `0xF` | Memories that an `INSTR` write reaches: bit 4 + n for SM n |
 
 ### `HOST_CFG` (`0x4D`)
@@ -263,7 +264,8 @@ host sees it through the 32-word window `INSTR[0..31]`:
 - `IMEM_PAGE[2:0]` picks the page: `INSTR[k]` is word `32 * page + k`;
 - `IMEM_PAGE[7:4]` picks which memories a write reaches. After reset it is
   `0xF`: a write reaches all four, so one burst loads the same program
-  everywhere. A read returns the memory of the lowest selected state machine.
+  everywhere. A read returns the memory of the lowest selected state machine
+  (SM 0's when none is selected).
 
 A host access takes the memory's port for that cycle, so load programs
 while their state machines are disabled.
