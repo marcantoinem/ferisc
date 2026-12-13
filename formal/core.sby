@@ -14,8 +14,9 @@ smtbmc bitwuzla
 [script]
 read_verilog -sv -formal -DSYNTHESIS ferisc.sv ferisc_ram.sv ferisc_spi.sv
 read_verilog -sv -formal core.sv
-# The probes are driven only once the design is flat (connect below).
-logger -nowarn "Wire core_formal..[pc][0-9]?_[a-z_0-9]+( .[0-9]+.)? is used but has no driver"
+# The probes are driven only once the design is flat (connect below);
+# until then, everything the reference derives from them is undriven too.
+logger -nowarn "Wire core_formal.* is used but has no driver"
 # The FIFO latches are cut out (fifo_latch.sby proves them).
 logger -nowarn "Latch inferred for signal .*ferisc_latch_ram"
 hierarchy -top core_formal

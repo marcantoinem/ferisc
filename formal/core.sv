@@ -120,7 +120,7 @@ module core_formal (
     `define REGF(r, k, lo, w) a_``r[32*(k) + (lo) +: (w)]
 
     // ------------------------------------------------------------ reference
-    integer k, m;
+    integer k, m, k2, k3, k4, k5;
     reg [31:0] fstat, rd_expect;
     reg [7:0] irq_set, irq_clr;
     reg [15:0] out_next, dir_next;
@@ -211,37 +211,40 @@ module core_formal (
     // ------------------------------------------------------------ checks now
     reg after_reset = 0;
     always @(posedge clk) after_reset <= init;
-    always @* if (!init) begin
-        assert(c_rd_data == rd_expect);
-        assert(pads == {c_pad_out, c_pad_dir, c_host[3:0], c_host_cfg == 32'd1});
-        assert(a_enable == c_enable);
-        for (k = 0; k < 4; k = k + 1) begin
-            assert(a_restart[k] == (w_at(7'h20) && h_wd[4 + k]));
-            assert(a_rx_pop[k] == rx_pop_expect[k]);
-            // What the TX FIFO takes: the host's word, or the link's.
-            if (`REGB(shiftctrl, k, 4))
-                assert(a_tx_push[33*k + 32] == take[`REGF(shiftctrl, k, 5, 2)]);
-            else
-                assert(a_tx_push[33*k + 32] == w_at(7'h28 + k));
-            if (a_tx_push[33*k + 32])
-                assert(a_tx_push[33*k +: 32] == (`REGB(shiftctrl, k, 4) ? `RXH(`REGF(shiftctrl, k, 5, 2)) : h_wd));
-            // Unlisted bits are 0.
-            assert((`REG(clkdiv, k) & ~32'h00FFFFFF) == 0);
-            assert((`REG(execctrl, k) & ~32'h003FFFFF) == 0);
-            assert((`REG(shiftctrl, k) & ~32'h001F1F7F) == 0);
-            assert((`REG(pinctrl, k) & ~32'h0F7FFFFF) == 0);
-            assert((`REG(codectrl, k) & ~32'h00003FFF) == 0);
-        end
-        assert((c_host_cfg & ~32'd1) == 0);
-        assert(c_fdebug[7:4] == 0 && c_fdebug[15:12] == 0 && c_fdebug[23:20] == 0 && c_fdebug[31:28] == 0);
-        // Reset values.
-        if (after_reset) begin
-            assert(c_enable == 0 && c_irq == 0 && c_pad_out == 0 && c_pad_dir == 0 && c_fdebug == 0);
-            assert(c_imem_page == 8'hF0 && c_host_cfg == 0 && a_hold == 4'hF);
-            for (k = 0; k < 4; k = k + 1) begin
-                assert(`REG(clkdiv, k) == 0 && `REG(execctrl, k) == 32'h1F00 && `REG(shiftctrl, k) == 32'hC);
-                assert(`REG(pinctrl, k) == 0 && `REG(codectrl, k) == 0 && `REG(crcpoly, k) == 32'h04C11DB7);
-                assert(a_exec[17*k + 16] == 0);
+    always @* begin
+        k2 = 0;
+        if (!init) begin
+            assert(c_rd_data == rd_expect);
+            assert(pads == {c_pad_out, c_pad_dir, c_host[3:0], c_host_cfg == 32'd1});
+            assert(a_enable == c_enable);
+            for (k2 = 0; k2 < 4; k2 = k2 + 1) begin
+                assert(a_restart[k2] == (w_at(7'h20) && h_wd[4 + k2]));
+                assert(a_rx_pop[k2] == rx_pop_expect[k2]);
+                // What the TX FIFO takes: the host's word, or the link's.
+                if (`REGB(shiftctrl, k2, 4))
+                    assert(a_tx_push[33*k2 + 32] == take[`REGF(shiftctrl, k2, 5, 2)]);
+                else
+                    assert(a_tx_push[33*k2 + 32] == w_at(7'h28 + k2));
+                if (a_tx_push[33*k2 + 32])
+                    assert(a_tx_push[33*k2 +: 32] == (`REGB(shiftctrl, k2, 4) ? `RXH(`REGF(shiftctrl, k2, 5, 2)) : h_wd));
+                // Unlisted bits are 0.
+                assert((`REG(clkdiv, k2) & ~32'h00FFFFFF) == 0);
+                assert((`REG(execctrl, k2) & ~32'h003FFFFF) == 0);
+                assert((`REG(shiftctrl, k2) & ~32'h001F1F7F) == 0);
+                assert((`REG(pinctrl, k2) & ~32'h0F7FFFFF) == 0);
+                assert((`REG(codectrl, k2) & ~32'h00003FFF) == 0);
+            end
+            assert((c_host_cfg & ~32'd1) == 0);
+            assert(c_fdebug[7:4] == 0 && c_fdebug[15:12] == 0 && c_fdebug[23:20] == 0 && c_fdebug[31:28] == 0);
+            // Reset values.
+            if (after_reset) begin
+                assert(c_enable == 0 && c_irq == 0 && c_pad_out == 0 && c_pad_dir == 0 && c_fdebug == 0);
+                assert(c_imem_page == 8'hF0 && c_host_cfg == 0 && a_hold == 4'hF);
+                for (k2 = 0; k2 < 4; k2 = k2 + 1) begin
+                    assert(`REG(clkdiv, k2) == 0 && `REG(execctrl, k2) == 32'h1F00 && `REG(shiftctrl, k2) == 32'hC);
+                    assert(`REG(pinctrl, k2) == 0 && `REG(codectrl, k2) == 0 && `REG(crcpoly, k2) == 32'h04C11DB7);
+                    assert(a_exec[17*k2 + 16] == 0);
+                end
             end
         end
     end
@@ -259,7 +262,7 @@ module core_formal (
     reg read_empty_next;
     always @* begin
         read_empty_next = 0;
-        for (k = 0; k < 4; k = k + 1) if (h_addr == 7'h2C + k && `RXB(k, 1)) read_empty_next = 1;
+        for (k3 = 0; k3 < 4; k3 = k3 + 1) if (h_addr == 7'h2C + k3 && `RXB(k3, 1)) read_empty_next = 1;
     end
     always @(posedge clk) begin
         e_valid <= !init;
@@ -274,44 +277,47 @@ module core_formal (
         e_link_turn <= c_link_turn + 2'd1;
         e_hold <= use_mem;
         e_rd_sel <= host_imem_read ? rd_sm : c_rd_sel;
-        for (k = 0; k < 4; k = k + 1) begin
-            e_clkdiv[32*k +: 32] <= w_at(7'h30 + 4 * k) ? (h_wd & 32'h00FFFFFF) : `REG(clkdiv, k);
-            e_execctrl[32*k +: 32] <= w_at(7'h31 + 4 * k) ? (h_wd & 32'h003FFFFF) : `REG(execctrl, k);
-            e_shiftctrl[32*k +: 32] <= w_at(7'h32 + 4 * k) ? (h_wd & 32'h001F1F7F) : `REG(shiftctrl, k);
-            e_pinctrl[32*k +: 32] <= w_at(7'h33 + 4 * k) ? (h_wd & 32'h0F7FFFFF) : `REG(pinctrl, k);
-            e_codectrl[32*k +: 32] <= w_at(7'h48 + k) ? (h_wd & 32'h00003FFF) : `REG(codectrl, k);
-            e_crcpoly[32*k +: 32] <= w_at(7'h50 + k) ? h_wd : `REG(crcpoly, k);
+        for (k4 = 0; k4 < 4; k4 = k4 + 1) begin
+            e_clkdiv[32*k4 +: 32] <= w_at(7'h30 + 4 * k4) ? (h_wd & 32'h00FFFFFF) : `REG(clkdiv, k4);
+            e_execctrl[32*k4 +: 32] <= w_at(7'h31 + 4 * k4) ? (h_wd & 32'h003FFFFF) : `REG(execctrl, k4);
+            e_shiftctrl[32*k4 +: 32] <= w_at(7'h32 + 4 * k4) ? (h_wd & 32'h001F1F7F) : `REG(shiftctrl, k4);
+            e_pinctrl[32*k4 +: 32] <= w_at(7'h33 + 4 * k4) ? (h_wd & 32'h0F7FFFFF) : `REG(pinctrl, k4);
+            e_codectrl[32*k4 +: 32] <= w_at(7'h48 + k4) ? (h_wd & 32'h00003FFF) : `REG(codectrl, k4);
+            e_crcpoly[32*k4 +: 32] <= w_at(7'h50 + k4) ? h_wd : `REG(crcpoly, k4);
             // EXEC: pending until it completes or the machine restarts.
-            if (w_at(7'h44 + k)) begin
-                e_exec_valid[k] <= 1;
-                e_exec_instr[16*k +: 16] <= h_wd[15:0];
+            if (w_at(7'h44 + k4)) begin
+                e_exec_valid[k4] <= 1;
+                e_exec_instr[16*k4 +: 16] <= h_wd[15:0];
             end else begin
-                e_exec_valid[k] <= a_exec[17*k + 16] && !`SMB(k, 3) && !a_restart[k];
-                e_exec_instr[16*k +: 16] <= a_exec[17*k +: 16];
+                e_exec_valid[k4] <= a_exec[17*k4 + 16] && !`SMB(k4, 3) && !a_restart[k4];
+                e_exec_instr[16*k4 +: 16] <= a_exec[17*k4 +: 16];
             end
         end
     end
-    always @* if (!init && e_valid) begin
-        assert(c_irq == e_irq);
-        assert(c_enable == e_enable);
-        assert(c_pad_out == e_pad_out);
-        assert(c_pad_dir == e_pad_dir);
-        assert(c_fdebug == e_fdebug);
-        assert(c_imem_page == e_imem_page);
-        assert(c_host_cfg == e_host_cfg);
-        assert(c_read_empty == e_read_empty);
-        assert(c_link_turn == e_link_turn);
-        assert(a_hold == e_hold);
-        assert(c_rd_sel == e_rd_sel);
-        assert(a_clkdiv == e_clkdiv);
-        assert(a_execctrl == e_execctrl);
-        assert(a_shiftctrl == e_shiftctrl);
-        assert(a_pinctrl == e_pinctrl);
-        assert(a_codectrl == e_codectrl);
-        assert(a_crcpoly == e_crcpoly);
-        for (k = 0; k < 4; k = k + 1) begin
-            assert(a_exec[17*k + 16] == e_exec_valid[k]);
-            if (e_exec_valid[k]) assert(a_exec[17*k +: 16] == e_exec_instr[16*k +: 16]);
+    always @* begin
+        k5 = 0;
+        if (!init && e_valid) begin
+            assert(c_irq == e_irq);
+            assert(c_enable == e_enable);
+            assert(c_pad_out == e_pad_out);
+            assert(c_pad_dir == e_pad_dir);
+            assert(c_fdebug == e_fdebug);
+            assert(c_imem_page == e_imem_page);
+            assert(c_host_cfg == e_host_cfg);
+            assert(c_read_empty == e_read_empty);
+            assert(c_link_turn == e_link_turn);
+            assert(a_hold == e_hold);
+            assert(c_rd_sel == e_rd_sel);
+            assert(a_clkdiv == e_clkdiv);
+            assert(a_execctrl == e_execctrl);
+            assert(a_shiftctrl == e_shiftctrl);
+            assert(a_pinctrl == e_pinctrl);
+            assert(a_codectrl == e_codectrl);
+            assert(a_crcpoly == e_crcpoly);
+            for (k5 = 0; k5 < 4; k5 = k5 + 1) begin
+                assert(a_exec[17*k5 + 16] == e_exec_valid[k5]);
+                if (e_exec_valid[k5]) assert(a_exec[17*k5 +: 16] == e_exec_instr[16*k5 +: 16]);
+            end
         end
     end
 
