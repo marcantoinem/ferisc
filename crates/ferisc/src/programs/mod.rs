@@ -24,6 +24,7 @@ pub mod i2c;
 pub mod i2s;
 pub mod ir;
 pub mod irig;
+pub mod j1850;
 pub mod jtag;
 pub mod lin;
 pub mod ltc;

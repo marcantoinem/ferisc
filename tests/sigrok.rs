@@ -1117,3 +1117,35 @@ fn usb_low_speed() -> TestResult {
         assert_eq!(got, expected);
     })
 }
+
+#[test]
+fn sae_j1850_vpw() -> TestResult {
+    use programs::j1850;
+    // A mode 0x22 request and its answer (this version of the decoder
+    // fails on mode 1 frames with data).
+    let messages: [&[u8]; 2] = [&[0x6C, 0x10, 0xF1, 0x22, 0x40, 0x00], &[0x6C, 0xF1, 0x10, 0x62, 0x40, 0x00, 0x12]];
+    let program = j1850::tx();
+    with_chip(|mut h| {
+        h.load(&program);
+        // 10 clocks a step instead of 4 us: 2.5 Msamples/s.
+        h.configure(0, &program, SmSetup { clkdiv: 9, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
+        h.exec(0, instr!(set(pins, 0)));
+        let line = capture(&mut h, vec![output(0)]);
+        h.ticks(1000);
+        h.enable(1);
+        for m in messages {
+            feed(&mut h, 0, &j1850::frame(m), |_| {});
+        }
+        h.ticks(60_000);
+        let got = sigrok("sae_j1850_vpw", &line.borrow(), 2_500_000, "sae_j1850_vpw:data=0", "sae_j1850_vpw=sof:byte:ifs:warn");
+        let expected: Vec<String> = messages
+            .iter()
+            .flat_map(|m| {
+                let bytes = m.iter().copied().chain([j1850::crc8(m)]);
+                std::iter::once("1x SOF".to_string()).chain(bytes.map(|b| format!("{b:02x}"))).chain(["EOF".to_string()])
+            })
+            .collect();
+        // No warning: every symbol, start of frame and end of data in time.
+        assert_eq!(got, expected);
+    })
+}
