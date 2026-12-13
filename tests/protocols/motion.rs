@@ -249,3 +249,49 @@ fn quadrature_generator_into_counter() -> TestResult {
         }
     })
 }
+
+#[test]
+fn xy2_100_galvo_frames() -> TestResult {
+    use programs::xy2;
+    // CLOCK on GPIO 8 (side-set), SYNC, X, Y on GPIO 9 to 11: 2 MHz.
+    let program = xy2::tx(15);
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { out_base: 9, side_base: 8, ..Pins::default() } });
+        let lines = record(&mut h, |chip| chip.uo_out & 1 == 1);
+        // The scanner reads SYNC, X and Y as CLOCK falls.
+        let frames = Rc::new(RefCell::new(Vec::new()));
+        let sink = frames.clone();
+        let (mut clock, mut bits): (bool, Vec<(bool, bool, bool)>) = (false, Vec::new());
+        h.external = Some(Box::new(move |chip, _| {
+            let c = out_pin(chip, 0);
+            if clock && !c {
+                bits.push((out_pin(chip, 1), out_pin(chip, 2), out_pin(chip, 3)));
+                if !bits[bits.len() - 1].0 {
+                    sink.borrow_mut().push(std::mem::take(&mut bits));
+                }
+            }
+            clock = c;
+        }));
+        let positions = [(0x8000u16, 0x8000u16), (0x0001, 0xFFFF), (0x1234, 0xABCD)];
+        let words: Vec<u32> = positions.iter().flat_map(|&(x, y)| xy2::frame(x, y)).collect();
+        h.write_burst(reg::txf(0), &words);
+        h.enable(0b01);
+        h.ticks(3 * 20 * 30 + 200);
+        let frames = frames.borrow();
+        assert_eq!(frames.len(), 3);
+        for (frame, &(x, y)) in frames.iter().zip(&positions) {
+            assert_eq!(frame.len(), 20, "19 bits with SYNC high, the parity bit with SYNC low");
+            let channel = |pick: fn(&(bool, bool, bool)) -> bool| frame.iter().map(pick).collect::<Vec<bool>>();
+            assert_eq!(channel(|b| b.1), xy2::bits(x));
+            assert_eq!(channel(|b| b.2), xy2::bits(y));
+            for ch in [channel(|b| b.1), channel(|b| b.2)] {
+                assert_eq!(ch[..3], [false, false, true], "control bits");
+                assert_eq!(ch.iter().filter(|&&b| b).count() % 2, 0, "even parity");
+            }
+        }
+        // CLOCK: 15 clocks high, 15 low while frames go out.
+        let r = runs(&lines.borrow());
+        assert!(r[1..r.len() - 1].iter().all(|&(_, n)| n == 15), "{:?}", &r[..6]);
+    })
+}

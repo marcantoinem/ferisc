@@ -2,6 +2,7 @@
 //! [docs/programs.md](../../docs/programs.md), on the whole chip.
 
 use crate::common::*;
+use std::collections::VecDeque;
 
 /// Dallas/Maxim CRC-8 (polynomial x^8 + x^5 + x^4 + 1, reflected).
 fn crc8_maxim(bytes: &[u8]) -> u8 {
@@ -1005,5 +1006,102 @@ fn morse_code_keying() -> TestResult {
         // SOS: three dots, three dashes, three dots.
         let sos: String = morse::encode("SOS").iter().map(|&on| if on { '#' } else { '_' }).collect();
         assert_eq!(sos, "#_#_#___###_###_###___#_#_#");
+    })
+}
+
+/// A joybus controller (open drain on the shared line): it times the low
+/// part of each of the console's bits (under 2 us: a 1), and after the
+/// stop bit of a command it knows answers 2 us later with its bytes, 1 us
+/// or 3 us low a bit, and a 2 us low stop bit.
+struct JoybusPad {
+    us: u64,
+    line: bool,
+    fell: u64,
+    bits: Vec<bool>,
+    commands: Vec<u32>,
+    /// Levels to drive (true: low) until a clock.
+    schedule: VecDeque<(bool, u64)>,
+}
+
+impl JoybusPad {
+    fn answer(command: u32) -> Vec<u8> {
+        match command {
+            0x00 => vec![0x05, 0x00, 0x02],
+            0x01 => vec![0x80, 0x10, 0x7F, 0x81],
+            0x40_0300 => vec![0x01, 0x80, 0x80, 0x80, 0x7F, 0x7F, 0x10, 0x20],
+            other => panic!("unexpected command {other:x}"),
+        }
+    }
+
+    /// One clock: the console's level (false: it pulls low); returns true
+    /// when the controller pulls low.
+    fn clock(&mut self, cycle: u64, console_low: bool) -> bool {
+        while let Some(&(_, until)) = self.schedule.front() {
+            if cycle >= until {
+                self.schedule.pop_front();
+            } else {
+                break;
+            }
+        }
+        if let Some(&(low, _)) = self.schedule.front() {
+            return low;
+        }
+        let line = !console_low;
+        if !line && self.line {
+            self.fell = cycle;
+        }
+        if line && !self.line {
+            self.bits.push(cycle - self.fell < 2 * self.us);
+            let first = self.bits.iter().take(8).fold(0u32, |v, &b| v << 1 | u32::from(b));
+            let len = if self.bits.len() >= 8 && first == 0x40 { 24 } else { 8 };
+            if self.bits.len() == len + 1 {
+                assert!(self.bits[len], "stop bit");
+                let command = self.bits[..len].iter().fold(0u32, |v, &b| v << 1 | u32::from(b));
+                self.commands.push(command);
+                self.bits.clear();
+                let mut t = cycle + 2 * self.us;
+                for byte in Self::answer(command) {
+                    for i in (0..8).rev() {
+                        let low = if byte >> i & 1 == 1 { 1 } else { 3 };
+                        self.schedule.push_back((false, t));
+                        t += low * self.us;
+                        self.schedule.push_back((true, t));
+                        t += (4 - low) * self.us;
+                    }
+                }
+                self.schedule.push_back((false, t));
+                self.schedule.push_back((true, t + 2 * self.us));
+                self.schedule.push_back((false, t + 3 * self.us));
+            }
+        }
+        self.line = line;
+        false
+    }
+}
+
+#[test]
+fn n64_and_gamecube_controllers() -> TestResult {
+    use programs::joybus;
+    // The line on GPIO 0; steps of 0.5 us (CLKDIV 29): a us is 60 clocks.
+    let program = joybus::host();
+    let pad = Rc::new(RefCell::new(JoybusPad { us: 60, line: true, fell: 0, bits: Vec::new(), commands: Vec::new(), schedule: VecDeque::new() }));
+    let model = pad.clone();
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup { clkdiv: 29, pins: Pins { out_base: 0, set_base: 0, in_base: 0, ..Pins::default() } });
+        h.external = Some(Box::new(move |chip, cycle| {
+            let console_low = chip.uio_oe & 1 == 1 && chip.uio_out & 1 == 0;
+            let pad_low = model.borrow_mut().clock(cycle, console_low);
+            chip.uio_in = (chip.uio_in & !1) | u8::from(!(console_low || pad_low));
+        }));
+        h.enable(0b01);
+        for (command, bits, bytes) in [joybus::N64_INFO, joybus::N64_STATE, joybus::GAMECUBE_POLL] {
+            for w in joybus::command(command, bits, bytes) {
+                h.write(reg::txf(0), w);
+            }
+            let answer: Vec<u8> = (0..bytes).map(|_| receive(&mut h, 0) as u8).collect();
+            assert_eq!(answer, JoybusPad::answer(command), "answer to {command:x}");
+        }
+        assert_eq!(pad.borrow().commands, [0x00, 0x01, 0x40_0300]);
     })
 }

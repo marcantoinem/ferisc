@@ -816,3 +816,51 @@ fn iso7816_t0_command_with_error_signalling() -> TestResult {
         assert_eq!(card.clashes, 0);
     })
 }
+
+#[test]
+fn arinc_429_words() -> TestResult {
+    use programs::{arinc429, parallel};
+    // HI-A on GPIO 8, HI-B on GPIO 9 (to a line driver): half bits of 30
+    // steps at CLKDIV 9, 100 kbit/s. The line receiver's outputs (GPIO 8
+    // and 9 inputs) are sampled 4 times a bit by parallel::capture.
+    let (tx, capture) = (arinc429::tx(30), parallel::capture(2, 15, None));
+    let words = [arinc429::word(0o203, 0, 0x2_3456, 3), arinc429::word(0o310, 2, 0x7_FFFF, 0), arinc429::word(0o001, 1, 0, 1)];
+    with_chip(|mut h| {
+        h.load_into(0b01, &tx);
+        h.load_into(0b10, &capture);
+        h.configure(0, &tx, SmSetup { clkdiv: 9, pins: Pins { set_base: 8, ..Pins::default() } });
+        h.configure(1, &capture, SmSetup { clkdiv: 9, pins: Pins { in_base: 8, ..Pins::default() } });
+        h.exec(0, instr!(set(pins, 0)));
+        let lines = record(&mut h, |chip| chip.uo_out & 3 != 0);
+        h.external = Some(Box::new(|chip, _| {
+            let (a, b) = (out_pin(chip, 0), out_pin(chip, 1));
+            assert!(!(a && b), "HI-A and HI-B at once");
+            drive(chip, 0, a);
+            drive(chip, 1, b);
+        }));
+        for &w in &words {
+            h.write(reg::txf(0), w);
+        }
+        h.enable(0b11);
+        let mut samples = Vec::new();
+        for _ in 0..(3 * 36 * 600 + 2000) / 1000 {
+            h.ticks(1000);
+            while h.read(reg::FSTAT) >> 9 & 1 == 0 {
+                let w = h.read(reg::rxf(1));
+                samples.extend((0..16).map(|i| (w >> (2 * i) & 1 == 1, w >> (2 * i + 1) & 1 == 1)));
+            }
+        }
+        let got = arinc429::decode(&samples, 4);
+        assert_eq!(got, words);
+        assert_eq!(arinc429::fields(got[0]), Some((0o203, 0, 0x2_3456, 3)));
+        assert_eq!(arinc429::fields(got[1] ^ 1 << 12), None, "parity error");
+        // Bits of 300 clocks high then 300 null, 4 null bits between words.
+        let r = runs(&lines.borrow());
+        let highs: Vec<usize> = r.iter().filter(|x| x.0).map(|x| x.1).collect();
+        assert_eq!(highs.len(), 96);
+        assert!(highs.iter().all(|&n| n == 300), "{highs:?}");
+        let gaps: Vec<usize> = r[1..r.len() - 1].iter().filter(|x| !x.0).map(|x| x.1).collect();
+        assert!(gaps.iter().all(|&n| n == 300 || n == 300 + 4 * 600), "{gaps:?}");
+        assert_eq!(gaps.iter().filter(|&&n| n > 300).count(), 2);
+    })
+}
