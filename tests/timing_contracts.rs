@@ -198,6 +198,29 @@ fn parametric_contracts() {
         let p = u32::from(pulse);
         check("wiegand::tx", &wiegand::tx(26, pulse, 0), &[p, p + 1, 37], &[], true);
     });
+    // Held-out round (heldout/RESULTS.md).
+    every("sdq::tx", all1(), |n| {
+        // Quarter-bit steps: low for 1 or 3 quarters, high for the rest.
+        let q = u32::from(n) / 4;
+        check("sdq::tx", &sdq::tx(n), &[q, 2 * q], &[], false);
+    });
+    every("caliper::tx", all2(), |(low, high)| {
+        let (l, hi) = (u32::from(low), u32::from(high));
+        check("caliper::tx", &caliper::tx(low, high), &[2, l, hi, hi + 2], &[], false);
+    });
+    every("pdi::programmer", all1(), |half| {
+        // PDI_CLK keeps one period, across frames too.
+        check("pdi::programmer", &pdi::programmer(half), &[u32::from(half)], &[], false);
+    });
+    every("sda2506::writer", all2(), |(half, busy)| {
+        let h = u32::from(half);
+        check("sda2506::writer", &sda2506::writer(half, busy), &[1, 2, h, h + 18], &[], true);
+    });
+    every("rfid::field", all1(), |half| {
+        // Carrier half periods; a gap is a loop of 2 half periods a turn.
+        let h = u32::from(half);
+        check("rfid::field", &rfid::field(half), &[h, 3 * h + 2], &[], true);
+    });
 }
 
 /// The exact timing of the other programs (parameters as in their tests).
@@ -239,6 +262,7 @@ fn fixed_contracts() {
         ("nec::rx", nec::rx(), &[1, 12, 36, 67], &[12, 36, 67], false, false),
         ("onewire::controller", onewire::controller(), &[6, 9, 13, 14, 33, 40, 41, 45, 69], &[], true, false),
         ("parallel::i8080", parallel::i8080(), &[1], &[], false, false),
+        ("pjdl::tx", pjdl::tx(), &[2, 11, 29], &[], false, false),
         ("pdm::mic", pdm::mic(), &[1], &[], false, false),
         ("pdm::out", pdm::out(), &[1], &[], false, false),
         ("ppm::tx", ppm::tx(false), &[3], &[], true, false),

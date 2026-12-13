@@ -7,11 +7,12 @@ short version:
 | --- | --- | --- | --- |
 | Each instruction, register and FIFO does what [isa.md](isa.md) and [host-interface.md](host-interface.md) say | 34 whole-chip tests through the pads and the SPI port | tested | `tests/integration.rs` |
 | The line coder follows its reference model | 11 tests against `src/coder.rs` (CAN, USB framing, both directions) | tested | `tests/coder.rs` |
-| The 91 protocol programs work | whole-chip tests against device and bus models | tested | `tests/protocols/` (one module per family), `tests/ethernet.rs` |
-| ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 61 of the 91 programs, every one that sigrok has a working decoder for | tested, independent | `tests/sigrok.rs`, `tests/protocols/` |
-| Their timing is what the protocol needs, on every path | static timing contracts on all 91 programs, for every parameter value the programs accept | checked on all paths | `tests/timing_contracts.rs` |
+| The 97 protocol programs work | whole-chip tests against device and bus models | tested | `tests/protocols/` (one module per family), `tests/ethernet.rs`, `tests/heldout.rs` |
+| ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 67 of the 97 programs, every one that sigrok has a working decoder for | tested, independent | `tests/sigrok.rs`, `tests/protocols/`, `tests/heldout.rs` |
+| Their timing is what the protocol needs, on every path | static timing contracts on all 97 programs, for every parameter value the programs accept | checked on all paths | `tests/timing_contracts.rs` |
 | No edge of any program is late without the chip saying so | the step of every pin event is the sum of 1 + delay along the path (`timing.sby`, any program), steps come at floor(k * P) cycles (`clkdiv.sby`), and an instruction is held back only by a `wait`, the line coder's bit clock, or a FIFO, which raises the FDEBUG stall flag | proved | `formal/timing.sby` |
 | Every instruction does what isa.md says from any state, the line coder sends and receives what line-coder.md says, the FIFOs never lose, duplicate or reorder a word (flop and latch versions), the CRC is the textbook CRC for every polynomial of 1 to 32 bits, the fractional clock divider never drifts, the bit helpers are exact; the core, the registers each state machine sees, the program memory path, the host port on each side of its clock crossing and across it, and the pins match the register map and pin tables | 16 SymbiYosys proofs on the generated Verilog (15 unbounded, the clock crossing bounded) | proved | `formal/` |
+| ...on protocols nobody chose | held-out round: 8 protocols drawn from a pool of 24 sealed by hash before a public seed existed, written after the RTL freeze with no RTL change; all 8 read correctly by sigrok | tested, held out | `heldout/`, `tests/heldout.rs` |
 | ...on frames nobody chose | blind round: frames drawn at random from a seed given at run time (a public beacon for a held-out round), 12 protocols, decoded by sigrok | tested, blind | `tests/sigrok.rs` (`blind_*`) |
 | The tests would notice a bug | mutation testing: 138 of 148 mutants killed, the 10 others proven equivalent | measured | `scripts/mutate.py`, [formal/README.md](../formal/README.md) |
 | The latch memories of the chip behave like flop memories | random-traffic lockstep, every output every cycle | tested | `make tt-lockstep` |
@@ -62,11 +63,30 @@ warnings) with what was sent. The capture's sample rate is chosen so that
 the test's step rate becomes the protocol's real rate, so the decoders check
 the timing too. `tests/sigrok.rs` holds 28 tests written for sigrok; 44
 more tests in `tests/protocols/` also hand their pins to it, receivers
-included (sigrok then reads the line the receiver decoded). **61 of the 91
-programs** are read by a sigrok decoder; the other 30 have none that
+included (sigrok then reads the line the receiver decoded). **67 of the 97
+programs** are read by a sigrok decoder (the 6 of the held-out round in
+`tests/heldout.rs`); the other 30 have none that
 sigrok ships, or none that reads them correctly. The list, program by
 program, is in [programs.md](programs.md#independent-decoders). The
 captures stay in `target/tmp/sigrok/` to open in PulseView.
+
+### Held-out round
+
+Our protocols were chosen by us, so the catalog cannot show how the chip
+does on protocols nobody picked. For the held-out round, a pool of 24
+protocols that ferisc had no program for, each with a sigrok decoder, was
+committed with its draw script and their hashes (`heldout/pool.txt`,
+`heldout/draw.py`) before the seed existed: the first NixOS/nixpkgs
+commit after 2026-12-13T16:15Z. Eight were drawn
+([heldout/RESULTS.md](../heldout/RESULTS.md)): PJDL (PJON), AVR PDI, TI
+SDQ, SDA 2506 EEPROM, EM4305 and T55x7 RFID writes, Gray-code encoders and
+digital calipers. Each was then written for the frozen RTL and judged by
+sigrok on the whole chip's pads (`tests/heldout.rs`): **8 of 8 read
+exactly**, and the new programs have timing contracts like the others.
+The round found one limit, met in the programs and not the RTL: with a
+side-set pin an instruction has at most 15 steps of delay, so the clocked
+programs take phases of at most 16 steps (a slower clock comes from
+`CLKDIV`).
 
 ### Blind round
 
@@ -97,7 +117,7 @@ parameter sets, or the exact set). A branch one step longer than its twin or
 a forgotten delay fails the test; the test shows this on two deliberately
 broken programs. The contracts that follow from parameters are checked for
 every value the programs accept (each single parameter from 0 to 255, pairs
-to 63, triples to 31: 6,940 parameter sets in all), not at sample values.
+to 63, triples to 31: 7,744 parameter sets in all), not at sample values.
 
 The contracts count steps; `formal/timing.sby` proves that steps are what
 the hardware does, for **every program**: with the instruction words free

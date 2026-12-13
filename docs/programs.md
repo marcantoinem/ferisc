@@ -2,8 +2,8 @@
 
 ferisc has no protocol logic: every protocol below is a program of
 `ferisc::programs` (`crates/ferisc/src/programs/`, one module per protocol,
-written with the Rust frontend of [frontend.md](frontend.md)). There are 91
-programs in 87 modules, covering the 102 protocols and device families of the
+written with the Rust frontend of [frontend.md](frontend.md)). There are 97
+programs in 94 modules, covering the 110 protocols and device families of the
 tables. A program is a Rust function: its parameters (bit period, pins,
 polarity, IRQ flag...) are evaluated when it is built, so one function
 serves every rate and wiring.
@@ -199,6 +199,22 @@ Tests: `tests/protocols/motion.rs`.
 | Pattern generator, logic analyser | `parallel::out`, `parallel::capture` | 1 each | 1, 2 | up to 32 OUT / IN pins | stepper half steps looped back, trigger on a pin |
 | XY2-100 laser galvo | `xy2::tx` | 1 | 2 | SYNC, X, Y, CLOCK (side-set) | scanner model: 2 MHz clock, 20-bit frames, control bits, parity |
 
+### Held-out round (drawn at random, written after the RTL freeze)
+
+Tests: `tests/heldout.rs`. Protocols drawn from a sealed pool
+([heldout/](../heldout/README.md)); every test is judged by sigrok's decoder.
+
+| Protocol | Programs | SMs | Words | Pins | Test against |
+| --- | --- | --- | --- | --- | --- |
+| PJDL (PJON single wire), mode 1 | `pjdl::tx` (helper `pjdl::frame`) | 1 | 19 | the bus line | two frames: initializer, bytes (`pjdl`) |
+| Atmel AVR PDI | `pdi::programmer` (helpers `pdi::frame`, `sts`, `stcs`, `NVM_KEY`) | 1 | 7 | PDI_DATA, PDI_CLK (side-set, never stops) | KEY with the NVM key, STCS reset, STS (`avr_pdi`) |
+| TI SDQ | `sdq::tx` (+ `sdq::break_instructions` by EXEC) | 1 | 4 | the line | break and 6 bytes at 98.4 kbit/s (`sdq`) |
+| SDA 2506 serial EEPROM | `sda2506::writer` (helpers `write`, `erase`) | 1 | 11 | CLK (side-set), DATA, CE | two writes and an erase (`sda2506`) |
+| T55x7 RFID write | `rfid::field` (helpers `t55xx_write`, `t55xx_bursts`) | 1 | 6 | antenna driver (125 kHz carrier) | standard write of block 3 (`t55xx`) |
+| EM4305 RFID write | `rfid::field` (helpers `em4305_write`, `em4305_bursts`) | 1 | 6 | antenna driver | write word, parities (`em4305`) |
+| Gray-code absolute encoder | `parallel::out` (helpers `graycode`) | 1 | 1 | 4 or 8 code lines | two turns forward, one back (`graycode`) |
+| Digital caliper | `caliper::tx` (helper `caliper::reading`) | 1 | 4 | CLK (side-set), DATA | mm, negative and inch readings (`caliper`) |
+
 ## Independent decoders
 
 The tests above check each program against models written for ferisc. The
@@ -212,7 +228,7 @@ a receiver with what the program returned. `tests/sigrok.rs` holds the tests
 written for sigrok; many tests of `tests/protocols/` also decode their pins
 (the helpers `capture` and `sigrok` in `tests/protocols/common.rs`).
 
-**Read by sigrok: 61 of the 91 programs.**
+**Read by sigrok: 67 of the 97 programs.**
 
 | Decoder | Programs | Where |
 | --- | --- | --- |
@@ -247,6 +263,7 @@ written for sigrok; many tests of `tests/protocols/` also decode their pins
 | `am230x` | `dht::read` (DHT22) | pulse_coded |
 | `parallel` | `hd44780::write` (4-bit bus, RS) | displays |
 | `pwm` | `pwm::out`, `clock::{square, burst}` | motion |
+| `pjdl`, `avr_pdi`, `sdq`, `sda2506`, `t55xx`, `em4305`, `graycode`, `caliper` | `pjdl::tx`, `pdi::programmer`, `sdq::tx`, `sda2506::writer`, `rfid::field`, `parallel::out` (Gray codes), `caliper::tx` | heldout.rs |
 
 **Not read by sigrok: 30 programs.** sigrok has no decoder for
 `arinc429::tx`, `biss::read`, `dcc::tx`, `dshot::tx`, `ethernet::{tx, rx}`
