@@ -66,3 +66,22 @@ pub const fn command(c: u8) -> u32 {
 pub const fn data(d: u8) -> u32 {
     d as u32 | 1 << 8
 }
+
+/// Samples of `width` bits (1, 2, 4, 8, 16 or 32) packed into words for
+/// [`out`], the first in the low bits; the last word is padded with the
+/// last sample, which the pins then hold.
+pub fn pack(width: u8, samples: &[u32]) -> Vec<u32> {
+    assert!([1, 2, 4, 8, 16, 32].contains(&width), "parallel::pack: width of 1, 2, 4, 8, 16 or 32");
+    let per_word = 32 / usize::from(width);
+    let last = samples.last().copied().unwrap_or(0);
+    let mask = if width == 32 { u32::MAX } else { (1 << width) - 1 };
+    samples
+        .chunks(per_word)
+        .map(|chunk| {
+            (0..per_word).fold(0u32, |w, i| {
+                let s = chunk.get(i).copied().unwrap_or(last) & mask;
+                w | s.checked_shl(u32::from(width) * i as u32).unwrap_or(0)
+            })
+        })
+        .collect()
+}

@@ -994,3 +994,16 @@ fn j1850_vpw_receiver_within_tolerances() -> TestResult {
         assert_eq!(used + rest, got.len(), "the glitch made no frame: {got:x?}");
     })
 }
+
+#[test]
+fn morse_code_keying() -> TestResult {
+    use programs::morse;
+    with_chip(|mut h| {
+        let text = "CQ DE FERISC 73";
+        let runs = crate::infrared::key_line(&mut h, &morse::words(text), 64);
+        assert_eq!(morse::decode(&runs, 64), text);
+        // SOS: three dots, three dashes, three dots.
+        let sos: String = morse::encode("SOS").iter().map(|&on| if on { '#' } else { '_' }).collect();
+        assert_eq!(sos, "#_#_#___###_###_###___#_#_#");
+    })
+}

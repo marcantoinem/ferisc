@@ -106,3 +106,17 @@ pub fn period() {
         push();
     }
 }
+
+/// The runs of [`levels`]' words as (level, steps), low first, each the
+/// middle of its range (a low run of `n` units is `2n + 5` steps, a high
+/// run `2n + 4`).
+pub fn runs(words: &[u32]) -> Vec<(bool, u32)> {
+    words
+        .iter()
+        .enumerate()
+        .map(|(i, &n)| {
+            let high = i % 2 == 1;
+            (high, 2 * n + if high { 4 } else { 5 })
+        })
+        .collect()
+}

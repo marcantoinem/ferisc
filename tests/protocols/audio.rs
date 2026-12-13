@@ -457,3 +457,29 @@ fn irig_b_frames() -> TestResult {
         assert_eq!((symbols[99], symbols[100]), (Symbol::Position, Symbol::Position));
     })
 }
+
+#[test]
+fn dcf77_time_signal() -> TestResult {
+    use programs::{dcf77, dcf77::Time, parallel};
+    with_chip(|mut h| {
+        let first = Time { minute: 59, hour: 23, day: 31, weekday: 4, month: 12, year: 26, summer: false };
+        let second = Time { minute: 0, hour: 0, day: 1, weekday: 5, month: 1, year: 27, summer: false };
+        let summer = Time { minute: 42, hour: 13, day: 14, weekday: 3, month: 7, year: 27, summer: true };
+        // 100 ms a sample, 32 clocks here: the receiver's minute mark is
+        // second 59 of the minute before.
+        let mut levels: Vec<u32> = vec![1; 20];
+        for t in [first, second, summer] {
+            levels.extend(dcf77::levels(t).into_iter().map(u32::from));
+        }
+        let mut bad = dcf77::levels(summer);
+        bad[30 * 10 + 1] = !bad[30 * 10 + 1]; // an hour bit flipped
+        levels.extend(bad.into_iter().map(u32::from));
+        levels.extend([1; 20]);
+        let runs = crate::infrared::key_line(&mut h, &parallel::pack(1, &levels), 32);
+        let ms: Vec<(bool, u32)> = runs.iter().map(|&(l, c)| (l, c * 100 / 32)).collect();
+        let got = dcf77::decode(&ms);
+        assert_eq!(got, [Ok(first), Ok(second), Ok(summer), Err(dcf77::Error::Check)]);
+        let bits = dcf77::bits(second);
+        assert!(bits[20] && !bits[17] && bits[18], "start of time, CET");
+    })
+}

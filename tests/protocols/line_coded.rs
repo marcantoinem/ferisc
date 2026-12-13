@@ -1186,3 +1186,46 @@ fn can_fd_frames_with_both_crcs() -> TestResult {
     }
     Ok(())
 }
+
+#[test]
+fn em4100_rfid_tags() -> TestResult {
+    use programs::{em4100, manchester};
+    // A tag emulated by manchester::tx (SM0, 2 % slow) and the reader's
+    // manchester::rx (SM1): half bits of 8 steps.
+    let (tx, rx) = (manchester::tx(8), manchester::rx(8));
+    with_chip(|mut h| {
+        h.load_into(0b01, &tx);
+        h.load_into(0b10, &rx);
+        h.configure(0, &tx, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, ..Pins::default() } });
+        h.configure(1, &rx, SmSetup { clkdiv: 1, pins: Pins { in_base: 8, jmp_pin: 8, ..Pins::default() } });
+        h.set_clkdiv(0, 1, 10);
+        h.external = Some(Box::new(|chip, _| {
+            let level = out_pin(chip, 0);
+            drive(chip, 0, level);
+        }));
+        h.enable(0b11);
+        let mut got = Vec::new();
+        let words = [em4100::words(0x01, 0x0012_3456, 3), em4100::words(0xA5, 0xDEAD_BEEF, 3)].concat();
+        feed(&mut h, 0, &words, |h| {
+            while h.read(reg::FSTAT) >> 9 & 1 == 0 {
+                got.push(h.read(reg::rxf(1)));
+            }
+        });
+        for _ in 0..40 {
+            h.ticks(500);
+            while h.read(reg::FSTAT) >> 9 & 1 == 0 {
+                got.push(h.read(reg::rxf(1)));
+            }
+        }
+        let tags = em4100::decode(&got);
+        // The receiver locks during the first frame; the last one may still
+        // be in its ISR.
+        assert!(tags.len() >= 4, "{tags:x?}");
+        assert!(tags.iter().all(|&t| t == (0x01, 0x0012_3456) || t == (0xA5, 0xDEAD_BEEF)), "{tags:x?}");
+        assert!(tags.contains(&(0x01, 0x0012_3456)) && tags.contains(&(0xA5, 0xDEAD_BEEF)));
+        // A known frame: version 0x01, serial 0x00123456.
+        let f = em4100::frame(0x01, 0x0012_3456);
+        assert_eq!(f[9..14], [false, false, false, false, false], "row 0: 0, even parity");
+        assert_eq!(f[14..19], [false, false, false, true, true], "row 1: 1, parity 1");
+    })
+}
