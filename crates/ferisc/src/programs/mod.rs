@@ -8,6 +8,7 @@ pub mod apa102;
 pub mod biss;
 pub mod bmc;
 pub mod can;
+pub mod can_fd;
 pub mod cec;
 pub mod clock;
 pub mod crsf;

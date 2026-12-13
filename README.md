@@ -22,7 +22,7 @@ on the IHP SG13CMOS5L shuttle of Tiny Tapeout.
 | Line coder | bit stuffing, NRZI, Manchester, CRC of any polynomial up to 32 bits, clock recovery | [line-coder.md](docs/line-coder.md) |
 | Clock | 60 MHz: 10BASE-T is 3 clocks per half bit, USB full speed 5 per bit | [decisions.md](docs/decisions.md#d2-60-mhz-system-clock) |
 | Host port | SPI, SCK up to the system clock, single or quad lane (240 Mbit/s raw) | [host-interface.md](docs/host-interface.md) |
-| Protocols | 78 programs for 70 protocols, each tested on the whole chip | [programs.md](docs/programs.md) |
+| Protocols | 87 programs for 77 protocols, each tested on the whole chip | [programs.md](docs/programs.md) |
 | Verification | about 200 whole-chip and unit tests, sigrok decoders, 4 formal proofs, 93 % of RTL mutants killed, gate-level lockstep | [verification.md](docs/verification.md) |
 | Silicon | IHP SG13CMOS5L 130 nm, 8x4 tiles (1,724 x 711 µm), 64 % utilisation, signoff and Tiny Tapeout precheck clean | [physical-design.md](docs/physical-design.md) |
 
@@ -69,10 +69,10 @@ options as function parameters.
 
 | Family | Protocols |
 | --- | --- |
-| Serial links and fieldbuses | UART (any frame), RS-485, Modbus RTU, LIN, DMX512, MIDI, S.BUS, CRSF, SDI-12 |
-| Synchronous buses | SPI (4 modes, target), quad SPI flash, Microwire, I2C controller and target, SMBus, MDIO, TM1637 |
-| With the line coder | CAN, USB low speed, USB Power Delivery, HDLC, MIL-STD-1553B, 10BASE-T (and a 2-port bridge), Manchester |
-| Single-wire and pulse-coded | 1-Wire, DHT22, WS2812, SK6812, PS/2, HDMI CEC, DALI, Wiegand, DShot, SENT, DCC, RC PPM |
+| Serial links and fieldbuses | UART (any frame), RS-485, Modbus RTU, LIN, DMX512, MIDI, S.BUS, CRSF, SDI-12, ISO 7816 smart cards |
+| Synchronous buses | SPI (4 modes, target), quad SPI flash, Microwire, SD cards (SD bus and SPI mode), I2C controller and target, SMBus, MDIO, TM1637 |
+| With the line coder | CAN, CAN FD, FlexRay, USB low and full speed, USB Power Delivery, HDLC, MIL-STD-1553B, 10BASE-T (and a 2-port bridge), Manchester |
+| Single-wire and pulse-coded | 1-Wire, DHT22, WS2812, SK6812, PS/2, HDMI CEC, DALI, Wiegand, DShot, SENT, DCC, RC PPM, SAE J1850 VPW |
 | Audio and time codes | I2S (TX, RX), TDM, PDM, S/PDIF, SMPTE LTC, IRIG-B |
 | Infrared, debug | NEC, RC5, SIRC, pulse timing; JTAG, SWD |
 | Displays, sensors, motion | APA102, MAX7219, HD44780, 8080 bus, 74HC595/165, SSI, BiSS-C, HX711, MAX31855, sigma-delta ADC, touch, keypad, PWM, quadrature, frequency counter, logic analyser |

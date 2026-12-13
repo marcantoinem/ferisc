@@ -1030,3 +1030,127 @@ fn flexray_frames_at_10_mbit() -> TestResult {
     }
     Ok(())
 }
+
+#[test]
+fn can_fd_frames_with_both_crcs() -> TestResult {
+    use ferisc::programs::can_fd;
+    // 1 Mbit/s: 20 steps of 3 clocks per bit. Transmitter SM0 (TX GPIO 8),
+    // receiver SM1, CRC-17 checker SM2 (ACK on GPIO 9), CRC-21 checker SM3
+    // (ACK on GPIO 10). The bus (input GPIO 8) is the AND of the three
+    // pins, as with three transceivers.
+    const BIT: usize = 60;
+    let tx = can_fd::tx(20);
+    let rx = can_fd::rx(20, 0);
+    let (c17, c21) = (can_fd::checker(20, false, 0), can_fd::checker(20, true, 0));
+    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
+    let mut h = new_chip(&runtime)?;
+    h.load_into(0b0001, &tx);
+    h.load_into(0b0010, &rx);
+    h.load_into(0b0100, &c17);
+    h.load_into(0b1000, &c21);
+    let pins = |out: u8| Pins { out_base: out, set_base: out, in_base: 8, jmp_pin: 8, ..Pins::default() };
+    h.configure(0, &tx, SmSetup { clkdiv: 2, pins: pins(8) });
+    h.configure(1, &rx, SmSetup { clkdiv: 2, pins: pins(11) });
+    h.configure(2, &c17, SmSetup { clkdiv: 2, pins: pins(9) });
+    h.configure(3, &c21, SmSetup { clkdiv: 2, pins: pins(10) });
+    for sm in [0, 2, 3] {
+        h.exec(sm, instr!(set(pins, 1)));
+    }
+    h.exec(1, can_fd::rx_start(&rx));
+    h.external = Some(Box::new(|chip, _| {
+        let bus = chip.uo_out & 0b111 == 0b111;
+        drive(chip, 0, bus);
+    }));
+    let line = record(&mut h, |chip| chip.uo_out & 0b111 == 0b111);
+    h.ticks(20);
+    h.enable(0b1111);
+    h.ticks(12 * BIT); // the receiver waits for an idle bus
+
+    let frames: Vec<(u16, Vec<u8>, bool)> = vec![
+        (0x123, vec![0xDE, 0xAD, 0xBE, 0xEF, 0x00, 0x00, 0xFF], false),
+        (0x7EF, vec![], true),
+        (0x000, (0..8).collect(), false),
+        (0x555, vec![0xFF; 12], false),
+        (0x0F0, (0..16).map(|i| i * 17).collect(), false),
+        (0x3C3, (0..20).map(|i| !i).collect(), true),
+        (0x2AA, vec![0x00; 24], false),
+        (0x101, (0..32).map(|i| i * 7).collect(), false),
+        (0x7AF, (0..48).map(|i| i ^ 0x5A).collect(), false),
+        (0x001, (0..64).map(|i| 255 - i).collect(), true),
+        (0x400, (0..64u8).map(|i| i.wrapping_mul(37).wrapping_add(1)).collect(), false),
+    ];
+    let mut fifos: [Vec<u32>; 4] = Default::default();
+    let drain = |h: &mut Harness<'_>, fifos: &mut [Vec<u32>; 4]| {
+        let empty = h.read(reg::FSTAT) >> 8;
+        for sm in 0..4 {
+            if empty >> sm & 1 == 0 {
+                fifos[sm].push(h.read(reg::rxf(sm as u8)));
+            }
+        }
+    };
+    for (index, (id, data, esi)) in frames.iter().enumerate() {
+        let bits = can_fd::frame(*id, data, *esi);
+        let crc21 = data.len() > 16;
+        let mut words = can_fd::words(&bits);
+        if index == 3 {
+            // A frame whose last CRC bit is wrong: nobody acknowledges it.
+            let n = bits.len() - 1;
+            words[1 + n / 32] ^= 1 << (31 - n % 32);
+        }
+        let from = line.borrow().len();
+        feed(&mut h, 0, &words, |h| drain(h, &mut fifos));
+        let rx_len = 2 + data.len() / 4;
+        let mut waited = 0;
+        while fifos[0].is_empty() || fifos[1].len() < rx_len || fifos[2].len() < 2 || fifos[3].len() < 2 {
+            h.ticks(500);
+            drain(&mut h, &mut fifos);
+            waited += 1;
+            assert!(waited < 2000, "frame {index}: {:?}", fifos.each_ref().map(Vec::len));
+        }
+        // Past the end of frame and intermission.
+        h.ticks(14 * BIT);
+        drain(&mut h, &mut fifos);
+        let ack = fifos[0].remove(0);
+        let received: Vec<u32> = fifos[1].drain(..rx_len).collect();
+        let checks: Vec<[u32; 2]> = [2, 3].map(|sm| [fifos[sm].remove(0), fifos[sm].remove(0)]).to_vec();
+        assert!(fifos.iter().all(Vec::is_empty), "frame {index}: extra words {fifos:?}");
+        assert_eq!(can_fd::rx_words(received[0]), rx_len, "frame {index}: length");
+        assert_eq!(can_fd::decode(&received), (*id, *esi, data.clone()), "frame {index}: received");
+        let (own, other) = if crc21 { (checks[1], checks[0]) } else { (checks[0], checks[1]) };
+        // The stuff count and CRC as received, without fixed stuff bits.
+        let width = if crc21 { 21 } else { 17 };
+        let groups = (width + 4usize).div_ceil(4);
+        let tail: Vec<bool> = bits[bits.len() - (width + 4 + groups)..].iter().enumerate().filter(|(i, _)| i % 5 != 0).map(|(_, &b)| b).collect();
+        let mut tail_word = tail.iter().fold(0u32, |w, &b| w << 1 | u32::from(b));
+        if index == 3 {
+            tail_word ^= 1;
+            assert_ne!(own[1], 0, "frame {index}: CRC error found");
+            assert_eq!(ack, 1, "frame {index}: not acknowledged");
+        } else {
+            assert_eq!(own[1], 0, "frame {index}: CRC remainder");
+            assert_eq!(ack, 0, "frame {index}: acknowledged");
+        }
+        assert_eq!(own[0], tail_word, "frame {index}: stuff count and CRC");
+        assert_ne!(other[1], 0, "frame {index}: the other checker finds a mismatch");
+        assert_eq!(h.read(reg::IRQ), 0, "frame {index}: no flag left, no stuff error");
+
+        // On the bus: the frame bits, CRC delimiter, ACK slot, then
+        // recessive; every edge on the bit grid.
+        let trace = line.borrow();
+        let start = from + trace[from..].windows(2).position(|w| w[0] && !w[1]).expect("a start of frame") + 1;
+        let mut expected = bits.clone();
+        if index == 3 {
+            let n = expected.len() - 1;
+            expected[n] = !expected[n];
+        }
+        expected.extend([true, index == 3, true]);
+        let levels: Vec<bool> = (0..expected.len()).map(|i| trace[start + i * BIT + BIT / 2]).collect();
+        assert_eq!(levels, expected, "frame {index}: bus levels");
+        for clock in start..start + bits.len() * BIT {
+            if trace[clock] != trace[clock - 1] {
+                assert_eq!((clock - start) % BIT, 0, "frame {index}: edge off the bit grid");
+            }
+        }
+    }
+    Ok(())
+}

@@ -2,8 +2,8 @@
 
 ferisc has no protocol logic: every protocol below is a program of
 `ferisc::programs` (`crates/ferisc/src/programs/`, one module per protocol,
-written with the Rust frontend of [frontend.md](frontend.md)). There are 78
-programs in 60 modules, covering the 70 protocols and device families of the
+written with the Rust frontend of [frontend.md](frontend.md)). There are 87
+programs in 65 modules, covering the 77 protocols and device families of the
 tables. A program is a Rust function: its parameters (bit period, pins,
 polarity, IRQ flag...) are evaluated when it is built, so one function
 serves every rate and wiring.
@@ -46,6 +46,7 @@ Tests: `tests/protocols/serial.rs`.
 | S.BUS (RC receivers) | `sbus::tx`, `sbus::rx` | 1 each | 6, 10 | inverted line | 25-byte frame looped back, 16 channels |
 | CRSF (ExpressLRS) | `uart::tx`, `uart::rx` (helpers `crsf`) | 1 each | 6, 9 | TX, RX | RC channels frame at exactly 420,000 baud (fractional divider), CRC-8 |
 | SDI-12 | `sdi12::tx`, `sdi12::rx` | 1 each | 10, 10 | data line (GPIO 0 to 7) | sensor model: break, "0M!", answer after the line is released |
+| ISO 7816 T=0 smart card | `iso7816::reader` (+ `clock::square` for CLK) | 1 (+ 1) | 32 | I/O open drain (GPIO 0 to 7); CLK | card model at 372 clocks per etu: SELECT, procedure byte, data, status 90 00; the reader signals a parity error and the card repeats, the card rejects a data byte and the reader repeats it |
 
 ### Synchronous buses: SPI, I2C and relatives
 
@@ -63,6 +64,8 @@ Tests: `tests/protocols/buses.rs`.
 | SMBus with PEC | `i2c::controller` (helpers `smbus`) | 1 | 29 | SDA, SCL open drain | device model: Write Word, Read Word with PEC, absent device |
 | MDIO (clause 22, 45) | `mdio::controller` | 1 | 11 | MDIO open drain (GPIO 0 to 7), MDC (side-set) | PHY model: identifier, write then read back, absent PHY |
 | TM1637 LED display | `i2c::controller` (bytes reversed by `tm1637::*`) | 1 | 29 | DIO, CLK open drain (GPIO 0 to 7) | driver model: commands, ACKs |
+| SD card, native SD bus (1 bit) | `sd::bus` (helpers `sd`: CRC7, CRC16, commands, responses) | 1 | 32 | CMD (GPIO 0 to 7), DAT0, CLK (side-set) | card model: CMD0, CMD8, ACMD41, CMD2 (136-bit R2), CMD3, CMD7, CMD17 with a 512-byte block and its CRC16; CLK 7.5 MHz (up to 15) |
+| SD card, SPI mode | `spi::master_mode` (helpers `sd`) | 1 | 6 | MOSI, SCK (side-set), MISO; CS by the host | card model: CMD0, CMD8, CMD55 + ACMD41, CMD58, CMD17, start token, 512-byte block and CRC16 |
 
 ### Links that use the line coder
 
@@ -71,7 +74,10 @@ Tests: `tests/protocols/line_coded.rs` (10BASE-T: `tests/ethernet.rs`).
 | Protocol | Programs | SMs | Words | Pins | Test against |
 | --- | --- | --- | --- | --- | --- |
 | CAN | `can::tx`, `can::rx` | 2 | 13, 20 | TX, RX | the two on one bus, corrupted frame |
-| USB low speed | `usb::rx`, `usb::half_duplex` | 2 | 18, 24 | D-, D+ (GPIO 0 to 7 to share the pair) | TX looped back to RX; host model: control transfer; next to Ethernet |
+| CAN FD (ISO, up to 64 bytes, no bit rate switch) | `can_fd::tx`, `can_fd::rx`, `can_fd::checker` twice | 4 (receiver: 3) | 11, 48, 25 | TX; RX; ACK pins ANDed into the TXD | 11 frames of 0 to 64 bytes on one bus: dynamic stuff bits, stuff count, fixed stuff bits, CRC-17 and CRC-21 in the line coder, ACK; a frame with a bad CRC left unacknowledged |
+| FlexRay (10 Mbit/s, one channel) | `flexray::tx`, `flexray::rx` | 1 each | 25, 19 | TxD, TxEN; RxD | transceiver model: static frames, header CRC-11, frame CRC-24 in the line coder, byte start sequences, exact bit timing, a corrupted frame |
+| USB low speed | `usb::rx`, `usb::half_duplex` | 2 | 16, 20 | D-, D+ (GPIO 0 to 7 to share the pair) | TX looped back to RX; host model: control transfer; next to Ethernet |
+| USB full speed (12 Mbit/s) | `usb::rx`, `usb::half_duplex` | 2 | 16, 20 | D-, D+ (GPIO 0 to 7) | host model: control read (SETUP, IN, status) at 5 clocks per bit, answers in one quad burst; the model waits for them, while a real host allows only 7.5 bit times (a host SPI round trip is longer) |
 | HDLC | `hdlc::tx` | 1 | 16 | TX | flags, stuffing, CRC-16 |
 | MIL-STD-1553B | `mil1553::tx`, `mil1553::rx` | 1 each (2 per bus) | 27, 29 | TX-/TX+ to a bus driver; receiver's positive and negative outputs | 1553 encoding; generated bus (1 % slow, parity error); buses A and B at once |
 | 10BASE-T | `ethernet::tx`, `ethernet::rx` | 2 | 32, 19 | TD+/TD-, comparator | 802.3 encoding |
@@ -98,6 +104,7 @@ Tests: `tests/protocols/pulse_coded.rs`.
 | SENT (SAE J2716) | `sent::tx` | 1 | 10 | output | synchronisation pulse and nibble periods |
 | DCC (model railway) | `dcc::tx` | 1 | 9 | two opposite outputs to an H-bridge | half-bit widths of a speed and an idle packet |
 | RC PPM, pulse trains | `ppm::tx` | 1 | 6 | output | pulse widths and positions of two frames |
+| SAE J1850 VPW (OBD-II) | `j1850::tx`, `j1850::rx` | 1 each | 17, 30 | TX to a bus driver; RX | frames looped back with exact 64/128/200 us symbols, CRC-8; receiver against generated waveforms at the limits of the tolerances |
 
 ### Audio and time codes
 
@@ -178,10 +185,12 @@ protocol decoders (libsigrokdecode, through `sigrok-cli` in `nix develop
 sample rate is chosen so that the test's step rate becomes the protocol's
 real rate, so the decoders also check the timing. The tests compare the
 decoders' annotations (bytes, fields, ACKs, CRC verdicts and warnings)
-with what was sent. Covered (26 protocols, 22 tests): UART, SPI in all
+with what was sent. Covered (32 protocols, 28 tests): UART, SPI in all
 four modes, I2C (controller and target on one bus), CAN (stuffing, CRC-15,
-ACK), 1-Wire (reset, presence, READ ROM and its CRC), USB low speed (NRZI,
-stuff bits, CRC5 and CRC16), JTAG (TAP states, IR and DR scans), MDIO,
+ACK), CAN FD (frames up to 64 bytes, ACK), 1-Wire (reset, presence,
+READ ROM and its CRC), USB low and full speed (NRZI, stuff bits, CRC5 and
+CRC16), FlexRay (header and frame CRCs), SD cards on the SD bus and in
+SPI mode (commands, arguments, CRC7), SAE J1850 VPW, JTAG (TAP states, IR and DR scans), MDIO,
 I2S, TDM (DSP mode A: the host starts the data one bit late), WS2812 and
 SK6812, DMX512, MIDI, Modbus RTU (request and response CRCs), S.BUS,
 S/PDIF, USB Power Delivery (4b5b, CRC-32, Hard Reset), HDMI CEC (with a

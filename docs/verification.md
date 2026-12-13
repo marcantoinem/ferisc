@@ -7,7 +7,7 @@ short version:
 | --- | --- | --- | --- |
 | Each instruction, register and FIFO does what [isa.md](isa.md) and [host-interface.md](host-interface.md) say | 34 whole-chip tests through the pads and the SPI port | tested | `tests/integration.rs` |
 | The line coder follows its reference model | 11 tests against `src/coder.rs` (CAN, USB framing, both directions) | tested | `tests/coder.rs` |
-| The 78 protocol programs work | whole-chip tests against device and bus models | tested | `tests/protocols/` (one module per family), `tests/ethernet.rs` |
+| The 87 protocol programs work | whole-chip tests against device and bus models | tested | `tests/protocols/` (one module per family), `tests/ethernet.rs` |
 | ...as an outside implementation reads them | sigrok's decoders on the recorded pads, 26 protocols | tested, independent | `tests/sigrok.rs` |
 | Their timing is what the protocol needs, on every path | static timing contracts on every program | checked on all paths | `tests/timing_contracts.rs` |
 | The FIFOs never lose, duplicate or reorder a word (flop and latch versions), the CRC is the textbook CRC for every polynomial of 1 to 32 bits, the bit helpers are exact | SymbiYosys proofs on the generated Verilog | proved | `formal/` |

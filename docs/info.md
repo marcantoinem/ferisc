@@ -3,8 +3,10 @@
 ferisc is a programmable protocol engine. Four state machines (SM0 to SM3)
 run programs that the host loads over SPI, so serial protocols are
 software: UART (any frame, RS-485 with driver enable), SPI (modes 0 to 3,
-master and target), I2C (controller and target), 1-Wire, CAN, LIN, USB low
-speed, HDLC, 10BASE-T Ethernet and its MDIO, MIL-STD-1553B, JTAG, SWD,
+master and target), I2C (controller and target), 1-Wire, CAN and CAN FD,
+LIN, FlexRay, SAE J1850 VPW, USB low and full speed, HDLC, 10BASE-T
+Ethernet and its MDIO, MIL-STD-1553B, ISO 7816 smart cards, SD cards (SD
+bus and SPI mode), JTAG, SWD,
 PS/2 (both ways), infrared remotes (NEC, RC5, SIRC, with the carrier),
 HDMI CEC, DMX512 (both ways), DALI, Modbus RTU, SDI-12, MIDI, S.BUS,
 DShot, CRSF, RC PPM, USB Power Delivery (BMC), I2S (out and in), TDM,
@@ -282,7 +284,7 @@ The full documentation is in the repository:
 - [line-coder.md](https://github.com/marcantoinem/ferisc/blob/master/docs/line-coder.md):
   stuffing, NRZI, Manchester, CRC;
 - [programs.md](https://github.com/marcantoinem/ferisc/blob/master/docs/programs.md):
-  the 78 protocol programs and their tests;
+  the 87 protocol programs and their tests;
 - [frontend.md](https://github.com/marcantoinem/ferisc/blob/master/docs/frontend.md):
   writing programs in Rust;
 - [verification.md](https://github.com/marcantoinem/ferisc/blob/master/docs/verification.md)

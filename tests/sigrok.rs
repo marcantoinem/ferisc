@@ -643,6 +643,104 @@ fn can() -> TestResult {
     })
 }
 
+/// Whether sigrok's CAN decoder finds the end of a CAN FD frame: it also
+/// destuffs the stuff count and CRC field as if their stuff bits were
+/// dynamic, so it miscounts when five equal bits come before a fixed stuff
+/// bit there. (It also gives 16-byte frames a CRC-21; the test has none.)
+fn sigrok_reads_can_fd(bits: &[bool], len: usize) -> bool {
+    let width = if len > 16 { 21 } else { 17 };
+    let tail = 4 + width + (4 + width as usize).div_ceil(4);
+    (bits.len() - tail..bits.len()).all(|p| !(bits[p - 5..p].iter().all(|&b| b == bits[p - 5]) && bits[p] != bits[p - 5]))
+}
+
+#[test]
+fn can_fd() -> TestResult {
+    use programs::can_fd;
+    // Frames of 7, 12, 20 and 64 bytes whose CRC field the decoder reads
+    // (the first that does for each length).
+    let frames: Vec<(u16, Vec<u8>)> = [(0x123u16, 7usize), (0x7EF, 12), (0x055, 20), (0x400, 64)]
+        .into_iter()
+        .map(|(id, len)| {
+            (0u8..=255)
+                .map(|k| (id, (0..len).map(|i| (i as u8).wrapping_mul(37).wrapping_add(k)).collect::<Vec<u8>>()))
+                .find(|(id, data)| sigrok_reads_can_fd(&can_fd::frame(*id, data, false), len))
+                .expect("a frame the decoder reads")
+        })
+        .collect();
+    let (tx, rx) = (can_fd::tx(20), can_fd::rx(20, 0));
+    let (c17, c21) = (can_fd::checker(20, false, 0), can_fd::checker(20, true, 0));
+    with_chip(|mut h| {
+        // Transmitter GPIO 8, the checkers' acknowledge GPIO 9 and 10; the
+        // bus is their wired AND, read on input GPIO 8.
+        let bus = |chip: &Chip<'_>| chip.uo_out & 0b111 == 0b111;
+        h.external = Some(Box::new(move |chip, _| {
+            let level = bus(chip);
+            drive(chip, 0, level);
+        }));
+        for (sm, program) in [&tx, &rx, &c17, &c21].into_iter().enumerate() {
+            h.load_into(1 << sm, program);
+            let out = [8, 11, 9, 10][sm];
+            let pins = Pins { out_base: out, set_base: out, in_base: 8, jmp_pin: 8, ..Pins::default() };
+            // 3 clocks a step, 20 steps a bit: 1 Mbit/s at 60 Msamples/s.
+            h.configure(sm as u8, program, SmSetup { clkdiv: 2, pins });
+        }
+        for sm in [0, 2, 3] {
+            h.exec(sm, instr!(set(pins, 1)));
+        }
+        h.exec(1, can_fd::rx_start(&rx));
+        h.ticks(20);
+        h.enable(0b1111);
+        let line = capture(&mut h, vec![Box::new(bus)]);
+        h.ticks(12 * 60);
+        // The receiver returns up to 18 words a frame: drain the FIFOs as
+        // it goes.
+        let mut acks = Vec::new();
+        let mut drain = |h: &mut Harness<'_>| {
+            let empty = h.read(reg::FSTAT) >> 8;
+            for sm in 0..4 {
+                if empty >> sm & 1 == 0 {
+                    let word = h.read(reg::rxf(sm));
+                    if sm == 0 {
+                        acks.push(word);
+                    }
+                }
+            }
+        };
+        for (id, data) in &frames {
+            for word in can_fd::words(&can_fd::frame(*id, data, false)) {
+                while h.read(reg::FSTAT) >> 16 & 1 == 1 {
+                    drain(&mut h);
+                    h.ticks(200);
+                }
+                h.write(reg::txf(0), word);
+            }
+            // The FIFO still holds up to 8 words.
+            for _ in 0..50 {
+                h.ticks(500);
+                drain(&mut h);
+            }
+        }
+        assert_eq!(acks, [0; 4], "every frame acknowledged");
+        let got = sigrok(
+            "can_fd",
+            &line.borrow(),
+            60_000_000,
+            "can:can_rx=0:nominal_bitrate=1000000:fast_bitrate=1000000",
+            "can=id:dlc:data:ack-slot:warning",
+        );
+        let expected: Vec<String> = frames
+            .iter()
+            .flat_map(|(id, data)| {
+                let mut v = vec![format!("Identifier: {id} (0x{id:x})"), format!("Data length code: {}", can_fd::dlc(data.len()))];
+                v.extend(data.iter().enumerate().map(|(i, b)| format!("Data byte {i}: 0x{b:02x}")));
+                v.push("ACK slot: ACK".into());
+                v
+            })
+            .collect();
+        assert_eq!(got, expected);
+    })
+}
+
 /// CRC-8 of 1-Wire ROM codes (polynomial 0x31 reflected).
 fn crc8_maxim(bytes: &[u8]) -> u8 {
     bytes.iter().fold(0u8, |mut crc, &b| {
