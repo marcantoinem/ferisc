@@ -1229,3 +1229,37 @@ fn em4100_rfid_tags() -> TestResult {
         assert_eq!(f[14..19], [false, false, false, true, true], "row 1: 1, parity 1");
     })
 }
+
+#[test]
+fn qi_power_receiver_packets() -> TestResult {
+    use programs::{bmc, qi, spdif};
+    // Signal strength, a control error of -3, received power: sent by
+    // spdif::tx in bi-phase (bmc::encode), read by bmc::rx; half bits of 8
+    // clocks instead of 250 us.
+    let packets: [(u8, Vec<u8>); 3] = [(qi::SIGNAL_STRENGTH, vec![0x80]), (qi::CONTROL_ERROR, vec![(-3i8) as u8]), (qi::RECEIVED_POWER, vec![0x40])];
+    let mut bits = vec![false; 4];
+    for (header, message) in &packets {
+        bits.extend(qi::bits(*header, message, 11));
+        bits.extend([true; 8]);
+    }
+    bits.extend([false; 64]);
+    let words = bmc::encode(&bits);
+    let (tx, rx) = (spdif::tx(), bmc::rx(8));
+    with_chip(|mut h| {
+        h.load_into(0b01, &tx);
+        h.load_into(0b10, &rx);
+        let pins = Pins { out_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
+        h.configure(0, &tx, SmSetup { clkdiv: 7, pins });
+        h.configure(1, &rx, SmSetup { clkdiv: 0, pins });
+        loopback(&mut h);
+        h.set_quad(true);
+        h.enable(0b11);
+        let mut got = Vec::new();
+        feed(&mut h, 0, &words, |h| drain(h, 1, &mut got));
+        for _ in 0..20 {
+            h.ticks(500);
+            drain(&mut h, 1, &mut got);
+        }
+        assert_eq!(qi::decode(&bmc::bits(&got)), packets.to_vec());
+    })
+}

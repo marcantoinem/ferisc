@@ -1,0 +1,45 @@
+//! ARM CoreSight ITM trace over SWO in UART (NRZ) mode: a Cortex-M's
+//! `printf` and event channels on one pin, read with `uart::rx` at the
+//! SWO baud rate (`TPIU_ACPR`). Packets: synchronisation (five 0x00 then
+//! 0x80), and software source (stimulus port) packets, a header (port in
+//! bits 7 to 3, size 1, 2 or 4 bytes in bits 1 and 0) then the payload,
+//! least significant byte first.
+
+/// A stimulus port packet: `port` (0 to 31), `value` of `size` bytes.
+pub fn stimulus(port: u8, value: u32, size: u8) -> Vec<u8> {
+    let code = match size {
+        1 => 1,
+        2 => 2,
+        4 => 3,
+        _ => panic!("itm::stimulus: 1, 2 or 4 bytes"),
+    };
+    let mut p = vec![(port & 31) << 3 | code];
+    p.extend(&value.to_le_bytes()[..usize::from(size)]);
+    p
+}
+
+/// The synchronisation packet.
+pub const SYNC: [u8; 6] = [0, 0, 0, 0, 0, 0x80];
+
+/// The stimulus writes in a byte stream, as (port, value, size); other
+/// packets (synchronisation, overflow, timestamps' single bytes) are
+/// skipped.
+pub fn decode(bytes: &[u8]) -> Vec<(u8, u32, u8)> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        let h = bytes[i];
+        if h & 3 != 0 && h & 4 == 0 {
+            let size = [0, 1, 2, 4][usize::from(h & 3)];
+            if i + size >= bytes.len() {
+                break;
+            }
+            let value = bytes[i + 1..i + 1 + size].iter().rev().fold(0u32, |v, &b| v << 8 | u32::from(b));
+            out.push((h >> 3, value, size as u8));
+            i += 1 + size;
+        } else {
+            i += 1;
+        }
+    }
+    out
+}

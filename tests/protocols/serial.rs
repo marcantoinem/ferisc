@@ -864,3 +864,287 @@ fn arinc_429_words() -> TestResult {
         assert_eq!(gaps.iter().filter(|&&n| n > 300).count(), 2);
     })
 }
+
+/// Sends frames of `bits` bits (data, plus a parity bit when there is one)
+/// from `uart::tx_frame` (SM0, GPIO 8) to `uart::rx_frame` (SM1), looped
+/// back, 8 steps a bit at `step_hz`; returns the frames received (at the
+/// bottom of each word) and whether a framing error came up.
+fn uart_link(h: &mut Harness<'_>, frames: &[u32], bits: u8, stop_bits: u8, step_hz: u64) -> (Vec<u32>, bool) {
+    use programs::uart;
+    let (tx, rx) = (uart::tx_frame(8, bits, stop_bits), uart::rx_frame(8, bits, 4));
+    h.load_into(0b01, &tx);
+    h.load_into(0b10, &rx);
+    let pins = Pins { out_base: 8, set_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
+    h.configure_at(0, &tx, step_hz, pins);
+    h.configure_at(1, &rx, step_hz, pins);
+    h.exec(0, instr!(set(pins, 1)));
+    loopback(h);
+    h.enable(0b11);
+    let mut got = Vec::new();
+    feed(h, 0, frames, |h| drain(h, 1, &mut got));
+    let frame_clocks = (60_000_000 / step_hz) as usize * 8 * (usize::from(bits) + 3);
+    for _ in 0..10 {
+        h.ticks(frame_clocks);
+        drain(h, 1, &mut got);
+    }
+    let error = h.read(reg::IRQ) >> 4 & 1 == 1;
+    h.enable(0);
+    (got.into_iter().map(|w| w >> (32 - u32::from(bits))).collect(), error)
+}
+
+/// Bytes through an 8N1 link at `baud`.
+fn uart_bytes(h: &mut Harness<'_>, bytes: &[u8], baud: u64) -> Vec<u8> {
+    let frames: Vec<u32> = bytes.iter().map(|&b| u32::from(b)).collect();
+    let (got, error) = uart_link(h, &frames, 8, 1, baud * 8);
+    assert!(!error, "framing error");
+    got.into_iter().map(|w| w as u8).collect()
+}
+
+/// Bytes through an 8E1 link at `baud`, the parity checked.
+fn uart_bytes_8e1(h: &mut Harness<'_>, bytes: &[u8], baud: u64) -> Vec<u8> {
+    use programs::uart::{Parity, check_parity, with_parity};
+    let frames: Vec<u32> = bytes.iter().map(|&b| with_parity(u32::from(b), 8, Parity::Even)).collect();
+    let (got, error) = uart_link(h, &frames, 9, 1, baud * 8);
+    assert!(!error, "framing error");
+    got.into_iter().map(|w| check_parity(w, 8, Parity::Even).expect("even parity") as u8).collect()
+}
+
+#[test]
+fn nmea_0183_sentences() -> TestResult {
+    use programs::nmea;
+    // The usual reference sentence and its checksum.
+    let gga = "GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,";
+    assert_eq!(nmea::sentence(gga), format!("${gga}*47\r\n"));
+    with_chip(|mut h| {
+        let text = [nmea::sentence(gga), nmea::sentence("GPRMC,225446,A,4916.45,N,12311.12,W,000.5,054.7,191194,020.3,E")].concat();
+        let got = uart_bytes(&mut h, text.as_bytes(), 4800);
+        let got = String::from_utf8(got).expect("ASCII");
+        let lines: Vec<&str> = got.split_inclusive('\n').collect();
+        assert_eq!(lines.len(), 2);
+        let fields = nmea::parse(lines[0]).expect("good checksum");
+        assert_eq!((fields[0], fields[2], fields[9]), ("GPGGA", "4807.038", "545.4"));
+        assert_eq!(nmea::parse(lines[1]).expect("good checksum")[0], "GPRMC");
+        assert_eq!(nmea::parse(&lines[0].replace("4807", "4808")), None, "checksum catches a change");
+    })
+}
+
+#[test]
+fn j1708_messages() -> TestResult {
+    use programs::j1708;
+    // Engine (MID 128): road speed (PID 84) 55 mph in 0.5 mph units.
+    let message = j1708::message(128, &[84, 110]);
+    assert_eq!(message.iter().fold(0u8, |s, &b| s.wrapping_add(b)), 0);
+    with_chip(|mut h| {
+        let got = uart_bytes(&mut h, &message, 9600);
+        assert_eq!(j1708::parse(&got), Some((128, &[84u8, 110][..])));
+        let mut bad = got.clone();
+        bad[1] ^= 1;
+        assert_eq!(j1708::parse(&bad), None);
+    })
+}
+
+#[test]
+fn io_link_m_sequences() -> TestResult {
+    use programs::{iolink, uart};
+    // COM2 (38,400 baud) 8E1. The master reads direct parameter page
+    // address 2 (MinCycleTime), the device answers.
+    let request = iolink::master(true, iolink::PAGE, 2, None);
+    let answer = iolink::device(Some(0x1E), false, true);
+    assert!(iolink::check(&request) && iolink::check(&answer));
+    with_chip(|mut h| {
+        let (got, error) = uart_link(&mut h, &iolink::frames(&request), 9, 1, 38_400 * 8);
+        assert!(!error);
+        let got: Vec<u8> = got.iter().map(|&f| uart::check_parity(f, 8, uart::Parity::Even).expect("parity") as u8).collect();
+        assert_eq!(got, request, "the device's view");
+        assert!(iolink::check(&got));
+        let (back, _) = uart_link(&mut h, &iolink::frames(&answer), 9, 1, 38_400 * 8);
+        let back: Vec<u8> = back.iter().map(|&f| f as u8).collect();
+        assert_eq!(back, answer, "the master's view");
+        assert_eq!(back[1] & 0x40, 0x40, "process data valid");
+        let mut bad = back.clone();
+        bad[0] ^= 0x10;
+        assert!(!iolink::check(&bad));
+    })
+}
+
+#[test]
+fn swo_itm_trace() -> TestResult {
+    use programs::itm;
+    // A Cortex-M's SWO in UART mode at 2 Mbaud: a synchronisation packet,
+    // printf on port 0, a 32-bit event on port 5.
+    let mut stream = itm::SYNC.to_vec();
+    for &c in b"hi\n" {
+        stream.extend(itm::stimulus(0, u32::from(c), 1));
+    }
+    stream.extend(itm::stimulus(5, 0xDEAD_BEEF, 4));
+    stream.extend(itm::stimulus(31, 0x1234, 2));
+    with_chip(|mut h| {
+        let got = uart_bytes(&mut h, &stream, 2_000_000);
+        assert_eq!(got, stream);
+        assert_eq!(itm::decode(&got), [(0, 0x68, 1), (0, 0x69, 1), (0, 0x0A, 1), (5, 0xDEAD_BEEF, 4), (31, 0x1234, 2)]);
+    })
+}
+
+#[test]
+fn dynamixel_protocol_2_packets() -> TestResult {
+    use programs::dynamixel;
+    // The manual's example: ping to ID 1 is FF FF FD 00 01 03 00 01 19 4E.
+    assert_eq!(dynamixel::packet(1, dynamixel::PING, &[]), [0xFF, 0xFF, 0xFD, 0x00, 0x01, 0x03, 0x00, 0x01, 0x19, 0x4E]);
+    // Write goal position (address 116) with parameters that need stuffing.
+    let params = [116, 0, 0xFF, 0xFF, 0xFD, 0x00];
+    let write = dynamixel::packet(1, dynamixel::WRITE, &params);
+    assert_eq!(write.len(), 10 + params.len() + 1, "one stuffing byte");
+    with_chip(|mut h| {
+        let got = uart_bytes(&mut h, &write, 1_000_000);
+        assert_eq!(dynamixel::parse(&got), Some((1, dynamixel::WRITE, params.to_vec())));
+        let status = dynamixel::packet(1, dynamixel::STATUS, &[0x00, 0x06, 0x04, 0x26]);
+        let got = uart_bytes(&mut h, &status, 1_000_000);
+        assert_eq!(dynamixel::parse(&got), Some((1, dynamixel::STATUS, vec![0x00, 0x06, 0x04, 0x26])));
+    })
+}
+
+#[test]
+fn flysky_ibus_frames() -> TestResult {
+    use programs::ibus;
+    let mut channels = [1500u16; 14];
+    channels[0] = 1000;
+    channels[3] = 2000;
+    let frame = ibus::frame(&channels);
+    assert_eq!(frame.len(), 32);
+    with_chip(|mut h| {
+        let got = uart_bytes(&mut h, &frame, 115_200);
+        assert_eq!(ibus::channels(&got), Some(channels));
+        let mut bad = got.clone();
+        bad[5] ^= 0x80;
+        assert_eq!(ibus::channels(&bad), None);
+    })
+}
+
+#[test]
+fn k_line_fast_init_and_messages() -> TestResult {
+    use programs::{kline, uart};
+    // 10,400 baud 8N1 on GPIO 8, looped back like the transceiver's echo.
+    let (tx, rx) = (uart::tx(8), uart::rx(8, 4));
+    let start = kline::message(true, kline::ECU, kline::TESTER, &[kline::START_COMMUNICATION]);
+    assert_eq!(start, [0xC1, 0x33, 0xF1, 0x81, 0x66], "StartCommunication as in ISO 14230-2");
+    let reply = kline::message(false, kline::TESTER, 0x10, &[kline::START_COMMUNICATION_OK, 0xEF, 0x8F]);
+    with_chip(|mut h| {
+        h.load_into(0b01, &tx);
+        h.load_into(0b10, &rx);
+        let pins = Pins { out_base: 8, set_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
+        h.configure_at(0, &tx, 10_400 * 8, pins);
+        h.configure_at(1, &rx, 10_400 * 8, pins);
+        h.exec(0, instr!(set(pins, 1)));
+        let line = record(&mut h, |chip| out_pin(chip, 0));
+        loopback(&mut h);
+        // Fast init: 25 ms low, 25 ms high (1.5 million clocks each); the
+        // receiver starts after it.
+        h.exec(0, instr!(set(pins, 0)));
+        h.ticks(1_500_000);
+        h.exec(0, instr!(set(pins, 1)));
+        h.ticks(1_500_000);
+        h.enable(0b11);
+        let mut got = Vec::new();
+        let words: Vec<u32> = [start.clone(), reply.clone()].concat().iter().map(|&b| u32::from(b)).collect();
+        feed(&mut h, 0, &words, |h| drain(h, 1, &mut got));
+        for _ in 0..120 {
+            h.ticks(5000);
+            drain(&mut h, 1, &mut got);
+        }
+        let bytes: Vec<u8> = got.iter().map(|&w| (w >> 24) as u8).collect();
+        assert_eq!(kline::parse(&bytes), Some((kline::ECU, kline::TESTER, &[kline::START_COMMUNICATION][..])));
+        assert_eq!(kline::parse(&bytes[start.len()..]), Some((kline::TESTER, 0x10, &[0xC1u8, 0xEF, 0x8F][..])));
+        // The wake-up pattern on the line.
+        let r = runs(&line.borrow());
+        assert!(r.iter().any(|&(level, n)| !level && (1_500_000..1_502_000).contains(&n)), "fast init low: 25 ms");
+    })
+}
+
+#[test]
+fn profibus_dp_telegrams() -> TestResult {
+    use programs::profibus;
+    // A master (address 2) sends output data to slave 5 at 19.2 kbit/s 8E1.
+    let telegram = profibus::sd2(5, 2, 0x5D, &[0x11, 0x22]);
+    with_chip(|mut h| {
+        let got = uart_bytes_8e1(&mut h, &telegram, 19_200);
+        assert_eq!(profibus::parse_sd2(&got), Some((5, 2, 0x5D, &[0x11u8, 0x22][..])));
+        let mut bad = got.clone();
+        bad[7] ^= 4;
+        assert_eq!(profibus::parse_sd2(&bad), None, "FCS");
+    })
+}
+
+#[test]
+fn m_bus_meter_reading() -> TestResult {
+    use programs::mbus::{self, Frame};
+    // The master asks meter 1 for its data (REQ_UD2), the meter answers.
+    let request = mbus::short(mbus::REQ_UD2, 1);
+    assert_eq!(request, [0x10, 0x5B, 0x01, 0x5C, 0x16]);
+    let answer = mbus::long(mbus::RSP_UD, 1, 0x72, &[0x78, 0x56, 0x34, 0x12, 0x0C, 0x13, 0x27, 0x04, 0x85, 0x02]);
+    with_chip(|mut h| {
+        let got = uart_bytes_8e1(&mut h, &request, 2400);
+        assert_eq!(mbus::parse(&got), Some(Frame::Short { c: mbus::REQ_UD2, address: 1 }));
+        let got = uart_bytes_8e1(&mut h, &answer, 2400);
+        match mbus::parse(&got) {
+            Some(Frame::Long { c, address, ci, data }) => {
+                assert_eq!((c, address, ci), (mbus::RSP_UD, 1, 0x72));
+                assert_eq!(data[..4], [0x78, 0x56, 0x34, 0x12], "identification number 12345678");
+            }
+            other => panic!("{other:?}"),
+        }
+    })
+}
+
+#[test]
+fn dmx_rdm_get_device_info() -> TestResult {
+    use programs::{dmx512, rdm};
+    // A controller's GET DEVICE_INFO and the fixture's response, each sent
+    // by dmx512::tx (with its break) and read by dmx512::rx. Steps of 2
+    // clocks instead of 1 us.
+    let request = rdm::Packet {
+        destination: [0x12, 0x34, 0, 0, 0, 1],
+        source: [0x7F, 0xF0, 0, 0, 0, 2],
+        transaction: 7,
+        port: 1,
+        message_count: 0,
+        sub_device: 0,
+        command_class: rdm::GET_COMMAND,
+        pid: rdm::DEVICE_INFO,
+        data: vec![],
+    };
+    let response = rdm::Packet {
+        destination: request.source,
+        source: request.destination,
+        port: 0,
+        command_class: rdm::GET_COMMAND_RESPONSE,
+        data: vec![0x01, 0x00, 0x01, 0x02, 0x01, 0x01, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        ..request.clone()
+    };
+    let (tx, rx) = (dmx512::tx(), dmx512::rx());
+    with_chip(|mut h| {
+        h.load_into(0b01, &tx);
+        h.load_into(0b10, &rx);
+        let pins = Pins { out_base: 8, set_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
+        h.configure(0, &tx, SmSetup { clkdiv: 1, pins });
+        h.configure(1, &rx, SmSetup { clkdiv: 1, pins });
+        h.exec(0, instr!(set(pins, 1)));
+        loopback(&mut h);
+        h.enable(0b11);
+        for packet in [&request, &response] {
+            let bytes = rdm::encode(packet);
+            let mut got = Vec::new();
+            let words: Vec<u32> = std::iter::once(bytes.len() as u32 - 1).chain(bytes.iter().map(|&b| u32::from(b))).collect();
+            feed(&mut h, 0, &words, |h| drain(h, 1, &mut got));
+            for _ in 0..10 {
+                h.ticks(200);
+                drain(&mut h, 1, &mut got);
+            }
+            assert_eq!(got[0], dmx512::BREAK);
+            let received: Vec<u8> = got[1..].iter().map(|&w| (w >> 24) as u8).collect();
+            assert_eq!(rdm::decode(&received).as_ref(), Some(packet));
+        }
+        let mut bad = rdm::encode(&request);
+        bad[10] ^= 1;
+        assert_eq!(rdm::decode(&bad), None, "checksum");
+    })
+}

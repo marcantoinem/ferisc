@@ -365,3 +365,33 @@ fn max31855_thermocouple() -> TestResult {
         assert_eq!(s, words.map(|w| format!("{w:X}")));
     })
 }
+
+#[test]
+fn max6675_thermocouple() -> TestResult {
+    use programs::{max6675, spi};
+    let words = [max6675::encode(Some(4 * 25 + 1)), max6675::encode(Some(4 * 1023)), max6675::encode(None)];
+    let program = spi::master_mode(0, 3, 3, 16);
+    with_chip(|mut h| {
+        h.load(&program);
+        let pins = Pins { out_base: 8, side_base: 9, in_base: 8, ..Pins::default() };
+        h.configure(0, &program, SmSetup { clkdiv: 1, pins });
+        // The chip: D15 out first, the next bit on each falling SCK.
+        let (mut sck, mut n) = (false, 0usize);
+        h.external = Some(Box::new(move |chip, _| {
+            let now = out_pin(chip, 1);
+            if !now && sck {
+                n += 1;
+            }
+            sck = now;
+            let w = words.get(n / 16).copied().unwrap_or(0);
+            drive(chip, 0, w >> (15 - n % 16) & 1 == 1);
+        }));
+        h.enable(1);
+        for _ in 0..3 {
+            h.write(reg::txf(0), 0);
+        }
+        h.ticks(3 * 16 * 14 + 100);
+        let got: Vec<_> = read_words(&mut h, 0, 3).into_iter().map(max6675::quarter_degrees).collect();
+        assert_eq!(got, [Some(101), Some(4092), None], "25.25 C, 1023 C, open thermocouple");
+    })
+}
