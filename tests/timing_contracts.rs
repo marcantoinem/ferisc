@@ -126,6 +126,7 @@ fn parametric_contracts() {
 #[test]
 fn fixed_contracts() {
     let list: Vec<(&str, ferisc::Program, &[u32], &[u32], bool, bool)> = vec![
+        ("arinc429::tx(30)", arinc429::tx(30), &[30, 90], &[], true, false),
         ("biss::read(18,4)", biss::read(18, 4), &[1, 2, 3, 4, 5], &[], false, false),
         ("can::tx", can::tx(), &[1, 2, 4, 6, 64, 65], &[], false, false),
         ("can::rx", can::rx(1), &[2, 4, 5, 6, 9, 37], &[6], false, false),
@@ -152,9 +153,11 @@ fn fixed_contracts() {
         ("iso7816::reader(24)", iso7816::reader(24), &[1, 2, 3, 4, 6, 8, 11, 13, 24, 50], &[13, 50], false, false),
         ("j1850::tx", j1850::tx(), &[16, 32, 50, 78], &[], false, false),
         ("j1850::rx", j1850::rx(), &[], &[], false, false),
+        ("joybus::host", joybus::host(), &[2, 4, 6], &[4, 6], false, false),
         ("jtag::probe(2,2)", jtag::probe(2, 2), &[2, 3], &[], false, false),
         ("mil1553::tx(3)", mil1553::tx(3), &[1, 2, 3, 4, 5, 7], &[], false, false),
         ("mil1553::rx(3)", mil1553::rx(3), &[2, 3, 5, 8], &[2, 3, 8], false, false),
+        ("nes::read(8,6)", nes::read(8, 6), &[1, 6, 8, 12], &[], false, false),
         ("nec::rx", nec::rx(), &[1, 12, 36, 67], &[12, 36, 67], false, false),
         ("onewire::controller", onewire::controller(), &[6, 9, 13, 14, 33, 40, 41, 45, 69], &[], true, false),
         ("parallel::i8080", parallel::i8080(), &[1], &[], false, false),
@@ -188,7 +191,8 @@ fn fixed_contracts() {
         ("usb::half_duplex(11,3)", usb::half_duplex(11, 3, 5), &[1, 2, 3, 4, 5, 6, 11], &[3, 4], false, false),
         ("usb::rx(5) full speed", usb::rx(5, 5), &[1, 2, 4, 5], &[1], false, false),
         ("usb::half_duplex(5,1) full speed", usb::half_duplex(5, 1, 5), &[1, 2, 3, 4, 5, 6], &[3, 4], false, false),
-        ("wiegand::rx(26)", wiegand::rx(26), &[3, 4], &[], false, false),    ];
+        ("wiegand::rx(26)", wiegand::rx(26), &[3, 4], &[], false, false),
+        ("xy2::tx(15)", xy2::tx(15), &[15], &[], false, false),    ];
     for (name, program, expected, after_wait, data_dependent, computed_jump) in &list {
         check(name, program, expected, after_wait, *data_dependent);
         assert_eq!(intervals(program).computed_jump, *computed_jump, "{name}: jumps through pc");

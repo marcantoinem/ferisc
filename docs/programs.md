@@ -2,8 +2,8 @@
 
 ferisc has no protocol logic: every protocol below is a program of
 `ferisc::programs` (`crates/ferisc/src/programs/`, one module per protocol,
-written with the Rust frontend of [frontend.md](frontend.md)). There are 87
-programs in 65 modules, covering the 77 protocols and device families of the
+written with the Rust frontend of [frontend.md](frontend.md)). There are 91
+programs in 87 modules, covering the 102 protocols and device families of the
 tables. A program is a Rust function: its parameters (bit period, pins,
 polarity, IRQ flag...) are evaluated when it is built, so one function
 serves every rate and wiring.
@@ -47,6 +47,17 @@ Tests: `tests/protocols/serial.rs`.
 | CRSF (ExpressLRS) | `uart::tx`, `uart::rx` (helpers `crsf`) | 1 each | 6, 9 | TX, RX | RC channels frame at exactly 420,000 baud (fractional divider), CRC-8 |
 | SDI-12 | `sdi12::tx`, `sdi12::rx` | 1 each | 10, 10 | data line (GPIO 0 to 7) | sensor model: break, "0M!", answer after the line is released |
 | ISO 7816 T=0 smart card | `iso7816::reader` (+ `clock::square` for CLK) | 1 (+ 1) | 32 | I/O open drain (GPIO 0 to 7); CLK | card model at 372 clocks per etu: SELECT, procedure byte, data, status 90 00; the reader signals a parity error and the card repeats, the card rejects a data byte and the reader repeats it |
+| NMEA 0183 (GPS, marine) | `uart::tx`, `uart::rx` (helpers `nmea`) | 1 each | 6, 9 | TX, RX | GGA and RMC sentences at 4800 baud, the reference checksum (*47) |
+| SAE J1708 / J1587 | `uart::tx`, `uart::rx` (helpers `j1708`) | 1 each | 6, 9 | to and from an RS-485 transceiver | road speed message, checksum |
+| IO-Link (COM2, M-sequence type 0) | `uart::tx_frame`, `uart::rx_frame` (helpers `iolink`) | 1 each | 7, 9 | C/Q through an IO-Link PHY | 8E1 master request and device answer, 6-bit CKT/CKS checksums |
+| ARM SWO / ITM trace (UART mode) | `uart::rx` (helpers `itm`) | 1 | 9 | SWO | sync, printf bytes on port 0, 16- and 32-bit stimulus packets at 2 Mbaud |
+| Dynamixel Protocol 2.0 servos | `uart::tx`, `uart::rx` (helpers `dynamixel`) | 1 each | 6, 9 | data line (through a tri-state buffer) | the manual's ping packet, byte stuffing, CRC-16 at 1 Mbaud |
+| FlySky i-BUS | `uart::tx`, `uart::rx` (helpers `ibus`) | 1 each | 6, 9 | TX, RX | 14 channels at 115,200 baud, checksum |
+| K-line (ISO 14230 KWP2000, ISO 9141) | `uart::tx`, `uart::rx` (helpers `kline`) | 1 each | 6, 9 | to an L9637 transceiver | 25 ms fast init, StartCommunication (C1 33 F1 81 66) and its answer at 10,400 baud |
+| PROFIBUS DP (FDL) | `uart::tx_frame`, `uart::rx_frame` (helpers `profibus`) | 1 each | 7, 9 | RS-485 | SD2 telegram 8E1, FCS |
+| M-Bus (meter reading) | `uart::tx_frame`, `uart::rx_frame` (helpers `mbus`) | 1 each | 7, 9 | through an M-Bus level converter | REQ_UD2 short frame and RSP_UD long frame at 2400 baud 8E1 |
+| DMX512 RDM | `dmx512::tx`, `dmx512::rx` (helpers `rdm`) | 1 each | 14, 10 | RS-485 | GET DEVICE_INFO and its response after breaks, checksum |
+| ARINC 429 | `arinc429::tx` (+ `parallel::capture`) | 1 (+ 1) | 12 | HI-A, HI-B to a line driver | 100 kbit/s words decoded from the line receiver: labels, parity, 4 null bits between words |
 
 ### Synchronous buses: SPI, I2C and relatives
 
@@ -66,6 +77,9 @@ Tests: `tests/protocols/buses.rs`.
 | TM1637 LED display | `i2c::controller` (bytes reversed by `tm1637::*`) | 1 | 29 | DIO, CLK open drain (GPIO 0 to 7) | driver model: commands, ACKs |
 | SD card, native SD bus (1 bit) | `sd::bus` (helpers `sd`: CRC7, CRC16, commands, responses) | 1 | 32 | CMD (GPIO 0 to 7), DAT0, CLK (side-set) | card model: CMD0, CMD8, ACMD41, CMD2 (136-bit R2), CMD3, CMD7, CMD17 with a 512-byte block and its CRC16; CLK 7.5 MHz (up to 15) |
 | SD card, SPI mode | `spi::master_mode` (helpers `sd`) | 1 | 6 | MOSI, SCK (side-set), MISO; CS by the host | card model: CMD0, CMD8, CMD55 + ACMD41, CMD58, CMD17, start token, 512-byte block and CRC16 |
+| NES and SNES gamepads | `nes::read` | 1 | 8 | CLOCK and LATCH (side-set), DATA | 4021 model: 8 and 16 buttons, latch pulse |
+| PlayStation controller | `spi::master_mode` (helpers `psx`) | 1 | 6 | COMMAND, CLK (side-set), DATA | pad model in SPI mode 3, LSB first: poll, ID 0x41 0x5A, buttons |
+| SpaceWire (data-strobe) | `parallel::out` (host coder `spacewire`) | 1 | 1 | D, S | D xor S changes every bit; NULL, FCT, data, EOP, EEP with parity decoded back |
 
 ### Links that use the line coder
 
@@ -84,6 +98,8 @@ Tests: `tests/protocols/line_coded.rs` (10BASE-T: `tests/ethernet.rs`).
 | 10BASE-T bridge, 2 ports | `ethernet::tx`, `ethernet::rx` twice | 4 | 32, 19 | two pairs, two comparators | the host forwards frames both ways (`tests/ethernet.rs`) |
 | Manchester stream (RFID, radio modules) | `manchester::tx`, `manchester::rx` | 1 each | 3, 5 | output; input (and `jmp_pin`) | payload looped back with the sender 3 % slow (clock recovery) |
 | USB Power Delivery | `spdif::tx` (host coder `usb_pd::encode`), `bmc::rx` | 1 each | 1, 18 | CC line (through a PHY or level shifter) | Source_Capabilities, GoodCRC, SOP' Request, Hard Reset looped back; 4b5b, CRC-32, the line decoded on its own |
+| EM4100 125 kHz RFID | `manchester::rx` (+ `manchester::tx` as a tag; helpers `em4100`) | 1 (+ 1) | 5 (3) | demodulated envelope | frames of two tags with row and column parities, the tag 2 % slow |
+| Qi wireless power packets | `bmc::rx` (+ `spdif::tx` as a receiver; helpers `qi`) | 1 (+ 1) | 18 (1) | demodulator output | signal strength, control error and received power packets: 11-bit bytes, checksum |
 
 ### Single-wire and pulse-coded devices
 
@@ -105,6 +121,8 @@ Tests: `tests/protocols/pulse_coded.rs`.
 | DCC (model railway) | `dcc::tx` | 1 | 9 | two opposite outputs to an H-bridge | half-bit widths of a speed and an idle packet |
 | RC PPM, pulse trains | `ppm::tx` | 1 | 6 | output | pulse widths and positions of two frames |
 | SAE J1850 VPW (OBD-II) | `j1850::tx`, `j1850::rx` | 1 each | 17, 30 | TX to a bus driver; RX | frames looped back with exact 64/128/200 us symbols, CRC-8; receiver against generated waveforms at the limits of the tolerances |
+| N64 and GameCube controllers (joybus) | `joybus::host` | 1 | 15 | data line open drain (GPIO 0 to 7) | controller model: N64 info and state, GameCube poll (24-bit command, 8-byte answer) |
+| Morse code (CW keying) | `parallel::out` (helpers `morse`) | 1 | 1 | key output | text keyed, timed by `pulse::levels` and decoded back |
 
 ### Audio and time codes
 
@@ -119,6 +137,7 @@ Tests: `tests/protocols/audio.rs`.
 | S/PDIF, AES3 out | `spdif::tx` (host biphase-mark coder `spdif::encode`) | 1 | 1 | output | decoder: preambles B/M/W, samples, parity, channel status |
 | SMPTE linear timecode (LTC) | `spdif::tx` (host coder `ltc::encode`) | 1 | 1 | output | biphase-mark decoder: timecodes, sync word, polarity bit |
 | IRIG-B time code | `spdif::tx` (host coder `irig::encode`) | 1 | 1 | output | pulse widths decoded into times |
+| DCF77 time signal | `pulse::levels` (helpers `dcf77`; `parallel::out` plays the signal) | 1 (+ 1) | 11 (1) | receiver module output | three minutes across New Year and summer time decoded, a minute with a parity error |
 
 ### Infrared
 
@@ -129,6 +148,8 @@ Tests: `tests/protocols/infrared.rs`.
 | NEC infrared | `nec::rx` | 1 | 31 | IR receiver output | frames, repeat codes, glitch, distorted pulses, a frame cut short |
 | Infrared remote TX (NEC, RC5, SIRC) | `ir::tx` | 1 | 5 | IR LED (carrier on OUT) | bursts and spaces of each frame; demodulator model into `pulse::levels` |
 | Pulse timing (IR receivers, logic analyser) | `pulse::levels` | 1 | 11 | input (and `jmp_pin`) | every run of an IR envelope |
+| RC6 (mode 0), JVC and Samsung remotes | `ir::tx` (host coders `ir::rc6`, `ir::jvc`, `ir::samsung`) | 1 | 5 | IR LED | each frame through a demodulator model and `pulse::levels`, decoded back (`ir::decode_rc6`, `ir::decode_pulse_distance`) |
+| 433 MHz OOK remotes (EV1527) | `parallel::out` (helpers `ook`) | 1 | 1 | to a transmitter module | codes repeated with their sync, timed by `pulse::levels` and decoded |
 
 ### Debug probes
 
@@ -160,6 +181,7 @@ Tests: `tests/protocols/sensors.rs`.
 | BiSS-C encoders | `biss::read` | 1 | 15 | MA (side-set), SLO in | encoder model: ack, start, CDS, 18-bit position, error and warning, CRC-6 |
 | HX711 load cell ADC | `hx711::read` | 1 | 8 to 12 | PD_SCK (side-set), DOUT | ADC model: ready, 24 bits, 25 and 27 pulses |
 | MAX31855 thermocouple | `spi::master_mode` (helper `max31855::decode`) | 1 | 6 | SCK (side-set), SO | chip model: the datasheet's temperatures, open thermocouple fault |
+| MAX6675 thermocouple | `spi::master_mode` (helpers `max6675`) | 1 | 6 | SCK (side-set), SO | chip model: 25.25 C, 1023 C, open thermocouple |
 | Sigma-delta ADC, touch key, key matrix | `sensing::sigma_delta`, `sensing::touch`, `sensing::keypad` | 1 each | 3, 10, 12 | comparator and RC; electrode; rows (GPIO 0 to 7) and columns | RC models: density, discharge time with and without a finger; 4x4 matrix |
 | Pulse width, HC-SR04 ranger | `pulse::high_width`, `pulse::ranger` | 1 each | 8, 10 | input (and `jmp_pin`); trigger on SET | widths from 7 to 1,001 clocks; sensor model |
 
@@ -175,6 +197,7 @@ Tests: `tests/protocols/motion.rs`.
 | Quadrature encoder simulator | `parallel::out` (helper `quadrature::pattern`) | 1 | 1 | A, B | `quadrature::counter` on another SM: positions after each move |
 | Frequency counter | `pulse::period` | 1 | 10 | input | the PPM line: every period to the step |
 | Pattern generator, logic analyser | `parallel::out`, `parallel::capture` | 1 each | 1, 2 | up to 32 OUT / IN pins | stepper half steps looped back, trigger on a pin |
+| XY2-100 laser galvo | `xy2::tx` | 1 | 2 | SYNC, X, Y, CLOCK (side-set) | scanner model: 2 MHz clock, 20-bit frames, control bits, parity |
 
 ## Independent decoders
 

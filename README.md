@@ -22,7 +22,7 @@ on the IHP SG13CMOS5L shuttle of Tiny Tapeout.
 | Line coder | bit stuffing, NRZI, Manchester, CRC of any polynomial up to 32 bits, clock recovery | [line-coder.md](docs/line-coder.md) |
 | Clock | 60 MHz: 10BASE-T is 3 clocks per half bit, USB full speed 5 per bit | [decisions.md](docs/decisions.md#d2-60-mhz-system-clock) |
 | Host port | SPI, SCK up to the system clock, single or quad lane (240 Mbit/s raw) | [host-interface.md](docs/host-interface.md) |
-| Protocols | 87 programs for 77 protocols, each tested on the whole chip | [programs.md](docs/programs.md) |
+| Protocols | 91 programs for 102 protocols, each tested on the whole chip | [programs.md](docs/programs.md) |
 | Verification | about 200 whole-chip and unit tests, sigrok decoders on 57 of the 87 programs, 15 formal proofs covering every block (the whole instruction set and the host clock crossing included), a blind round of random frames, 93 % of RTL mutants killed, formal netlist-vs-RTL equivalence, gate-level lockstep | [verification.md](docs/verification.md) |
 | Silicon | IHP SG13CMOS5L 130 nm, 8x4 tiles (1,724 x 711 µm), 64 % utilisation, signoff and Tiny Tapeout precheck clean | [physical-design.md](docs/physical-design.md) |
 
@@ -69,13 +69,13 @@ options as function parameters.
 
 | Family | Protocols |
 | --- | --- |
-| Serial links and fieldbuses | UART (any frame), RS-485, Modbus RTU, LIN, DMX512, MIDI, S.BUS, CRSF, SDI-12, ISO 7816 smart cards |
-| Synchronous buses | SPI (4 modes, target), quad SPI flash, Microwire, SD cards (SD bus and SPI mode), I2C controller and target, SMBus, MDIO, TM1637 |
-| With the line coder | CAN, CAN FD, FlexRay, USB low and full speed, USB Power Delivery, HDLC, MIL-STD-1553B, 10BASE-T (and a 2-port bridge), Manchester |
-| Single-wire and pulse-coded | 1-Wire, DHT22, WS2812, SK6812, PS/2, HDMI CEC, DALI, Wiegand, DShot, SENT, DCC, RC PPM, SAE J1850 VPW |
-| Audio and time codes | I2S (TX, RX), TDM, PDM, S/PDIF, SMPTE LTC, IRIG-B |
-| Infrared, debug | NEC, RC5, SIRC, pulse timing; JTAG, SWD |
-| Displays, sensors, motion | APA102, MAX7219, HD44780, 8080 bus, 74HC595/165, SSI, BiSS-C, HX711, MAX31855, sigma-delta ADC, touch, keypad, PWM, quadrature, frequency counter, logic analyser |
+| Serial links and fieldbuses | UART (any frame), RS-485, Modbus RTU, LIN, DMX512, MIDI, S.BUS, CRSF, SDI-12, ISO 7816 smart cards, NMEA 0183, J1708, IO-Link, K-line, PROFIBUS DP, M-Bus, DMX RDM, Dynamixel, i-BUS, ARINC 429 |
+| Synchronous buses | SPI (4 modes, target), quad SPI flash, Microwire, SD cards (SD bus and SPI mode), I2C controller and target, SMBus, MDIO, TM1637, NES/SNES and PlayStation pads, SpaceWire |
+| With the line coder | CAN, CAN FD, FlexRay, USB low and full speed, USB Power Delivery, HDLC, MIL-STD-1553B, 10BASE-T (and a 2-port bridge), Manchester, EM4100 RFID, Qi |
+| Single-wire and pulse-coded | 1-Wire, DHT22, WS2812, SK6812, PS/2, HDMI CEC, DALI, Wiegand, DShot, SENT, DCC, RC PPM, SAE J1850 VPW, N64/GameCube joybus, Morse |
+| Audio and time codes | I2S (TX, RX), TDM, PDM, S/PDIF, SMPTE LTC, IRIG-B, DCF77 |
+| Infrared, debug | NEC, RC5, SIRC, RC6, JVC, Samsung, 433 MHz OOK (EV1527), pulse timing; JTAG, SWD, SWO/ITM |
+| Displays, sensors, motion | APA102, MAX7219, HD44780, 8080 bus, 74HC595/165, SSI, BiSS-C, HX711, MAX31855, MAX6675, sigma-delta ADC, touch, keypad, PWM, quadrature, XY2-100 galvo, frequency counter, logic analyser |
 
 Every row of the [catalog](docs/programs.md) says how many words and state
 machines the program takes and what it is tested against.
