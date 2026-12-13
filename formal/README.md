@@ -9,8 +9,8 @@ how many small bugs the simulation tests would catch.
 
 They run with SymbiYosys on the generated `src/ferisc.sv`, the same Verilog
 that goes into the chip, against reference models written independently in
-`formal/`. `make formal` regenerates the Verilog and runs all of them (about
-a minute). Each proof has a cover task that shows its assumptions do not rule
+`formal/`. `make formal` regenerates the Verilog and runs all seven (about
+a minute and a half, no warning in the logs). Each proof has a cover task that shows its assumptions do not rule
 out the interesting cases (a full FIFO, a push and a pop together, a flush,
 a 17-bit CRC, ...).
 
@@ -20,6 +20,8 @@ a 17-bit CRC, ...).
 | `fifo_latch.sby` | The same with the real latch RAM of the chip (two master latch banks, word latches), with both clock phases. Also proves the invariant that makes the latches safe: a write always goes to the open bank, and the next write goes to the other one. | k-induction, `multiclock on`, the assertions in `src/ferisc_ram.sv` (`ifdef FORMAL`). |
 | `bits.sby` | The rotators, masks, bit reversals and the capped counter add of `src/bits.spade` (shifts, pin groups, shift counters) equal their plain definition for every input. | Exhaustive (SMT). |
 | `clkdiv.sby` | The clock divider of a state machine, for every integer part (0 to 65535) and every fraction (0 to 255/256): step k comes at cycle floor(k * P), P = CLKDIV + 1 + FRAC / 256, however long it runs. The steps never drift and are never a whole cycle late. | Induction on an invariant against an ideal time kept by the proof (no multiplication), on the state machine as generated. |
+| `isa.sby` | **The whole instruction set.** One state machine of the chip against a reference model of the eight instructions written from [docs/isa.md](../docs/isa.md), for every instruction word, register value, configuration and input, with any clock divider and host holds: when an instruction stalls or completes, the next PC (wrap, jumps, `out pc`, `mov pc`, forced instructions), X, Y, ISR, OSR and their counts (shifts both ways, autopush, autopull, thresholds), the delay, `mov crc`, the pins and pin directions written (OUT and SET groups, side-set over them), the FIFO push and pop (blocking or not), the IRQ flags set and cleared (`irq`, `wait 1 irq`, `jmp pin` with `jmp_irq`), the `wait` timeout, restart, and the FDEBUG stall flags. Line coder off (see `coder.sby`). Changing any of 4 rules of the model makes it fail. | Induction: from any state, one step of the design equals one step of the model (about 5 s). |
+| `coder.sby` | The transmit side of the line coder against the rules of [docs/line-coder.md](../docs/line-coder.md), for every coder configuration and state: a line operation waits for the bit period, sends a stuff bit first when one is due (a run of equal levels takes the opposite one; a run of ones takes a zero, NRZI coded) or the pending second half of a Manchester bit, without completing; otherwise it sends the bit NRZ, NRZI or Manchester coded on the first OUT pin and its complement on the second, steps the CRC with the data bit, and completes; `set pins` sends a raw level and starts a new run. Changing any of 5 rules of the model makes it fail. | Induction, one step per cycle, no side-set, receive side off (it is tested against `src/coder.rs`). |
 | `crc.sby` | For every polynomial of every width from 1 to 32 bits, every state and every input bit: one step of the register is one step of the textbook w-bit CRC (so after any message the top w bits are its CRC), the load mask keeps exactly the CRC bits, and bits below the CRC stay 0. | Exhaustive (SMT) on `crc_step` and `crc_mask`. |
 
 The proofs assume a reset of at least two cycles with nothing pushed during
