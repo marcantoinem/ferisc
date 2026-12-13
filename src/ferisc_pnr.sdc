@@ -105,6 +105,21 @@
 # 0.07 ns, the AREA 0 netlist under LibreLane 3.1.0.dev4 signed off with
 # only +0.074 ns on these paths at the fast corner.
 #
+# FIFO clock gate guard
+# ---------------------
+# The 64 FIFO word clock gates are and2 cells (ferisc_clock_and in
+# src/ferisc_ram.sv) whose A input is a sink of the clk tree. On some
+# placements TritonCTS drops one of them: the A pin is left without a
+# driver, 83 sinks are buffered instead of 84, and the flow stops much
+# later at Checker.DisconnectedPins (that FIFO word would never be
+# written). No CTS setting avoids it. At the start of
+# OpenROAD.ResizerTimingPostCTS, right after CTS and before any repair or
+# routing, every clock gate whose A pin has no driver is connected to the
+# clock net of the nearest clock gate whose A pin has one. Timing repair,
+# routing and sign-off STA then see it like the others. The gates are found
+# by structure (an and2 whose output drives latch GATE pins), not by name.
+# With nothing to repair, nothing changes.
+#
 # Clock tree placement
 # --------------------
 # Timing repair after CTS and after global routing inserts thousands of hold
@@ -262,6 +277,93 @@ namespace eval ferisc_eco {
             puts "\[INFO\] ferisc: SRAM clock chain $head: [llength $chain] -> [expr {[llength $chain] - $k}] delay buffers (fed by [$feed getName])."
         }
         odb::dbIntProperty_create $block $prop $keep
+    }
+}
+
+namespace eval ferisc_cts {
+    proc driven {net} {
+        if {$net eq "NULL"} { return 0 }
+        if {[llength [$net getBTerms]] > 0} { return 1 }
+        foreach it [$net getITerms] {
+            if {[$it isOutputSignal]} { return 1 }
+        }
+        return 0
+    }
+
+    # The and2 cells whose output clocks latches (GATE pins): the FIFO word
+    # clock gates.
+    proc clock_gates {} {
+        set gates {}
+        foreach inst [[ord::get_db_block] getInsts] {
+            if {[[$inst getMaster] getName] ne "sg13cmos5l_and2_1"} { continue }
+            set x [$inst findITerm X]
+            if {$x eq "NULL" || [$x getNet] eq "NULL"} { continue }
+            foreach it [[$x getNet] getITerms] {
+                if {[[$it getMTerm] getName] eq "GATE"} {
+                    lappend gates $inst
+                    break
+                }
+            }
+        }
+        return $gates
+    }
+
+    # A net that the clock tree drives: the clock port itself or the output
+    # of a cell CTS added.
+    proc on_tree {net} {
+        if {[llength [$net getBTerms]] > 0} { return 1 }
+        foreach it [$net getITerms] {
+            if {![$it isOutputSignal]} { continue }
+            set name [[$it getInst] getName]
+            if {[string match "clkbuf_*" $name] || [string match "clkload*" $name] || [string match "delaybuf_*" $name]} { return 1 }
+        }
+        return 0
+    }
+
+    proc reconnect {} {
+        set fed {}
+        set dropped {}
+        foreach inst [clock_gates] {
+            set net [[$inst findITerm A] getNet]
+            if {![driven $net]} {
+                lappend dropped $inst
+            } elseif {[on_tree $net]} {
+                lappend fed $inst
+            }
+        }
+        if {[llength $dropped] == 0} {
+            puts "\[INFO\] ferisc: [llength $fed] FIFO clock gates on the clock tree, none left undriven."
+            return
+        }
+        if {[llength $fed] == 0} {
+            puts "\[WARNING\] ferisc: no FIFO clock gate on the clock tree, nothing to reconnect to."
+            return
+        }
+        foreach inst $dropped {
+            lassign [$inst getLocation] x y
+            set best ""
+            set best_d 0
+            foreach other $fed {
+                lassign [$other getLocation] ox oy
+                set d [expr {abs($ox - $x) + abs($oy - $y)}]
+                if {$best eq "" || $d < $best_d} { set best $other; set best_d $d }
+            }
+            set net [[$best findITerm A] getNet]
+            set a [$inst findITerm A]
+            set old [$a getNet]
+            if {$old ne "NULL"} { $a disconnect }
+            $a connect $net
+            if {$old ne "NULL" && [llength [$old getITerms]] == 0 && [llength [$old getBTerms]] == 0} {
+                odb::dbNet_destroy $old
+            }
+            puts "\[WARNING\] ferisc: CTS left [$inst getName]/A undriven; connected to [$net getName] (clock of [$best getName], [expr {$best_d / 1000.0}] um away)."
+        }
+    }
+}
+
+if {[info exists ::env(STEP_ID)] && $::env(STEP_ID) eq "OpenROAD.ResizerTimingPostCTS"} {
+    if {[catch {ferisc_cts::reconnect} ferisc_err]} {
+        puts "\[WARNING\] ferisc: FIFO clock gate check failed, design left as is: $ferisc_err"
     }
 }
 
