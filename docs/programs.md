@@ -178,25 +178,58 @@ Tests: `tests/protocols/motion.rs`.
 
 ## Independent decoders
 
-The tests above check each program against models written for ferisc. In
-`tests/sigrok.rs` the pads are recorded instead and decoded by sigrok's
-protocol decoders (libsigrokdecode, through `sigrok-cli` in `nix develop
-.#sim`), which share no code or assumptions with ferisc: a capture's
-sample rate is chosen so that the test's step rate becomes the protocol's
-real rate, so the decoders also check the timing. The tests compare the
-decoders' annotations (bytes, fields, ACKs, CRC verdicts and warnings)
-with what was sent. Covered (32 protocols, 28 tests): UART, SPI in all
-four modes, I2C (controller and target on one bus), CAN (stuffing, CRC-15,
-ACK), CAN FD (frames up to 64 bytes, ACK), 1-Wire (reset, presence,
-READ ROM and its CRC), USB low and full speed (NRZI, stuff bits, CRC5 and
-CRC16), FlexRay (header and frame CRCs), SD cards on the SD bus and in
-SPI mode (commands, arguments, CRC7), SAE J1850 VPW, JTAG (TAP states, IR and DR scans), MDIO,
-I2S, TDM (DSP mode A: the host starts the data one bit late), WS2812 and
-SK6812, DMX512, MIDI, Modbus RTU (request and response CRCs), S.BUS,
-S/PDIF, USB Power Delivery (4b5b, CRC-32, Hard Reset), HDMI CEC (with a
-TV's ACKs), DALI, Wiegand, NEC, RC5 and SIRC remotes (through a receiver
-model), and LIN. The captures stay in `target/tmp/sigrok/` to look at in
-PulseView.
+The tests above check each program against models written for ferisc. The
+tests can also record the pads and hand them to sigrok's protocol decoders
+(libsigrokdecode, through `sigrok-cli` in `nix develop .#sim`), which share
+no code or assumptions with ferisc: a capture's sample rate is chosen so
+that the test's step rate becomes the protocol's real rate, so the decoders
+also check the timing. The tests compare the decoders' annotations (bytes,
+fields, ACKs, CRC and parity verdicts, warnings) with what was sent, or for
+a receiver with what the program returned. `tests/sigrok.rs` holds the tests
+written for sigrok; many tests of `tests/protocols/` also decode their pins
+(the helpers `capture` and `sigrok` in `tests/protocols/common.rs`).
+
+**Read by sigrok: 57 of the 87 programs.**
+
+| Decoder | Programs | Where |
+| --- | --- | --- |
+| `uart` | `uart::{tx, rx, tx_frame, rx_frame}` (8N1, 8E2), `rs485::tx`, `sdi12::{tx, rx}` (7E1 inverted, break), `dmx512::{tx, rx}` (+ `dmx512`), `sbus::{tx, rx}` (+ `sbus_futaba`), MIDI, Modbus RTU, CRSF | sigrok.rs, serial |
+| `spi` | `spi::{master, master_mode}` (4 modes), `spi::{target, select}` (MISO only while CS is low), `shift_register::{out, input}`, APA102, MAX7219 (+ `max72xx`), Microwire, MAX31855 | sigrok.rs, buses, displays, sensors |
+| `i2c` | `i2c::{controller, target, monitor}`, SMBus with PEC | sigrok.rs, buses |
+| `can` | `can::{tx, rx}`, `can_fd::{tx, rx, checker}` | sigrok.rs |
+| `onewire_link`, `onewire_network` | `onewire::controller` (READ ROM and its CRC) | sigrok.rs |
+| `usb_signalling`, `usb_packet` | `usb::{rx, half_duplex}` (low and full speed) | sigrok.rs |
+| `usb_power_delivery` | `spdif::tx` as a BMC encoder, `bmc::rx` | sigrok.rs, line_coded |
+| `flexray` | `flexray::{tx, rx}` (header and frame CRC, a bad CRC seen as bad) | sigrok.rs, line_coded |
+| `sdcard_sd`, `sdcard_spi` | `sd::bus`, SD over `spi::master_mode` | sigrok.rs |
+| `sae_j1850_vpw` | `j1850::{tx, rx}` | sigrok.rs, pulse_coded |
+| `jtag`, `swd` | `jtag::probe`, `swd::probe` | sigrok.rs, debug_probes |
+| `mdio` | `mdio::controller` | sigrok.rs |
+| `i2s`, `tdm_audio` | `i2s::{tx, rx}`, `tdm::tx` | sigrok.rs, audio |
+| `rgb_led_ws281x` | `ws2812::{tx, tx_rgbw}` | sigrok.rs |
+| `spdif` | `spdif::tx` | sigrok.rs |
+| `cec` | `cec::initiator` (with a TV's ACKs) | sigrok.rs |
+| `dali` | `dali::{tx, rx}` | sigrok.rs, pulse_coded |
+| `wiegand` | `wiegand::{tx, rx}` | sigrok.rs, pulse_coded |
+| `ir_nec`, `ir_rc5`, `ir_sirc` | `ir::tx` (through a receiver model), `nec::rx` | sigrok.rs, infrared |
+| `lin` | `lin::tx` | sigrok.rs |
+| `ps2` | `ps2::rx` (parity errors included) | pulse_coded |
+| `am230x` | `dht::read` (DHT22) | pulse_coded |
+| `parallel` | `hd44780::write` (4-bit bus, RS) | displays |
+| `pwm` | `pwm::out`, `clock::{square, burst}` | motion |
+
+**Not read by sigrok: 30 programs.** sigrok has no decoder for
+`biss::read`, `dcc::tx`, `dshot::tx`, `ethernet::{tx, rx}` (10BASE-T),
+`hdlc::tx`, `hx711::read`, `iso7816::reader`, `manchester::{tx, rx}`,
+`mil1553::{tx, rx}`, `pdm::{mic, out}`, `ppm::tx`, `sent::tx`,
+`sensing::{sigma_delta, touch, keypad}` and the generic `pulse::{high_width,
+ranger, levels, period}` and `quadrature::counter`. Its decoder exists but
+cannot read ours for `ssi::read` (`ssi32` is Bosch's 32-bit variant),
+`qspi::read` (`spiflash` reads one data line only), `ps2::host_tx` (the
+`ps2` decoder reads device-to-host frames only) and `parallel::{out,
+capture, i8080}` (the `parallel` decoder merges repeated values and drops
+the last one). These programs rest on the models of `tests/protocols/` and
+on their timing contracts.
 
 ## Timing contracts
 

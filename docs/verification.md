@@ -8,12 +8,13 @@ short version:
 | Each instruction, register and FIFO does what [isa.md](isa.md) and [host-interface.md](host-interface.md) say | 34 whole-chip tests through the pads and the SPI port | tested | `tests/integration.rs` |
 | The line coder follows its reference model | 11 tests against `src/coder.rs` (CAN, USB framing, both directions) | tested | `tests/coder.rs` |
 | The 87 protocol programs work | whole-chip tests against device and bus models | tested | `tests/protocols/` (one module per family), `tests/ethernet.rs` |
-| ...as an outside implementation reads them | sigrok's decoders on the recorded pads, 26 protocols | tested, independent | `tests/sigrok.rs` |
-| Their timing is what the protocol needs, on every path | static timing contracts on every program | checked on all paths | `tests/timing_contracts.rs` |
-| The FIFOs never lose, duplicate or reorder a word (flop and latch versions), the CRC is the textbook CRC for every polynomial of 1 to 32 bits, the bit helpers are exact | SymbiYosys proofs on the generated Verilog | proved | `formal/` |
+| ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 57 of the 87 programs, every one that sigrok has a working decoder for | tested, independent | `tests/sigrok.rs`, `tests/protocols/` |
+| Their timing is what the protocol needs, on every path | static timing contracts on all 87 programs | checked on all paths | `tests/timing_contracts.rs` |
+| The FIFOs never lose, duplicate or reorder a word (flop and latch versions), the CRC is the textbook CRC for every polynomial of 1 to 32 bits, the fractional clock divider never drifts, the bit helpers are exact | SymbiYosys proofs on the generated Verilog | proved | `formal/` |
 | The tests would notice a bug | mutation testing: 138 of 148 mutants killed, the 10 others proven equivalent | measured | `scripts/mutate.py`, [formal/README.md](../formal/README.md) |
 | The latch memories of the chip behave like flop memories | random-traffic lockstep, every output every cycle | tested | `make tt-lockstep` |
-| The routed netlist computes what the RTL does | gate-level lockstep: 16 seeds, 3,063,237 cycles, 0 mismatch, 0 X (v122) | tested | `make gl-lockstep` |
+| The routed netlist computes what the RTL does | formal equivalence by key points (every register, latch and SRAM pin, the clock tree included): 6,482 of 6,482 points on the netlist of the 6 December CI run | proved | `make gl-equiv` |
+| ...and in simulation | gate-level lockstep: 16 seeds, 3,063,237 cycles, 0 mismatch, 0 X (v122) | tested | `make gl-lockstep` |
 | The netlist answers on the Tiny Tapeout pins | cocotb on the RTL and on the gate-level netlist | tested | `test/test.py` |
 | The layout is manufacturable and meets timing | DRC, LVS, antenna, STA at 3 corners, IR drop, Tiny Tapeout precheck: all clean | signed off | [physical-design.md](physical-design.md) |
 | It works on silicon | no chip yet | not done | |
@@ -51,14 +52,19 @@ sender, an absent device.
 
 ### Independent decoders
 
-The models above were written for ferisc. `tests/sigrok.rs` removes that
-bias: it records the pads and hands them to
-[sigrok](https://sigrok.org/)'s protocol decoders, which share no code or
-assumptions with ferisc. The capture's sample rate is chosen so that the
-test's step rate becomes the protocol's real rate, so the decoders check the
-timing too. 22 tests cover 26 protocols; see
-[programs.md](programs.md#independent-decoders) for the list. The captures
-stay in `target/tmp/sigrok/` to open in PulseView.
+The models above were written for ferisc. sigrok removes that bias: the
+tests record the pads and hand them to [sigrok](https://sigrok.org/)'s
+protocol decoders, which share no code or assumptions with ferisc, and
+compare every annotation (bytes, fields, ACKs, CRC and parity verdicts,
+warnings) with what was sent. The capture's sample rate is chosen so that
+the test's step rate becomes the protocol's real rate, so the decoders check
+the timing too. `tests/sigrok.rs` holds 28 tests written for sigrok; 25
+more tests in `tests/protocols/` also hand their pins to it, receivers
+included (sigrok then reads the line the receiver decoded). **57 of the 87
+programs** are read by a sigrok decoder; the other 30 have none that
+sigrok ships, or none that reads them correctly. The list, program by
+program, is in [programs.md](programs.md#independent-decoders). The
+captures stay in `target/tmp/sigrok/` to open in PulseView.
 
 ### Timing contracts
 
@@ -72,15 +78,17 @@ broken programs. Details in [programs.md](programs.md#timing-contracts).
 
 ## Formal proofs
 
-`make formal` runs four SymbiYosys proofs on the generated `src/ferisc.sv`,
+`make formal` runs five SymbiYosys proofs on the generated `src/ferisc.sv`,
 the same Verilog that is hardened, against reference models written
-separately in `formal/` (about a minute):
+separately in `formal/` (about a minute and a half, with no warning left in
+the logs):
 
 | Proof | What it shows | Method |
 | --- | --- | --- |
 | `fifo.sby` | The FIFO never loses, duplicates or reorders a word; empty, full and head are always right | k-induction against a reference queue |
 | `fifo_latch.sby` | The same with the chip's latch RAM and both clock phases, and the invariant that keeps the latches safe | k-induction, multiclock |
 | `bits.sby` | Rotators, masks, bit reversals and capped adds equal their definitions | exhaustive (SMT) |
+| `clkdiv.sby` | For every integer part and every fraction of CLKDIV, step k of a state machine comes at cycle floor(k * P), P = CLKDIV + 1 + FRAC / 256: no drift, ever | induction against an ideal time |
 | `crc.sby` | For every polynomial of every width from 1 to 32 bits, one step of the hardware is one step of the textbook CRC, and the load mask is exact | exhaustive (SMT) |
 
 Each proof has a cover task, so that its assumptions cannot hide the cases
@@ -112,6 +120,31 @@ The gate-level comparison checks that synthesis, resizing, hold buffers and
 the clock tree kept the function. It does not check timing: that is static
 timing analysis ([physical-design.md](physical-design.md#timing)).
 
+## Netlist equivalence
+
+`make gl-equiv NETLIST=... LIBERTY=... RTL_DIR=...` proves, with Yosys
+only, that the routed netlist of a hardening run computes the same next
+state and the same outputs as the `ferisc.sv` it was built from, for every
+state and every input. The netlist's cells are replaced by their liberty
+functions (hold buffers, clock buffers and delay cells become wires), every
+register and latch of the RTL is paired with its netlist counterpart and
+cut, the four SRAM macros are cut by pin, and SAT proves every compared
+input (data, clock, enable, reset, SRAM pins) equal on both sides; the
+clock pins being compared, the clock tree and the FIFO clock gates are
+checked too. The two small state machines that synthesis re-encodes
+one-hot go through the same Yosys pass in the RTL first. Method and limits:
+[scripts/gl_equiv/README.md](../scripts/gl_equiv/README.md).
+
+| Netlist | Registers paired | Compare points | Result |
+| --- | --- | --- | --- |
+| CI run of 6 December 2026 (v88 design), against its own `ferisc.sv` | 4,319 of 4,319 (1 stored inverted) | 6,482 | **6,482 proven: equivalent** (7 min 30 s, 6 GB) |
+| the same netlist with one AND cell changed into an OR (counter-test) | 4,319 | 6,482 | 6,481 proven, the one fed by that cell not: fails, as it must |
+
+A wrong pairing can only make the proof fail. What it trusts: the liberty
+functions of the cells, Yosys's FSM re-encoding of those two state
+machines (7 bits), and the SRAM macro (a black box on both sides). Timing
+is static timing analysis's job.
+
 ## Gate-level smoke test
 
 `test/test.py` (cocotb, Icarus) resets the chip, reads `ID` at several SCK
@@ -140,11 +173,13 @@ speeds, loads a program, reads it back and runs an instruction through
   the inputs are asynchronous, so a synchroniser may legally capture one
   cycle earlier or later than the RTL. Timing is covered by static analysis
   instead.
-- **Netlist equivalence.** The netlist is compared to the RTL by simulation,
-  not by a formal equivalence check.
-- **Whole state machine proofs.** The proofs cover the FIFOs, the CRC and the
-  bit helpers, not the full instruction semantics; those rest on the tests
-  and the mutation score.
+- **Netlist equivalence of the final layout.** `make gl-equiv` proved the
+  netlist of the 6 December CI run equivalent; it is to be run on the
+  final layout's netlist with that run's `src/` (Spade's net names change
+  from build to build). The gate-level lockstep covers it in simulation.
+- **Whole state machine proofs.** The proofs cover the FIFOs, the CRC, the
+  clock divider and the bit helpers, not the full instruction semantics;
+  those rest on the tests and the mutation score.
 - **Device models.** Except for the sigrok decoders, the models of the other
   side were written for this project and can share a misreading of a
   specification with the program.
