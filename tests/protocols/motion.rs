@@ -150,7 +150,7 @@ fn clock_square_and_bursts() -> TestResult {
         let lines = Rc::new(RefCell::new(Vec::new()));
         let sink = lines.clone();
         h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push((out_pin(chip, 0), out_pin(chip, 1)))));
-        let clk = capture(&mut h, vec![output(0)]);
+        let clk = capture(&mut h, vec![output(0), output(1)]);
         h.enable(0b11);
         h.write(reg::txf(1), 4);
         h.ticks(200);
@@ -161,6 +161,10 @@ fn clock_square_and_bursts() -> TestResult {
         let got = sigrok("clock_square", &clk.borrow(), 1_000_000, "pwm:data=0", "pwm=duty-cycle:period");
         assert!(got.len() > 20, "{got:?}");
         assert!(got.chunks(2).all(|c| c == ["40.000000%", "10.0 μs"]), "{got:?}");
+        let got = sigrok("clock_burst", &clk.borrow(), 1_000_000, "pwm:data=1", "pwm=duty-cycle:period");
+        // Bursts of 3 steps high, 4 low (1 clock a step): 3/7 within a
+        // burst; the fifth pulse runs into the gap before the next burst.
+        assert_eq!(&got[..8], ["42.857143%", "7.0 μs"].repeat(4), "{got:?}");
         let l = lines.borrow().clone();
         let sq = runs(&l.iter().map(|x| x.0).collect::<Vec<_>>());
         assert!(sq[1..sq.len() - 1].iter().all(|r| r.1 == if r.0 { 4 } else { 6 }), "square {sq:?}");
