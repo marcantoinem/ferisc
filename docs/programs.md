@@ -278,10 +278,14 @@ by X or Y) or a jump through `pc` makes timing depend on data.
 programs: for those whose timing follows from their parameters (UART, LIN,
 SDI-12 and RS-485 bit times and sample points, Manchester, BMC and DALI
 half bits, I2C quarters, WS2812 phases, SPI and clock phases...) the
-contract is that formula, checked at two parameter sets, and for the
-others the exact set as it is. A branch one step longer than its twin or a
+contract is that formula, checked for every parameter value the program
+accepts, and for the others the exact set as it is. A branch one step longer than its twin or a
 forgotten delay adds an interval, and the test fails (it checks this on
-two broken programs).
+two broken programs). The steps it counts are the hardware's: `formal/timing.sby`
+proves for any program that pins change only when an instruction issues,
+that the next instruction issues exactly 1 + delay steps after one
+completes, and that only a `wait`, the line coder's bit clock or a FIFO
+(which sets the FDEBUG stall flag) can hold one back.
 
 ## Patterns
 

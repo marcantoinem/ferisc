@@ -52,12 +52,14 @@ an internal name may denote a different net after optimisation.
 
 ## Result on a real run
 
-On the netlist of the CI run of 6 December 2026 (the v88 design) against
-its own `ferisc.sv`: 4,319 registers and latches on each side, all
-paired (one stored inverted), 6,482 compare points, **6,482 proven:
-EQUIVALENT** (7 min 30 s). Counter-test: the same netlist with one AND
-cell of the core changed into an OR fails, on the one compare point it
-feeds. See
+On the final layout, the netlist of the master CI run of 13 December 2026
+(3f05747, run 49060262964) against its own `ferisc.sv`: 4,447 registers
+and latches on each side, all paired (one stored inverted), 6,738 compare
+points, **6,738 proven: EQUIVALENT** (9 min 40 s); the same on the layout
+signed off on the build machine (v123). Counter-test: the same netlist with
+one AND cell of the core changed into an OR fails, on the 4 compare points
+it feeds (`A_DIN[6]` of the four program SRAMs). The first run, on the
+6 December CI netlist (v88 design), proved 6,482 of 6,482. See
 [docs/verification.md](../../docs/verification.md#netlist-equivalence)
 for the current design.
 

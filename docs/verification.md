@@ -9,12 +9,13 @@ short version:
 | The line coder follows its reference model | 11 tests against `src/coder.rs` (CAN, USB framing, both directions) | tested | `tests/coder.rs` |
 | The 91 protocol programs work | whole-chip tests against device and bus models | tested | `tests/protocols/` (one module per family), `tests/ethernet.rs` |
 | ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 61 of the 91 programs, every one that sigrok has a working decoder for | tested, independent | `tests/sigrok.rs`, `tests/protocols/` |
-| Their timing is what the protocol needs, on every path | static timing contracts on all 91 programs | checked on all paths | `tests/timing_contracts.rs` |
-| Every instruction does what isa.md says from any state, the line coder sends and receives what line-coder.md says, the FIFOs never lose, duplicate or reorder a word (flop and latch versions), the CRC is the textbook CRC for every polynomial of 1 to 32 bits, the fractional clock divider never drifts, the bit helpers are exact; the core, the registers each state machine sees, the program memory path, the host port on each side of its clock crossing and across it, and the pins match the register map and pin tables | 15 SymbiYosys proofs on the generated Verilog (14 unbounded, the clock crossing bounded) | proved | `formal/` |
+| Their timing is what the protocol needs, on every path | static timing contracts on all 91 programs, for every parameter value the programs accept | checked on all paths | `tests/timing_contracts.rs` |
+| No edge of any program is late without the chip saying so | the step of every pin event is the sum of 1 + delay along the path (`timing.sby`, any program), steps come at floor(k * P) cycles (`clkdiv.sby`), and an instruction is held back only by a `wait`, the line coder's bit clock, or a FIFO, which raises the FDEBUG stall flag | proved | `formal/timing.sby` |
+| Every instruction does what isa.md says from any state, the line coder sends and receives what line-coder.md says, the FIFOs never lose, duplicate or reorder a word (flop and latch versions), the CRC is the textbook CRC for every polynomial of 1 to 32 bits, the fractional clock divider never drifts, the bit helpers are exact; the core, the registers each state machine sees, the program memory path, the host port on each side of its clock crossing and across it, and the pins match the register map and pin tables | 16 SymbiYosys proofs on the generated Verilog (15 unbounded, the clock crossing bounded) | proved | `formal/` |
 | ...on frames nobody chose | blind round: frames drawn at random from a seed given at run time (a public beacon for a held-out round), 12 protocols, decoded by sigrok | tested, blind | `tests/sigrok.rs` (`blind_*`) |
 | The tests would notice a bug | mutation testing: 138 of 148 mutants killed, the 10 others proven equivalent | measured | `scripts/mutate.py`, [formal/README.md](../formal/README.md) |
 | The latch memories of the chip behave like flop memories | random-traffic lockstep, every output every cycle | tested | `make tt-lockstep` |
-| The routed netlist computes what the RTL does | formal equivalence by key points (every register, latch and SRAM pin, the clock tree included): 6,482 of 6,482 points on the netlist of the 6 December CI run | proved | `make gl-equiv` |
+| The routed netlist computes what the RTL does | formal equivalence by key points (every register, latch and SRAM pin, the clock tree included): 6,738 of 6,738 points on the netlist of the final layout (master CI of 13 December) | proved | `make gl-equiv` |
 | ...and in simulation | gate-level lockstep: 16 seeds, 3,063,237 cycles, 0 mismatch, 0 X (v122) | tested | `make gl-lockstep` |
 | The netlist answers on the Tiny Tapeout pins | cocotb on the RTL and on the gate-level netlist | tested | `test/test.py` |
 | The layout is manufacturable and meets timing | DRC, LVS, antenna, STA at 3 corners, IR drop, Tiny Tapeout precheck: all clean | signed off | [physical-design.md](physical-design.md) |
@@ -94,11 +95,26 @@ running it, and returns the step counts between pin events.
 intervals it must have (a formula of its parameters, checked at two
 parameter sets, or the exact set). A branch one step longer than its twin or
 a forgotten delay fails the test; the test shows this on two deliberately
-broken programs. Details in [programs.md](programs.md#timing-contracts).
+broken programs. The contracts that follow from parameters are checked for
+every value the programs accept (each single parameter from 0 to 255, pairs
+to 63, triples to 31: 6,940 parameter sets in all), not at sample values.
+
+The contracts count steps; `formal/timing.sby` proves that steps are what
+the hardware does, for **every program**: with the instruction words free
+at each fetch, any configuration (line coder on or off), any inputs, any
+divider and host holds, pins and pin directions change only on the step an
+instruction issues; after an instruction completes with delay d the next one
+issues on exactly the (d + 1)-th step; and an instruction is held back only
+by a `wait` whose condition is not met, by the line coder's bit clock, or by
+a FIFO, which always raises the FDEBUG stall flag that the host can read.
+With `clkdiv.sby` (step k at cycle floor(k * P)), the cycle of every pin
+event is fixed by the path the program takes, which is what the contracts
+add up: an edge cannot come late without the chip saying so. Details in
+[programs.md](programs.md#timing-contracts).
 
 ## Formal proofs
 
-`make formal` runs fifteen SymbiYosys proofs on the generated
+`make formal` runs sixteen SymbiYosys proofs on the generated
 `src/ferisc.sv`, the same Verilog that is hardened, against reference models
 written separately in `formal/` (about four minutes, with no warning left in
 the logs). Together they cover every block of the chip, each against the
@@ -121,6 +137,7 @@ document that specifies it; a block that another proof covers is cut out
 | `spi_front.sby` | The SCK side of the host port follows the transaction format, single and quad lane: command, written words, read words bit by bit, MISO 0 while there is nothing to send, CS high starts over | induction on SCK |
 | `host.sby` | The system clock side: one event per toggle, address increment (not at FIFOs), the read word prefetched one clock after it is asked for and 4 clocks after the SCK edge, a FIFO pops the word the host actually reads | induction, SCK side cut to its guarantees |
 | `hostlink.sby` | Both sides together, across the clock crossing, SCK at the system clock rate with either phase: every written word arrives once, in order, at its address, within 4 system clocks (2 measured); every read word is the value of its address | bounded: 55 system clocks from reset, multiclock |
+| `timing.sby` | For any program (instruction words free at each fetch), any configuration and inputs: pins change only when an instruction issues; the next issue comes exactly 1 + delay steps after a completion; a stall comes only from a `wait`, the line coder's bit clock, or a FIFO, and a FIFO stall always sets the FDEBUG flag | induction, no instruction model |
 | `top.sby` | The Tiny Tapeout wrapper follows the pin tables of [architecture.md](architecture.md#pins): host pins, quad lanes, GPIO inputs through two flops, outputs and directions, reset | induction, core cut |
 
 Each proof has a cover task, so that its assumptions cannot hide the cases
@@ -169,8 +186,10 @@ one-hot go through the same Yosys pass in the RTL first. Method and limits:
 
 | Netlist | Registers paired | Compare points | Result |
 | --- | --- | --- | --- |
-| CI run of 6 December 2026 (v88 design), against its own `ferisc.sv` | 4,319 of 4,319 (1 stored inverted) | 6,482 | **6,482 proven: equivalent** (7 min 30 s, 6 GB) |
-| the same netlist with one AND cell changed into an OR (counter-test) | 4,319 | 6,482 | 6,481 proven, the one fed by that cell not: fails, as it must |
+| Final layout: master CI of 13 December 2026 (3f05747, run 49060262964, netlist md5 `73c0f013…`), against its own `ferisc.sv` (md5 `2cf0d3fa…`) | 4,447 of 4,447 (1 stored inverted) | 6,738 | **6,738 proven: equivalent** (9 min 40 s) |
+| The same layout as signed off on the build machine (v123, its own `ferisc.sv`) | 4,447 of 4,447 | 6,738 | **6,738 proven: equivalent** |
+| The final netlist with one AND cell of the core changed into an OR (counter-test) | 4,447 | 6,738 | 6,734 proven; the 4 fed by that cell (`A_DIN[6]` of the four program SRAMs) not: fails, as it must |
+| CI run of 6 December 2026 (v88 design) | 4,319 of 4,319 | 6,482 | 6,482 proven: equivalent (7 min 30 s, 6 GB) |
 
 A wrong pairing can only make the proof fail. What it trusts: the liberty
 functions of the cells, Yosys's FSM re-encoding of those two state
@@ -208,10 +227,6 @@ of `.github/workflows/ci.yaml`).
   the inputs are asynchronous, so a synchroniser may legally capture one
   cycle earlier or later than the RTL. Timing is covered by static analysis
   instead.
-- **Netlist equivalence of the final layout.** `make gl-equiv` proved the
-  netlist of the 6 December CI run equivalent; it is to be run on the
-  final layout's netlist with that run's `src/` (Spade's net names change
-  from build to build). The gate-level lockstep covers it in simulation.
 - **The whole chip in one proof.** Each block is proved against its
   document with the blocks around it cut out, and the proofs meet at the
   same interfaces; the chip as one piece rests on the whole-chip tests.
