@@ -305,6 +305,8 @@ fn swd_dp_reads_and_writes() -> TestResult {
         },
     );
     h.exec(1, instr!(set(pins, 0)));
+    // SWCLK and SWDIO, also decoded by sigrok (common.rs).
+    let lines = capture(&mut h, vec![output(0), line(0)]);
     h.enable(0b10);
 
     let write = |h: &mut Harness<'_>, bits: u8, data: u32| {
@@ -357,5 +359,17 @@ fn swd_dp_reads_and_writes() -> TestResult {
         log.borrow()
     );
     assert_eq!(transaction(&mut h, 0x0, None), (0b001, Some(IDCODE)));
+    h.ticks(100);
+    let got = sigrok("swd", &lines.borrow(), 1_000_000, "swd:swclk=0:swdio=1", "swd");
+    // The decoder follows the line resets, the switch from JTAG, and each
+    // request, acknowledge and data word (it checks the parities).
+    let expected = [
+        "LINERESET", "JTAG->SWD", "LINERESET",
+        "IDCODE", "OK", "0x2ba01477",
+        "W CTRL/STAT", "OK", "0x50000000",
+        "R CTRL/STAT", "OK", "0x50000000",
+        "IDCODE", "OK", "0x2ba01477",
+    ];
+    assert_eq!(got, expected);
     Ok(())
 }

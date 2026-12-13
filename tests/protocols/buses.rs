@@ -749,6 +749,7 @@ fn smbus_with_pec() -> TestResult {
         h.exec(0, instr!(set(pins, 0)));
         h.exec(0, instr!(set(pindirs, 0)));
         h.external = Some(Box::new(smbus_device(0x5A, [[0x11, 0x22], [0, 0], [0, 0], [0, 0]], writes.clone())));
+        let lines = capture(&mut h, vec![line(0), line(1)]);
         h.enable(1);
         let mut got = Vec::new();
         let mut run = |h: &mut Harness<'_>, words: Vec<u32>| {
@@ -778,6 +779,22 @@ fn smbus_with_pec() -> TestResult {
         assert_eq!(writes.borrow()[0], [0xB4, 0x02, 0x34, 0x12, smbus::pec(&[0xB4, 0x02, 0x34, 0x12])]);
         // The SMBus specification's example: CRC-8 of "123456789" is 0xF4.
         assert_eq!(smbus::pec(b"123456789"), 0xF4);
+        // The same transactions read by sigrok's I2C decoder, PEC bytes
+        // included (the controller keeps writing after a NACK: stopping is
+        // the host's choice).
+        let got = sigrok("smbus", &lines.borrow(), 1_000_000, "i2c:sda=0:scl=1", "i2c=start:repeat-start:stop:ack:nack:address-read:address-write:data-read:data-write");
+        let pec = |b: &[u8]| format!("{:02X}", smbus::pec(b));
+        let expected = [
+            "Start", "Write", "Address write: 5A", "ACK", "Data write: 02", "ACK", "Data write: 34", "ACK", "Data write: 12", "ACK",
+            &format!("Data write: {}", pec(&[0xB4, 0x02, 0x34, 0x12])), "ACK", "Stop",
+            "Start", "Write", "Address write: 5A", "ACK", "Data write: 02", "ACK", "Start repeat", "Read", "Address read: 5A", "ACK",
+            "Data read: 34", "ACK", "Data read: 12", "ACK", &format!("Data read: {}", pec(&[0xB4, 0x02, 0xB5, 0x34, 0x12])), "NACK", "Stop",
+            "Start", "Write", "Address write: 5A", "ACK", "Data write: 00", "ACK", "Start repeat", "Read", "Address read: 5A", "ACK",
+            "Data read: 11", "ACK", "Data read: 22", "ACK", &format!("Data read: {}", pec(&[0xB4, 0x00, 0xB5, 0x11, 0x22])), "NACK", "Stop",
+            "Start", "Write", "Address write: 33", "NACK", "Data write: 00", "NACK", "Data write: 01", "NACK",
+            &format!("Data write: {}", pec(&[0x66, 0x00, 0x01])), "NACK", "Stop",
+        ];
+        assert_eq!(got, expected);
     })
 }
 
@@ -794,12 +811,23 @@ fn microwire_eeprom_read() -> TestResult {
         let pins = Pins { out_base: 8, side_base: 9, in_base: 8, ..Pins::default() };
         h.configure(0, &program, SmSetup { clkdiv: 1, pins });
         h.external = Some(Box::new(eeprom_93c46(memory)));
+        let lines = capture(&mut h, vec![output(0), output(1), input(0)]);
         h.enable(1);
         for address in [0u16, 0x2A, 63, 7] {
             h.write(reg::txf(0), microwire::read(address, 6));
             h.ticks(26 * 12 + 60);
             assert_eq!(microwire::data(h.read(reg::rxf(0))), memory[usize::from(address)], "address {address}");
         }
+        // sigrok's Microwire decoder needs a chip select line, which this
+        // test leaves to the host: the frames as 26-bit SPI mode 0 words
+        // (start bit, opcode, address, then the dummy 0 and the data).
+        let addresses = [0u16, 0x2A, 63, 7];
+        let a = sigrok("microwire", &lines.borrow(), 1_000_000, "spi:mosi=0:clk=1:miso=2:wordsize=26", "spi=mosi-data");
+        let sent: Vec<String> = addresses.iter().map(|&x| format!("{:X}", microwire::read(x, 6) >> 6)).collect();
+        assert_eq!(a, sent);
+        let b = sigrok("microwire", &lines.borrow(), 1_000_000, "spi:mosi=0:clk=1:miso=2:wordsize=26", "spi=miso-data");
+        let read: Vec<String> = addresses.iter().map(|&x| format!("{:X}", 0x3FE_0000 | u32::from(memory[usize::from(x)]))).collect();
+        assert_eq!(b, read);
     })
 }
 

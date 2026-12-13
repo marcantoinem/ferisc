@@ -95,6 +95,7 @@ fn pwm_levels() -> TestResult {
         let pins = Pins { set_base: 8, ..Pins::default() };
         h.configure(0, &program, SmSetup { clkdiv: 0, pins });
         let line = record(&mut h, |chip| out_pin(chip, 0));
+        let pwm_line = capture(&mut h, vec![output(0)]);
         let p = 20u32;
         h.write(reg::txf(0), p);
         h.enable(1);
@@ -120,6 +121,19 @@ fn pwm_levels() -> TestResult {
             assert_eq!(pwm::period(4 * p + 8), p);
             assert_eq!(pwm::level(4 * level + 6), level);
         }
+        // sigrok's duty cycles, once each level has settled (a level is
+        // taken at the end of a period, so one period in between mixes the
+        // old and the new level; above the period the line stays low and
+        // sigrok sees no period).
+        let got = sigrok("pwm", &pwm_line.borrow(), 1_000_000, "pwm:data=0", "pwm=duty-cycle");
+        let mut settled: Vec<String> = Vec::new();
+        for w in got.windows(3) {
+            if w[0] == w[1] && w[1] == w[2] && settled.last() != Some(&w[0]) {
+                settled.push(w[0].clone());
+            }
+        }
+        let duty = |level: u32| format!("{:.6}%", 100.0 * f64::from(4 * level + 6) / f64::from(4 * p + 8));
+        assert_eq!(settled, [duty(5), duty(0), duty(p), duty(13)]);
     })
 }
 
@@ -136,11 +150,17 @@ fn clock_square_and_bursts() -> TestResult {
         let lines = Rc::new(RefCell::new(Vec::new()));
         let sink = lines.clone();
         h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push((out_pin(chip, 0), out_pin(chip, 1)))));
+        let clk = capture(&mut h, vec![output(0)]);
         h.enable(0b11);
         h.write(reg::txf(1), 4);
         h.ticks(200);
         h.write(reg::txf(1), 0);
         h.ticks(100);
+        // High 2 steps, low 3, 2 clocks a step: sigrok sees a 40 % duty
+        // cycle and a 10-sample period throughout.
+        let got = sigrok("clock_square", &clk.borrow(), 1_000_000, "pwm:data=0", "pwm=duty-cycle:period");
+        assert!(got.len() > 20, "{got:?}");
+        assert!(got.chunks(2).all(|c| c == ["40.000000%", "10.0 μs"]), "{got:?}");
         let l = lines.borrow().clone();
         let sq = runs(&l.iter().map(|x| x.0).collect::<Vec<_>>());
         assert!(sq[1..sq.len() - 1].iter().all(|r| r.1 == if r.0 { 4 } else { 6 }), "square {sq:?}");

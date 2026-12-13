@@ -272,6 +272,7 @@ fn rs485_driver_enable() -> TestResult {
         let lines = Rc::new(RefCell::new(Vec::new()));
         let sink = lines.clone();
         h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push((out_pin(chip, 0), out_pin(chip, 1)))));
+        let wire = capture(&mut h, vec![output(0), output(1)]);
         h.enable(1);
         // Three bytes back to back, a pause, then one byte.
         for b in [0x41u32, 0x00, 0xFF] {
@@ -285,6 +286,10 @@ fn rs485_driver_enable() -> TestResult {
         let de: Vec<bool> = l.iter().map(|x| x.1).collect();
         let frames = uart_frames(&di, 16, 8, 1);
         assert_eq!(frames, [(0x41, true), (0x00, true), (0xFF, true), (0x5A, true)]);
+        // DI read by sigrok's UART decoder (8 steps of 2 clocks a bit, so a
+        // sample rate of 16 x 115,200).
+        let got = sigrok("rs485", &wire.borrow(), 1_843_200, "uart:rx=0:baudrate=115200", "uart=rx-data");
+        assert_eq!(got, ["41", "00", "FF", "5A"]);
         // DE: two pulses, high from the first start bit to the end of the
         // last stop bit.
         let r = runs(&de);
@@ -498,6 +503,7 @@ fn sdi12_measurement() -> TestResult {
         h.configure(1, &rx, SmSetup { clkdiv: 1, pins });
         h.exec(0, instr!(set(pins, 0)));
         h.external = Some(Box::new(sdi12_sensor(16, "00011\r\n", commands.clone())));
+        let wire = capture(&mut h, vec![line(0)]);
         h.enable(0b11);
         h.write(reg::txf(0), sdi12::BREAK);
         h.ticks(20 * 16);
@@ -512,6 +518,12 @@ fn sdi12_measurement() -> TestResult {
         // The receiver reads the command go by, then the answer.
         assert_eq!(text, "0M!00011\r\n");
         assert_eq!(h.read(reg::IRQ) >> 4 & 1, 1, "the break is a framing error");
+        // The line as sigrok reads SDI-12 (1200 baud 7E1, inverted): the
+        // break, then the command and the answer, parity checked.
+        let got = sigrok("sdi12", &wire.borrow(), 19_200, "uart:rx=0:baudrate=1200:data_bits=7:parity=even:invert_rx=yes", "uart=rx-data:rx-break:rx-warnings");
+        let mut expected: Vec<String> = ["00", "Frame error", "Break condition"].map(String::from).to_vec();
+        expected.extend(b"0M!00011\r\n".iter().map(|b| format!("{b:02X}")));
+        assert_eq!(got, expected);
     })
 }
 
@@ -543,6 +555,7 @@ fn crsf_rc_channels() -> TestResult {
         h.exec(0, instr!(set(pins, 1)));
         loopback(&mut h);
         let line = record(&mut h, |chip| out_pin(chip, 0));
+        let wire = capture(&mut h, vec![output(0)]);
         h.enable(0b11);
         let mut got = Vec::new();
         let words: Vec<u32> = frame.iter().map(|&b| u32::from(b)).collect();
@@ -574,6 +587,10 @@ fn crsf_rc_channels() -> TestResult {
         let (first, last) = (starts[0], starts[25]);
         let per_bit = (last - first) as f64 / 250.0;
         assert!((per_bit - 142.857).abs() < 0.2, "{per_bit} clocks a bit");
+        // At the real rate: sigrok reads the frame at exactly 420,000 baud
+        // from samples at 60 MHz (the fractional divider), with no warning.
+        let s = sigrok("crsf", &wire.borrow(), 60_000_000, "uart:rx=0:baudrate=420000", "uart=rx-data:rx-warnings");
+        assert_eq!(s, frame.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>());
     })
 }
 

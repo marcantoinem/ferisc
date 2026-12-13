@@ -106,3 +106,69 @@ pub(crate) fn loopback(h: &mut Harness<'_>) {
         drive(chip, 0, level);
     }));
 }
+
+// ------------------------------------------------------------------ sigrok
+//
+// Some tests also hand their pins to sigrok's protocol decoders
+// (libsigrokdecode through `sigrok-cli`, in `nix develop .#sim`), which
+// share no code with ferisc or with the device models here: the same
+// lines, read by an independent implementation of the protocol. The other
+// decoders are in tests/sigrok.rs.
+
+/// One logic channel of a capture (up to 16).
+pub(crate) type Probe = Box<dyn Fn(&Chip<'_>) -> bool>;
+
+/// Output GPIO `8 + n`.
+pub(crate) fn output(n: u8) -> Probe {
+    Box::new(move |chip| out_pin(chip, n))
+}
+
+/// Input GPIO `8 + n`, as the chip sees it.
+pub(crate) fn input(n: u8) -> Probe {
+    Box::new(move |chip| chip.ui_in >> (3 + n) & 1 == 1)
+}
+
+/// Bidirectional GPIO `n` (0 to 7) as the chip sees it: what the device
+/// models put on `uio_in` is the level of the line.
+pub(crate) fn line(n: u8) -> Probe {
+    Box::new(move |chip| chip.uio_in >> n & 1 == 1)
+}
+
+/// Records `probes` (sigrok channels 0 up) after every rising edge, next
+/// to any monitor the test already has.
+pub(crate) fn capture(h: &mut Harness<'_>, probes: Vec<Probe>) -> Rc<RefCell<Vec<u16>>> {
+    let samples = Rc::new(RefCell::new(Vec::new()));
+    let sink = samples.clone();
+    let mut previous = h.monitor.take();
+    h.monitor = Some(Box::new(move |chip, cycle| {
+        if let Some(m) = previous.as_mut() {
+            m(chip, cycle);
+        }
+        let word = probes.iter().enumerate().fold(0u16, |b, (i, p)| b | u16::from(p(chip)) << i);
+        sink.borrow_mut().push(word);
+    }));
+    samples
+}
+
+/// Runs `sigrok-cli` on a capture with the decoder stack `decoders` and
+/// returns the text of the annotations `annotations` selects, in order.
+pub(crate) fn sigrok(name: &str, samples: &[u16], samplerate: u64, decoders: &str, annotations: &str) -> Vec<String> {
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("sigrok");
+    std::fs::create_dir_all(&dir).expect("capture directory");
+    let file = dir.join(format!("{name}.bin"));
+    let bytes: Vec<u8> = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
+    std::fs::write(&file, bytes).expect("capture file");
+    let input = format!("binary:numchannels=16:samplerate={samplerate}");
+    let out = std::process::Command::new("sigrok-cli")
+        .args(["-I", &input, "-i"])
+        .arg(&file)
+        .args(["-P", decoders, "-A", annotations])
+        .output()
+        .expect("sigrok-cli: run the tests in `nix develop .#sim`");
+    assert!(out.status.success(), "sigrok-cli: {}", String::from_utf8_lossy(&out.stderr));
+    let text = String::from_utf8(out.stdout).expect("UTF-8 annotations");
+    if std::env::var_os("SIGROK_SHOW").is_some() {
+        println!("{name}:\n{text}");
+    }
+    text.lines().map(|l| l.split_once(": ").map_or(l, |x| x.1).to_string()).collect()
+}

@@ -38,6 +38,8 @@ fn shift_register_chains() -> TestResult {
             clk165 = c;
             drive(chip, 0, reg165 >> 15 & 1 == 1);
         }));
+        // SER, SRCLK and RCLK, then QH and the 165's CLK, for sigrok.
+        let lines = capture(&mut h, vec![output(0), output(1), output(2), crate::common::input(0), output(4)]);
         h.enable(0b11);
         for v in [0xA5C3u32, 0x0001, 0x8000] {
             h.write(reg::txf(0), v << 16);
@@ -46,6 +48,11 @@ fn shift_register_chains() -> TestResult {
         h.ticks(400);
         assert_eq!(*latched.borrow(), [0xA5C3, 0x0001, 0x8000], "74HC595 outputs");
         assert_eq!(h.read(reg::rxf(1)), u32::from(parallel), "74HC165 inputs");
+        // Both chains read as 16-bit SPI words by sigrok.
+        let a = sigrok("hc595", &lines.borrow(), 1_000_000, "spi:mosi=0:clk=1:wordsize=16", "spi=mosi-data");
+        assert_eq!(a, ["A5C3", "01", "8000"]);
+        let b = sigrok("hc165", &lines.borrow(), 1_000_000, "spi:miso=3:clk=4:wordsize=16", "spi=miso-data");
+        assert_eq!(b, ["BEEF"]);
     })
 }
 
@@ -62,6 +69,7 @@ fn hd44780_display() -> TestResult {
         h.configure(0, &program, SmSetup { clkdiv: 14, pins });
         // The controller latches RS and the nibble as E falls.
         let mut e = false;
+        let lines = capture(&mut h, vec![output(5), output(0), output(1), output(2), output(3), output(4)]);
         h.external = Some(Box::new(move |chip, cycle| {
             let now = out_pin(chip, 5);
             if e && !now {
@@ -94,6 +102,11 @@ fn hd44780_display() -> TestResult {
             assert!(us(pair[0].2, pair[1].2) >= need, "{:02x} then {:02x}", pair[0].1, pair[1].1);
         }
         assert!(us(w[3].0, w[5].0) >= 100);
+        // sigrok's parallel bus decoder, latching D4..D7 and RS (bit 4) as
+        // E falls, sees the same nibbles.
+        let got = sigrok("hd44780", &lines.borrow(), 60_000_000, "parallel:clk=0:d0=1:d1=2:d2=3:d3=4:d4=5:clock_edge=falling", "parallel=item");
+        let expected: Vec<String> = w.iter().map(|x| format!("{:02x}", u8::from(x.1) << 4 | x.2)).collect();
+        assert_eq!(got, expected);
     })
 }
 
@@ -129,6 +142,8 @@ fn apa102_and_max7219() -> TestResult {
             }
             (mck, load) = (m, l);
         }));
+        // The APA102 lines and the MAX7219's DIN, CLK and LOAD, for sigrok.
+        let lines = capture(&mut h, vec![output(0), output(1), output(2), output(3), output(4)]);
         h.enable(0b11);
         let words = apa102::frames(&colours);
         let mut setup = max7219::init(true, 8).to_vec();
@@ -141,6 +156,14 @@ fn apa102_and_max7219() -> TestResult {
         assert_eq!(frames, [0, 0xFF00_00FF, 0xE4FF_8000, 0]);
         let regs: Vec<(u8, u8)> = latched.borrow().iter().map(|&w| ((w >> 8) as u8, w as u8)).collect();
         assert_eq!(regs, [(0x0F, 0), (0x0B, 7), (0x09, 0xFF), (0x0A, 8), (0x0C, 1), (1, 1), (2, 2), (3, 3)]);
+        // sigrok has no APA102 decoder (its rgb_led_spi one is for 3-byte
+        // LEDs): the frames as 32-bit SPI words. Its MAX7219 decoder reads
+        // the registers, LOAD acting as an active-low chip select.
+        let a = sigrok("apa102", &lines.borrow(), 1_000_000, "spi:mosi=0:clk=1:wordsize=32", "spi=mosi-data");
+        assert_eq!(a, ["00", "FF0000FF", "E4FF8000", "00"]);
+        let b = sigrok("max7219", &lines.borrow(), 1_000_000, "spi:mosi=2:clk=3:cs=4,max72xx", "max72xx");
+        let expected = ["Scan limit: 8", "Decode: 0b11111111", "Intensity: 8", "Shutdown: off", "Digit 1: 01", "Digit 2: 02", "Digit 3: 03"];
+        assert_eq!(b, expected);
     })
 }
 

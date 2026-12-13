@@ -325,9 +325,20 @@ fn ps2_keyboard_frames() -> TestResult {
         let (data, clk) = wave[((cycle - start).min(length - 1)) as usize];
         chip.ui_in = (chip.ui_in & !0b1_1000) | u8::from(data) << 3 | u8::from(clk) << 4;
     }));
+    let lines = capture(&mut h, vec![input(1), input(0)]);
     h.enable(0b100);
     h.ticks(length as usize + 100);
     let words: Vec<u32> = (0..4).map(|_| h.read(reg::rxf(2))).collect();
+    // sigrok reads the same frames from the same lines, and the same
+    // parity error. It has no notion of a frame cut short, so it takes the
+    // two cut short (and the gap after them) for one frame with a bad
+    // parity, which the receiver drops.
+    let got = sigrok("ps2_rx", &lines.borrow(), 60_000_000, "ps2:clk=0:data=1", "ps2=word:parity-err");
+    let expected = [
+        "Data: 1c", "Data: f0", "Data: 1c", "Data: 5a", "Parity error",
+        "Data: ad", "Parity error", "Data: 2d",
+    ];
+    assert_eq!(got, expected);
     let decoded: Vec<_> = words.iter().map(|&w| ps2::decode(w)).collect();
     assert_eq!(
         decoded,
@@ -439,9 +450,14 @@ fn dht22_reading() -> TestResult {
         h.exec(0, instr!(set(pins, 0)));
         h.exec(0, instr!(set(pindirs, 0)));
         h.external = Some(Box::new(dht_sensor(bytes, 60, 60 * 900)));
+        let lines = capture(&mut h, vec![line(0)]);
         h.enable(1);
         h.write(reg::txf(0), 0);
         h.ticks(60 * (1100 + 200 + 40 * 130 + 200));
+        // The whole exchange (start, response, 40 bits) as sigrok reads it.
+        let got = sigrok("dht22", &lines.borrow(), 60_000_000, "am230x:sda=0", "am230x=start:response:humidity:temperature:checksum:end");
+        let expected = ["Start", "Response", "Humidity: 65.3 %", "Temperature: -10.1 °C", "Checksum: OK", "End"];
+        assert_eq!(got, expected);
         let words = read_words(&mut h, 0, 2);
         let got = dht::decode([words[0], words[1]]).expect("checksum");
         assert_eq!(got, bytes);

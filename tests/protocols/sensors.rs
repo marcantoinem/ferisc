@@ -352,6 +352,7 @@ fn max31855_thermocouple() -> TestResult {
             let w = words.get(n / 32).copied().unwrap_or(0);
             drive(chip, 0, w >> (31 - n % 32) & 1 == 1);
         }));
+        let lines = capture(&mut h, vec![output(1), input(0)]);
         h.enable(1);
         for _ in 0..3 {
             h.write(reg::txf(0), 0);
@@ -359,5 +360,8 @@ fn max31855_thermocouple() -> TestResult {
         h.ticks(3 * 32 * 14 + 100);
         let got: Vec<_> = read_words(&mut h, 0, 3).into_iter().map(max31855::decode).collect();
         assert_eq!(got, [Ok(hot), Ok(cold), Err(Fault { short_vcc: false, short_gnd: false, open: true })]);
+        // The words on MISO, as sigrok's SPI decoder reads them.
+        let s = sigrok("max31855", &lines.borrow(), 1_000_000, "spi:clk=0:miso=1:wordsize=32", "spi=miso-data");
+        assert_eq!(s, words.map(|w| format!("{w:X}")));
     })
 }
