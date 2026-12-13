@@ -200,6 +200,7 @@ fn uart_frames_with_parity() -> TestResult {
             drive(chip, 0, level);
         }));
         let line = record(&mut h, |chip| out_pin(chip, 0));
+        let wire = capture(&mut h, vec![output(0)]);
         for b in bytes {
             h.write(reg::txf(0), uart::with_parity(b, 8, Parity::Even));
         }
@@ -218,6 +219,10 @@ fn uart_frames_with_parity() -> TestResult {
         assert_eq!(uart::check_parity(0x100, 8, Parity::Even), None);
         assert_eq!(uart::check_parity(0x100, 8, Parity::Odd), Some(0));
         assert_eq!(h.read(reg::IRQ) & 1 << 4, 0, "no framing error");
+        // sigrok reads 8E2 on the same line (2 clocks a step, 8 steps a
+        // bit), parity and stop bits checked, no warning.
+        let s = sigrok("uart_8e2", &wire.borrow(), 1_843_200, "uart:rx=0:baudrate=115200:parity=even:stop_bits=2", "uart=rx-data:rx-warnings");
+        assert_eq!(s, bytes.map(|b| format!("{b:02X}")));
     })
 }
 
@@ -335,6 +340,7 @@ fn sbus_frames() -> TestResult {
             drive(chip, 0, level);
         }));
         let line = record(&mut h, |chip| out_pin(chip, 0));
+        let wire = capture(&mut h, vec![output(0)]);
         h.enable(0b11);
         let words: Vec<u32> = frame.iter().map(|&b| sbus::word(b)).collect();
         let mut got = Vec::new();
@@ -355,6 +361,12 @@ fn sbus_frames() -> TestResult {
         assert_eq!(ch, channels);
         assert_eq!(flags, 0b1001);
         assert_eq!(h.read(reg::IRQ) >> 4 & 1, 0, "no framing error");
+        // The receiver and sigrok's S.BUS decoder read the same line alike.
+        let s = sigrok("sbus_rx", &wire.borrow(), 2_000_000, "uart:rx=0:baudrate=100000:parity=even:stop_bits=2:invert_rx=yes,sbus_futaba", "sbus_futaba");
+        let mut seen = vec!["0x0f".to_string()];
+        seen.extend(channels.iter().map(|c| c.to_string()));
+        seen.extend(["1", "0", "0", "1", "0x00"].map(String::from));
+        assert_eq!(s, seen);
         // On the wire: inverted 8E2, a start bit high for 10 steps.
         let first = runs(&line.borrow()).iter().find(|r| r.0).map(|r| r.1);
         assert_eq!(first, Some(20), "start bit of byte 0x0F: high, then data bit 0 low");
@@ -431,6 +443,7 @@ fn dmx512_receiver() -> TestResult {
         h.configure(1, &rx, SmSetup { clkdiv: 1, pins });
         h.exec(0, instr!(set(pins, 1)));
         loopback(&mut h);
+        let wire = capture(&mut h, vec![output(0)]);
         h.enable(0b11);
         let packets = [[0u32, 255, 128, 1], [0x17, 0, 0x55, 0xAA]];
         let mut got = Vec::new();
@@ -447,6 +460,14 @@ fn dmx512_receiver() -> TestResult {
             .flat_map(|p| std::iter::once(dmx512::BREAK).chain(p.iter().map(|&s| s << 24)))
             .collect();
         assert_eq!(got, expected);
+        // The receiver and sigrok's DMX512 decoder read the same line alike.
+        let decoders = "uart:rx=0:baudrate=250000:stop_bits=2,dmx512:format=hex:show_zero=yes";
+        let s = sigrok("dmx512_rx", &wire.borrow(), 2_000_000, decoders, "dmx512=startcode:chan_data:break:error");
+        // (It shows the slots of start code 0 only.)
+        let mut seen = vec!["BREAK".to_string(), "STARTCODE 00".to_string()];
+        seen.extend(packets[0][1..].iter().enumerate().map(|(i, s)| format!("CHANNEL {}: {s:02X}", i + 1)));
+        seen.extend(["BREAK".to_string(), "STARTCODE 17".to_string()]);
+        assert_eq!(s, seen);
     })
 }
 
