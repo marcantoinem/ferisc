@@ -3,7 +3,7 @@ VIVADO ?= vivado
 CARGO ?= cargo
 SURFER ?= surfer
 
-.PHONY: all build test formal waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gds gds-check clean
+.PHONY: all build test formal waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gl-equiv gds gds-check clean
 all: bitstream
 
 build:
@@ -24,6 +24,13 @@ tt-lockstep: tt-sources
 # The routed netlist against the RTL: NETLIST=path/to/final/nl/....nl.v
 gl-lockstep:
 	$(MAKE) -C test/lockstep gl-seeds
+
+# The routed netlist against the RTL, formally (scripts/gl_equiv/README.md):
+# NETLIST=.../final/nl/....nl.v LIBERTY=.../sg13cmos5l_stdcell_typ_1p20V_25C.lib
+# [RTL_DIR=the src/ of the hardening run (ferisc.sv as hardened)]
+gl-equiv:
+	@test -n "$(NETLIST)" -a -n "$(LIBERTY)" || { echo 'Usage: make gl-equiv NETLIST=... LIBERTY=... [RTL_DIR=run/src]' >&2; exit 1; }
+	RTL_DIR="$(RTL_DIR)" bash scripts/gl_equiv/run.sh "$(NETLIST)" "$(LIBERTY)"
 
 # Formal proofs of the FIFO (flop and latch RAM), the CRC, the clock divider and the bit helpers: formal/README.md
 # (Spade numbers the FIFO module after its generics: formal/fifo_held.vh
