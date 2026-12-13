@@ -1203,6 +1203,7 @@ fn em4100_rfid_tags() -> TestResult {
             let level = out_pin(chip, 0);
             drive(chip, 0, level);
         }));
+        let line = capture(&mut h, vec![output(0)]);
         h.enable(0b11);
         let mut got = Vec::new();
         let words = [em4100::words(0x01, 0x0012_3456, 3), em4100::words(0xA5, 0xDEAD_BEEF, 3)].concat();
@@ -1223,6 +1224,11 @@ fn em4100_rfid_tags() -> TestResult {
         assert!(tags.len() >= 4, "{tags:x?}");
         assert!(tags.iter().all(|&t| t == (0x01, 0x0012_3456) || t == (0xA5, 0xDEAD_BEEF)), "{tags:x?}");
         assert!(tags.contains(&(0x01, 0x0012_3456)) && tags.contains(&(0xA5, 0xDEAD_BEEF)));
+        // sigrok's EM4100 decoder: 64 coil periods of 125 kHz a bit (32
+        // clocks here).
+        let got = sigrok("em4100", &line.borrow(), 62_500, "em4100:data=0:polarity=active-low", "em4100=tag:rowparity-err:colparity-err");
+        let (a, b) = ("Tag: 0100123456", "Tag: A5DEADBEEF");
+        assert_eq!(got[..5], [a, a, a, b, b], "{got:?}");
         // A known frame: version 0x01, serial 0x00123456.
         let f = em4100::frame(0x01, 0x0012_3456);
         assert_eq!(f[9..14], [false, false, false, false, false], "row 0: 0, even parity");
@@ -1237,13 +1243,13 @@ fn qi_power_receiver_packets() -> TestResult {
     // spdif::tx in bi-phase (bmc::encode), read by bmc::rx; half bits of 8
     // clocks instead of 250 us.
     let packets: [(u8, Vec<u8>); 3] = [(qi::SIGNAL_STRENGTH, vec![0x80]), (qi::CONTROL_ERROR, vec![(-3i8) as u8]), (qi::RECEIVED_POWER, vec![0x40])];
-    let mut bits = vec![false; 4];
+    // The line rests low for 32 bit times between packets.
+    let mut words = bmc::encode(&[false; 4]);
     for (header, message) in &packets {
-        bits.extend(qi::bits(*header, message, 11));
-        bits.extend([true; 8]);
+        words.extend(bmc::encode(&qi::bits(*header, message, 11)));
+        words.extend([0, 0]);
     }
-    bits.extend([false; 64]);
-    let words = bmc::encode(&bits);
+    words.extend(bmc::encode(&[false; 64]));
     let (tx, rx) = (spdif::tx(), bmc::rx(8));
     with_chip(|mut h| {
         h.load_into(0b01, &tx);
@@ -1252,6 +1258,7 @@ fn qi_power_receiver_packets() -> TestResult {
         h.configure(0, &tx, SmSetup { clkdiv: 7, pins });
         h.configure(1, &rx, SmSetup { clkdiv: 0, pins });
         loopback(&mut h);
+        let line = capture(&mut h, vec![output(0)]);
         h.set_quad(true);
         h.enable(0b11);
         let mut got = Vec::new();
@@ -1261,5 +1268,8 @@ fn qi_power_receiver_packets() -> TestResult {
             drain(&mut h, 1, &mut got);
         }
         assert_eq!(qi::decode(&bmc::bits(&got)), packets.to_vec());
+        // sigrok's Qi decoder: 2 kbit/s, a half bit of 8 clocks.
+        let got = sigrok("qi", &line.borrow(), 32_000, "qi:qi=0", "qi=packet-data:packet-checksum-ok:packet-checksum-err");
+        assert_eq!(got, ["Signal Strength: 128", "Checksum OK", "Control Error: -3", "Checksum OK", "Received Power: 64", "Checksum OK"]);
     })
 }

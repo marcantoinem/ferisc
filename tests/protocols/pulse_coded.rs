@@ -1001,8 +1001,12 @@ fn morse_code_keying() -> TestResult {
     use programs::morse;
     with_chip(|mut h| {
         let text = "CQ DE FERISC 73";
+        let key = capture(&mut h, vec![output(0)]);
         let runs = crate::infrared::key_line(&mut h, &morse::words(text), 64);
         assert_eq!(morse::decode(&runs, 64), text);
+        // sigrok's morse decoder, a 100 ms unit (64 clocks).
+        let got = sigrok("morse", &key.borrow(), 640, "morse:data=0:timeunit=0.1", "morse=word");
+        assert_eq!(got, ["cq", "de", "ferisc", "73"]);
         // SOS: three dots, three dashes, three dots.
         let sos: String = morse::encode("SOS").iter().map(|&on| if on { '#' } else { '_' }).collect();
         assert_eq!(sos, "#_#_#___###_###_###___#_#_#");

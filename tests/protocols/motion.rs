@@ -259,6 +259,7 @@ fn xy2_100_galvo_frames() -> TestResult {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { out_base: 9, side_base: 8, ..Pins::default() } });
         let lines = record(&mut h, |chip| chip.uo_out & 1 == 1);
+        let pads = capture(&mut h, (0..4).map(output).collect());
         // The scanner reads SYNC, X and Y as CLOCK falls.
         let frames = Rc::new(RefCell::new(Vec::new()));
         let sink = frames.clone();
@@ -293,5 +294,14 @@ fn xy2_100_galvo_frames() -> TestResult {
         // CLOCK: 15 clocks high, 15 low while frames go out.
         let r = runs(&lines.borrow());
         assert!(r[1..r.len() - 1].iter().all(|&(_, n)| n == 15), "{:?}", &r[..6]);
+        // sigrok's XY2-100 decoder on each axis.
+        for (name, data) in [("xy2_x", 2), ("xy2_y", 3)] {
+            let got = sigrok(name, &pads.borrow(), 60_000_000, &format!("xy2-100:clk=0:sync=1:data={data}"), "xy2-100=position:parity:warning");
+            let expected: Vec<String> = positions
+                .iter()
+                .flat_map(|&(x, y)| ["OK".to_string(), (if data == 2 { x } else { y } as i16).to_string()])
+                .collect();
+            assert_eq!(got, expected, "{name}: parity, then the signed position");
+        }
     })
 }

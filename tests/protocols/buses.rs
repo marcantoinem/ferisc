@@ -1167,6 +1167,7 @@ fn nes_and_snes_gamepads() -> TestResult {
             let data = model.borrow_mut().clock(out_pin(chip, 0), out_pin(chip, 1));
             drive(chip, 0, data);
         }));
+        let pads = capture(&mut h, vec![output(0), input(0), output(1)]);
         for (program, bits, pressed) in [(&nes8, 8u8, 0b1001_0001u32), (&snes, 16, 0b0000_1101_0000_0110)] {
             h.load_into(0b01, program);
             h.configure(0, program, SmSetup { clkdiv: 4, pins: Pins { side_base: 8, in_base: 8, ..Pins::default() } });
@@ -1184,6 +1185,12 @@ fn nes_and_snes_gamepads() -> TestResult {
             assert_eq!(*latch_high.borrow(), 60, "latch pulse");
         }
         assert_eq!(pad.borrow().latches, 2);
+        // sigrok's NES gamepad decoder on its SPI decoder (steps of 5 clocks
+        // are 1 us).
+        let got = sigrok("nes", &pads.borrow(), 5_000_000, "spi:clk=0:miso=1:cpol=1:cpha=0,nes_gamepad", "nes_gamepad");
+        // It knows the NES names only: the SNES read is two NES bytes (Y and
+        // Select, then A, L and R in SNES terms).
+        assert_eq!(got, ["A + North + East", "B + Select", "A + Select + Start"]);
     })
 }
 
@@ -1243,6 +1250,7 @@ fn playstation_controller() -> TestResult {
         }));
         h.enable(0b01);
         h.ticks(50);
+        let pads = capture(&mut h, vec![output(1), output(0), input(0)]);
         // Selected now: CLK went high when the program started.
         {
             let mut p = pad.borrow_mut();
@@ -1257,6 +1265,10 @@ fn playstation_controller() -> TestResult {
         assert_eq!(pad.borrow().received, [0x01, 0x42, 0x00, 0x00, 0x00], "the pad got the poll LSB first");
         assert_eq!(bytes[1..3], [0x41, 0x5A]);
         assert_eq!(psx::buttons(&bytes), Some(0x4021), "Select, Start... as sent");
+        // sigrok's SPI decoder, mode 3, LSB first.
+        // Each byte: the pad's, then the console's.
+        let got = sigrok("psx", &pads.borrow(), 60_000_000, "spi:clk=0:mosi=1:miso=2:cpol=1:cpha=1:bitorder=lsb-first", "spi=mosi-data:miso-data");
+        assert_eq!(got, ["FF", "01", "41", "42", "5A", "00", "DE", "00", "BF", "00"]);
     })
 }
 

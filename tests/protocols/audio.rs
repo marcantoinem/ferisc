@@ -475,7 +475,24 @@ fn dcf77_time_signal() -> TestResult {
         bad[30 * 10 + 1] = !bad[30 * 10 + 1]; // an hour bit flipped
         levels.extend(bad.into_iter().map(u32::from));
         levels.extend([1; 20]);
+        // (sigrok reads the pulses, low here, as high ones.)
+        let line = capture(&mut h, vec![Box::new(|chip| !out_pin(chip, 0))]);
         let runs = crate::infrared::key_line(&mut h, &parallel::pack(1, &levels), 32);
+        // sigrok's DCF77 decoder (32 clocks are 100 ms).
+        let got = sigrok("dcf77", &line.borrow(), 320, "dcf77:data=0", "dcf77=minute:hour:hour-parity:day:day-of-week:month:year:date-parity:warning");
+        // It starts at the first minute mark, so from the second minute on;
+        // the flipped bit makes hour 13 an 11 with a bad parity.
+        let minute = |m: &str, h: &str, parity: &str, day: &str, weekday: &str, month: &str| {
+            [m, h, parity, day, weekday, month, "Year: 27", "Date parity: OK"].map(String::from).to_vec()
+        };
+        let july = ("Day: 14", "Day of week: 3 (Wednesday)", "Month: 7 (July)");
+        let expected = [
+            minute("Minutes: 0", "Hours: 0", "Hour parity: OK", "Day: 1", "Day of week: 5 (Friday)", "Month: 1 (January)"),
+            minute("Minutes: 42", "Hours: 13", "Hour parity: OK", july.0, july.1, july.2),
+            minute("Minutes: 42", "Hours: 11", "Hour parity: INVALID!", july.0, july.1, july.2),
+        ]
+        .concat();
+        assert_eq!(got, expected);
         let ms: Vec<(bool, u32)> = runs.iter().map(|&(l, c)| (l, c * 100 / 32)).collect();
         let got = dcf77::decode(&ms);
         assert_eq!(got, [Ok(first), Ok(second), Ok(summer), Err(dcf77::Error::Check)]);

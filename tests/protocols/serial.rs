@@ -865,11 +865,12 @@ fn arinc_429_words() -> TestResult {
     })
 }
 
-/// Sends frames of `bits` bits (data, plus a parity bit when there is one)
+/// Sends `frames` (`bits` data bits, the parity bit included, LSB first)
 /// from `uart::tx_frame` (SM0, GPIO 8) to `uart::rx_frame` (SM1), looped
 /// back, 8 steps a bit at `step_hz`; returns the frames received (at the
-/// bottom of each word) and whether a framing error came up.
-fn uart_link(h: &mut Harness<'_>, frames: &[u32], bits: u8, stop_bits: u8, step_hz: u64) -> (Vec<u32>, bool) {
+/// bottom of each word), whether a framing error came up, and the line
+/// (one sample a clock).
+fn uart_wire(h: &mut Harness<'_>, frames: &[u32], bits: u8, stop_bits: u8, step_hz: u64) -> (Vec<u32>, bool, Vec<u16>) {
     use programs::uart;
     let (tx, rx) = (uart::tx_frame(8, bits, stop_bits), uart::rx_frame(8, bits, 4));
     h.load_into(0b01, &tx);
@@ -879,6 +880,8 @@ fn uart_link(h: &mut Harness<'_>, frames: &[u32], bits: u8, stop_bits: u8, step_
     h.configure_at(1, &rx, step_hz, pins);
     h.exec(0, instr!(set(pins, 1)));
     loopback(h);
+    let before = h.monitor.take();
+    let line = capture(h, vec![output(0)]);
     h.enable(0b11);
     let mut got = Vec::new();
     feed(h, 0, frames, |h| drain(h, 1, &mut got));
@@ -889,7 +892,23 @@ fn uart_link(h: &mut Harness<'_>, frames: &[u32], bits: u8, stop_bits: u8, step_
     }
     let error = h.read(reg::IRQ) >> 4 & 1 == 1;
     h.enable(0);
-    (got.into_iter().map(|w| w >> (32 - u32::from(bits))).collect(), error)
+    h.monitor = before;
+    let line = line.take();
+    (got.into_iter().map(|w| w >> (32 - u32::from(bits))).collect(), error, line)
+}
+
+/// [`uart_wire`], with sigrok's `uart` decoder reading the line: 9-bit
+/// frames as 8E1 (the parity checked), others as plain data bits.
+fn uart_link(h: &mut Harness<'_>, frames: &[u32], bits: u8, stop_bits: u8, step_hz: u64) -> (Vec<u32>, bool) {
+    let (got, error, line) = uart_wire(h, frames, bits, stop_bits, step_hz);
+    let baud = step_hz / 8;
+    let format = if bits == 9 { "data_bits=8:parity=even".to_string() } else { format!("data_bits={bits}") };
+    let decoder = format!("uart:rx=0:baudrate={baud}:{format}:stop_bits={stop_bits}");
+    let decoded = sigrok(&format!("uart_link_{baud}_{bits}"), &line, 60_000_000, &decoder, "uart=rx-data:rx-warnings");
+    let mask = if bits == 9 { 0xFF } else { (1u32 << bits) - 1 };
+    let expected: Vec<String> = frames.iter().map(|f| format!("{:02X}", f & mask)).collect();
+    assert_eq!(decoded, expected, "sigrok's uart at {baud} baud");
+    (got, error)
 }
 
 /// Bytes through an 8N1 link at `baud`.
@@ -979,8 +998,15 @@ fn swo_itm_trace() -> TestResult {
     stream.extend(itm::stimulus(5, 0xDEAD_BEEF, 4));
     stream.extend(itm::stimulus(31, 0x1234, 2));
     with_chip(|mut h| {
-        let got = uart_bytes(&mut h, &stream, 2_000_000);
+        let frames: Vec<u32> = stream.iter().map(|&b| u32::from(b)).collect();
+        let (got, error, line) = uart_wire(&mut h, &frames, 8, 1, 16_000_000);
+        assert!(!error);
+        let got: Vec<u8> = got.into_iter().map(|w| w as u8).collect();
         assert_eq!(got, stream);
+        // sigrok's ITM decoder on its UART decoder (it prints the text of
+        // port 0 only after 16 idle byte times, so not here).
+        let trace = sigrok("swo_itm", &line, 60_000_000, "uart:rx=0:baudrate=2000000,arm_itm", "arm_itm=software");
+        assert_eq!(trace, ["5: 0xdeadbeef", "31: 0x1234"]);
         assert_eq!(itm::decode(&got), [(0, 0x68, 1), (0, 0x69, 1), (0, 0x0A, 1), (5, 0xDEAD_BEEF, 4), (31, 0x1234, 2)]);
     })
 }
@@ -1036,6 +1062,7 @@ fn k_line_fast_init_and_messages() -> TestResult {
         h.configure_at(1, &rx, 10_400 * 8, pins);
         h.exec(0, instr!(set(pins, 1)));
         let line = record(&mut h, |chip| out_pin(chip, 0));
+        let wire = capture(&mut h, vec![output(0)]);
         loopback(&mut h);
         // Fast init: 25 ms low, 25 ms high (1.5 million clocks each); the
         // receiver starts after it.
@@ -1057,6 +1084,10 @@ fn k_line_fast_init_and_messages() -> TestResult {
         // The wake-up pattern on the line.
         let r = runs(&line.borrow());
         assert!(r.iter().any(|&(level, n)| !level && (1_500_000..1_502_000).contains(&n)), "fast init low: 25 ms");
+        // sigrok's uart reads the bytes after the wake-up pattern.
+        let got = sigrok("k_line", &wire.borrow(), 60_000_000, "uart:rx=0:baudrate=10400", "uart=rx-data");
+        let expected: Vec<String> = [start, reply].concat().iter().map(|b| format!("{b:02X}")).collect();
+        assert_eq!(got, expected);
     })
 }
 
@@ -1129,6 +1160,7 @@ fn dmx_rdm_get_device_info() -> TestResult {
         h.configure(1, &rx, SmSetup { clkdiv: 1, pins });
         h.exec(0, instr!(set(pins, 1)));
         loopback(&mut h);
+        let wire = capture(&mut h, vec![output(0)]);
         h.enable(0b11);
         for packet in [&request, &response] {
             let bytes = rdm::encode(packet);
@@ -1143,6 +1175,14 @@ fn dmx_rdm_get_device_info() -> TestResult {
             let received: Vec<u8> = got[1..].iter().map(|&w| (w >> 24) as u8).collect();
             assert_eq!(rdm::decode(&received).as_ref(), Some(packet));
         }
+        // sigrok: a break, start code 0xCC, then the bytes of each packet.
+        let decoders = "uart:rx=0:baudrate=250000:stop_bits=2,dmx512:format=hex:show_zero=yes";
+        let got = sigrok("dmx_rdm", &wire.borrow(), 2_000_000, decoders, "dmx512=startcode:break");
+        assert_eq!(got, ["BREAK", "STARTCODE CC", "BREAK", "STARTCODE CC"]);
+        let got = sigrok("dmx_rdm_bytes", &wire.borrow(), 2_000_000, "uart:rx=0:baudrate=250000:stop_bits=2", "uart=rx-data");
+        // (A break reads as a 00 byte.)
+        let expected: Vec<String> = [&request, &response].iter().flat_map(|p| [vec![0], rdm::encode(p)].concat()).map(|b| format!("{b:02X}")).collect();
+        assert_eq!(got, expected);
         let mut bad = rdm::encode(&request);
         bad[10] ^= 1;
         assert_eq!(rdm::decode(&bad), None, "checksum");

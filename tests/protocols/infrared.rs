@@ -296,10 +296,18 @@ fn rc6_remote_frames() -> TestResult {
         let frames = [ir::rc6(false, 0x00, 0x0C), ir::rc6(true, 0x04, 0xFF), ir::rc6(false, 0xA5, 0x5A)];
         // Leader 6 T of burst, 2 T of space; a T is 16 periods at 36 kHz.
         assert_eq!(frames[0][..2], [ir::segment(true, 96), ir::segment(false, 32)]);
+        let line = capture(&mut h, vec![input(1)]);
         let got = ir_envelopes(&mut h, &frames, 36_000);
         assert_eq!(ir::decode_rc6(&got[0]), Some((false, 0x00, 0x0C)));
         assert_eq!(ir::decode_rc6(&got[1]), Some((true, 0x04, 0xFF)));
         assert_eq!(ir::decode_rc6(&got[2]), Some((false, 0xA5, 0x5A)));
+        // sigrok's RC-6 decoder on the receiver's output (24 clocks a
+        // 36 kHz period).
+        let got = sigrok("rc6", &line.borrow(), 864_000, "ir_rc6:ir=0", "ir_rc6=togglebit:address:command");
+        // (The line reads low until the receiver model starts: a stray
+        // toggle bit first.)
+        assert_eq!(got[0], "Toggle: 0");
+        assert_eq!(got[1..], ["Toggle: 0", "Address: 00", "Data: 0C", "Toggle: 1", "Address: 04", "Data: FF", "Toggle: 0", "Address: A5", "Data: 5A"]);
     })
 }
 

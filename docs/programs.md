@@ -212,12 +212,13 @@ a receiver with what the program returned. `tests/sigrok.rs` holds the tests
 written for sigrok; many tests of `tests/protocols/` also decode their pins
 (the helpers `capture` and `sigrok` in `tests/protocols/common.rs`).
 
-**Read by sigrok: 57 of the 87 programs.**
+**Read by sigrok: 61 of the 91 programs.**
 
 | Decoder | Programs | Where |
 | --- | --- | --- |
-| `uart` | `uart::{tx, rx, tx_frame, rx_frame}` (8N1, 8E2), `rs485::tx`, `sdi12::{tx, rx}` (7E1 inverted, break), `dmx512::{tx, rx}` (+ `dmx512`), `sbus::{tx, rx}` (+ `sbus_futaba`), MIDI, Modbus RTU, CRSF | sigrok.rs, serial |
-| `spi` | `spi::{master, master_mode}` (4 modes), `spi::{target, select}` (MISO only while CS is low), `shift_register::{out, input}`, APA102, MAX7219 (+ `max72xx`), Microwire, MAX31855 | sigrok.rs, buses, displays, sensors |
+| `uart` | `uart::{tx, rx, tx_frame, rx_frame}` (8N1, 8E1, 8E2), `rs485::tx`, `sdi12::{tx, rx}` (7E1 inverted, break), `dmx512::{tx, rx}` (+ `dmx512`, RDM start code), `sbus::{tx, rx}` (+ `sbus_futaba`), MIDI, Modbus RTU, CRSF, NMEA 0183, J1708, IO-Link, Dynamixel, i-BUS, K-line, PROFIBUS, M-Bus | sigrok.rs, serial |
+| `arm_itm` | SWO trace over `uart::tx_frame` (stimulus ports) | serial |
+| `spi` | `spi::{master, master_mode}` (4 modes), `spi::{target, select}` (MISO only while CS is low), `shift_register::{out, input}`, APA102, MAX7219 (+ `max72xx`), Microwire, MAX31855, MAX6675, PlayStation pad (mode 3, LSB first) | sigrok.rs, buses, displays, sensors |
 | `i2c` | `i2c::{controller, target, monitor}`, SMBus with PEC | sigrok.rs, buses |
 | `can` | `can::{tx, rx}`, `can_fd::{tx, rx, checker}` | sigrok.rs |
 | `onewire_link`, `onewire_network` | `onewire::controller` (READ ROM and its CRC) | sigrok.rs |
@@ -234,7 +235,13 @@ written for sigrok; many tests of `tests/protocols/` also decode their pins
 | `cec` | `cec::initiator` (with a TV's ACKs) | sigrok.rs |
 | `dali` | `dali::{tx, rx}` | sigrok.rs, pulse_coded |
 | `wiegand` | `wiegand::{tx, rx}` | sigrok.rs, pulse_coded |
-| `ir_nec`, `ir_rc5`, `ir_sirc` | `ir::tx` (through a receiver model), `nec::rx` | sigrok.rs, infrared |
+| `ir_nec`, `ir_rc5`, `ir_sirc`, `ir_rc6` | `ir::tx` (through a receiver model), `nec::rx` | sigrok.rs, infrared |
+| `nes_gamepad` | `nes::read` (NES, SNES as two NES bytes) | buses |
+| `xy2-100` | `xy2::tx` (both axes, parity) | motion |
+| `em4100` | `manchester::tx` as a tag | line_coded |
+| `qi` | `spdif::tx` as a bi-phase encoder (packets, checksums) | line_coded |
+| `dcf77` | `parallel::out` keying the time code (a bad hour parity seen as bad) | audio |
+| `morse` | `parallel::out` keying Morse | pulse_coded |
 | `lin` | `lin::tx` | sigrok.rs |
 | `ps2` | `ps2::rx` (parity errors included) | pulse_coded |
 | `am230x` | `dht::read` (DHT22) | pulse_coded |
@@ -242,17 +249,20 @@ written for sigrok; many tests of `tests/protocols/` also decode their pins
 | `pwm` | `pwm::out`, `clock::{square, burst}` | motion |
 
 **Not read by sigrok: 30 programs.** sigrok has no decoder for
-`biss::read`, `dcc::tx`, `dshot::tx`, `ethernet::{tx, rx}` (10BASE-T),
-`hdlc::tx`, `hx711::read`, `iso7816::reader`, `manchester::{tx, rx}`,
-`mil1553::{tx, rx}`, `pdm::{mic, out}`, `ppm::tx`, `sent::tx`,
-`sensing::{sigma_delta, touch, keypad}` and the generic `pulse::{high_width,
-ranger, levels, period}` and `quadrature::counter`. Its decoder exists but
-cannot read ours for `ssi::read` (`ssi32` is Bosch's 32-bit variant),
-`qspi::read` (`spiflash` reads one data line only), `ps2::host_tx` (the
-`ps2` decoder reads device-to-host frames only) and `parallel::{out,
-capture, i8080}` (the `parallel` decoder merges repeated values and drops
-the last one). These programs rest on the models of `tests/protocols/` and
-on their timing contracts.
+`arinc429::tx`, `biss::read`, `dcc::tx`, `dshot::tx`, `ethernet::{tx, rx}`
+(10BASE-T), `hdlc::tx`, `hx711::read`, `iso7816::reader`, `joybus::host`
+(N64/GameCube; `maple_bus` is Sega's), `manchester::rx`, `mil1553::{tx,
+rx}`, `pdm::{mic, out}`, `ppm::tx`, `sent::tx`, `sensing::{sigma_delta,
+touch, keypad}` and the generic `pulse::{high_width, ranger, levels,
+period}` and `quadrature::counter`. Its decoder exists but cannot read ours
+for `ssi::read` (`ssi32` is Bosch's 32-bit variant), `qspi::read`
+(`spiflash` reads one data line only), `ps2::host_tx` (the `ps2` decoder
+reads device-to-host frames only) and `parallel::{capture, i8080}` (the
+`parallel` decoder merges repeated values and drops the last one). These
+programs rest on the models of `tests/protocols/` and on their timing
+contracts. Among the protocols on programs that sigrok does read, SpaceWire,
+JVC and Samsung IR (the `ir_irmp` decoder needs a library that the sim
+shell lacks) and EV1527 have no decoder of their own.
 
 ## Timing contracts
 

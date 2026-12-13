@@ -8,7 +8,7 @@ short version:
 | Each instruction, register and FIFO does what [isa.md](isa.md) and [host-interface.md](host-interface.md) say | 34 whole-chip tests through the pads and the SPI port | tested | `tests/integration.rs` |
 | The line coder follows its reference model | 11 tests against `src/coder.rs` (CAN, USB framing, both directions) | tested | `tests/coder.rs` |
 | The 91 protocol programs work | whole-chip tests against device and bus models | tested | `tests/protocols/` (one module per family), `tests/ethernet.rs` |
-| ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 57 of the 87 programs, every one that sigrok has a working decoder for | tested, independent | `tests/sigrok.rs`, `tests/protocols/` |
+| ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 61 of the 91 programs, every one that sigrok has a working decoder for | tested, independent | `tests/sigrok.rs`, `tests/protocols/` |
 | Their timing is what the protocol needs, on every path | static timing contracts on all 91 programs | checked on all paths | `tests/timing_contracts.rs` |
 | Every instruction does what isa.md says from any state, the line coder sends and receives what line-coder.md says, the FIFOs never lose, duplicate or reorder a word (flop and latch versions), the CRC is the textbook CRC for every polynomial of 1 to 32 bits, the fractional clock divider never drifts, the bit helpers are exact; the core, the registers each state machine sees, the program memory path, the host port on each side of its clock crossing and across it, and the pins match the register map and pin tables | 15 SymbiYosys proofs on the generated Verilog (14 unbounded, the clock crossing bounded) | proved | `formal/` |
 | ...on frames nobody chose | blind round: frames drawn at random from a seed given at run time (a public beacon for a held-out round), 12 protocols, decoded by sigrok | tested, blind | `tests/sigrok.rs` (`blind_*`) |
@@ -59,9 +59,9 @@ protocol decoders, which share no code or assumptions with ferisc, and
 compare every annotation (bytes, fields, ACKs, CRC and parity verdicts,
 warnings) with what was sent. The capture's sample rate is chosen so that
 the test's step rate becomes the protocol's real rate, so the decoders check
-the timing too. `tests/sigrok.rs` holds 28 tests written for sigrok; 25
+the timing too. `tests/sigrok.rs` holds 28 tests written for sigrok; 44
 more tests in `tests/protocols/` also hand their pins to it, receivers
-included (sigrok then reads the line the receiver decoded). **57 of the 87
+included (sigrok then reads the line the receiver decoded). **61 of the 91
 programs** are read by a sigrok decoder; the other 30 have none that
 sigrok ships, or none that reads them correctly. The list, program by
 program, is in [programs.md](programs.md#independent-decoders). The

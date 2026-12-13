@@ -386,11 +386,14 @@ fn max6675_thermocouple() -> TestResult {
             let w = words.get(n / 16).copied().unwrap_or(0);
             drive(chip, 0, w >> (15 - n % 16) & 1 == 1);
         }));
+        let pads = capture(&mut h, vec![output(1), input(0)]);
         h.enable(1);
         for _ in 0..3 {
             h.write(reg::txf(0), 0);
         }
         h.ticks(3 * 16 * 14 + 100);
+        let got = sigrok("max6675", &pads.borrow(), 60_000_000, "spi:clk=0:miso=1:wordsize=16", "spi=miso-data");
+        assert_eq!(got, ["328", "7FE0", "04"], "101 and 4092 quarter degrees, open input");
         let got: Vec<_> = read_words(&mut h, 0, 3).into_iter().map(max6675::quarter_degrees).collect();
         assert_eq!(got, [Some(101), Some(4092), None], "25.25 C, 1023 C, open thermocouple");
     })
