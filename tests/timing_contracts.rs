@@ -232,6 +232,52 @@ fn parametric_contracts() {
         let h = u32::from(half);
         check("rfid::field", &rfid::field(half), &[h, 3 * h + 2], &[], true);
     });
+    // Programs written for sigrok's decoders (tests/sigrok.rs).
+    // Maple Bus: a level every phase; the start pattern's last pulse and
+    // the idle-to-start gap 4 steps longer.
+    every("maple::host_tx", all1(), |p| {
+        let p = u32::from(p);
+        check("maple::host_tx", &maple::host_tx(p as u8), &[p, p + 4], &[], false);
+    });
+    check("ac97::link", &ac97::link(), &[1], &[], false);
+    // AUD: AUDCK half periods of h; AUDSYNC and the nibble change 1 to 3
+    // steps apart within the low half.
+    every("aud::trace", all2(), |(n, h)| {
+        let h = u32::from(h);
+        check("aud::trace", &aud::trace(n, h as u8), &[1, 2, h - 3, h - 2, h - 1, h], &[], false);
+    });
+    // PT2262 / EV1527: pulses of T and 3T; the sync's 31 T low is a loop of
+    // T rounds (the walk counts one).
+    every("ook::encoder", all1(), |t| {
+        let t = u32::from(t);
+        check("ook::encoder", &ook::encoder(t as u8), &[t, 3 * t, t + 31], &[], true);
+    });
+    // STEP high h steps, low set by the data.
+    every("stepper::steps", all1(), |h| {
+        check("stepper::steps", &stepper::steps(h), &[1, 2, 3, 4, u32::from(h)], &[], true);
+    });
+    // ST7735: SCK half periods of h, D/C and CS a step or two apart.
+    every("st7735::write", all1(), |h| {
+        let h = u32::from(h);
+        check("st7735::write", &st7735::write(h as u8), &[1, 2, 4, h - 1, h], &[], false);
+    });
+    // ISO 14443-A: pauses of a quarter bit, 1, 3, 5 or 7 quarters apart;
+    // the 2-bit idle after a frame.
+    every("iso14443a::reader_tx", all1(), |q| {
+        let q = u32::from(q);
+        check("iso14443a::reader_tx", &iso14443a::reader_tx(q as u8), &[q, 3 * q, 5 * q, 7 * q, 66 + q, 66 + 3 * q, 66 + 5 * q], &[], false);
+    });
+    // DSI: half bits, and the 2-bit idle bus.
+    every("dsi::tx", all1(), |h| {
+        let h = u32::from(h);
+        check("dsi::tx idle high", &dsi::tx(h as u8, true), &[h, 4 * h], &[], false);
+        check("dsi::tx idle low", &dsi::tx(h as u8, false), &[h, 4 * h], &[], false);
+    });
+    // Commodore IEC: bit phases of t; the handshakes wait on DATA.
+    every("iec::controller", all1(), |t| {
+        let t = u32::from(t);
+        check("iec::controller", &iec::controller(t as u8), &[1, 2, t, t + 1, t + 3], &[1, 2], false);
+    });
 }
 
 /// The exact timing of the other programs (parameters as in their tests).

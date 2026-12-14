@@ -4,8 +4,10 @@
 //! Timing is counted in steps: a state machine executes one step every
 //! `CLKDIV + 1` system clock cycles.
 
+pub mod ac97;
 pub mod apa102;
 pub mod arinc429;
+pub mod aud;
 pub mod biss;
 pub mod bmc;
 pub mod caliper;
@@ -20,6 +22,7 @@ pub mod dcf77;
 pub mod dht;
 pub mod dmx512;
 pub mod dshot;
+pub mod dsi;
 pub mod dynamixel;
 pub mod em4100;
 pub mod ethernet;
@@ -31,9 +34,11 @@ pub mod hx711;
 pub mod i2c;
 pub mod i2s;
 pub mod ibus;
+pub mod iec;
 pub mod iolink;
 pub mod ir;
 pub mod irig;
+pub mod iso14443a;
 pub mod iso7816;
 pub mod itm;
 pub mod j1708;
@@ -44,6 +49,7 @@ pub mod kline;
 pub mod lin;
 pub mod ltc;
 pub mod manchester;
+pub mod maple;
 pub mod max31855;
 pub mod max6675;
 pub mod max7219;
@@ -88,6 +94,8 @@ pub mod spacewire;
 pub mod spdif;
 pub mod spi;
 pub mod ssi;
+pub mod st7735;
+pub mod stepper;
 pub mod swd;
 pub mod tdm;
 pub mod tm1637;
