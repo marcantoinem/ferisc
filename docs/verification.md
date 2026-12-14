@@ -190,11 +190,14 @@ speeds, loads a program, reads it back and runs an instruction through
 | `test` | `make test`, `make tt-test`, `make tt-lockstep`, `make formal` |
 | `gds` | the Tiny Tapeout action with LibreLane 3.1.0.dev4 ([physical-design.md](physical-design.md)) |
 | `gl_test` | cocotb on the netlist, then the gate-level lockstep (8 seeds) |
-| `precheck` | Tiny Tapeout precheck, on request (PR label `precheck` or a manual run) |
+| `precheck` | Tiny Tapeout precheck (IHP DRC in deep mode) |
 | `docs` | the datasheet PDF from `docs/info.md` |
 
-`gds`, `gl_test` and `precheck` run on master and on pull requests labelled
-`gds`.
+Every job runs on a pushed tag or a manual run, not on branches or pull
+requests: the RTL is frozen. Jobs run on the project's own runners; the
+repository variable `FERISC_RUNNERS=hosted` (or the manual run's `hosted`
+box) sends them to GitHub-hosted runners instead (see the comment at the top
+of `.github/workflows/ci.yaml`).
 
 ## What is not verified
 

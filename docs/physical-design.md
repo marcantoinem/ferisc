@@ -168,9 +168,8 @@ The `gds` job of `.github/workflows/ci.yaml` runs
 that LibreLane with pip, the PDK version Tiny Tapeout pins for the
 shuttle, and tt-support-tools, then runs
 `tt_tool.py --create-user-config` and `tt_tool.py --harden` (LibreLane in
-its Docker image). The job runs on a pull request with the label `gds`, on
-a push to `master` and on a manual run; the `precheck` job, much longer,
-only on the label `precheck` or the manual run's checkbox. The PDK version
+its Docker image). The job runs on a pushed tag and on a manual run, with
+the `precheck` and `gl_test` jobs after it. The PDK version
 the build used is in `tt_submission/pdk.json` of its artifact.
 
 To reproduce it outside CI, on a machine with Docker:

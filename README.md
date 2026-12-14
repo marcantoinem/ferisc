@@ -126,9 +126,10 @@ make tt-sources    # compile Spade and export src/ferisc.sv for Tiny Tapeout
 CI builds the layout with Tiny Tapeout's
 [tt-gds-action](https://github.com/TinyTapeout/tt-gds-action/tree/ttihp27a)
 and LibreLane 3.1.0.dev4, as Tiny Tapeout recommends for designs with the
-IHP SRAM. The `gds` job runs on a pull request with the label `gds`, on
-`master` and on a manual run; the Tiny Tapeout precheck runs on the label
-`precheck` or the manual run's checkbox.
+IHP SRAM. The RTL is frozen, so the whole pipeline (tests, layout,
+precheck, gate-level test, datasheet) runs only on a pushed tag or a manual
+run, on the project's own runners, or on GitHub-hosted runners when the
+repository variable `FERISC_RUNNERS` is `hosted`.
 
 Locally, `nix develop` adds LibreLane and `make gds` runs it; see
 [physical-design.md](docs/physical-design.md#building-the-layout) for the

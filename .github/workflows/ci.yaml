@@ -1,26 +1,30 @@
 name: ci
-# Branches are covered by their pull request; pushes only run on master.
-# The layout jobs (gds, gl_test) take hours: on a pull request they run only
-# when it carries the `gds` label. Manual runs and master always include them.
-# The Tiny Tapeout precheck (several hours of single-threaded KLayout DRC) is
-# optional: it runs only on a pull request labelled `precheck` or a manual run
-# with the `precheck` box ticked. Tiny Tapeout runs it again on submission.
-# Every job runs on the project's own runners (any `self-hosted` one, and
-# `ferisc-gds` for the layout), so CI uses no GitHub-hosted minutes. A manual
-# run can send all jobs to GitHub-hosted runners when that machine is down.
+# The RTL is frozen: the whole pipeline (tests, layout, precheck, gate-level
+# test, datasheet, viewer) runs once per pushed tag, or by hand. Branches and
+# pull requests no longer start it.
+#
+# The jobs follow Tiny Tapeout's ttihp27a template (gds.yaml, test.yaml,
+# docs.yaml) and use its actions, with three differences:
+#   - LibreLane 3.1.0.dev4, as Tiny Tapeout recommends for designs with the
+#     IHP SRAM (see the gds job);
+#   - the precheck patches the IHP DRC call to run in deep mode (see the
+#     precheck job);
+#   - the project's own tests and the gate-level lockstep run as well.
+#
+# Runners: the project's own runners by default. GitHub cannot tell whether
+# they are online before queuing a job on them, so the switch is manual: set
+# the repository variable FERISC_RUNNERS to `hosted` to send every job to
+# GitHub-hosted runners (back to `self-hosted`, or unset, for the VM), or tick
+# `hosted` on a manual run. The `runners` job (a few seconds on a
+# GitHub-hosted runner) turns that choice into runner labels, and checks
+# whether the repository has GitHub Pages for the viewer job.
 on:
   push:
-    branches: [master]
-  pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    tags: ['*']
   workflow_dispatch:
     inputs:
       hosted:
-        description: Run on GitHub-hosted runners (the gds job then takes 4 to 5 hours)
-        type: boolean
-        default: false
-      precheck:
-        description: Also run the Tiny Tapeout precheck (several hours)
+        description: Run every job on GitHub-hosted runners
         type: boolean
         default: false
 permissions:
@@ -29,9 +33,40 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  runners:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      any: ${{ steps.pick.outputs.any }}
+      gds: ${{ steps.pick.outputs.gds }}
+      pages: ${{ steps.pick.outputs.pages }}
+    steps:
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_HOSTED: ${{ inputs.hosted || false }}
+          DEFAULT_MODE: ${{ vars.FERISC_RUNNERS || 'self-hosted' }}
+        run: |
+          if [ "$FORCE_HOSTED" = true ] || [ "$DEFAULT_MODE" = hosted ]; then
+            any='"ubuntu-26.04"' gds='"ubuntu-26.04"'
+          else
+            any='["self-hosted"]' gds='["self-hosted", "ferisc-gds"]'
+          fi
+          # The viewer job publishes to GitHub Pages, when the repository has it.
+          pages=false
+          gh api "repos/$GITHUB_REPOSITORY/pages" > /dev/null 2>&1 && pages=true
+          {
+            echo "any=$any"
+            echo "gds=$gds"
+            echo "pages=$pages"
+          } | tee -a "$GITHUB_OUTPUT"
+
   # Compile Spade once; docs and gds take the generated Verilog as an artifact.
   rtl:
-    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted"]') }}
+    needs: runners
+    runs-on: ${{ fromJSON(needs.runners.outputs.any) }}
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-sim
@@ -44,7 +79,8 @@ jobs:
           if-no-files-found: error
 
   test:
-    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted"]') }}
+    needs: runners
+    runs-on: ${{ fromJSON(needs.runners.outputs.any) }}
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-sim
@@ -65,8 +101,8 @@ jobs:
             test/results.xml
 
   docs:
-    needs: rtl
-    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted"]') }}
+    needs: [runners, rtl]
+    runs-on: ${{ fromJSON(needs.runners.outputs.any) }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
@@ -75,41 +111,31 @@ jobs:
           path: src
       - name: Build datasheet
         uses: TinyTapeout/tt-gds-action/docs@ttihp27a
+        with:
+          pdk: ihp-sg13cmos5l
 
   gds:
-    needs: rtl
-    if: >-
-      github.event_name != 'pull_request'
-      || contains(github.event.pull_request.labels.*.name, 'gds')
-      || contains(github.event.pull_request.labels.*.name, 'precheck')
-    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted", "ferisc-gds"]') }}
+    needs: [runners, rtl]
+    runs-on: ${{ fromJSON(needs.runners.outputs.gds) }}
     env:
-      GDS_THREADS: ${{ inputs.hosted && 4 || 24 }}
-      # The ttihp27a action no longer exports PDK_ROOT, so LibreLane would put
-      # the PDK in ~/.ciel. On the self-hosted runners LibreLane's container is
-      # started by the host Docker daemon, which only sees /home/runner/pdk.
-      PDK_ROOT: /home/runner/pdk/ciel
+      # One PDK directory for gds, gl_test and precheck, as in the Tiny
+      # Tapeout actions. LibreLane runs in Docker, which mounts it from the
+      # host: on the project's runners /home/runner/pdk is a host directory.
+      PDK_ROOT: /home/runner/pdk
     steps:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
         with:
           name: rtl
           path: src
-      # Magic DRC is single-threaded and takes about 1 h 30 on this design.
-      # KLayout DRC with the IHP deck stays on; run Magic locally (`make gds`)
-      # before a submission.
-      # The self-hosted runner image is much smaller than GitHub's: it ships
-      # without apt package lists (the action's apt cache step needs them) and
-      # without the cairo library that tt_tool's PNG rendering loads.
-      - name: Install what the runner image lacks
+      # Magic DRC is off in src/config.json: it is single-threaded and takes
+      # about 1 h 30 on this design; its markers all lie inside the SRAM
+      # macros (docs/physical-design.md).
+      - name: Size OpenROAD for this runner
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends libcairo2
-      - name: Skip Magic DRC in CI and size the tools for this runner
-        run: |
-          jq --argjson threads "$GDS_THREADS" \
-            '.RUN_MAGIC_DRC = false | .OPENROAD_THREADS = $threads' \
-            src/config.json > src/config.ci.json
+          threads=24
+          [ "${{ runner.environment }}" = github-hosted ] && threads=$(nproc)
+          jq --argjson t "$threads" '.OPENROAD_THREADS = $t' src/config.json > src/config.ci.json
           mv src/config.ci.json src/config.json
       # LibreLane 3.1.0.dev4, as Tiny Tapeout recommends for designs with the
       # IHP SRAM: from 3.1.0.dev6 on, OpenROAD's power grid check reports a
@@ -124,27 +150,23 @@ jobs:
           librelane-version: 3.1.0.dev4
 
   precheck:
-    needs: gds
-    if: inputs.precheck || contains(github.event.pull_request.labels.*.name, 'precheck')
-    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted"]') }}
+    needs: [runners, gds]
+    runs-on: ${{ fromJSON(needs.runners.outputs.any) }}
+    # The steps of TinyTapeout/tt-gds-action/precheck@ttihp27a, with two
+    # changes: the IHP DRC runs in deep mode, and the PDK is the version the
+    # GDS was built with (tt_submission/pdk.json; each LibreLane pins its own).
     steps:
-      - uses: TinyTapeout/tt-gds-action/precheck@ttihp27a
-        if: runner.environment == 'github-hosted'
-      # The same steps as that action, without its Nix installer: it deletes
-      # /nix on a cache miss and needs systemd, while the project runners keep
-      # a single-user Nix on a volume.
       - name: Checkout tt-support-tools
-        if: runner.environment != 'github-hosted'
         uses: actions/checkout@v6
         with:
           repository: TinyTapeout/tt-support-tools
           ref: main
           path: tt
       # precheck.py runs the IHP deck without a run mode, and its "DRC
-      # connectivity setup" then never finishes on this tile; with
-      # run_mode=deep (what LibreLane passes) it takes about 30 s.
+      # connectivity setup" then never finishes on this tile (GitHub's runner
+      # sat in it for hours); with run_mode=deep (what LibreLane passes) it
+      # takes about 30 s.
       - name: Run the IHP DRC deck in deep mode
-        if: runner.environment != 'github-hosted'
         working-directory: tt/precheck
         run: |
           python3 - <<'PY'
@@ -157,126 +179,68 @@ jobs:
           p.write_text(s.replace(old, new))
           PY
       - name: Download GDS artifact
-        if: runner.environment != 'github-hosted'
         uses: actions/download-artifact@v7
         with:
           name: tt_submission
+      - name: Read the PDK of the build
+        run: |
+          echo "PDK=$(jq -r .PDK tt_submission/pdk.json)" >> "$GITHUB_ENV"
+          echo "PDK_VERSION=$(jq -r .PDK_VERSION tt_submission/pdk.json)" >> "$GITHUB_ENV"
+          echo "PDK_ROOT=/home/runner/pdk" >> "$GITHUB_ENV"
       - name: Set up Python
-        if: runner.environment != 'github-hosted'
         uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - name: Install dependencies
-        if: runner.environment != 'github-hosted'
         working-directory: tt/precheck
         run: pip install -r requirements.txt
-      # The installer of tt-gds-action/precheck@ttihp27a, with the PDK the GDS
-      # was built with (each LibreLane version pins its own).
-      - name: Install ihp-sg13cmos5l PDK
-        if: runner.environment != 'github-hosted'
-        env:
-          PDK_ROOT: /home/runner/pdk/ciel
-        run: |
-          pip install -q ciel==3.3.0
-          ciel enable --pdk ihp-sg13cmos5l "$(jq -r .PDK_VERSION $GITHUB_WORKSPACE/tt_submission/pdk.json)"
+      - name: Install the PDK
+        uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ${{ env.PDK }}
+          pdk_version: ${{ env.PDK_VERSION }}
+          pdk_root: ${{ env.PDK_ROOT }}
+      # The project's runners keep Nix on a volume.
+      - uses: cachix/install-nix-action@v31
+        if: runner.environment == 'github-hosted'
       - name: Run precheck
-        if: runner.environment != 'github-hosted'
         working-directory: tt/precheck
-        env:
-          PDK: ihp-sg13cmos5l
-          PDK_ROOT: /home/runner/pdk/ciel
         run: |
           nix-build
           nix-shell --run "python precheck.py --gds $GITHUB_WORKSPACE/tt_submission/*.gds* --tech $PDK"
       - name: Test summary
-        if: always() && runner.environment != 'github-hosted'
+        if: always()
         uses: test-summary/action@v2.6
         with:
           paths: tt/precheck/reports/results.xml
       - name: Capture test results
-        if: always() && runner.environment != 'github-hosted'
+        if: always()
         working-directory: tt/precheck
         run: cat reports/results.md >> $GITHUB_STEP_SUMMARY
       - name: Upload reports
-        if: always() && runner.environment != 'github-hosted'
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: precheck_reports
           path: tt/precheck/reports
 
   gl_test:
-    needs: gds
-    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted"]') }}
+    needs: [runners, gds]
+    runs-on: ${{ fromJSON(needs.runners.outputs.any) }}
     steps:
       - uses: actions/checkout@v6
-      - uses: TinyTapeout/tt-gds-action/gl_test@ttihp27a
-        if: runner.environment == 'github-hosted'
-      # The same steps as that action on the project runners. The action
-      # enables the PDK with ciel in /home/runner/pdk, which on these runners
-      # still holds the git checkout used by the older workflow (ciel refuses to
-      # replace it), so the PDK goes to /home/runner/pdk/ciel like the gds job.
-      - name: Download GDS artifact
-        if: runner.environment != 'github-hosted'
-        uses: actions/download-artifact@v7
-        with:
-          name: tt_submission
-      - name: Set up Python
-        if: runner.environment != 'github-hosted'
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-      - name: Install the PDK, Icarus and cocotb
-        if: runner.environment != 'github-hosted'
-        env:
-          PDK_ROOT: /home/runner/pdk/ciel
-        run: |
-          pip install -q ciel==3.3.0 -r test/requirements.txt
-          ciel enable --pdk ihp-sg13cmos5l "$(jq -r .PDK_VERSION tt_submission/pdk.json)"
-          # The runner image ships without wget and make.
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends wget make
-          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
-          sudo apt-get install -y -q ./iverilog_13.0-1_amd64.deb
-      - name: Run the gate-level test
-        if: runner.environment != 'github-hosted'
-        env:
-          PDK_ROOT: /home/runner/pdk/ciel
-        run: |
-          cp tt_submission/*.v test/gate_level_netlist.v
-          cd test
-          rm -f tb.vcd tb.fst results.xml
-          make clean
-          GATES=yes make
-          # make succeeds even when a test fails.
-          test -f results.xml
-          ! grep -E '<(failure|error)' results.xml
+      - name: GL test
+        uses: TinyTapeout/tt-gds-action/gl_test@ttihp27a
+      # The netlist and the RTL, cycle for cycle, under random host traffic:
+      # 8 seeds of 1,000 operations (about 1.5 M cycles, 6 min). Uses the PDK
+      # and the Icarus the GL test step installed.
       - name: Gate-level lockstep against the RTL
-        if: runner.environment != 'github-hosted'
-        env:
-          PDK_ROOT: /home/runner/pdk/ciel
-        run: |
-          # The netlist and the RTL, cycle for cycle, under random host
-          # traffic: 8 seeds of 1,000 operations (about 1.5 M cycles, 6 min).
-          make -C test/lockstep -j8 gl-seeds SEEDS="1 2 3 4 5 6 7 8" NOPS=1000
-      - name: Upload waveform and test results
-        if: always() && runner.environment != 'github-hosted'
-        uses: actions/upload-artifact@v7
-        with:
-          name: gatelevel_test_results
-          path: |
-            test/tb.vcd
-            test/tb.fst
-            test/results.xml
-      - name: Test summary
-        if: always() && runner.environment != 'github-hosted'
-        uses: test-summary/action@v2.6
-        with:
-          paths: test/results.xml
+        run: make -C test/lockstep -j8 gl-seeds SEEDS="1 2 3 4 5 6 7 8" NOPS=1000
 
   viewer:
-    needs: [gds, gl_test]
-    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
-    runs-on: ${{ fromJSON(inputs.hosted && '"ubuntu-24.04"' || '["self-hosted"]') }}
+    needs: [runners, gds]
+    if: needs.runners.outputs.pages == 'true'
+    runs-on: ${{ fromJSON(needs.runners.outputs.any) }}
     permissions:
       contents: read
       pages: write
