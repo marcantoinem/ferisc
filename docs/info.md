@@ -287,7 +287,7 @@ The full documentation is in the repository:
 - [line-coder.md](https://github.com/marcantoinem/ferisc/blob/master/docs/line-coder.md):
   stuffing, NRZI, Manchester, CRC;
 - [programs.md](https://github.com/marcantoinem/ferisc/blob/master/docs/programs.md):
-  the 97 protocol programs and their tests;
+  the 106 protocol programs and their tests;
 - [frontend.md](https://github.com/marcantoinem/ferisc/blob/master/docs/frontend.md):
   writing programs in Rust;
 - [verification.md](https://github.com/marcantoinem/ferisc/blob/master/docs/verification.md)

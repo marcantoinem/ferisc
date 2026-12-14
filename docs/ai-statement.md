@@ -81,7 +81,7 @@ The decisions that changed the chip were ours. Examples:
 
 | Claude does | Checked by | Result |
 | --- | --- | --- |
-| Writes 97 protocol programs | whole-chip tests through the pads; sigrok's decoders, which share no code with ferisc | 67 of 97 read by sigrok; the other 30 have no usable decoder and rest on our models |
+| Writes 106 protocol programs | whole-chip tests through the pads; sigrok's decoders, which share no code with ferisc | 76 of 106 read by sigrok; the other 30 have no usable decoder and rest on our models |
 | Writes programs for protocols nobody chose | held-out round: pool sealed by hash, seed from a later nixpkgs commit, sigrok judges | 8 of 8 read exactly, written in about 25 minutes for the frozen RTL |
 | Writes the timing of each program | timing contracts on every path, for every parameter value; `timing.sby` | contracts caught a PJDL last bit of 12 steps and an AVR PDI clock 2 steps long between frames, both fixed before the results |
 | Writes the RTL | 16 SymbiYosys proofs against reference models written from the documents | the proofs found places where the documents and the RTL disagreed (below) |
@@ -110,5 +110,5 @@ reference models of the proofs, so it could misread a specification the
 same way twice. That is why the strongest claims rest on outside judges:
 sigrok's decoders for the protocols, the held-out draw for the choice of
 protocols, the signoff tools for the layout. Where only our own models
-check a program (30 of 97), [programs.md](programs.md) says so. There is
+check a program (30 of 106), [programs.md](programs.md) says so. There is
 no silicon and no recorded FPGA bench run yet.

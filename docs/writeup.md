@@ -28,7 +28,7 @@ machine (bit stuffing, NRZI, Manchester, a CRC of any polynomial up to 32
 bits, clock recovery), a fractional clock divider, bounded waits, FIFO
 links between state machines, and a host port clocked by the host's own
 SCK that reaches 240 Mbit/s in quad mode. There is no protocol logic on the
-chip: the 97 programs of [programs.md](programs.md), for 110 protocols, from UART to CAN FD,
+chip: the 106 programs of [programs.md](programs.md), for 119 protocols, from UART to CAN FD,
 FlexRay, USB full speed and 10BASE-T, are Rust functions, each tested on the
 whole simulated chip through its pads. Eight of them were drawn at random
 from a sealed list after the RTL freeze, and sigrok read all eight exactly. The layout signs off with DRC, LVS,
@@ -40,13 +40,16 @@ precheck all clean.
 The judging puts flexibility first: can the chip be reprogrammed for
 protocols it was not designed for? ferisc answers this with its own history.
 
-**About 40 protocols were written after the RTL was frozen.** The last
+**About 50 protocols were written after the RTL was frozen.** The last
 change to the RTL (commit `12dde04`, 12 December 2026) closed the feature
 set. After it, without touching a line of hardware, we added USB full
 speed, SAE J1850 VPW, ISO 7816-3 smart cards, FlexRay at 10 Mbit/s, SD
 cards on the SD bus and in SPI mode, CAN FD with frames up to 64 bytes and
 its CRC-17 and CRC-21, then 25 more (SpaceWire, ARINC 429, PROFIBUS DP,
-IO-Link, M-Bus, DCF77, Qi, game pads, RFID...). This is exactly the
+IO-Link, M-Bus, DCF77, Qi, game pads, RFID...), and last 9 chosen because
+sigrok has a decoder for them (Sega Maple Bus, AC'97, Commodore IEC, ISO
+14443-A, Renesas AUD, PT2262 and EV1527 encoders, ST7735 displays, DSI,
+stepper STEP/DIR). This is exactly the
 situation the competition describes: protocols that a user of the
 fabricated chip brings later. Each is a program plus, where needed, a
 configuration of the line coder, and each passes its whole-chip test.
@@ -97,7 +100,7 @@ of PIO programs translates mostly line by line
 ([architecture.md](architecture.md#compared-with-the-rp2040-pio)).
 
 **How far the instruction set goes.** The catalog in
-[programs.md](programs.md) groups 97 programs for 110 protocols and device
+[programs.md](programs.md) groups 106 programs for 119 protocols and device
 families into serial links and fieldbuses, synchronous buses, line-coded
 links, single-wire and pulse-coded devices, audio and time codes, infrared,
 debug probes (JTAG, SWD), displays, sensors and motion. Its
@@ -217,7 +220,7 @@ full table; the outline:
 | --- | --- | --- |
 | Whole-chip tests | instructions, registers, FIFOs and every protocol program work | about 200 Rust tests on the Verilated RTL, through the pads and the SPI port only, as the demo board's microcontroller sees the chip |
 | Device and bus models | each program talks to a real counterpart | models of a DS18B20, a JTAG TAP, an SWD port, a PS/2 keyboard, a quad SPI flash...; error cases (corrupted CAN bits, a receiver 3 % slow, an absent device) |
-| Independent decoders | an outside implementation agrees | sigrok's decoders read the recorded pads at the real bit rate: 67 of the 97 programs, every one sigrok has a working decoder for; they share no code with ferisc |
+| Independent decoders | an outside implementation agrees | sigrok's decoders read the recorded pads at the real bit rate: 76 of the 106 programs, every one sigrok has a working decoder for; they share no code with ferisc |
 | Held-out and blind rounds | it works on protocols and frames nobody chose | 8 protocols drawn from a sealed pool, 8 of 8 read by sigrok; random frames from a seed given at run time on 12 protocols |
 | Timing contracts | the timing holds on every path, not just the tested one, and a program that breaks it is never loaded | static analysis of each compiled program, for every parameter value it accepts; the host loader refuses any program outside its contract |
 | Formal proofs | every block against its document: the whole instruction set, the line coder, the FIFOs (flop and latch), the CRC for every polynomial of 1 to 32 bits, the fractional divider, the program memory path, the host port and its clock crossing, the pins; and that no edge of any program is late without the chip flagging it | 16 SymbiYosys proofs on the generated Verilog that is hardened (15 unbounded, the clock crossing bounded), against reference models written separately |
@@ -289,7 +292,7 @@ very state that failed.
 | Need | What ferisc provides |
 | --- | --- |
 | RTL | Spade (`src/*.spade`), compiled to `src/ferisc.sv`; a SystemVerilog wrapper for the SRAM and latch RAM |
-| Programs | the Rust frontend `#[ferisc::program]` and 97 ready programs in `crates/ferisc/src/programs/`; a text assembler |
+| Programs | the Rust frontend `#[ferisc::program]` and 106 ready programs in `crates/ferisc/src/programs/`; a text assembler |
 | Host side | `ferisc::config` computes divider and configuration words; `src/harness.rs` is a reference host that speaks the SPI protocol |
 | Simulation | `make test` (Verilator through Marlin), `make tt-test` (cocotb), `make tt-lockstep`, `make gl-lockstep`, `make gl-sdf` (3 corners) |
 | Proofs | `make formal` (16 SymbiYosys proofs), `make gl-equiv`, `scripts/mutate.py` |
@@ -313,7 +316,7 @@ program on the simulated chip.
 - The chip does not refuse a late program by itself: the check runs in the
   host's loader. Doing it on chip (a guard that stops a state machine
   before an edge outside its contract) needs RTL, which was frozen first.
-- 30 of the 97 programs have no sigrok decoder to check them against, only
+- 30 of the 106 programs have no sigrok decoder to check them against, only
   our own models.
 - The host port at high SCK is limited by pads and board delay, which the
   host should calibrate ([host-interface.md](host-interface.md#timing-of-the-port)).

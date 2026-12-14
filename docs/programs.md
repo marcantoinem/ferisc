@@ -2,8 +2,8 @@
 
 ferisc has no protocol logic: every protocol below is a program of
 `ferisc::programs` (`crates/ferisc/src/programs/`, one module per protocol,
-written with the Rust frontend of [frontend.md](frontend.md)). There are 97
-programs in 94 modules, covering the 110 protocols and device families of the
+written with the Rust frontend of [frontend.md](frontend.md)). There are 106
+programs in 102 modules, covering the 119 protocols and device families of the
 tables. A program is a Rust function: its parameters (bit period, pins,
 polarity, IRQ flag...) are evaluated when it is built, so one function
 serves every rate and wiring.
@@ -199,6 +199,24 @@ Tests: `tests/protocols/motion.rs`.
 | Pattern generator, logic analyser | `parallel::out`, `parallel::capture` | 1 each | 1, 2 | up to 32 OUT / IN pins | stepper half steps looped back, trigger on a pin |
 | XY2-100 laser galvo | `xy2::tx` | 1 | 2 | SYNC, X, Y, CLOCK (side-set) | scanner model: 2 MHz clock, 20-bit frames, control bits, parity |
 
+### Written for sigrok's decoders
+
+Tests: `tests/sigrok.rs`. Protocols chosen because sigrok ships a decoder
+for them, written after the RTL freeze; each test is judged by that
+decoder (and by a device model where there is a reply).
+
+| Protocol | Programs | SMs | Words | Pins | Test against |
+| --- | --- | --- | --- | --- | --- |
+| Sega Maple Bus (Dreamcast pads, VMU) | `maple::host_tx` (helpers `maple::frame`) | 1 | 31 | SDCKA, SDCKB | three frames: header, data words, checksum, start and end patterns (`maple_bus`) |
+| AC'97 AC-link | `ac97::link` (helpers `ac97::frames`, `slots_in`) | 1 | 2 | BIT_CLK (side-set), SDATA_OUT, SYNC, SDATA_IN | register read and write, PCM slots out; a codec model's tag, register reply and PCM in, read by the chip and by `ac97` |
+| Renesas AUD branch trace | `aud::trace` | 1 | 12 | AUDCK (side-set), AUDATA0 to 3, AUDSYNC | 32-bit branch addresses (`aud`) |
+| Commodore serial IEC bus | `iec::controller` (helpers `iec::command`, `data`, `transfer`) | 1 | 23 | ATN, CLK, DATA through open-collector drivers; DATA in | disk drive model: LISTEN, OPEN, a file name with EOI, data, CLOSE, UNLISTEN (`ieee488` in IEC mode) |
+| ISO/IEC 14443-A reader (modified Miller) | `iso14443a::reader_tx` (helpers `frame_bits`, `short_frame_bits`) | 1 | 31 | carrier key | REQA, ANTICOLLISION and HLTA frames with parity (`miller`) |
+| ST7735 / ST7789 TFT displays | `st7735::write` | 1 | 11 | SCK and CS (side-set), MOSI, D/C | init commands, window, pixels (`st7735`) |
+| Stepper drivers (STEP/DIR) | `stepper::steps` (helper `stepper::segment`) | 1 | 7 | STEP (side-set), DIR | a speed ramp and a move back: speeds and positions (`stepper_motor`) |
+| DSI lighting bus | `dsi::tx` | 1 | 13 | bus interface | 8-bit levels, both polarities (`dsi`) |
+| PT2262 and EV1527 remote encoders | `ook::encoder` (helpers `ook::pt2262_words`, `ev1527_frame_words`) | 1 | 17 | to a transmitter module | a tri-state and a 24-bit code with their sync, each sent twice (`rc_encode`) |
+
 ### Held-out round (drawn at random, written after the RTL freeze)
 
 Tests: `tests/heldout.rs`. Protocols drawn from a sealed pool
@@ -228,7 +246,7 @@ a receiver with what the program returned. `tests/sigrok.rs` holds the tests
 written for sigrok; many tests of `tests/protocols/` also decode their pins
 (the helpers `capture` and `sigrok` in `tests/protocols/common.rs`).
 
-**Read by sigrok: 67 of the 97 programs.**
+**Read by sigrok: 76 of the 106 programs.**
 
 | Decoder | Programs | Where |
 | --- | --- | --- |
@@ -264,6 +282,7 @@ written for sigrok; many tests of `tests/protocols/` also decode their pins
 | `parallel` | `hd44780::write` (4-bit bus, RS) | displays |
 | `pwm` | `pwm::out`, `clock::{square, burst}` | motion |
 | `pjdl`, `avr_pdi`, `sdq`, `sda2506`, `t55xx`, `em4305`, `graycode`, `caliper` | `pjdl::tx`, `pdi::programmer`, `sdq::tx`, `sda2506::writer`, `rfid::field`, `parallel::out` (Gray codes), `caliper::tx` | heldout.rs |
+| `maple_bus`, `ac97`, `aud`, `ieee488` (IEC), `miller`, `st7735`, `stepper_motor`, `dsi`, `rc_encode` | `maple::host_tx`, `ac97::link` (both directions), `aud::trace`, `iec::controller`, `iso14443a::reader_tx`, `st7735::write`, `stepper::steps`, `dsi::tx`, `ook::encoder` (PT2262, EV1527) | sigrok.rs |
 
 **Not read by sigrok: 30 programs.** sigrok has no decoder for
 `arinc429::tx`, `biss::read`, `dcc::tx`, `dshot::tx`, `ethernet::{tx, rx}`
@@ -279,7 +298,7 @@ reads device-to-host frames only) and `parallel::{capture, i8080}` (the
 programs rest on the models of `tests/protocols/` and on their timing
 contracts. Among the protocols on programs that sigrok does read, SpaceWire,
 JVC and Samsung IR (the `ir_irmp` decoder needs a library that the sim
-shell lacks) and EV1527 have no decoder of their own.
+shell lacks) have no decoder of their own.
 
 ## Timing contracts
 
