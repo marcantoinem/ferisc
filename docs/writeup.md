@@ -185,10 +185,16 @@ longer than its twin shifts every following bit. Simulation sees the paths
 the test takes; `ferisc::timing::intervals` walks every path of a compiled
 program without running it and returns the step counts between pin events.
 Each protocol program has a contract: a formula of its parameters (UART bit
-time and sample point, I2C quarters, Manchester half bits...) checked at two
-parameter sets, or the exact set of intervals. The test demonstrates that it
-catches two deliberately broken programs
-([programs.md](programs.md#timing-contracts)).
+time and sample point, I2C quarters, Manchester half bits...) checked for
+every parameter value the program accepts (7,744 sets), or the exact set of
+intervals. The same walk is the loader's gate: `ferisc::timing::certify`
+refuses a program whose paths break its contract and names the path, and
+`load_certified` writes only accepted programs. A formal proof
+(`timing.sby`) shows that the chip runs any program at exactly the step
+counts the walk adds up, and holds an instruction back only at a `wait`,
+the line coder's bit clock, or a FIFO, which raises a stall flag. So a
+program the loader accepts never moves a pin early or late while that flag
+stays clear ([programs.md](programs.md#timing-contracts)).
 
 ### Programs as Rust functions
 
@@ -213,11 +219,12 @@ full table; the outline:
 | Device and bus models | each program talks to a real counterpart | models of a DS18B20, a JTAG TAP, an SWD port, a PS/2 keyboard, a quad SPI flash...; error cases (corrupted CAN bits, a receiver 3 % slow, an absent device) |
 | Independent decoders | an outside implementation agrees | sigrok's decoders read the recorded pads at the real bit rate: 67 of the 97 programs, every one sigrok has a working decoder for; they share no code with ferisc |
 | Held-out and blind rounds | it works on protocols and frames nobody chose | 8 protocols drawn from a sealed pool, 8 of 8 read by sigrok; random frames from a seed given at run time on 12 protocols |
-| Timing contracts | the timing holds on every path, not just the tested one | static analysis of each compiled program, for every parameter value it accepts |
+| Timing contracts | the timing holds on every path, not just the tested one, and a program that breaks it is never loaded | static analysis of each compiled program, for every parameter value it accepts; the host loader refuses any program outside its contract |
 | Formal proofs | every block against its document: the whole instruction set, the line coder, the FIFOs (flop and latch), the CRC for every polynomial of 1 to 32 bits, the fractional divider, the program memory path, the host port and its clock crossing, the pins; and that no edge of any program is late without the chip flagging it | 16 SymbiYosys proofs on the generated Verilog that is hardened (15 unbounded, the clock crossing bounded), against reference models written separately |
 | Mutation testing | the tests would notice a bug | 148 mutants of the RTL: 138 killed, the 10 others shown equivalent |
 | Netlist equivalence | the routed netlist computes what the RTL does | formal key-point equivalence on the final layout's netlist: 6,738 of 6,738 points |
 | Lockstep | the latch memories behave like flop memories; the netlist agrees in simulation too | random host traffic, every output compared every cycle; gate level: 16 seeds, 3,063,237 cycles, 0 mismatch |
+| Delay simulation | the final netlist works with its real delays at every corner | SDF of the slow, typical and fast corners at 60 MHz: cocotb and a transaction-level lockstep against the RTL, 0 mismatch at each corner; the slow corner at 100 MHz and a critical path at twice its delay fail, as they should |
 | Signoff | the layout is manufacturable and meets timing | DRC, LVS, antenna, STA at 3 corners, IR drop, Tiny Tapeout precheck, cocotb on the netlist |
 
 Two points deserve a sentence each. Testing only through the pads means a
@@ -226,10 +233,16 @@ drive the real chip. And the mutation run was useful beyond its score: the
 first pass killed 83 % of the mutants, the survivors pointed at four real
 gaps in the tests, and closing them raised it to 93 %.
 
+Every line of that table can be rerun with one command: `make replay`
+checks the held-out draw against its sealed hashes, reruns the tests, the
+held-out and blind rounds under sigrok, the contracts and the proofs, and
+prints what it measured (about 7 minutes; `RUN_DIR=` adds the delay
+simulation of a layout run).
+
 What is not verified is listed just as plainly in
 [verification.md](verification.md#what-is-not-verified): there is no
-silicon yet, timing is covered by static analysis rather than delay
-simulation, each block is proved on its own rather than the whole chip in
+silicon yet, the delay simulation cannot check setup and hold times
+(Icarus ignores them; static timing analysis covers them), each block is proved on its own rather than the whole chip in
 one proof, the host clock crossing is proved for a bounded number of
 cycles, and the device models other than sigrok were written by us.
 
@@ -278,8 +291,9 @@ very state that failed.
 | RTL | Spade (`src/*.spade`), compiled to `src/ferisc.sv`; a SystemVerilog wrapper for the SRAM and latch RAM |
 | Programs | the Rust frontend `#[ferisc::program]` and 97 ready programs in `crates/ferisc/src/programs/`; a text assembler |
 | Host side | `ferisc::config` computes divider and configuration words; `src/harness.rs` is a reference host that speaks the SPI protocol |
-| Simulation | `make test` (Verilator through Marlin), `make tt-test` (cocotb), `make tt-lockstep`, `make gl-lockstep` |
+| Simulation | `make test` (Verilator through Marlin), `make tt-test` (cocotb), `make tt-lockstep`, `make gl-lockstep`, `make gl-sdf` (3 corners) |
 | Proofs | `make formal` (16 SymbiYosys proofs), `make gl-equiv`, `scripts/mutate.py` |
+| Replay | `make replay`: every claim of the documentation, one line of result each |
 | Layout | `make gds` locally, the Tiny Tapeout action in CI |
 | FPGA | the same core on a PYNQ-Z2 (`make bitstream`) |
 
@@ -296,6 +310,9 @@ program on the simulated chip.
 - The proofs cover each block against its document; the chip as one piece
   rests on the whole-chip tests, and the host clock crossing is proved for a
   bounded number of cycles.
+- The chip does not refuse a late program by itself: the check runs in the
+  host's loader. Doing it on chip (a guard that stops a state machine
+  before an edge outside its contract) needs RTL, which was frozen first.
 - 30 of the 97 programs have no sigrok decoder to check them against, only
   our own models.
 - The host port at high SCK is limited by pads and board delay, which the

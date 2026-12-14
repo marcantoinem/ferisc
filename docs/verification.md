@@ -258,11 +258,13 @@ of `.github/workflows/ci.yaml`).
 
 - **Silicon.** There is no chip yet; everything here is simulation, proof or
   signoff.
-- **Timing in simulation.** The netlist is simulated without delays. An
-  SDF-annotated run was tried and is not a pass/fail test: the host pins and
-  the inputs are asynchronous, so a synchroniser may legally capture one
-  cycle earlier or later than the RTL. Timing is covered by static analysis
-  instead.
+- **Setup and hold in simulation.** The SDF simulation (`make gl-sdf`)
+  annotates every cell and wire delay at three corners, but Icarus ignores
+  the timing checks of the cell models, so a violated setup or hold shows
+  only as a wrong value or an X, not as a flagged violation. Setup and hold
+  are covered by static timing analysis at the signoff corners.
+- **Refusal on chip.** The check that refuses a program outside its timing
+  contract runs in the host's loader; the chip runs whatever it is given.
 - **The whole chip in one proof.** Each block is proved against its
   document with the blocks around it cut out, and the proofs meet at the
   same interfaces; the chip as one piece rests on the whole-chip tests.
