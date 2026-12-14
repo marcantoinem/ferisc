@@ -18,6 +18,7 @@ pdk/
 __pycache__/
 test/sim_build/
 test/lockstep/build*/
+test/sdf/build*/
 test/results.xml
 test/tb.fst
 test/tb.vcd

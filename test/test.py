@@ -5,13 +5,16 @@ path as the demo board: reset state, the ID register, program load, and one
 instruction executed through EXEC.
 """
 
+import os
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, Timer
 
 SCK, CSN, MOSI = 0, 1, 2
-CLK_NS = 16  # ~60 MHz
-SCK_HALF_NS = 8  # SCK half period: SCK runs as fast as the system clock
+# The SDF runs (test/sdf) set the clock period with FERISC_CLK_PS.
+CLK_PS = int(os.environ.get("FERISC_CLK_PS", "16000"))  # ~60 MHz
+SCK_HALF_NS = (CLK_PS + 1) // 2 / 1000  # SCK half period: SCK runs as fast as the system clock
 SCK_SKEW_NS = 3  # SCK edges fall between the edges of the system clock
 
 REG_CTRL = 0x20
@@ -33,10 +36,10 @@ async def spi_byte(dut, out, half):
     for bit in range(7, -1, -1):
         mosi = (out >> bit) & 1
         host_pins(dut, 0, 0, mosi)
-        await Timer(half, unit="ns")
+        await Timer(round(half * 1000), unit="ps")
         got = got << 1 | (int(dut.uo_out.value) >> 7)
         host_pins(dut, 1, 0, mosi)
-        await Timer(half, unit="ns")
+        await Timer(round(half * 1000), unit="ps")
     return got
 
 
@@ -44,7 +47,7 @@ async def transaction(dut, write, addr, words, half=SCK_HALF_NS):
     await ClockCycles(dut.clk, 1)
     await Timer(SCK_SKEW_NS, unit="ns")
     host_pins(dut, 0, 0, 0)
-    await Timer(half, unit="ns")
+    await Timer(round(half * 1000), unit="ps")
     await spi_byte(dut, (0x80 if write else 0) | addr, half)
     if not write:
         await spi_byte(dut, 0, half)  # dummy edges
@@ -55,14 +58,14 @@ async def transaction(dut, write, addr, words, half=SCK_HALF_NS):
             value = value << 8 | await spi_byte(dut, (word >> shift) & 0xFF, half)
         result.append(value)
     host_pins(dut, 0, 0, 0)
-    await Timer(half, unit="ns")
+    await Timer(round(half * 1000), unit="ps")
     host_pins(dut, 0, 1, 0)
     await ClockCycles(dut.clk, 5)
     return result
 
 
 async def reset(dut):
-    cocotb.start_soon(Clock(dut.clk, CLK_NS, unit="ns").start())
+    cocotb.start_soon(Clock(dut.clk, CLK_PS, unit="ps", period_high=CLK_PS // 2).start())
     dut.ena.value = 1
     dut.ui_in.value = 1 << CSN
     dut.uio_in.value = 0

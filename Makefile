@@ -3,7 +3,7 @@ VIVADO ?= vivado
 CARGO ?= cargo
 SURFER ?= surfer
 
-.PHONY: all build test formal waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gl-equiv replay gds gds-check clean
+.PHONY: all build test formal waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gl-sdf gl-equiv replay gds gds-check clean
 all: bitstream
 
 build:
@@ -24,6 +24,12 @@ tt-lockstep: tt-sources
 # The routed netlist against the RTL: NETLIST=path/to/final/nl/....nl.v
 gl-lockstep:
 	$(MAKE) -C test/lockstep gl-seeds
+
+# The routed netlist with the SDF delays of the slow, typical and fast
+# corners: cocotb tests and transaction-level lockstep against the RTL
+# (test/sdf/README.md). RUN_DIR=runs/<tag> (its final/nl and final/sdf).
+gl-sdf: tt-sources
+	$(MAKE) -C test/sdf all RUN_DIR=$(abspath $(or $(RUN_DIR),runs/wokwi))
 
 # The routed netlist against the RTL, formally (scripts/gl_equiv/README.md):
 # NETLIST=.../final/nl/....nl.v LIBERTY=.../sg13cmos5l_stdcell_typ_1p20V_25C.lib
