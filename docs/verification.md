@@ -10,6 +10,7 @@ short version:
 | The 97 protocol programs work | whole-chip tests against device and bus models | tested | `tests/protocols/` (one module per family), `tests/ethernet.rs`, `tests/heldout.rs` |
 | ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 67 of the 97 programs, every one that sigrok has a working decoder for | tested, independent | `tests/sigrok.rs`, `tests/protocols/`, `tests/heldout.rs` |
 | Their timing is what the protocol needs, on every path | static timing contracts on all 97 programs, for every parameter value the programs accept | checked on all paths | `tests/timing_contracts.rs` |
+| A program that breaks its timing is never loaded | the loader walks every path of the program (`ferisc::timing::certify`, `Harness::load_certified`) and refuses any interval its contract does not allow, saying which path; all 97 programs are accepted with their contracts, late ones are refused | checked on all paths | `tests/timing_contracts.rs` |
 | No edge of any program is late without the chip saying so | the step of every pin event is the sum of 1 + delay along the path (`timing.sby`, any program), steps come at floor(k * P) cycles (`clkdiv.sby`), and an instruction is held back only by a `wait`, the line coder's bit clock, or a FIFO, which raises the FDEBUG stall flag | proved | `formal/timing.sby` |
 | Every instruction does what isa.md says from any state, the line coder sends and receives what line-coder.md says, the FIFOs never lose, duplicate or reorder a word (flop and latch versions), the CRC is the textbook CRC for every polynomial of 1 to 32 bits, the fractional clock divider never drifts, the bit helpers are exact; the core, the registers each state machine sees, the program memory path, the host port on each side of its clock crossing and across it, and the pins match the register map and pin tables | 16 SymbiYosys proofs on the generated Verilog (15 unbounded, the clock crossing bounded) | proved | `formal/` |
 | ...on protocols nobody chose | held-out round: 8 protocols drawn from a pool of 24 sealed by hash before a public seed existed, written after the RTL freeze with no RTL change; all 8 read correctly by sigrok | tested, held out | `heldout/`, `tests/heldout.rs` |
@@ -119,6 +120,16 @@ broken programs. The contracts that follow from parameters are checked for
 every value the programs accept (each single parameter from 0 to 255, pairs
 to 63, triples to 31: 7,744 parameter sets in all), not at sample values.
 
+The same walk is the loader's gate: `ferisc::timing::certify(program,
+contract)` refuses a program if any path gives an interval the contract does
+not allow (late or early), a gap set by data where the protocol has none,
+or a jump through `pc` without a waiver (the jump tables of `i2c::target`
+and `quadrature::counter`), and lists each violation with its path through
+the code. `Harness::load_certified` writes the program only when it is
+accepted. Every catalog program passes with its contract;
+`late_programs_are_refused` shows the refusals (a UART data bit one step
+late, uneven branches, a counted busy wait).
+
 The contracts count steps; `formal/timing.sby` proves that steps are what
 the hardware does, for **every program**: with the instruction words free
 at each fetch, any configuration (line coder on or off), any inputs, any
@@ -129,7 +140,11 @@ by a `wait` whose condition is not met, by the line coder's bit clock, or by
 a FIFO, which always raises the FDEBUG stall flag that the host can read.
 With `clkdiv.sby` (step k at cycle floor(k * P)), the cycle of every pin
 event is fixed by the path the program takes, which is what the contracts
-add up: an edge cannot come late without the chip saying so. Details in
+add up: an edge cannot come late without the chip saying so. Together: a
+program the loader accepts never moves a pin early or late while FDEBUG
+shows no stall. Unlike the entries that check certificates in hardware, the
+check runs on the host, before the program is written: the chip itself
+does not refuse a program (the RTL is frozen). Details in
 [programs.md](programs.md#timing-contracts).
 
 ## Formal proofs

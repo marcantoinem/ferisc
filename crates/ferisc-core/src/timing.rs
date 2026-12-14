@@ -18,7 +18,8 @@
 
 use crate::Program;
 use crate::isa::{Cond, Instr, MovDest, MovSource, Op, OutDest, SetDest, InSource};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
 
 /// What the walk found.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -54,6 +55,13 @@ struct Walker<'a> {
     program: &'a Program,
     code: Vec<Instr>,
     timing: Timing,
+    /// A path (instruction addresses, start and end included) for each
+    /// interval, each interval after a `wait`, and the first loop without
+    /// an event.
+    paths: BTreeMap<u32, Vec<usize>>,
+    wait_paths: BTreeMap<u32, Vec<usize>>,
+    loop_path: Option<Vec<usize>>,
+    jump_at: Option<usize>,
 }
 
 impl Walker<'_> {
@@ -79,6 +87,7 @@ impl Walker<'_> {
             }
             Op::Out { dest: OutDest::Pc, .. } | Op::Mov { dest: MovDest::Pc, .. } => {
                 self.timing.computed_jump = true;
+                self.jump_at.get_or_insert(at);
             }
             _ => next.push(following),
         }
@@ -101,16 +110,29 @@ impl Walker<'_> {
         let i = self.code[index];
         let steps = steps + 1 + u32::from(i.delay);
         let side = i.side.or(side);
+        let origin = usize::from(self.program.origin);
         for n in self.next(index) {
+            let path = || seen.iter().chain([&n]).map(|&i| origin + i).collect::<Vec<_>>();
             if self.is_event(n, side) {
                 self.timing.intervals.insert(steps);
+                if !self.paths.contains_key(&steps) {
+                    let p = path();
+                    self.paths.insert(steps, p);
+                }
                 if from_wait {
                     self.timing.after_wait.insert(steps);
+                    if !self.wait_paths.contains_key(&steps) {
+                        let p = path();
+                        self.wait_paths.insert(steps, p);
+                    }
                 }
             } else if matches!(self.code[n].op, Op::Wait { .. }) {
                 // The next measure starts there.
             } else if seen.contains(&n) {
                 self.timing.data_dependent = true;
+                if self.loop_path.is_none() {
+                    self.loop_path = Some(path());
+                }
             } else {
                 seen.push(n);
                 self.walk(from_wait, n, steps, side, seen);
@@ -122,12 +144,24 @@ impl Walker<'_> {
 
 /// The event intervals of `program` (see the module documentation).
 pub fn intervals(program: &Program) -> Timing {
+    walk(program).timing
+}
+
+fn walk(program: &Program) -> Walker<'_> {
     let code: Vec<Instr> = program
         .instructions
         .iter()
         .map(|&w| Instr::decode(w, program.side_count).expect("a valid instruction"))
         .collect();
-    let mut walker = Walker { program, code, timing: Timing::default() };
+    let mut walker = Walker {
+        program,
+        code,
+        timing: Timing::default(),
+        paths: BTreeMap::new(),
+        wait_paths: BTreeMap::new(),
+        loop_path: None,
+        jump_at: None,
+    };
     // The side-set values that can come before each instruction.
     let n = walker.code.len();
     let mut before: Vec<Vec<Option<u8>>> = vec![Vec::new(); n];
@@ -166,5 +200,127 @@ pub fn intervals(program: &Program) -> Timing {
             walker.walk(wait, start, 0, side, &mut seen);
         }
     }
-    walker.timing
+    walker
+}
+
+/// The timing a protocol allows a program: the step counts that may
+/// separate two events (and an event from the `wait` before it), and
+/// whether gaps set by data (a delay loop counted by X or Y, a busy time
+/// the host chooses) are part of the protocol.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Contract {
+    pub intervals: BTreeSet<u32>,
+    pub after_wait: BTreeSet<u32>,
+    pub data_dependent: bool,
+    /// Jumps through `pc` (jump tables) accepted without being walked: the
+    /// timing of their targets is then the program author's word.
+    pub computed_jump: bool,
+}
+
+impl Contract {
+    /// A contract allowing the step counts `intervals` between events.
+    pub fn new(intervals: &[u32]) -> Self {
+        Contract { intervals: intervals.iter().copied().collect(), ..Contract::default() }
+    }
+
+    /// Also allows `steps` from the completion of a `wait` to the next event.
+    pub fn after_wait(mut self, steps: &[u32]) -> Self {
+        self.after_wait.extend(steps);
+        self
+    }
+
+    /// Accepts jumps through `pc` (a waiver: their targets are not walked).
+    pub fn computed_jump(mut self) -> Self {
+        self.computed_jump = true;
+        self
+    }
+
+    /// Also allows gaps set by data (counted delay loops).
+    pub fn data_dependent(mut self) -> Self {
+        self.data_dependent = true;
+        self
+    }
+}
+
+/// Why a program breaks its contract. Each carries a path through the code
+/// (instruction addresses, from the event or `wait` that starts it).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Violation {
+    /// Two events `steps` apart, a count the contract does not allow.
+    Interval { steps: u32, path: Vec<usize> },
+    /// An event `steps` after a `wait` completes, not allowed.
+    AfterWait { steps: u32, path: Vec<usize> },
+    /// A loop without an event, in a contract with no data-set gaps.
+    DataDependent { path: Vec<usize> },
+    /// A jump through `pc`: the walk cannot know the timing.
+    ComputedJump { at: usize },
+}
+
+impl fmt::Display for Violation {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let path = |p: &[usize]| p.iter().map(|a| a.to_string()).collect::<Vec<_>>().join(" -> ");
+        match self {
+            Violation::Interval { steps, path: p } => {
+                write!(f, "events {steps} steps apart, not in the contract (path {})", path(p))
+            }
+            Violation::AfterWait { steps, path: p } => {
+                write!(f, "an event {steps} steps after a wait, not in the contract (path {})", path(p))
+            }
+            Violation::DataDependent { path: p } => {
+                write!(f, "a loop with no event, so a gap set by data (path {})", path(p))
+            }
+            Violation::ComputedJump { at } => write!(f, "a jump through pc at {at}: timing unknown"),
+        }
+    }
+}
+
+/// A program refused by [`certify`]: every way it breaks its contract.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Refusal {
+    pub violations: Vec<Violation>,
+}
+
+impl fmt::Display for Refusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "program refused:")?;
+        for v in &self.violations {
+            write!(f, "\n  - {v}")?;
+        }
+        Ok(())
+    }
+}
+
+impl std::error::Error for Refusal {}
+
+/// Checks `program` against `contract` on every path through its code:
+/// every interval between events (and after each `wait`) must be one the
+/// contract allows, a loop without events needs a contract with data-set
+/// gaps, and no jump may go through `pc`.
+///
+/// `formal/timing.sby` proves that the chip runs any program at exactly
+/// the step counts this walk adds up (1 + delay a step), holding one back
+/// only at a `wait`, at the line coder's bit clock, or at a FIFO, which
+/// sets the FDEBUG stall flag. So a program this accepts never moves a pin
+/// early or late while FDEBUG shows no stall: [`certify`] is the loader's
+/// half of that guarantee, the host's FIFO service the other.
+pub fn certify(program: &Program, contract: &Contract) -> Result<(), Refusal> {
+    let w = walk(program);
+    let mut violations = Vec::new();
+    for (&steps, path) in &w.paths {
+        if !contract.intervals.contains(&steps) {
+            violations.push(Violation::Interval { steps, path: path.clone() });
+        }
+    }
+    for (&steps, path) in &w.wait_paths {
+        if !contract.after_wait.contains(&steps) {
+            violations.push(Violation::AfterWait { steps, path: path.clone() });
+        }
+    }
+    if let Some(path) = w.loop_path.filter(|_| !contract.data_dependent) {
+        violations.push(Violation::DataDependent { path });
+    }
+    if let Some(at) = w.jump_at.filter(|_| !contract.computed_jump) {
+        violations.push(Violation::ComputedJump { at });
+    }
+    if violations.is_empty() { Ok(()) } else { Err(Refusal { violations }) }
 }

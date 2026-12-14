@@ -298,7 +298,10 @@ half bits, I2C quarters, WS2812 phases, SPI and clock phases...) the
 contract is that formula, checked for every parameter value the program
 accepts, and for the others the exact set as it is. A branch one step longer than its twin or a
 forgotten delay adds an interval, and the test fails (it checks this on
-two broken programs). The steps it counts are the hardware's: `formal/timing.sby`
+two broken programs). The loader uses the same walk:
+`ferisc::timing::certify` (and `Harness::load_certified`) refuses a program
+whose paths break its `Contract`, with the path of each violation. The
+steps it counts are the hardware's: `formal/timing.sby`
 proves for any program that pins change only when an instruction issues,
 that the next instruction issues exactly 1 + delay steps after one
 completes, and that only a `wait`, the line coder's bit clock or a FIFO

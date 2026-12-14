@@ -11,7 +11,7 @@
 //! timing must be looked at and the contract updated.
 
 use ferisc::programs::*;
-use ferisc::timing::{Timing, intervals};
+use ferisc::timing::{Contract, Timing, Violation, certify, intervals};
 use std::collections::BTreeSet;
 
 #[track_caller]
@@ -25,6 +25,17 @@ fn check(name: &str, program: &ferisc::Program, expected: &[u32], after_wait: &[
         computed_jump: t.computed_jump,
     };
     assert_eq!(t, want, "{name}");
+    // The loader's check accepts it with the same contract.
+    let mut contract = Contract::new(expected).after_wait(after_wait);
+    if data_dependent {
+        contract = contract.data_dependent();
+    }
+    if t.computed_jump {
+        contract = contract.computed_jump();
+    }
+    if let Err(refusal) = certify(program, &contract) {
+        panic!("{name}: {refusal}");
+    }
     CHECKING.with(|c| c.set(false));
 }
 
@@ -338,4 +349,31 @@ fn late_edges_are_caught() {
     assert_eq!(t.intervals, [8, 9].into(), "the data bits are 9 steps, the start and stop bits 8");
     let t = intervals(&broken::uneven_branches());
     assert!(t.intervals.len() > 1, "{:?}", t.intervals);
+}
+
+/// The loader refuses a program whose timing breaks its contract, and says
+/// where: a data bit one step late, a branch one step longer than its
+/// twin, a delay loop where the protocol has none.
+#[test]
+fn late_programs_are_refused() {
+    let uart = Contract::new(&[8]);
+    certify(&uart::tx(8), &uart).expect("uart::tx(8) keeps 8 steps a bit");
+    let refusal = certify(&broken::uart_tx_late(), &uart).expect_err("a late data bit");
+    assert!(matches!(refusal.violations[..], [Violation::Interval { steps: 9, .. }]), "{refusal}");
+    assert!(refusal.to_string().contains("9 steps apart"), "{refusal}");
+
+    // Its bits are 6 steps on one branch, 8 on the other.
+    let refusal = certify(&broken::uneven_branches(), &Contract::new(&[6])).expect_err("uneven branches");
+    assert!(matches!(refusal.violations[..], [Violation::Interval { steps: 8, .. }]), "{refusal}");
+
+    // A busy wait counted by Y: refused unless the protocol has gaps set by data.
+    let sda = sda2506::writer(4, 2);
+    let contract = Contract::new(&[1, 2, 4, 22]);
+    let refusal = certify(&sda, &contract).expect_err("a data-set gap");
+    assert!(matches!(refusal.violations[..], [Violation::DataDependent { .. }]), "{refusal}");
+    certify(&sda, &contract.data_dependent()).expect("with data-set gaps");
+
+    // A jump table is refused without the waiver.
+    let refusal = certify(&quadrature::counter(), &Contract::new(&[])).expect_err("computed jump");
+    assert!(refusal.violations.iter().any(|v| matches!(v, Violation::ComputedJump { .. })), "{refusal}");
 }

@@ -3,7 +3,7 @@ VIVADO ?= vivado
 CARGO ?= cargo
 SURFER ?= surfer
 
-.PHONY: all build test formal waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gl-equiv gds gds-check clean
+.PHONY: all build test formal waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gl-equiv replay gds gds-check clean
 all: bitstream
 
 build:
@@ -31,6 +31,12 @@ gl-lockstep:
 gl-equiv:
 	@test -n "$(NETLIST)" -a -n "$(LIBERTY)" || { echo 'Usage: make gl-equiv NETLIST=... LIBERTY=... [RTL_DIR=run/src]' >&2; exit 1; }
 	RTL_DIR="$(RTL_DIR)" bash scripts/gl_equiv/run.sh "$(NETLIST)" "$(LIBERTY)"
+
+# Every claim of the documentation, replayed with one line of result each
+# (scripts/replay.sh; run in `nix develop .#sim`). Optional: BLIND_SEED,
+# BLIND_ROUNDS, and NETLIST + LIBERTY [+ RTL_DIR] for gl-equiv.
+replay:
+	BLIND_SEED="$(BLIND_SEED)" BLIND_ROUNDS="$(BLIND_ROUNDS)" NETLIST="$(NETLIST)" LIBERTY="$(LIBERTY)" RTL_DIR="$(RTL_DIR)" bash scripts/replay.sh
 
 # Formal proofs of the FIFO (flop and latch RAM), the CRC, the clock divider and the bit helpers: formal/README.md
 # (Spade numbers the FIFO module after its generics: formal/fifo_held.vh

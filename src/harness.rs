@@ -296,6 +296,15 @@ impl<'a> Harness<'a> {
         self.load_into(0b1111, program);
     }
 
+    /// Loads `program` like [`load_into`](Self::load_into) only if it keeps
+    /// `contract` on every path ([`ferisc::timing::certify`]); a refused
+    /// program is not written to the chip.
+    pub fn load_certified(&mut self, mask: u8, program: &Program, contract: &ferisc::timing::Contract) -> Result<(), ferisc::timing::Refusal> {
+        ferisc::timing::certify(program, contract)?;
+        self.load_into(mask, program);
+        Ok(())
+    }
+
     /// Loads a program at its origin in the memories of the state machines in
     /// `mask`, one burst per 32-word page.
     pub fn load_into(&mut self, mask: u8, program: &Program) {
