@@ -40,9 +40,9 @@ gl-equiv:
 
 # Every claim of the documentation, replayed with one line of result each
 # (scripts/replay.sh; run in `nix develop .#sim`). Optional: BLIND_SEED,
-# BLIND_ROUNDS, and NETLIST + LIBERTY [+ RTL_DIR] for gl-equiv.
+# BLIND_ROUNDS, NETLIST + LIBERTY [+ RTL_DIR] for gl-equiv, RUN_DIR for gl-sdf.
 replay:
-	BLIND_SEED="$(BLIND_SEED)" BLIND_ROUNDS="$(BLIND_ROUNDS)" NETLIST="$(NETLIST)" LIBERTY="$(LIBERTY)" RTL_DIR="$(RTL_DIR)" bash scripts/replay.sh
+	BLIND_SEED="$(BLIND_SEED)" BLIND_ROUNDS="$(BLIND_ROUNDS)" NETLIST="$(NETLIST)" LIBERTY="$(LIBERTY)" RTL_DIR="$(RTL_DIR)" RUN_DIR="$(RUN_DIR)" bash scripts/replay.sh
 
 # Formal proofs of the FIFO (flop and latch RAM), the CRC, the clock divider and the bit helpers: formal/README.md
 # (Spade numbers the FIFO module after its generics: formal/fifo_held.vh

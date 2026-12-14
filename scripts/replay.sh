@@ -6,6 +6,7 @@
 #   nix develop .#sim -c make replay
 #   nix develop .#sim -c make replay BLIND_SEED=<public random value> BLIND_ROUNDS=50
 #   nix develop .#sim -c make replay NETLIST=.../final/nl/x.nl.v LIBERTY=.../typ.lib RTL_DIR=.../src
+#   nix develop .#sim -c make replay RUN_DIR=runs/<tag>   (adds gl-sdf, ~1 h)
 #
 # Steps: the held-out draw (hashes and seed), the whole-chip and unit tests,
 # the held-out protocols and the blind round judged by sigrok, the timing
@@ -94,6 +95,12 @@ record formal "formal proofs: $(tail -1 "$LOG/formal.log")"
 if [ -n "${NETLIST:-}" ] && [ -n "${LIBERTY:-}" ]; then
     step gl-equiv env RTL_DIR="${RTL_DIR:-}" bash scripts/gl_equiv/run.sh "$NETLIST" "$LIBERTY"
     record gl-equiv "$(grep -E 'proven|EQUIVALENT|NOT' "$LOG/gl-equiv.log" | tail -2 | tr '\n' ' ')"
+fi
+
+# 8. Optional: the routed netlist with its SDF delays at 3 corners.
+if [ -n "${RUN_DIR:-}" ]; then
+    step gl-sdf make -C test/sdf all RUN_DIR="$(cd "$RUN_DIR" && pwd)"
+    record gl-sdf "SDF slow/typ/fast at 60 MHz: $(grep -c '^TXN_PASS' "$LOG/gl-sdf.log") lockstep passes, $(grep -c 'FAIL=0' "$LOG/gl-sdf.log") cocotb runs without failure"
 fi
 
 echo

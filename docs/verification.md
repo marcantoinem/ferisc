@@ -19,6 +19,7 @@ short version:
 | The latch memories of the chip behave like flop memories | random-traffic lockstep, every output every cycle | tested | `make tt-lockstep` |
 | The routed netlist computes what the RTL does | formal equivalence by key points (every register, latch and SRAM pin, the clock tree included): 6,738 of 6,738 points on the netlist of the final layout (master CI of 13 December) | proved | `make gl-equiv` |
 | ...and in simulation | gate-level lockstep: 16 seeds, 3,063,237 cycles, 0 mismatch, 0 X (v122) | tested | `make gl-lockstep` |
+| ...with its real delays, at every corner | the final netlist with the SDF of the slow, typical and fast corners at 60 MHz (every cell and wire delay annotated): cocotb 2/2 and a transaction-level lockstep against the RTL (454 transactions, ~41k reply bits, every pad sequence) at each corner, 0 mismatch, 0 X; the slow corner at 100 MHz and one critical path at twice its delay both fail | tested | `make gl-sdf`, [test/sdf/results.md](../test/sdf/results.md) |
 | The netlist answers on the Tiny Tapeout pins | cocotb on the RTL and on the gate-level netlist | tested | `test/test.py` |
 | The layout is manufacturable and meets timing | DRC, LVS, antenna, STA at 3 corners, IR drop, Tiny Tapeout precheck: all clean | signed off | [physical-design.md](physical-design.md) |
 | It works on silicon | no chip yet | not done | |

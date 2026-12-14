@@ -23,7 +23,7 @@ on the IHP SG13CMOS5L shuttle of Tiny Tapeout.
 | Clock | 60 MHz: 10BASE-T is 3 clocks per half bit, USB full speed 5 per bit | [decisions.md](docs/decisions.md#d2-60-mhz-system-clock) |
 | Host port | SPI, SCK up to the system clock, single or quad lane (240 Mbit/s raw) | [host-interface.md](docs/host-interface.md) |
 | Protocols | 97 programs for 110 protocols, each tested on the whole chip, 8 of them drawn at random after the RTL freeze | [programs.md](docs/programs.md) |
-| Verification | about 200 whole-chip and unit tests, sigrok decoders on 67 of the 97 programs, 16 formal proofs covering every block (the whole instruction set, the timing of every program and the host clock crossing included), a loader that refuses any program breaking its timing contract, a held-out round of protocols drawn from a sealed list (8 of 8 read by sigrok), a blind round of random frames, 93 % of RTL mutants killed, formal equivalence of the final netlist and the RTL, gate-level lockstep | [verification.md](docs/verification.md) |
+| Verification | about 200 whole-chip and unit tests, sigrok decoders on 67 of the 97 programs, 16 formal proofs covering every block (the whole instruction set, the timing of every program and the host clock crossing included), a loader that refuses any program breaking its timing contract, a held-out round of protocols drawn from a sealed list (8 of 8 read by sigrok), a blind round of random frames, 93 % of RTL mutants killed, formal equivalence of the final netlist and the RTL, gate-level lockstep, and SDF simulation of the final netlist at the slow, typical and fast corners | [verification.md](docs/verification.md) |
 | Silicon | IHP SG13CMOS5L 130 nm, 8x4 tiles (1,724 x 711 µm), 64 % utilisation, signoff and Tiny Tapeout precheck clean | [physical-design.md](docs/physical-design.md) |
 
 ## What it looks like
@@ -107,7 +107,7 @@ sealed hashes and reruns the tests, the held-out protocols and the blind
 round under sigrok, the timing contracts and the loader's refusals, and the
 formal proofs, then prints what it measured; `BLIND_SEED=<value>` draws the
 blind round from a value of your choice, and `NETLIST=... LIBERTY=...` adds
-the formal equivalence of a routed netlist.
+the formal equivalence of a routed netlist, `RUN_DIR=<hardening run>` its SDF simulation at three corners.
 
 `cargo test --test protocols serial::` runs one family of protocol tests;
 [getting-started.md](docs/getting-started.md) walks through the rest.
