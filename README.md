@@ -88,6 +88,7 @@ machines the program takes and what it is tested against.
 | [Writing programs in Rust](docs/frontend.md) | [Host interface and registers](docs/host-interface.md) | [Design decisions](docs/decisions.md) |
 | [Protocol programs](docs/programs.md) | [Line coder](docs/line-coder.md) | [Verification](docs/verification.md) |
 | | [Tiny Tapeout datasheet](docs/info.md) | [Physical design](docs/physical-design.md) |
+| | | [Competition write-up](docs/writeup.md) · [Use of AI](docs/ai-statement.md) |
 
 ## Quick start
 
