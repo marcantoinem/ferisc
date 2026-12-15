@@ -62,6 +62,11 @@ record tests "workspace tests: $(passed "$LOG/tests.log")"
 step heldout "$CARGO" test --release --test heldout
 record heldout "held-out protocols read by sigrok: $(grep -c '^test .* ok$' "$LOG/heldout.log") of $(grep -c '^#\[test\]' tests/heldout.rs)"
 
+# 3b. The programs sigrok has no decoder for, read by community decoders
+# at pinned commits (scripts/outside_decoders.sh; fetched if missing).
+step outside "$CARGO" test --release --test outside_judges
+record outside "community sigrok decoders: $(passed "$LOG/outside.log") tests"
+
 # 4. The blind round: frames drawn from BLIND_SEED, decoded by sigrok.
 step blind env FERISC_BLIND_SEED="$BLIND_SEED" FERISC_BLIND_ROUNDS="$BLIND_ROUNDS" "$CARGO" test --release --test sigrok blind -- --nocapture
 record blind "blind round, seed \"$BLIND_SEED\", $BLIND_ROUNDS draws a protocol: $(passed "$LOG/blind.log") protocols"
