@@ -42,6 +42,8 @@
           bitwuzla
           # Independent protocol decoders for tests/sigrok.rs
           sigrok-cli
+          # Outside judge of the 10BASE-T frames (tests/ethernet.rs)
+          wireshark-cli
         ];
       };
 
