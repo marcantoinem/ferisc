@@ -45,6 +45,7 @@ chip on first use (a minute or two). The test files:
 | `tests/ethernet.rs` | 10BASE-T against 802.3, with clock drift |
 | `tests/coder.rs` | The line coder against its reference model |
 | `tests/sigrok.rs` | Recorded pins read by sigrok's decoders (`sigrok-cli` comes with the shell) |
+| `tests/outside_judges.rs` | Recorded pins read by community sigrok decoders, fetched at pinned commits by `scripts/outside_decoders.sh` |
 | `tests/timing_contracts.rs` | The timing of every program, on every path |
 | `tests/getting_started.rs` | The example of this page |
 

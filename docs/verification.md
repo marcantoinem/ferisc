@@ -8,7 +8,7 @@ short version:
 | Each instruction, register and FIFO does what [isa.md](isa.md) and [host-interface.md](host-interface.md) say | 34 whole-chip tests through the pads and the SPI port | tested | `tests/integration.rs` |
 | The line coder follows its reference model | 11 tests against `src/coder.rs` (CAN, USB framing, both directions) | tested | `tests/coder.rs` |
 | The 106 protocol programs work | whole-chip tests against device and bus models | tested | `tests/protocols/` (one module per family), `tests/ethernet.rs`, `tests/heldout.rs` |
-| ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 76 of the 106 programs, every one that sigrok has a working decoder for | tested, independent | `tests/sigrok.rs`, `tests/protocols/`, `tests/heldout.rs` |
+| ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 76 of the 106 programs, every one that sigrok has a working decoder for; 13 more read by Wireshark's `tshark` and community sigrok decoders at pinned commits: 89 of 106 | tested, independent | `tests/sigrok.rs`, `tests/protocols/`, `tests/heldout.rs`, `tests/outside_judges.rs`, `tests/ethernet.rs` |
 | Their timing is what the protocol needs, on every path | static timing contracts on all 106 programs, for every parameter value the programs accept | checked on all paths | `tests/timing_contracts.rs` |
 | A program that breaks its timing is never loaded | the loader walks every path of the program (`ferisc::timing::certify`, `Harness::load_certified`) and refuses any interval its contract does not allow, saying which path; all 106 programs are accepted with their contracts, late ones are refused | checked on all paths | `tests/timing_contracts.rs` |
 | No edge of any program is late without the chip saying so | the step of every pin event is the sum of 1 + delay along the path (`timing.sby`, any program), steps come at floor(k * P) cycles (`clkdiv.sby`), and an instruction is held back only by a `wait`, the line coder's bit clock, or a FIFO, which raises the FDEBUG stall flag | proved | `formal/timing.sby` |
@@ -71,6 +71,27 @@ programs** are read by a sigrok decoder (the 6 of the held-out round in
 sigrok ships, or none that reads them correctly. The list, program by
 program, is in [programs.md](programs.md#independent-decoders). The
 captures stay in `target/tmp/sigrok/` to open in PulseView.
+
+For 13 of those 30 another outside judge exists. Wireshark's `tshark`
+(in the sim shell) reads the 10BASE-T frames that `ethernet::tx` sends
+and that `ethernet::rx` receives, as a pcap, and checks the Ethernet FCS
+and the IPv4 and UDP checksums (`tests/ethernet.rs`). Community sigrok
+decoders read DShot, DCC, SENT, PPM, MIL-STD-1553, Joybus, HDLC, ISO 7816,
+ARINC 429 and HX711, and SpaceWire, which runs on `parallel::out`
+(`tests/outside_judges.rs`). They are other people's
+code: `scripts/outside_decoders.sh` fetches each at a pinned commit into
+`target/outside-decoders` (the tests run it if that is missing); it only
+renames each decoder's id to its directory and two annotation rows whose
+ids clash, so that this libsigrokdecode loads them. Nothing of theirs is
+copied into the repository. Where the host can make a bad
+frame (a wrong CRC or parity bit), the test sends one and the judge must
+see it as bad. Some judges show a field in their own way (the ARINC 429
+one prints the data in wire order); the tests compare with that, and say
+so. **89 of the 106 programs** are then read by an outside
+implementation; 17 are not (the generic pulse and sensing measurements,
+`quadrature::counter`, `biss::read`, `ssi::read`, `manchester::rx`,
+`qspi::read`, `ps2::host_tx`, `pdm::{mic, out}`, `parallel::{capture,
+i8080}`).
 
 ### Held-out round
 

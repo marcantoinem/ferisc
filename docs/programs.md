@@ -246,7 +246,7 @@ a receiver with what the program returned. `tests/sigrok.rs` holds the tests
 written for sigrok; many tests of `tests/protocols/` also decode their pins
 (the helpers `capture` and `sigrok` in `tests/protocols/common.rs`).
 
-**Read by sigrok: 76 of the 106 programs.**
+**Read by sigrok: 76 of the 106 programs.** 13 more are read by other outside judges (below): 89 in all.
 
 | Decoder | Programs | Where |
 | --- | --- | --- |
@@ -284,20 +284,44 @@ written for sigrok; many tests of `tests/protocols/` also decode their pins
 | `pjdl`, `avr_pdi`, `sdq`, `sda2506`, `t55xx`, `em4305`, `graycode`, `caliper` | `pjdl::tx`, `pdi::programmer`, `sdq::tx`, `sda2506::writer`, `rfid::field`, `parallel::out` (Gray codes), `caliper::tx` | heldout.rs |
 | `maple_bus`, `ac97`, `aud`, `ieee488` (IEC), `miller`, `st7735`, `stepper_motor`, `dsi`, `rc_encode` | `maple::host_tx`, `ac97::link` (both directions), `aud::trace`, `iec::controller`, `iso14443a::reader_tx`, `st7735::write`, `stepper::steps`, `dsi::tx`, `ook::encoder` (PT2262, EV1527) | sigrok.rs |
 
-**Not read by sigrok: 30 programs.** sigrok has no decoder for
-`arinc429::tx`, `biss::read`, `dcc::tx`, `dshot::tx`, `ethernet::{tx, rx}`
-(10BASE-T), `hdlc::tx`, `hx711::read`, `iso7816::reader`, `joybus::host`
-(N64/GameCube; `maple_bus` is Sega's), `manchester::rx`, `mil1553::{tx,
-rx}`, `pdm::{mic, out}`, `ppm::tx`, `sent::tx`, `sensing::{sigma_delta,
-touch, keypad}` and the generic `pulse::{high_width, ranger, levels,
-period}` and `quadrature::counter`. Its decoder exists but cannot read ours
-for `ssi::read` (`ssi32` is Bosch's 32-bit variant), `qspi::read`
-(`spiflash` reads one data line only), `ps2::host_tx` (the `ps2` decoder
-reads device-to-host frames only) and `parallel::{capture, i8080}` (the
-`parallel` decoder merges repeated values and drops the last one). These
-programs rest on the models of `tests/protocols/` and on their timing
-contracts. Among the protocols on programs that sigrok does read, SpaceWire,
-JVC and Samsung IR (the `ir_irmp` decoder needs a library that the sim
+**Read by another outside judge: 13 more programs.** sigrok ships no
+decoder for these. Wireshark's `tshark` reads the 10BASE-T frames; the
+others are read by community sigrok decoders, which
+`scripts/outside_decoders.sh` fetches at pinned commits (the tests run it
+when `target/outside-decoders` is missing; they are other people's code,
+run as test tools, not copied into this repository). Each test also sends
+a bad frame where the program lets the host make one, and checks that the
+judge sees it as bad.
+
+| Judge | Programs | What it checks | Where |
+| --- | --- | --- | --- |
+| `tshark` (Wireshark 4.6) | `ethernet::{tx, rx}` | Ethernet FCS, IPv4 and UDP checksums, addresses, payload; a flipped bit seen as bad | ethernet.rs |
+| `dshot` (hyp0dermik-code) | `dshot::tx` | DShot600 throttle, telemetry bit, CRC; a bad CRC seen as invalid | outside_judges.rs |
+| `dcc` (littleyoda) | `dcc::tx` | NMRA DCC preamble, addresses, speed instructions, error byte | outside_judges.rs |
+| `sent` (DSView) | `sent::tx` | SAE J2716 calibration pulse, status, data, CRC at a 3 us tick; a bad CRC seen as an error | outside_judges.rs |
+| `ppm` (Matvik) | `ppm::tx` | channel times, frames, sync gap | outside_judges.rs |
+| `mil1553` (jmussman) | `mil1553::{tx, rx}` | MIL-STD-1553 syncs, words, parity, command fields at 1 Mbit/s | outside_judges.rs |
+| `joybus` (loopj) | `joybus::host` | N64 and GameCube commands, the controller's answers | outside_judges.rs |
+| `hdlc` (BwanaFr) | `hdlc::tx` | flags, bytes after unstuffing, CRC-16 (clock recovered by the test) | outside_judges.rs |
+| `iso7816` (DSView) | `iso7816::reader` | T=0 characters at 372 card clocks an etu, parity, the command | outside_judges.rs |
+| `arinc429` (FrancescoTalotta) | `arinc429::tx` | label, SDI, data, SSM, odd parity; a parity error seen | outside_judges.rs |
+| `hx711` (tuhde) | `hx711::read` | 24-bit readings, the next channel and gain from the pulse count, power-down pulses | outside_judges.rs |
+| `spacewire` (DSView) | SpaceWire over `parallel::out` (already counted above) | data-strobe characters, control codes, parity | outside_judges.rs |
+
+So **89 of the 106 programs** are read by an outside implementation.
+
+**Not read by an outside judge: 17 programs.** No decoder was found for
+`biss::read`, `manchester::rx`, `sensing::{sigma_delta, touch, keypad}`
+and the generic `pulse::{high_width, ranger, levels, period}` and
+`quadrature::counter` (measurements, not protocols). A decoder exists but
+cannot read ours for `ssi::read` (`ssi32` is Bosch's 32-bit variant),
+`qspi::read` (`spiflash` reads one data line only; DSView's `qspi` does
+not load in libsigrokdecode), `ps2::host_tx` (the `ps2` decoder reads
+device-to-host frames only; DSView's does not load), `pdm::{mic, out}`
+(the community `pdm` decoder needs SciPy, which the sim shell lacks) and
+`parallel::{capture, i8080}` (the `parallel` decoder merges repeated
+values and drops the last one). These programs rest on the models of
+`tests/protocols/` and on their timing contracts. Among the protocols on programs that sigrok does read, JVC and Samsung IR (the `ir_irmp` decoder needs a library that the sim
 shell lacks) have no decoder of their own.
 
 ## Timing contracts
