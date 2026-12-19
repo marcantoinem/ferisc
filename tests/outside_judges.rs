@@ -1338,3 +1338,78 @@ fn qspi_flash_read() -> TestResult {
         assert_eq!(words[0], 0x030A_1118, "flash bytes at 0x100");
     })
 }
+
+/// Level of open-drain line `n` (GPIO 0 to 7) as the device models leave
+/// it on `uio_in`.
+fn line(n: u8) -> Probe {
+    Box::new(move |chip| chip.uio_in >> n & 1 == 1)
+}
+
+#[test]
+fn ps2_host_to_device() -> TestResult {
+    use programs::ps2;
+    // The keyboard model of tests/protocols/pulse_coded.rs: DATA GPIO 0,
+    // CLK GPIO 1, open drain, steps of 4 clocks, a keyboard clock of 160
+    // clocks, except that the keyboard here starts clocking half a clock
+    // period after the host releases CLK (the model there starts at once,
+    // so CLK never shows the release). DSView's PS/2 decoder, which reads
+    // both directions, reads the host's request to send (CLK released with
+    // DATA low), the bytes on the rising edges of CLK, their parity, the
+    // stop bit and the ACK.
+    let program = ps2::host_tx();
+    with_chip(|mut h| {
+        h.load(&program);
+        let pins = Pins { set_base: 0, out_base: 0, in_base: 0, ..Pins::default() };
+        h.configure(0, &program, SmSetup { clkdiv: 3, pins });
+        h.exec(0, instr!(set(pins, 0)));
+        h.exec(0, instr!(set(pindirs, 0)));
+        let (mut clk_low_since, mut requested, mut started) = (None::<u64>, false, None::<u64>);
+        h.external = Some(Box::new(move |chip, cycle| {
+            let driven = |n: u8| chip.uio_oe >> n & 1 == 1 && chip.uio_out >> n & 1 == 0;
+            let (host_data, host_clk) = (driven(0), driven(1));
+            if host_clk {
+                clk_low_since.get_or_insert(cycle);
+            } else if let Some(t) = clk_low_since.take() {
+                requested = cycle - t >= 100;
+            }
+            if requested && !host_clk && host_data && started.is_none() {
+                started = Some(cycle + 80);
+            }
+            let (mut dev_clk_low, mut dev_data_low) = (false, false);
+            if let Some(s) = started.filter(|&s| cycle >= s) {
+                let t = cycle - s;
+                let n = (t / 160) as usize;
+                if n < 11 {
+                    dev_clk_low = t % 160 < 80;
+                    dev_data_low = n == 10;
+                } else {
+                    started = None;
+                    requested = false;
+                }
+            }
+            let data = !(host_data || dev_data_low);
+            let clk = !(host_clk || dev_clk_low);
+            chip.uio_in = (chip.uio_in & !3) | u8::from(data) | u8::from(clk) << 1;
+        }));
+        let bus = capture(&mut h, vec![line(1), line(0)]);
+        h.enable(1);
+        for b in [0xEDu8, 0x02, 0xF4] {
+            h.write(reg::txf(0), ps2::command(b));
+            h.ticks(160 * 4 + 12 * 160 + 400);
+        }
+        let acks = [h.read(reg::rxf(0)), h.read(reg::rxf(0)), h.read(reg::rxf(0))];
+        assert_eq!(acks, [0, 0, 0], "acknowledged");
+        let got = judge(
+            "ps2_host_tx",
+            &bus.borrow(),
+            1_000_000,
+            "dsl_ps2:clk=0:data=1",
+            "dsl_ps2=HSTART:DSTART:stop-bit:parity-ok:parity-err:word:ACK",
+        );
+        let expected: Vec<String> = [0xEDu8, 0x02, 0xF4]
+            .iter()
+            .flat_map(|b| ["Host Start".to_string(), format!("Data: {b:02x}"), "Parity OK".into(), "Stop bit".into(), "ACK".into()])
+            .collect();
+        assert_eq!(got, expected);
+    })
+}

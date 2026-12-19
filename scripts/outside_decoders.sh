@@ -44,8 +44,9 @@ sed -i -E "s/\('ready', +'Ready', +\(ANN_READY/('ready-row', 'Ready', (ANN_READY
 # it for this libsigrokdecode (display only).
 sed -i -E "s/^(\s*)\('[0-9]+', ('[^']*', '[^']*'\),\s*)$/\1(\2/" "$OUT/dsl_qspi/pd.py" "$OUT/dsl_ps2/pd.py"
 # DSView gives `matched` as a bit mask, this libsigrokdecode as a tuple of
-# booleans: index the tuple (same test).
-sed -i -E "s/\(self\.matched & \(0b1 << ([a-z_.0-9]+)\)\)/self.matched[\1]/g" "$OUT/dsl_qspi/pd.py" "$OUT/dsl_ps2/pd.py"
+# booleans, one per condition of the last wait: the same test on the tuple
+# (a bit past the last condition is 0 in the mask).
+sed -i -E "s/\(self\.matched & \(0b1 << ([a-z_.0-9]+)\)\)/(len(self.matched) > \1 and self.matched[\1])/g" "$OUT/dsl_qspi/pd.py" "$OUT/dsl_ps2/pd.py"
 # The QSPI decoder names its annotation rows after their classes: rename
 # the rows.
 sed -i -E "s/^(\s*)\('([^']*)', ('[^']*', ?\([0-9]+,\)\),)/\1('\2-row', \3/" "$OUT/dsl_qspi/pd.py"
