@@ -66,3 +66,61 @@ pub fn unpack(words: &[u32], n: usize) -> Vec<bool> {
         })
         .collect()
 }
+
+/// The (TMS, TDI) pairs for [`probe`] that put every TAP in Test-Logic-Reset
+/// (five TMS high), then in Run-Test/Idle.
+pub fn reset() -> Vec<(bool, bool)> {
+    let mut pairs = vec![(true, false); 5];
+    pairs.push((false, false));
+    pairs
+}
+
+/// The (TMS, TDI) pairs for [`probe`] of one scan from Run-Test/Idle back
+/// to it: the instruction register when `ir`, else the data register,
+/// with the `n` bits of `value`, least significant first (the first bit
+/// reaches the TAP nearest TDO). TDO then holds the `n` captured bits
+/// from index 3 (DR) or 4 (IR).
+pub fn scan(ir: bool, value: u64, n: usize) -> Vec<(bool, bool)> {
+    assert!((1..=64).contains(&n), "jtag::scan: 1 to 64 bits");
+    let mut pairs = vec![(true, false)];
+    if ir {
+        pairs.push((true, false));
+    }
+    pairs.extend([(false, false), (false, false)]);
+    pairs.extend((0..n).map(|i| (i == n - 1, value >> i & 1 == 1)));
+    pairs.extend([(true, false), (false, false)]);
+    pairs
+}
+
+/// The JTAG debug port of an ARM core (ADIv5 JTAG-DP): 4-bit instructions
+/// and the 35-bit DPACC / APACC scans that carry each debug access.
+pub mod arm_dp {
+    /// Instructions.
+    pub const ABORT: u64 = 0b1000;
+    pub const DPACC: u64 = 0b1010;
+    pub const APACC: u64 = 0b1011;
+    pub const IDCODE: u64 = 0b1110;
+    pub const BYPASS: u64 = 0b1111;
+
+    /// Debug port registers (A[3:2] of a DPACC scan).
+    pub const CTRL_STAT: u8 = 1;
+    pub const SELECT: u8 = 2;
+    pub const RDBUFF: u8 = 3;
+
+    /// ACK of a 35-bit scan: the access before it is done.
+    pub const OK: u64 = 0b010;
+    /// ACK of a 35-bit scan: the access before it is still running.
+    pub const WAIT: u64 = 0b001;
+
+    /// The 35 bits shifted in for an access: data, A[3:2] (register `a`, 0
+    /// to 3), read when `read`.
+    pub const fn access(data: u32, a: u8, read: bool) -> u64 {
+        (data as u64) << 3 | ((a & 3) as u64) << 1 | read as u64
+    }
+
+    /// The 35 bits shifted out by a DPACC / APACC scan: ACK and the data
+    /// read by the access before it.
+    pub const fn result(bits: u64) -> (u64, u32) {
+        (bits & 7, (bits >> 3) as u32)
+    }
+}

@@ -555,3 +555,601 @@ fn x2444m_novram() -> TestResult {
         );
     })
 }
+
+/// The 16 states of a JTAG TAP controller (IEEE 1149.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Tap {
+    Reset,
+    Idle,
+    SelectDr,
+    CaptureDr,
+    ShiftDr,
+    Exit1Dr,
+    PauseDr,
+    Exit2Dr,
+    UpdateDr,
+    SelectIr,
+    CaptureIr,
+    ShiftIr,
+    Exit1Ir,
+    PauseIr,
+    Exit2Ir,
+    UpdateIr,
+}
+
+impl Tap {
+    fn next(self, tms: bool) -> Tap {
+        use Tap::*;
+        match (self, tms) {
+            (Reset, true) => Reset,
+            (Reset, false) | (Idle, false) | (UpdateDr, false) | (UpdateIr, false) => Idle,
+            (Idle, true) | (UpdateDr, true) | (UpdateIr, true) => SelectDr,
+            (SelectDr, false) => CaptureDr,
+            (SelectDr, true) => SelectIr,
+            (CaptureDr, false) | (ShiftDr, false) | (Exit2Dr, false) => ShiftDr,
+            (CaptureDr, true) | (ShiftDr, true) => Exit1Dr,
+            (Exit1Dr, false) | (PauseDr, false) => PauseDr,
+            (Exit1Dr, true) | (Exit2Dr, true) => UpdateDr,
+            (PauseDr, true) => Exit2Dr,
+            (SelectIr, false) => CaptureIr,
+            (SelectIr, true) => Reset,
+            (CaptureIr, false) | (ShiftIr, false) | (Exit2Ir, false) => ShiftIr,
+            (CaptureIr, true) | (ShiftIr, true) => Exit1Ir,
+            (Exit1Ir, false) | (PauseIr, false) => PauseIr,
+            (Exit1Ir, true) | (Exit2Ir, true) => UpdateIr,
+            (PauseIr, true) => Exit2Ir,
+        }
+    }
+}
+
+/// An STM32F103 JTAG chain: TDI enters the boundary-scan TAP (5-bit IR,
+/// IDCODE 0x06410041 after reset, else BYPASS), whose TDO feeds the
+/// Cortex-M3 TAP (ADIv5 JTAG-DP, 4-bit IR, IDCODE 0x3BA00477) that drives
+/// TDO. The DP keeps CTRL/STAT (power-up requests acknowledged at once)
+/// and SELECT; its AHB-AP has CSW, TAR, DRW over a word memory and IDR.
+/// A read's data comes out in the next DPACC / APACC scan. TDI GPIO 8,
+/// TMS 9, TCK 10, TDO input GPIO 11 (changes as TCK falls).
+fn stm32f103() -> impl FnMut(&mut Chip<'_>, u64) {
+    use programs::jtag::arm_dp::*;
+    let (mut state, mut tck, mut tdo) = (Tap::Reset, false, true);
+    let (mut m3_ir, mut bs_ir, mut shift, mut len) = (IDCODE, 0b00001u64, 0u64, 0usize);
+    let (mut ctrl, mut select, mut csw, mut tar, mut pending) = (0u32, 0u32, 0u32, 0u32, 0u32);
+    let mut memory = std::collections::HashMap::<u32, u32>::new();
+    move |chip, _| {
+        let (tdi, tms, clock) = (out_pin(chip, 0), out_pin(chip, 1), out_pin(chip, 2));
+        let m3_len = match m3_ir {
+            IDCODE => 32,
+            DPACC | APACC | ABORT => 35,
+            _ => 1,
+        };
+        if clock && !tck {
+            match state {
+                Tap::CaptureIr => (shift, len) = (0b00001 << 4 | 0b0001, 9),
+                Tap::CaptureDr => {
+                    let m3 = match m3_ir {
+                        IDCODE => 0x3BA0_0477,
+                        DPACC | APACC => u64::from(pending) << 3 | OK,
+                        _ => 0,
+                    };
+                    let bs = if bs_ir == 0b00001 { (0x0641_0041u64, 32) } else { (0, 1) };
+                    (shift, len) = (bs.0 << m3_len | m3, m3_len + bs.1);
+                }
+                Tap::ShiftIr | Tap::ShiftDr => shift = shift >> 1 | u64::from(tdi) << (len - 1),
+                _ => {}
+            }
+            state = state.next(tms);
+            match state {
+                Tap::Reset => (m3_ir, bs_ir) = (IDCODE, 0b00001),
+                Tap::UpdateIr => (m3_ir, bs_ir) = (shift & 0xF, shift >> 4 & 0x1F),
+                Tap::UpdateDr if m3_ir == DPACC || m3_ir == APACC => {
+                    let bits = shift & ((1 << 35) - 1);
+                    let (data, a, read) = ((bits >> 3) as u32, (bits >> 1 & 3) as u8, bits & 1 == 1);
+                    if m3_ir == DPACC {
+                        match (a, read) {
+                            (CTRL_STAT, false) => ctrl = data & 0x5000_0000 | (data & 0x5000_0000) << 1,
+                            (CTRL_STAT, true) => pending = ctrl,
+                            (SELECT, false) => select = data,
+                            (SELECT, true) => pending = select,
+                            (RDBUFF, true) => {} // the last result, unchanged
+                            _ => {}
+                        }
+                    } else {
+                        match ((select & 0xF0) | u32::from(a) << 2, read) {
+                            (0x00, false) => csw = data,
+                            (0x00, true) => pending = csw,
+                            (0x04, false) => tar = data,
+                            (0x04, true) => pending = tar,
+                            (0x0C, false) => {
+                                memory.insert(tar, data);
+                            }
+                            (0x0C, true) => pending = memory.get(&tar).copied().unwrap_or(0),
+                            (0xFC, true) => pending = 0x2477_0011,
+                            _ => {}
+                        }
+                    }
+                }
+                _ => {}
+            }
+        } else if !clock && tck {
+            tdo = match state {
+                Tap::ShiftDr | Tap::ShiftIr => shift & 1 == 1,
+                _ => true,
+            };
+        }
+        tck = clock;
+        drive(chip, 3, tdo);
+    }
+}
+
+/// 5. STM32 JTAG: `jtag::probe` talks to the two-TAP chain of an STM32F103
+/// (boundary scan in BYPASS, Cortex-M3 debug port): IDCODE, debug power-up
+/// through CTRL/STAT, a memory write and read through the AHB-AP. sigrok's
+/// `jtag_stm32` decodes one DR scan after each IR scan, so every access is
+/// preceded by its IR scan.
+#[test]
+fn jtag_stm32_debug_port() -> TestResult {
+    use programs::jtag::{self, arm_dp::*};
+    const BS_BYPASS: u64 = 0b11111 << 4;
+    // An access: the IR scan, then the 35 bits plus the BS TAP's bypass bit.
+    let access = |ir: u64, data: u32, a: u8, read: bool| {
+        [jtag::scan(true, BS_BYPASS | ir, 9), jtag::scan(false, access(data, a, read), 36)].concat()
+    };
+    let scans = [
+        [jtag::reset(), jtag::scan(true, BS_BYPASS | IDCODE, 9), jtag::scan(false, 0, 33)].concat(),
+        access(DPACC, 0x5000_0000, CTRL_STAT, false),
+        access(DPACC, 0, CTRL_STAT, true),
+        access(DPACC, 0, RDBUFF, true),
+        access(DPACC, 0xF0, SELECT, false),
+        access(APACC, 0, 3, true), // IDR (bank 0xF, register 0xC)
+        access(DPACC, 0, SELECT, false),
+        access(APACC, 0x2300_0002, 0, false), // CSW: 32-bit, no increment
+        access(APACC, 0x2000_0000, 1, false), // TAR
+        access(APACC, 0xCAFE_F00D, 3, false), // DRW
+        access(APACC, 0, 3, true),
+        access(DPACC, 0, RDBUFF, true),
+        [jtag::scan(true, 0x1FF, 9), jtag::scan(false, 0b01, 2)].concat(),
+    ];
+    let program = jtag::probe(2, 2);
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, side_base: 10, in_base: 11, ..Pins::default() } });
+        h.external = Some(Box::new(stm32f103()));
+        let lines = capture(&mut h, vec![output(0), output(1), output(2), input(3)]);
+        h.enable(1);
+        let mut tdo = Vec::new();
+        for pairs in &scans {
+            let mut words = Vec::new();
+            feed(&mut h, 0, &jtag::pack(pairs), |h| drain(h, 0, &mut words));
+            while words.len() < pairs.len() / 32 + 1 {
+                h.ticks(64);
+                drain(&mut h, 0, &mut words);
+            }
+            tdo.push(jtag::unpack(&words, pairs.len()));
+        }
+        h.ticks(64);
+        // The probe's own reading of the last RDBUFF scan: ACK OK, the word.
+        let bits = &tdo[11][15 + 3..15 + 3 + 35]; // after the 15 pairs of the IR scan
+        let value = bits.iter().rev().fold(0u64, |v, &b| v << 1 | u64::from(b));
+        assert_eq!(result(value), (OK, 0xCAFE_F00D));
+
+        let text = sigrok(
+            "jtag_stm32",
+            &lines.borrow(),
+            8_000_000,
+            "jtag:tdi=0:tms=1:tck=2:tdo=3,jtag_stm32",
+            "jtag_stm32=command:item",
+        );
+        let ok = |data: u32| format!("Previous transaction result: DATA: 0x{data:x}, ACK: OK/FAULT");
+        let request = |data: u32, a: &str, read: bool| {
+            format!("New transaction: DATA: 0x{data:x}, A: {a}, RnW: {}", if read { "Read request" } else { "Write request" })
+        };
+        let expected = [
+            "IR: IDCODE".to_string(),
+            "Continuation code: 0x4".into(),
+            "Identity code: 0x3b".into(),
+            "IDCODE: 0x3ba00477 (ARM Ltd.: JTAG-DP/JTAG-DP)".into(),
+            "IR: DPACC".into(),
+            request(0x5000_0000, "DP CTRL/STAT", false),
+            ok(0),
+            "IR: DPACC".into(),
+            request(0, "DP CTRL/STAT", true),
+            ok(0),
+            "IR: DPACC".into(),
+            request(0, "DP RDBUFF", true),
+            ok(0xF000_0000),
+            "IR: DPACC".into(),
+            request(0xF0, "DP SELECT", false),
+            ok(0xF000_0000),
+            "IR: APACC".into(),
+            request(0, "11", true),
+            ok(0xF000_0000),
+            "IR: DPACC".into(),
+            request(0, "DP SELECT", false),
+            ok(0x2477_0011),
+            "IR: APACC".into(),
+            request(0x2300_0002, "00", false),
+            ok(0x2477_0011),
+            "IR: APACC".into(),
+            request(0x2000_0000, "01", false),
+            ok(0x2477_0011),
+            "IR: APACC".into(),
+            request(0xCAFE_F00D, "11", false),
+            ok(0x2477_0011),
+            "IR: APACC".into(),
+            request(0, "11", true),
+            ok(0x2477_0011),
+            "IR: DPACC".into(),
+            request(0, "DP RDBUFF", true),
+            ok(0xCAFE_F00D),
+            "IR: BYPASS".into(),
+            "BYPASS: 01".into(),
+        ];
+        assert_eq!(text, expected);
+    })
+}
+
+/// An ST M24C02 (256 bytes, 16-byte pages, address 0x50) on the I2C bus:
+/// SDA GPIO 0, SCL GPIO 1, both open drain with pull-ups (a line is low
+/// when the chip drives its direction or the EEPROM pulls it). A write is
+/// committed at STOP and keeps the EEPROM busy (no ACK) for `busy` clocks.
+/// Page writes wrap inside their page; reads go on from the address counter.
+fn m24c02(memory: Rc<RefCell<[u8; 256]>>, busy: u64) -> impl FnMut(&mut Chip<'_>, u64) {
+    #[derive(PartialEq)]
+    enum Mode {
+        Idle,
+        Address,
+        Write,
+        Read,
+    }
+    let (mut mode, mut bit, mut shift, mut low) = (Mode::Idle, 0u8, 0u8, false);
+    let (mut counter, mut pointer_set, mut acked, mut ready_at) = (0u8, false, false, 0u64);
+    let (mut staged, mut last_sda, mut last_scl) = (Vec::<(u8, u8)>::new(), true, true);
+    move |chip, cycle| {
+        let scl = chip.uio_oe & 2 == 0;
+        let sda = chip.uio_oe & 1 == 0 && !low;
+        if scl && last_scl && sda != last_sda {
+            if !sda {
+                (mode, bit, shift, low) = (Mode::Address, 0, 0, false); // START
+            } else {
+                // STOP: commit the page write, inside its page.
+                for &(address, value) in &staged {
+                    memory.borrow_mut()[usize::from(address)] = value;
+                }
+                if !staged.is_empty() {
+                    ready_at = cycle + busy;
+                }
+                staged.clear();
+                (mode, low) = (Mode::Idle, false);
+            }
+        } else if scl && !last_scl && mode != Mode::Idle {
+            if bit < 8 && mode != Mode::Read {
+                shift = shift << 1 | u8::from(sda);
+            } else if bit == 8 && mode == Mode::Read {
+                acked = !sda;
+            }
+            bit += 1; // rising edges of SCL in this byte
+        } else if !scl && last_scl && mode != Mode::Idle {
+            match bit {
+                0 => {} // SCL falling after START
+                8 => {
+                    low = match mode {
+                        Mode::Address => {
+                            if shift >> 1 == 0x50 && cycle >= ready_at {
+                                if shift & 1 == 1 {
+                                    (mode, acked) = (Mode::Read, true);
+                                } else {
+                                    (mode, pointer_set) = (Mode::Write, false);
+                                }
+                                true
+                            } else {
+                                mode = Mode::Idle;
+                                false
+                            }
+                        }
+                        Mode::Write => {
+                            if pointer_set {
+                                staged.push((counter, shift));
+                                counter = counter & 0xF0 | counter.wrapping_add(1) & 0x0F;
+                            } else {
+                                (counter, pointer_set) = (shift, true);
+                            }
+                            true
+                        }
+                        _ => false, // the controller acknowledges a read byte
+                    };
+                }
+                9 => {
+                    bit = 0;
+                    low = false;
+                    if mode == Mode::Read {
+                        if acked {
+                            // After the address or the controller's ACK: the next byte.
+                            shift = memory.borrow()[usize::from(counter)];
+                            counter = counter.wrapping_add(1);
+                            low = shift & 0x80 == 0;
+                            acked = false;
+                        } else {
+                            mode = Mode::Idle;
+                        }
+                    }
+                }
+                _ => {
+                    if mode == Mode::Read {
+                        shift <<= 1;
+                        low = shift & 0x80 == 0;
+                    }
+                }
+            }
+        }
+        let sda = chip.uio_oe & 1 == 0 && !low;
+        (last_sda, last_scl) = (sda, scl);
+        chip.uio_in = chip.uio_in & !3 | u8::from(sda) | u8::from(scl) << 1;
+    }
+}
+
+/// 3. I2C EEPROM: `i2c::controller` writes and reads an M24C02 (byte
+/// write, ACK polling while it is busy, page write, random, sequential and
+/// current-address reads); sigrok's `eeprom24xx` names each operation.
+#[test]
+fn eeprom_24xx() -> TestResult {
+    use programs::i2c;
+    const W: u8 = 0x50 << 1;
+    const R: u8 = W | 1;
+    let memory = Rc::new(RefCell::new([0xFFu8; 256]));
+    let controller = i2c::controller(4);
+    with_chip(|mut h| {
+        h.load(&controller);
+        let bus = Pins { set_base: 0, out_base: 0, in_base: 0, jmp_pin: 0, ..Pins::default() };
+        // 5 clocks a step, about 100 a bit: 100 kHz at 10 Msamples/s.
+        h.configure(0, &controller, SmSetup { clkdiv: 4, pins: bus });
+        h.exec(0, instr!(set(pins, 0)));
+        h.exec(0, instr!(set(pindirs, 0)));
+        h.external = Some(Box::new(m24c02(memory.clone(), 4000)));
+        let lines = capture(&mut h, vec![Box::new(|c: &Chip<'_>| c.uio_in & 1 == 1), Box::new(|c: &Chip<'_>| c.uio_in & 2 != 0)]);
+        h.enable(1);
+        // Runs the controller words; returns what came back, one per byte.
+        let run = |h: &mut Harness<'_>, words: &[u32]| {
+            let mut got = Vec::new();
+            feed(h, 0, words, |h| drain(h, 0, &mut got));
+            while got.len() < words.len() {
+                h.ticks(200);
+                drain(h, 0, &mut got);
+            }
+            got
+        };
+        let acked = |got: &[u32]| got.iter().all(|w| w & 1 == 0);
+        let read_bytes = |got: &[u32]| got.iter().map(|w| (w >> 1) as u8).collect::<Vec<_>>();
+        // Polls until the EEPROM acknowledges its address again.
+        let poll = |h: &mut Harness<'_>| {
+            let mut polls = 0;
+            while run(h, &[i2c::write(true, W, true)])[0] & 1 == 1 {
+                polls += 1;
+            }
+            polls
+        };
+
+        let got = run(&mut h, &[i2c::write(true, W, false), i2c::write(false, 0x10, false), i2c::write(false, 0x5A, true)]);
+        assert!(acked(&got), "byte write acknowledged");
+        let mut polls = vec![poll(&mut h)];
+        assert!(polls[0] > 0, "busy after the write");
+        let page = [0x11u8, 0x22, 0x33, 0x44];
+        let mut words = vec![i2c::write(true, W, false), i2c::write(false, 0x2E, false)];
+        words.extend(page.iter().enumerate().map(|(i, &b)| i2c::write(false, b, i == 3)));
+        assert!(acked(&run(&mut h, &words)), "page write acknowledged");
+        polls.push(poll(&mut h));
+        // 0x2E, 0x2F, then wrapped to 0x20, 0x21 inside the page.
+        assert_eq!(memory.borrow()[0x2E..0x30], [0x11, 0x22]);
+        assert_eq!(memory.borrow()[0x20..0x22], [0x33, 0x44]);
+
+        let got = run(&mut h, &[i2c::write(true, W, false), i2c::write(false, 0x10, false), i2c::write(true, R, false), i2c::read(true, true)]);
+        assert_eq!(read_bytes(&got[3..]), [0x5A], "random read");
+        let mut words = vec![i2c::write(true, W, false), i2c::write(false, 0x2E, false), i2c::write(true, R, false)];
+        words.extend((0..3).map(|i| i2c::read(i == 2, i == 2)));
+        let got = run(&mut h, &words);
+        assert_eq!(read_bytes(&got[3..]), [0x11, 0x22, 0xFF], "sequential read runs on past the page");
+        let got = run(&mut h, &[i2c::write(true, R, false), i2c::read(true, true)]);
+        assert_eq!(read_bytes(&got[1..]), [0xFF], "current address read at 0x31");
+        h.ticks(400);
+
+        // The decoder shows each unanswered poll as "no reply" and the
+        // answered one, which the controller ends with STOP, as aborted. It
+        // also warns that the page write crossed into the next page: the
+        // chip wraps inside the page instead, as the asserts above check.
+        let text = sigrok("eeprom24xx", &lines.borrow(), 10_000_000, "i2c:sda=0:scl=1,eeprom24xx:chip=st_m24c02", "eeprom24xx=ops:warnings");
+        let mut expected = vec!["Byte write (addr=10, 1 byte): 5A"];
+        let polling = |n: usize| [vec!["Warning: No reply from slave!"; n], vec!["Warning: Slave replied, but master aborted!"]].concat();
+        expected.extend(polling(polls[0]));
+        expected.extend(["Page write (addr=2E, 4 bytes): 11 22 33 44", "Warning: Page write crossed page boundary from page 2 to 3!"]);
+        expected.extend(polling(polls[1]));
+        expected.extend([
+            "Random access read (addr=10, 1 byte): 5A",
+            "Sequential random read (addr=2E, 3 bytes): 11 22 FF",
+            "Current address read: FF",
+        ]);
+        assert_eq!(text, expected);
+    })
+}
+
+/// CRC-8 of 1-Wire (polynomial 0x31 reflected).
+fn crc8_maxim(bytes: &[u8]) -> u8 {
+    bytes.iter().fold(0u8, |mut crc, &b| {
+        crc ^= b;
+        for _ in 0..8 {
+            crc = if crc & 1 == 1 { crc >> 1 ^ 0x8C } else { crc >> 1 };
+        }
+        crc
+    })
+}
+
+/// A DS28EA00 thermometer on the 1-Wire bus (GPIO 4, open drain with a
+/// pull-up; `us` clocks a microsecond). It answers a reset with a presence
+/// pulse, then takes a ROM command (Read ROM, Match ROM, Skip ROM) and a
+/// function: Convert T (read slots give 0 for `convert_slots` slots, then
+/// 1), Read Scratchpad (9 bytes with CRC), Write Scratchpad (TH, TL,
+/// configuration), Read Power Mode (1: external supply). A device sends a 0
+/// by holding the bus low 30 us after the controller's falling edge.
+fn ds28ea00(rom: [u8; 8], us: u64, convert_slots: u32) -> impl FnMut(&mut Chip<'_>, u64) {
+    #[derive(Clone, Copy, PartialEq)]
+    enum Phase {
+        Idle,
+        Rom,
+        Match(usize, bool),
+        Function,
+        Convert(u32),
+        WriteScratchpad(usize),
+        PowerMode,
+    }
+    let (mut phase, mut fell, mut was_low, mut sending) = (Phase::Idle, 0u64, false, false);
+    let (mut hold_until, mut presence) = (0u64, (0u64, 0u64));
+    let (mut rx, mut rx_bits) = (0u8, 0u8);
+    let mut tx = std::collections::VecDeque::<bool>::new();
+    // Temperature 25.0625 °C, TH, TL, configuration (12 bits).
+    let mut scratchpad = [0x91u8, 0x01, 0x55, 0x00, 0x7F, 0xFF, 0x0C, 0x10];
+    let queue = |tx: &mut std::collections::VecDeque<bool>, bytes: &[u8]| {
+        tx.extend(bytes.iter().flat_map(|&b| (0..8).map(move |i| b >> i & 1 == 1)));
+    };
+    move |chip, cycle| {
+        let low = chip.uio_oe & 1 << 4 != 0;
+        if low && !was_low {
+            fell = cycle;
+            // The bit this device puts in the slot, if any.
+            let bit = match tx.pop_front() {
+                Some(bit) => Some(bit),
+                None => match phase {
+                    Phase::Convert(0) | Phase::PowerMode => Some(true),
+                    Phase::Convert(n) => {
+                        phase = Phase::Convert(n - 1);
+                        Some(false)
+                    }
+                    _ => None,
+                },
+            };
+            sending = bit.is_some();
+            if bit == Some(false) {
+                hold_until = cycle + 30 * us;
+            }
+        } else if !low && was_low {
+            let width = cycle - fell;
+            if width >= 480 * us {
+                presence = (cycle + 30 * us, cycle + 150 * us);
+                (phase, rx_bits, sending) = (Phase::Rom, 0, false);
+                tx.clear();
+            } else if !sending && phase != Phase::Idle {
+                rx = rx >> 1 | u8::from(width < 15 * us) << 7;
+                rx_bits += 1;
+                if rx_bits == 8 {
+                    rx_bits = 0;
+                    phase = match (phase, rx) {
+                        (Phase::Rom, 0x33) => {
+                            queue(&mut tx, &rom);
+                            Phase::Function
+                        }
+                        (Phase::Rom, 0x55) => Phase::Match(0, true),
+                        (Phase::Rom, 0xCC) => Phase::Function,
+                        (Phase::Match(i, ok), b) => {
+                            let ok = ok && b == rom[i];
+                            match (i, ok) {
+                                (7, true) => Phase::Function,
+                                (7, false) => Phase::Idle,
+                                _ => Phase::Match(i + 1, ok),
+                            }
+                        }
+                        (Phase::Function, 0x44) => Phase::Convert(convert_slots),
+                        (Phase::Function, 0xBE) => {
+                            let mut bytes = scratchpad.to_vec();
+                            bytes.push(crc8_maxim(&scratchpad));
+                            queue(&mut tx, &bytes);
+                            Phase::Idle
+                        }
+                        (Phase::Function, 0x4E) => Phase::WriteScratchpad(2),
+                        (Phase::Function, 0xB4) => Phase::PowerMode,
+                        (Phase::WriteScratchpad(i), b) => {
+                            scratchpad[i] = b;
+                            if i == 4 { Phase::Idle } else { Phase::WriteScratchpad(i + 1) }
+                        }
+                        _ => Phase::Idle,
+                    };
+                }
+            }
+        }
+        was_low = low;
+        let pulled = cycle < hold_until || (presence.0..presence.1).contains(&cycle);
+        let bus = !(low || pulled);
+        chip.uio_in = (chip.uio_in & !(1 << 4)) | u8::from(bus) << 4;
+    }
+}
+
+/// 1. DS28EA00: `onewire::controller` reads the ROM, starts a temperature
+/// conversion on the device it addresses and polls it, writes the alarm
+/// and configuration bytes, reads the scratchpad back and the power mode;
+/// sigrok's `ds28ea00` decoder (over `onewire_link` and
+/// `onewire_network`) names every command and byte.
+#[test]
+fn ds28ea00_thermometer() -> TestResult {
+    use programs::onewire;
+    // 2 clocks a step instead of 1 us: 2 Msamples/s.
+    const US: u64 = 2;
+    let mut rom = [0x42, 0x1D, 0x7A, 0x52, 0x00, 0x00, 0x00, 0];
+    rom[7] = crc8_maxim(&rom[..7]);
+    let program = onewire::controller();
+    with_chip(|mut h| {
+        h.external = Some(Box::new(ds28ea00(rom, US, 12)));
+        h.load(&program);
+        h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { set_base: 4, out_base: 4, in_base: 4, ..Pins::default() } });
+        h.exec(0, instr!(set(pins, 0)));
+        h.exec(0, instr!(set(pindirs, 0)));
+        let line = capture(&mut h, vec![Box::new(|chip: &Chip<'_>| chip.uio_in >> 4 & 1 == 1)]);
+        h.enable(1);
+        let read = |n: usize| vec![onewire::byte(0xFF); n];
+        let matched = || [vec![onewire::reset(), onewire::byte(0x55)], rom.iter().map(|&b| onewire::byte(b)).collect()].concat();
+        let transactions = [
+            [vec![onewire::reset(), onewire::byte(0x33)], read(8)].concat(),
+            [matched(), vec![onewire::byte(0x44)], read(3)].concat(),
+            [matched(), vec![onewire::byte(0x4E), onewire::byte(0x4B), onewire::byte(0x46), onewire::byte(0x1F)]].concat(),
+            [matched(), vec![onewire::byte(0xBE)], read(9)].concat(),
+            [matched(), vec![onewire::byte(0xB4)], read(1)].concat(),
+            // Skip ROM works on the chip, but the decoder only follows a
+            // function command after a ROM code (Read or Match ROM).
+            [vec![onewire::reset(), onewire::byte(0xCC), onewire::byte(0xB4)], read(1)].concat(),
+        ];
+        let mut replies = Vec::new();
+        for words in &transactions {
+            let mut got = Vec::new();
+            feed(&mut h, 0, words, |h| drain(h, 0, &mut got));
+            while got.len() < words.len() {
+                h.ticks(2000);
+                drain(&mut h, 0, &mut got);
+            }
+            replies.push(got.iter().map(|&w| w as u8).collect::<Vec<_>>());
+        }
+        h.ticks(1000);
+        assert!(replies.iter().all(|r| r[0] == 0), "presence after every reset");
+        assert_eq!(replies[0][2..], rom, "Read ROM");
+        assert_eq!(replies[1][11..], [0x00, 0xF0, 0xFF], "conversion: 12 busy slots, then done");
+        let scratchpad = [0x91, 0x01, 0x4B, 0x46, 0x1F, 0xFF, 0x0C, 0x10];
+        assert_eq!(replies[3][11..19], scratchpad);
+        assert_eq!(replies[3][19], crc8_maxim(&scratchpad), "scratchpad CRC");
+        assert_eq!(replies[4][11], 0xFF, "external supply");
+        assert_eq!(replies[5][3], 0xFF, "Skip ROM");
+
+        let text = sigrok("ds28ea00", &line.borrow(), 2_000_000, "onewire_link:owr=0,onewire_network,ds28ea00", "ds28ea00");
+        let code = u64::from_le_bytes(rom);
+        let selected = || vec!["Reset/presence: true".to_string(), format!("ROM: 0x{code:016x}")];
+        let function = |c: &str| format!("Function command: {c}");
+        let mut expected = selected();
+        expected.extend(selected());
+        expected.push(function("0x44 'Convert temperature'"));
+        expected.extend(["0x00", "0xf0", "0xff"].map(|s| format!("Temperature conversion status: {s}")));
+        expected.extend(selected());
+        expected.push(function("0x4e 'Write scratchpad'"));
+        expected.extend(["0x4b", "0x46", "0x1f"].map(|s| format!("TODO 'WRITE SCRATCHPAD': {s}")));
+        expected.extend(selected());
+        expected.push(function("0xbe 'Read scratchpad'"));
+        expected.extend(replies[3][11..].iter().map(|b| format!("Scratchpad data: 0x{b:02x}")));
+        expected.extend(selected());
+        expected.push(function("0xb4 'Read power mode'"));
+        expected.push("TODO 'READ POWER MODE': 0xff".into());
+        expected.push("Reset/presence: true".into());
+        assert_eq!(text, expected);
+    })
+}
