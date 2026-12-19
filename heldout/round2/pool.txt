@@ -1,0 +1,24 @@
+1 swim          STM8 SWIM single-wire debug (host side)
+2 cjtag         IEEE 1149.7 compact JTAG, OScan1 (probe side)
+3 sle44xx       Siemens/Infineon SLE 4442 memory card (reader side)
+4 ieee488       IEEE-488 (GPIB) talker, 8 data lines and 3-wire handshake
+5 ook_oregon    Oregon Scientific v2.1 weather sensor frames (OOK)
+6 seven_segment Seven-segment display segment drive
+7 x2444m        Xicor X2444M serial NOVRAM
+8 lfast         NXP LFAST inter-processor link frames
+9 sipi          NXP SIPI transactions over LFAST
+10 rgb_led_spi  RGB LED strip over SPI (WS2801 style)
+11 z80          Zilog Z80 CPU bus cycles (memory and I/O)
+12 mcs48        Intel MCS-48 external program memory fetches
+13 avr_isp      AVR in-system programming (programmer side)
+14 arm_tpiu     ARM TPIU formatted trace over SWO
+15 jtag_ejtag   MIPS EJTAG over JTAG (probe side)
+16 jtag_stm32   STM32 JTAG debug and boundary scan (probe side)
+17 eeprom93xx   93xx Microwire EEPROM write, erase and read
+18 ds28ea00     Maxim DS28EA00 1-Wire thermometer commands (bus master)
+19 ds2408       Maxim DS2408 1-Wire 8-channel switch (bus master)
+20 eeprom24xx   24xx I2C EEPROM page writes and reads
+21 spiflash     SPI NOR flash program, erase and read commands
+22 pjon         PJON packets over PJDL
+23 nunchuk      Wii Nunchuk polled over I2C (host side)
+24 ds243x       Maxim DS2432/DS2433 1-Wire EEPROM (bus master)
