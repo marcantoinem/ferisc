@@ -1267,3 +1267,74 @@ fn pdm_output() -> TestResult {
         }
     })
 }
+
+#[test]
+fn qspi_flash_read() -> TestResult {
+    use programs::qspi;
+    // The flash model of tests/protocols/buses.rs: command and address on
+    // IO0 as SCK rises, 8 dummy clocks, then nibbles put out as SCK falls.
+    // IO0 to IO3 on GPIO 0 to 3, SCK GPIO 8, CS GPIO 9. DSView's QSPI
+    // decoder reads the pads: command, address, dummy clocks and the bytes,
+    // which must be the words the program returned. `twolinesmode=qspi`:
+    // otherwise it falls back to single-line SPI for a byte time whose IO2
+    // or IO3 bits are all 0 or all 1, which flash data can be.
+    let program = qspi::read();
+    let memory: Vec<u8> = (0..1024u32).map(|i| (i * 7 + 3) as u8).collect();
+    with_chip(|mut h| {
+        h.load(&program);
+        let pins = Pins { out_base: 0, set_base: 0, in_base: 0, side_base: 8, ..Pins::default() };
+        h.configure(0, &program, SmSetup { clkdiv: 1, pins });
+        let (mut sck, mut rises, mut cmd, mut out) = (false, 0usize, 0u32, 0xFu8);
+        let mem = memory.clone();
+        h.external = Some(Box::new(move |chip, _| {
+            let (s, cs) = (out_pin(chip, 0), out_pin(chip, 1));
+            if cs {
+                rises = 0;
+                cmd = 0;
+                out = 0xF;
+            } else if s && !sck {
+                if rises < 32 {
+                    let io0 = chip.uio_oe & 1 == 1 && chip.uio_out & 1 == 1;
+                    cmd = cmd << 1 | u32::from(io0);
+                }
+                rises += 1;
+            } else if !s && sck && rises >= 40 && cmd >> 24 == 0x6B {
+                let n = rises - 40;
+                let byte = mem[((cmd & 0xFF_FFFF) as usize + n / 2) % mem.len()];
+                out = if n % 2 == 0 { byte >> 4 } else { byte & 15 };
+            }
+            sck = s;
+            chip.uio_in = (chip.uio_in & !15) | out;
+        }));
+        let bus = capture(&mut h, vec![output(0), pad(0), pad(1), pad(2), pad(3), output(1)]);
+        h.enable(1);
+        let mut words = Vec::new();
+        for (address, count) in [(0x100u32, 3u32), (0x3FE, 1)] {
+            h.write(reg::txf(0), qspi::read_command(address));
+            h.write(reg::txf(0), count - 1);
+            h.ticks(4 * (40 + 8 * count as usize * 3) + 100);
+            for _ in 0..count {
+                words.push(h.read(reg::rxf(0)));
+            }
+        }
+        let got = judge(
+            "qspi_read",
+            &bus.borrow(),
+            30_000_000,
+            "dsl_qspi:clk=0:io0=1:io1=2:io2=3:io3=4:cs=5:frame=yes:twolinesmode=qspi",
+            "dsl_qspi=data-transfer",
+        );
+        let mut expected = Vec::new();
+        let mut next = words.iter();
+        for (address, count) in [(0x100u32, 3usize), (0x3FE, 1)] {
+            expected.push("Command : Quad Output Fast Read".to_string());
+            expected.push(format!("24-Bit Address : {address:#x}"));
+            expected.push("Dummy Cycles".to_string());
+            for w in next.by_ref().take(count) {
+                expected.extend(w.to_be_bytes().iter().map(|b| format!("Read Data : {b:#04x}")));
+            }
+        }
+        assert_eq!(got, expected);
+        assert_eq!(words[0], 0x030A_1118, "flash bytes at 0x100");
+    })
+}

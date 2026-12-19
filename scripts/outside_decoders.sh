@@ -43,6 +43,12 @@ sed -i -E "s/\('ready', +'Ready', +\(ANN_READY/('ready-row', 'Ready', (ANN_READY
 # DSView annotations carry a colour code first, (colour, id, text): drop
 # it for this libsigrokdecode (display only).
 sed -i -E "s/^(\s*)\('[0-9]+', ('[^']*', '[^']*'\),\s*)$/\1(\2/" "$OUT/dsl_qspi/pd.py" "$OUT/dsl_ps2/pd.py"
+# DSView gives `matched` as a bit mask, this libsigrokdecode as a tuple of
+# booleans: index the tuple (same test).
+sed -i -E "s/\(self\.matched & \(0b1 << ([a-z_.0-9]+)\)\)/self.matched[\1]/g" "$OUT/dsl_qspi/pd.py" "$OUT/dsl_ps2/pd.py"
+# The QSPI decoder names its annotation rows after their classes: rename
+# the rows.
+sed -i -E "s/^(\s*)\('([^']*)', ('[^']*', ?\([0-9]+,\)\),)/\1('\2-row', \3/" "$OUT/dsl_qspi/pd.py"
 # The PDM decoder names each annotation row after its class: rename the rows.
 # It also predates the 'tags' attribute this libsigrokdecode requires.
 sed -i "s/tuple((u,v,(i,))/tuple((u+'-row',v,(i,))/" "$OUT/pdm/pd.py"
