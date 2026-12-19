@@ -45,6 +45,9 @@
           # Outside judge of the 10BASE-T frames (tests/ethernet.rs)
           wireshark-cli
         ];
+        # SciPy for the community PDM decoder (tests/outside_judges.rs),
+        # for the Python sigrok embeds: added to its path for that decoder.
+        SIGROK_SCIPY = "${pkgs.python3.withPackages (ps: [ ps.scipy ])}/${pkgs.python3.sitePackages}";
       };
 
       devShells.x86_64-linux.default = librelane.devShells.x86_64-linux.default.override {

@@ -83,7 +83,7 @@ fn decoders() -> &'static Path {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
         let dir = std::env::var_os("OUTSIDE_DECODERS")
             .map_or_else(|| root.join("target/outside-decoders"), PathBuf::from);
-        if !dir.join("dshot/pd.py").exists() {
+        if !dir.join("pdm/pd.py").exists() {
             let status = Command::new("bash")
                 .arg(root.join("scripts/outside_decoders.sh"))
                 .env("OUT", &dir)
@@ -125,9 +125,14 @@ fn judge(
         "sigrok-cli: {}",
         String::from_utf8_lossy(&convert.stderr)
     );
-    let out = Command::new("sigrok-cli")
-        .env("SIGROKDECODE_DIR", decoders())
-        .env("PYTHONIOENCODING", "utf-8")
+    let mut cmd = Command::new("sigrok-cli");
+    cmd.env("SIGROKDECODE_DIR", decoders())
+        .env("PYTHONIOENCODING", "utf-8");
+    // SciPy for the PDM decoder, from `nix develop .#sim`.
+    if let Some(scipy) = std::env::var_os("SIGROK_SCIPY") {
+        cmd.env("PYTHONPATH", scipy);
+    }
+    let out = cmd
         .arg("-i")
         .arg(&session)
         .args(["-P", stack, "-A", annotations])
@@ -1144,5 +1149,121 @@ fn spacewire() -> TestResult {
             "NULL", "0x3c", "EEP", "ESC",
         ];
         assert_eq!(got, expected);
+    })
+}
+
+/// Level of bidirectional GPIO `n` (0 to 7): what the chip drives when its
+/// output is enabled, else what the device models put on `uio_in`.
+fn pad(n: u8) -> Probe {
+    Box::new(move |chip| {
+        if chip.uio_oe >> n & 1 == 1 {
+            chip.uio_out >> n & 1 == 1
+        } else {
+            chip.uio_in >> n & 1 == 1
+        }
+    })
+}
+
+/// First-order sigma-delta of a constant `level` (-1 to 1): `n` bits.
+fn pdm_bits(level: f64, n: usize) -> Vec<bool> {
+    let mut acc = 0.0;
+    (0..n)
+        .map(|_| {
+            let bit = acc >= 0.0;
+            acc += level - if bit { 1.0 } else { -1.0 };
+            bit
+        })
+        .collect()
+}
+
+/// The level (-1 to 1) a stream of PDM bits ('0', '1') stands for.
+fn pdm_level(bits: &str) -> f64 {
+    2.0 * bits.chars().filter(|&c| c == '1').count() as f64 / bits.len() as f64 - 1.0
+}
+
+#[test]
+fn pdm_microphone() -> TestResult {
+    use programs::pdm;
+    // A PDM microphone at a constant level of 0.4: clock on GPIO 8 from
+    // pdm::mic, data on input GPIO 8, its next bit put out as the clock
+    // falls. The community PDM decoder reads a bit at every rising edge
+    // (its own amplitude filter is not used: with this SciPy it filters
+    // each block of 10 bits alone, and its values follow the edges of the
+    // block, not the level).
+    let program = pdm::mic();
+    let level = 0.4;
+    let bits = pdm_bits(level, 32 * 400);
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup { clkdiv: 3, pins: Pins { side_base: 8, in_base: 8, ..Pins::default() } });
+        let (list, mut next, mut clock) = (bits.clone(), 0usize, false);
+        h.external = Some(Box::new(move |chip, _| {
+            let c = out_pin(chip, 0);
+            if clock && !c {
+                drive(chip, 0, list.get(next).copied().unwrap_or(false));
+                next += 1;
+            }
+            clock = c;
+        }));
+        let lines = capture(&mut h, vec![output(0), Box::new(|chip: &Chip<'_>| chip.ui_in >> 3 & 1 == 1)]);
+        h.enable(1);
+        let mut words = Vec::new();
+        for _ in 0..30 {
+            h.ticks(8 * 32);
+            while h.read(reg::FSTAT) >> 8 & 1 == 0 {
+                words.push(h.read(reg::rxf(0)));
+            }
+        }
+        let stream: Vec<char> = words.iter().flat_map(|&w| (0..32).rev().map(move |i| if w >> i & 1 == 1 { '1' } else { '0' })).collect();
+        let seen = judge("pdm_mic_bits", &lines.borrow(), 15_000_000, "pdm:clk=0:dat=1", "pdm=right_bit");
+        let seen: String = seen.concat();
+        let stream: String = stream.into_iter().collect();
+        assert!(stream.len() >= 32 * 20, "{} bits read", stream.len());
+        assert!(seen.contains(&stream[..32 * 20]), "program bits not in the judge's:\n{}\n{}", &stream[..96], &seen[..96.min(seen.len())]);
+        let at = seen.find(&stream[..32 * 20]).expect("checked above");
+        let measured = pdm_level(&seen[at..at + stream.len()]);
+        assert!((measured - level).abs() < 0.02, "judge's bits: level {measured}");
+    })
+}
+
+#[test]
+fn pdm_output() -> TestResult {
+    use programs::pdm;
+    // pdm::out plays a PDM stream (one bit a step, here 16 clocks) of two
+    // levels, 0.5 then -0.3, after a word of alternating bits. The test adds
+    // the bit clock a PDM receiver would use (rising in mid-bit); the
+    // community PDM decoder reads the bits at that clock.
+    let program = pdm::out();
+    let parts = [(0.5f64, 32 * 24usize), (-0.3, 32 * 24)];
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup { clkdiv: 15, pins: Pins { out_base: 8, ..Pins::default() } });
+        let line = capture(&mut h, vec![output(0)]);
+        let mut words = vec![0xAAAA_AAAAu32];
+        for &(level, n) in &parts {
+            let bits = pdm_bits(level, n);
+            words.extend(bits.chunks(32).map(|c| c.iter().fold(0u32, |w, &b| w << 1 | u32::from(b))));
+        }
+        h.enable(1);
+        feed(&mut h, 0, &words, |_| {});
+        h.ticks(32 * 32 * 4);
+        let samples = line.borrow();
+        let first = samples.iter().position(|&s| s & 1 == 1).expect("output starts");
+        let with_clock: Vec<u8> = samples[first..]
+            .iter()
+            .enumerate()
+            .map(|(i, &s)| s | u8::from(i % 16 >= 8) << 1)
+            .collect();
+        // Every bit, played without a gap: the judge's bits, read at the
+        // clock, are the words' bits.
+        let seen: String = judge("pdm_out_bits", &with_clock, 1_875_000, "pdm:clk=1:dat=0", "pdm=right_bit").concat();
+        let sent: String = words.iter().flat_map(|&w| (0..32).rev().map(move |i| if w >> i & 1 == 1 { '1' } else { '0' })).collect();
+        let at = seen.find(&sent[..sent.len() - 32]).expect("the judge reads every bit played, without a gap");
+        for (k, &(level, n)) in parts.iter().enumerate() {
+            let from = at + 32 + k * n;
+            // (the last word may still be playing)
+            let measured = pdm_level(&seen[from..from + n - 32]);
+            assert!((measured - level).abs() < 0.02, "level {level}: judge's bits {measured}");
+        }
     })
 }

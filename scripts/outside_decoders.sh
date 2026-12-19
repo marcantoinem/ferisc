@@ -32,8 +32,21 @@ ppm            Matvik/pulseview_ppm_decoder           fa1f4d7a413bf7d6f420a2d414
 dsl_spacewire  PXLogic/DSView                         3c6c26eb174e62df774cb1d90721199318c32884 libsigrokdecode4DSL/decoders/spacewire __init__.py,pd.py
 dsl_sent       PXLogic/DSView                         3c6c26eb174e62df774cb1d90721199318c32884 libsigrokdecode4DSL/decoders/sent      __init__.py,pd.py
 dsl_iso7816    PXLogic/DSView                         3c6c26eb174e62df774cb1d90721199318c32884 libsigrokdecode4DSL/decoders/iso7816   __init__.py,pd.py
+dsl_qspi       PXLogic/DSView                         3c6c26eb174e62df774cb1d90721199318c32884 libsigrokdecode4DSL/decoders/qspi      __init__.py,pd.py
+dsl_ps2        PXLogic/DSView                         3c6c26eb174e62df774cb1d90721199318c32884 libsigrokdecode4DSL/decoders/ps2       __init__.py,pd.py
+pdm            ashley-b/sigrok-pd-pdm                 fcfcff5ecf1e030ac8e423a62674dfd6196abc9c pdm                        __init__.py,pd.py
 LIST
 # Two decoders give an annotation row the id of an annotation class, which
 # this libsigrokdecode refuses to load: rename the row (display only).
 sed -i "s/('parity', 'Parity Check'/('parity-row', 'Parity Check'/" "$OUT/arinc429/pd.py"
 sed -i -E "s/\('ready', +'Ready', +\(ANN_READY/('ready-row', 'Ready', (ANN_READY/" "$OUT/hx711/pd.py"
+# DSView annotations carry a colour code first, (colour, id, text): drop
+# it for this libsigrokdecode (display only).
+sed -i -E "s/^(\s*)\('[0-9]+', ('[^']*', '[^']*'\),\s*)$/\1(\2/" "$OUT/dsl_qspi/pd.py" "$OUT/dsl_ps2/pd.py"
+# The PDM decoder names each annotation row after its class: rename the rows.
+# It also predates the 'tags' attribute this libsigrokdecode requires.
+sed -i "s/tuple((u,v,(i,))/tuple((u+'-row',v,(i,))/" "$OUT/pdm/pd.py"
+sed -i "s/^    license = 'gplv2+'$/&\n    tags = ['Audio']/" "$OUT/pdm/pd.py"
+# NumPy 2 no longer formats a one-element array as a number: take the
+# element (the value is unchanged).
+sed -i "s/self.out = scipy.signal.decimate(self.samples, self.decimate, self.filterOrder, 'fir')/self.out = float(scipy.signal.decimate(self.samples, self.decimate, self.filterOrder, 'fir')[0])/" "$OUT/pdm/pd.py"
