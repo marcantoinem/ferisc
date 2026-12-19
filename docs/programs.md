@@ -246,7 +246,7 @@ a receiver with what the program returned. `tests/sigrok.rs` holds the tests
 written for sigrok; many tests of `tests/protocols/` also decode their pins
 (the helpers `capture` and `sigrok` in `tests/protocols/common.rs`).
 
-**Read by sigrok: 76 of the 106 programs.** 13 more are read by other outside judges (below): 89 in all.
+**Read by sigrok: 76 of the 106 programs.** 13 more are read by other outside judges, and 15 measuring or reading programs are checked against outside measurements of their pins (both below): 104 in all.
 
 | Decoder | Programs | Where |
 | --- | --- | --- |
@@ -308,19 +308,41 @@ judge sees it as bad.
 | `hx711` (tuhde) | `hx711::read` | 24-bit readings, the next channel and gain from the pulse count, power-down pulses | outside_judges.rs |
 | `spacewire` (DSView) | SpaceWire over `parallel::out` (already counted above) | data-strobe characters, control codes, parity | outside_judges.rs |
 
-So **89 of the 106 programs** are read by an outside implementation.
+**Measuring and reading programs against sigrok: 15 more.** These
+programs turn what they see on their pins into numbers or words, so no
+protocol decoder reads them directly. Here sigrok records the same pins and
+measures or decodes them with its own tools, and the program's numbers must
+agree with sigrok's, not only with the test's device model
+(`tests/protocols/judged.rs`, and `tests/outside_judges.rs` for the
+community decoders):
 
-**Not read by an outside judge: 17 programs.** No decoder was found for
-`biss::read`, `manchester::rx`, `sensing::{sigma_delta, touch, keypad}`
-and the generic `pulse::{high_width, ranger, levels, period}` and
-`quadrature::counter` (measurements, not protocols). A decoder exists but
-cannot read ours for `ssi::read` (`ssi32` is Bosch's 32-bit variant),
-`qspi::read` (`spiflash` reads one data line only; DSView's `qspi` does
-not load in libsigrokdecode), `ps2::host_tx` (the `ps2` decoder reads
-device-to-host frames only; DSView's does not load), `pdm::{mic, out}`
-(the community `pdm` decoder needs SciPy, which the sim shell lacks) and
-`parallel::{capture, i8080}` (the `parallel` decoder merges repeated
-values and drops the last one). These programs rest on the models of
+| Judge | Programs | What it checks |
+| --- | --- | --- |
+| `timing` (sigrok, sample counts) | `pulse::{high_width, ranger, levels, period}` | every width, echo, run and period the program returns is within its documented bounds of sigrok's count on the input pin |
+| `timing` (sigrok) | `sensing::sigma_delta`, `sensing::touch` | the program's bit density against the comparator's duty cycle measured by sigrok; each discharge time against sigrok's width of the released, still-high electrode |
+| `parallel` (sigrok) | `sensing::keypad`, `parallel::i8080` | the keys from the settled row and column pads; every byte and D/C level latched on the rising edge of /WR (data and D/C in two runs: this `parallel` fails on words over 8 bits) |
+| `uart` (sigrok) | `parallel::capture` | the samples the chip returns, written as a capture file, read as the UART text that was sent |
+| `spi` (sigrok, mode 2) | `ssi::read` | the 13-bit Gray code on the wire after the latching edge, word for word the program's |
+| `em4100` (sigrok) | `manchester::rx` | the tags the reader decodes are, in order, the tags sigrok reads on the same line |
+| `qspi` (DSView) | `qspi::read` | command 0x6B, 24-bit address, dummy cycles and every data byte |
+| `ps2` (DSView) | `ps2::host_tx` | request to send, bytes, parity, stop bit, the device's ACK |
+| `pdm` (ashley-b, SciPy) | `pdm::{mic, out}` | the bits at each clock edge are the bits the program read or played, at the levels encoded |
+
+The DSView and PDM decoders need small compatibility fixes to load in this
+libsigrokdecode (colour codes in annotation tuples, row ids, a bit mask
+read as a tuple, NumPy 2 scalars); `scripts/outside_decoders.sh` makes
+them with `sed` and says why, without changing what they decode. The PDM
+decoder's own amplitude output is not used: with this SciPy it filters
+each block of 10 bits alone, so its values do not follow the level.
+
+So **104 of the 106 programs** are read or measured by an outside
+implementation: 87 by sigrok's own decoders, 17 by Wireshark or pinned
+community decoders.
+
+**Not read by an outside judge: 2 programs.** `quadrature::counter` (no
+quadrature decoder in sigrok or DSView) and `biss::read` (no BiSS decoder;
+`spi` cannot read it: the last bit is read at the end of a high half of
+MA, with no clock edge after it). They rest on the models of
 `tests/protocols/` and on their timing contracts. Among the protocols on programs that sigrok does read, JVC and Samsung IR (the `ir_irmp` decoder needs a library that the sim
 shell lacks) have no decoder of their own.
 

@@ -224,7 +224,7 @@ full table; the outline:
 | --- | --- | --- |
 | Whole-chip tests | instructions, registers, FIFOs and every protocol program work | about 200 Rust tests on the Verilated RTL, through the pads and the SPI port only, as the demo board's microcontroller sees the chip |
 | Device and bus models | each program talks to a real counterpart | models of a DS18B20, a JTAG TAP, an SWD port, a PS/2 keyboard, a quad SPI flash...; error cases (corrupted CAN bits, a receiver 3 % slow, an absent device) |
-| Independent decoders | an outside implementation agrees | sigrok's decoders read the recorded pads at the real bit rate: 76 of the 106 programs, every one sigrok has a working decoder for; Wireshark and community sigrok decoders at pinned commits read 13 more (Ethernet, DShot, DCC, SENT, PPM, MIL-STD-1553, Joybus, HDLC, ISO 7816, ARINC 429, HX711): 89 of 106; they share no code with ferisc |
+| Independent decoders | an outside implementation agrees | sigrok's decoders read the recorded pads at the real bit rate: 76 of the 106 programs, every one sigrok has a working decoder for; the measuring programs (pulse widths, sensing, a logic analyser, SSI, a Manchester reader) agree with sigrok's own measurements of their pins (11 more); Wireshark and community sigrok decoders at pinned commits read 17 more (Ethernet, DShot, DCC, SENT, PPM, MIL-STD-1553, Joybus, HDLC, ISO 7816, ARINC 429, HX711, QSPI, PS/2 host, PDM): 104 of 106; they share no code with ferisc |
 | Held-out and blind rounds | it works on protocols and frames nobody chose | 8 protocols drawn from a sealed pool, 8 of 8 read by sigrok; random frames from a seed given at run time on 12 protocols |
 | Timing contracts | the timing holds on every path, not just the tested one, and a program that breaks it does not compile and is never loaded | static analysis of every path, in the `#[program]` macro at compile time for the parameter values each program accepts, again at every build, and in the host loader, which refuses any program outside its contract |
 | Formal proofs | every block against its document: the whole instruction set, the line coder, the FIFOs (flop and latch), the CRC for every polynomial of 1 to 32 bits, the fractional divider, the program memory path, the host port and its clock crossing, the pins; and that no edge of any program is late without the chip flagging it | 16 SymbiYosys proofs on the generated Verilog that is hardened (15 unbounded, the clock crossing bounded), against reference models written separately |
@@ -320,8 +320,8 @@ program on the simulated chip.
 - The chip does not refuse a late program by itself: the checks run in the
   compiler and the host's loader. Doing it on chip (a guard that stops a state machine
   before an edge outside its contract) needs RTL, which was frozen first.
-- 17 of the 106 programs have no outside decoder to check them against,
-  only our own models (mostly generic pulse and sensor measurements).
+- 2 of the 106 programs (`quadrature::counter`, `biss::read`) have no
+  outside decoder to check them against, only our own models.
 - The host port at high SCK is limited by pads and board delay, which the
   host should calibrate ([host-interface.md](host-interface.md#timing-of-the-port)).
 

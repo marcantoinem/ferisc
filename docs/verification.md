@@ -8,7 +8,7 @@ short version:
 | Each instruction, register and FIFO does what [isa.md](isa.md) and [host-interface.md](host-interface.md) say | 34 whole-chip tests through the pads and the SPI port | tested | `tests/integration.rs` |
 | The line coder follows its reference model | 11 tests against `src/coder.rs` (CAN, USB framing, both directions) | tested | `tests/coder.rs` |
 | The 106 protocol programs work | whole-chip tests against device and bus models | tested | `tests/protocols/` (one module per family), `tests/ethernet.rs`, `tests/heldout.rs` |
-| ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 76 of the 106 programs, every one that sigrok has a working decoder for; 13 more read by Wireshark's `tshark` and community sigrok decoders at pinned commits: 89 of 106 | tested, independent | `tests/sigrok.rs`, `tests/protocols/`, `tests/heldout.rs`, `tests/outside_judges.rs`, `tests/ethernet.rs` |
+| ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 76 of the 106 programs, every one that sigrok has a working decoder for; 11 measuring or reading programs checked against sigrok's `timing`, `parallel`, `uart`, `spi` and `em4100`; 17 more read by Wireshark's `tshark` and community sigrok decoders at pinned commits: 104 of 106 | tested, independent | `tests/sigrok.rs`, `tests/protocols/`, `tests/heldout.rs`, `tests/outside_judges.rs`, `tests/protocols/judged.rs`, `tests/ethernet.rs` |
 | Their timing is what the protocol needs, on every path | static timing contracts on all 106 programs, for every parameter value the programs accept | checked on all paths | `tests/timing_contracts.rs` |
 | A program that breaks its timing does not compile, and is never loaded | each program declares its contract in `#[program(timing(..))]`; the macro walks every path of the program for the parameter values it accepts and makes a late path a compile error at its statement (103 of the 106 programs checked while compiling, 16,240 parameter sets); every build checks the contract again, and the loader (`ferisc::timing::certify`, `Harness::load_certified`) refuses any interval a contract does not allow, saying which path | checked on all paths | `tests/timing_contracts.rs` |
 | No edge of any program is late without the chip saying so | the step of every pin event is the sum of 1 + delay along the path (`timing.sby`, any program), steps come at floor(k * P) cycles (`clkdiv.sby`), and an instruction is held back only by a `wait`, the line coder's bit clock, or a FIFO, which raises the FDEBUG stall flag | proved | `formal/timing.sby` |
@@ -87,11 +87,13 @@ copied into the repository. Where the host can make a bad
 frame (a wrong CRC or parity bit), the test sends one and the judge must
 see it as bad. Some judges show a field in their own way (the ARINC 429
 one prints the data in wire order); the tests compare with that, and say
-so. **89 of the 106 programs** are then read by an outside
-implementation; 17 are not (the generic pulse and sensing measurements,
-`quadrature::counter`, `biss::read`, `ssi::read`, `manchester::rx`,
-`qspi::read`, `ps2::host_tx`, `pdm::{mic, out}`, `parallel::{capture,
-i8080}`).
+so. The programs that measure or read (pulse widths, densities, keys, a
+logic analyser, an SSI encoder, a Manchester reader) are checked the other
+way round: sigrok measures or decodes the same pins with `timing`,
+`parallel`, `uart`, `spi` or `em4100`, and the program's numbers must agree
+with sigrok's (`tests/protocols/judged.rs`). **104 of the 106 programs**
+are then read or measured by an outside implementation; 2 are not
+(`quadrature::counter` and `biss::read`, with no decoder anywhere).
 
 ### Held-out round
 
