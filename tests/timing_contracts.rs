@@ -9,6 +9,11 @@
 //! contract is that function, checked at two parameter sets; the others are
 //! the exact sets of the programs as they are, so any change to their
 //! timing must be looked at and the contract updated.
+//!
+//! The same contracts are written in each program's `#[program(timing(..))]`,
+//! where the macro checks them while compiling, and every build checks them
+//! again (`contracts_are_checked_at_compile_time`); the lists here are the
+//! independent check of those formulas.
 
 use ferisc::programs::*;
 use ferisc::timing::{Contract, Timing, Violation, certify, intervals};
@@ -375,6 +380,22 @@ mod broken {
         }
     }
 
+    /// `uart::tx` with its data bits one step too long, through a value the
+    /// macro cannot follow (`black_box`): checked when built.
+    #[program(out_count = 1, set_count = 1, timing(steps = [steps_per_bit]))]
+    pub fn uart_tx_late_by(steps_per_bit: u8) {
+        let late = std::hint::black_box(steps_per_bit);
+        loop {
+            pull();
+            set(pins, 0).delay(steps_per_bit - 1);
+            x = 7;
+            for _ in 0..=x {
+                shift_out(pins, 1).delay(late);
+            }
+            set(pins, 1).delay(steps_per_bit - 1);
+        }
+    }
+
     /// A bit whose two branches differ by a step.
     #[program(out_count = 1, set_count = 1)]
     pub fn uneven_branches() {
@@ -422,4 +443,142 @@ fn late_programs_are_refused() {
     // A jump table is refused without the waiver.
     let refusal = certify(&quadrature::counter(), &Contract::new(&[])).expect_err("computed jump");
     assert!(refusal.violations.iter().any(|v| matches!(v, Violation::ComputedJump { .. })), "{refusal}");
+}
+
+/// Every program declares its contract in `#[program(timing(..))]`, and
+/// the macro checks it while the crate compiles, for the parameter values
+/// it sweeps (the values its `assert!`s name, at most 1,024 sets): a late
+/// path is a compile error at its statement. The count of sets it checked
+/// is kept in a hidden constant; 0 means the macro could not build the
+/// program on its own (a computed table, a parameter of another type, a
+/// value from a function), which is then checked each time it is built.
+#[test]
+fn contracts_are_checked_at_compile_time() {
+    let checked = [
+        ("ac97::link", ac97::__FERISC_TIMING_CHECKED_LINK),
+        ("arinc429::tx", arinc429::__FERISC_TIMING_CHECKED_TX),
+        ("aud::trace", aud::__FERISC_TIMING_CHECKED_TRACE),
+        ("biss::read", biss::__FERISC_TIMING_CHECKED_READ),
+        ("bmc::rx", bmc::__FERISC_TIMING_CHECKED_RX),
+        ("caliper::tx", caliper::__FERISC_TIMING_CHECKED_TX),
+        ("can::tx", can::__FERISC_TIMING_CHECKED_TX),
+        ("can::rx", can::__FERISC_TIMING_CHECKED_RX),
+        ("can_fd::tx", can_fd::__FERISC_TIMING_CHECKED_TX),
+        ("can_fd::rx", can_fd::__FERISC_TIMING_CHECKED_RX),
+        ("can_fd::checker", can_fd::__FERISC_TIMING_CHECKED_CHECKER),
+        ("cec::initiator", cec::__FERISC_TIMING_CHECKED_INITIATOR),
+        ("clock::square", clock::__FERISC_TIMING_CHECKED_SQUARE),
+        ("clock::burst", clock::__FERISC_TIMING_CHECKED_BURST),
+        ("dali::tx", dali::__FERISC_TIMING_CHECKED_TX),
+        ("dali::rx", dali::__FERISC_TIMING_CHECKED_RX),
+        ("dcc::tx", dcc::__FERISC_TIMING_CHECKED_TX),
+        ("dht::read", dht::__FERISC_TIMING_CHECKED_READ),
+        ("dmx512::tx", dmx512::__FERISC_TIMING_CHECKED_TX),
+        ("dmx512::rx", dmx512::__FERISC_TIMING_CHECKED_RX),
+        ("dshot::tx", dshot::__FERISC_TIMING_CHECKED_TX),
+        ("dsi::tx", dsi::__FERISC_TIMING_CHECKED_TX),
+        ("ethernet::tx", ethernet::__FERISC_TIMING_CHECKED_TX),
+        ("ethernet::rx", ethernet::__FERISC_TIMING_CHECKED_RX),
+        ("flexray::tx", flexray::__FERISC_TIMING_CHECKED_TX),
+        ("flexray::rx", flexray::__FERISC_TIMING_CHECKED_RX),
+        ("hd44780::write", hd44780::__FERISC_TIMING_CHECKED_WRITE),
+        ("hdlc::tx", hdlc::__FERISC_TIMING_CHECKED_TX),
+        ("hx711::read", hx711::__FERISC_TIMING_CHECKED_READ),
+        ("i2c::controller", i2c::__FERISC_TIMING_CHECKED_CONTROLLER),
+        ("i2c::monitor", i2c::__FERISC_TIMING_CHECKED_MONITOR),
+        ("i2c::target", i2c::__FERISC_TIMING_CHECKED_TARGET),
+        ("i2s::tx", i2s::__FERISC_TIMING_CHECKED_TX),
+        ("i2s::rx", i2s::__FERISC_TIMING_CHECKED_RX),
+        ("iec::controller", iec::__FERISC_TIMING_CHECKED_CONTROLLER),
+        ("ir::tx", ir::__FERISC_TIMING_CHECKED_TX),
+        ("iso14443a::reader_tx", iso14443a::__FERISC_TIMING_CHECKED_READER_TX),
+        ("iso7816::reader", iso7816::__FERISC_TIMING_CHECKED_READER),
+        ("j1850::tx", j1850::__FERISC_TIMING_CHECKED_TX),
+        ("j1850::rx", j1850::__FERISC_TIMING_CHECKED_RX),
+        ("joybus::host", joybus::__FERISC_TIMING_CHECKED_HOST),
+        ("jtag::probe", jtag::__FERISC_TIMING_CHECKED_PROBE),
+        ("lin::tx", lin::__FERISC_TIMING_CHECKED_TX),
+        ("manchester::tx", manchester::__FERISC_TIMING_CHECKED_TX),
+        ("manchester::rx", manchester::__FERISC_TIMING_CHECKED_RX),
+        ("maple::host_tx", maple::__FERISC_TIMING_CHECKED_HOST_TX),
+        ("mdio::controller", mdio::__FERISC_TIMING_CHECKED_CONTROLLER),
+        ("mil1553::tx", mil1553::__FERISC_TIMING_CHECKED_TX),
+        ("mil1553::rx", mil1553::__FERISC_TIMING_CHECKED_RX),
+        ("nec::rx", nec::__FERISC_TIMING_CHECKED_RX),
+        ("nes::read", nes::__FERISC_TIMING_CHECKED_READ),
+        ("onewire::controller", onewire::__FERISC_TIMING_CHECKED_CONTROLLER),
+        ("ook::encoder", ook::__FERISC_TIMING_CHECKED_ENCODER),
+        ("parallel::out", parallel::__FERISC_TIMING_CHECKED_OUT),
+        ("parallel::capture", parallel::__FERISC_TIMING_CHECKED_CAPTURE),
+        ("parallel::i8080", parallel::__FERISC_TIMING_CHECKED_I8080),
+        ("pdi::programmer", pdi::__FERISC_TIMING_CHECKED_PROGRAMMER),
+        ("pdm::mic", pdm::__FERISC_TIMING_CHECKED_MIC),
+        ("pdm::out", pdm::__FERISC_TIMING_CHECKED_OUT),
+        ("pjdl::tx", pjdl::__FERISC_TIMING_CHECKED_TX),
+        ("ppm::tx", ppm::__FERISC_TIMING_CHECKED_TX),
+        ("ps2::rx", ps2::__FERISC_TIMING_CHECKED_RX),
+        ("ps2::host_tx", ps2::__FERISC_TIMING_CHECKED_HOST_TX),
+        ("pulse::high_width", pulse::__FERISC_TIMING_CHECKED_HIGH_WIDTH),
+        ("pulse::ranger", pulse::__FERISC_TIMING_CHECKED_RANGER),
+        ("pulse::levels", pulse::__FERISC_TIMING_CHECKED_LEVELS),
+        ("pulse::period", pulse::__FERISC_TIMING_CHECKED_PERIOD),
+        ("pwm::out", pwm::__FERISC_TIMING_CHECKED_OUT),
+        ("qspi::read", qspi::__FERISC_TIMING_CHECKED_READ),
+        ("quadrature::counter", quadrature::__FERISC_TIMING_CHECKED_COUNTER),
+        ("rfid::field", rfid::__FERISC_TIMING_CHECKED_FIELD),
+        ("rs485::tx", rs485::__FERISC_TIMING_CHECKED_TX),
+        ("sbus::rx", sbus::__FERISC_TIMING_CHECKED_RX),
+        ("sbus::tx", sbus::__FERISC_TIMING_CHECKED_TX),
+        ("sd::bus", sd::__FERISC_TIMING_CHECKED_BUS),
+        ("sda2506::writer", sda2506::__FERISC_TIMING_CHECKED_WRITER),
+        ("sdi12::tx", sdi12::__FERISC_TIMING_CHECKED_TX),
+        ("sdi12::rx", sdi12::__FERISC_TIMING_CHECKED_RX),
+        ("sdq::tx", sdq::__FERISC_TIMING_CHECKED_TX),
+        ("sensing::sigma_delta", sensing::__FERISC_TIMING_CHECKED_SIGMA_DELTA),
+        ("sensing::touch", sensing::__FERISC_TIMING_CHECKED_TOUCH),
+        ("sensing::keypad", sensing::__FERISC_TIMING_CHECKED_KEYPAD),
+        ("sent::tx", sent::__FERISC_TIMING_CHECKED_TX),
+        ("shift_register::out", shift_register::__FERISC_TIMING_CHECKED_OUT),
+        ("shift_register::input", shift_register::__FERISC_TIMING_CHECKED_INPUT),
+        ("spdif::tx", spdif::__FERISC_TIMING_CHECKED_TX),
+        ("spi::master", spi::__FERISC_TIMING_CHECKED_MASTER),
+        ("spi::target", spi::__FERISC_TIMING_CHECKED_TARGET),
+        ("spi::select", spi::__FERISC_TIMING_CHECKED_SELECT),
+        ("spi::master_mode", spi::__FERISC_TIMING_CHECKED_MASTER_MODE),
+        ("ssi::read", ssi::__FERISC_TIMING_CHECKED_READ),
+        ("st7735::write", st7735::__FERISC_TIMING_CHECKED_WRITE),
+        ("stepper::steps", stepper::__FERISC_TIMING_CHECKED_STEPS),
+        ("swd::probe", swd::__FERISC_TIMING_CHECKED_PROBE),
+        ("tdm::tx", tdm::__FERISC_TIMING_CHECKED_TX),
+        ("uart::tx", uart::__FERISC_TIMING_CHECKED_TX),
+        ("uart::rx", uart::__FERISC_TIMING_CHECKED_RX),
+        ("uart::tx_frame", uart::__FERISC_TIMING_CHECKED_TX_FRAME),
+        ("uart::rx_frame", uart::__FERISC_TIMING_CHECKED_RX_FRAME),
+        ("usb::rx", usb::__FERISC_TIMING_CHECKED_RX),
+        ("usb::half_duplex", usb::__FERISC_TIMING_CHECKED_HALF_DUPLEX),
+        ("wiegand::rx", wiegand::__FERISC_TIMING_CHECKED_RX),
+        ("wiegand::tx", wiegand::__FERISC_TIMING_CHECKED_TX),
+        ("ws2812::tx", ws2812::__FERISC_TIMING_CHECKED_TX),
+        ("ws2812::tx_rgbw", ws2812::__FERISC_TIMING_CHECKED_TX_RGBW),
+        ("xy2::tx", xy2::__FERISC_TIMING_CHECKED_TX),
+    ];
+    let build_time_only = ["ethernet::tx", "parallel::capture", "quadrature::counter"];
+    for (name, sets) in checked {
+        if build_time_only.contains(&name) {
+            assert_eq!(sets, 0, "{name}");
+        } else {
+            assert!(sets > 0, "{name}: no parameter set checked at compile time");
+        }
+    }
+    let total: usize = checked.iter().map(|(_, n)| n).sum();
+    eprintln!("{} programs, {total} parameter sets checked at compile time", checked.len());
+    assert_eq!(checked.len(), 106);
+}
+
+/// A program built with values the macro did not sweep is still checked
+/// against its contract, when it is built.
+#[test]
+#[should_panic(expected = "breaks its timing contract")]
+fn late_programs_are_refused_when_built() {
+    let _ = broken::uart_tx_late_by(8);
 }

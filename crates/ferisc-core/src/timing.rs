@@ -292,6 +292,76 @@ impl fmt::Display for Refusal {
 
 impl std::error::Error for Refusal {}
 
+impl Violation {
+    /// The instruction addresses of the path this violation follows.
+    pub fn path(&self) -> &[usize] {
+        match self {
+            Violation::Interval { path, .. }
+            | Violation::AfterWait { path, .. }
+            | Violation::DataDependent { path } => path,
+            Violation::ComputedJump { at } => std::slice::from_ref(at),
+        }
+    }
+
+    /// The violation with its path told by source statement: `sources`
+    /// holds the statement of each instruction, by address (as
+    /// `Builder::finish_with_sources` gives them).
+    pub fn describe(&self, sources: &[&str]) -> String {
+        let at = |a: usize| match sources.get(a) {
+            Some(source) => format!("`{source}`"),
+            None => format!("instruction {a}"),
+        };
+        let path = self.path();
+        let route = match (path.first(), path.last()) {
+            (Some(&from), Some(&to)) if path.len() > 1 => {
+                format!("from {} to {}", at(from), at(to))
+            }
+            (Some(&from), _) => format!("at {}", at(from)),
+            _ => String::new(),
+        };
+        match self {
+            Violation::Interval { steps, .. } => {
+                format!("{steps} steps between events, which the contract does not allow, {route}")
+            }
+            Violation::AfterWait { steps, .. } => {
+                format!(
+                    "an event {steps} steps after a wait, which the contract does not allow, {route}"
+                )
+            }
+            Violation::DataDependent { .. } => {
+                format!("a loop with no event (a gap set by data) {route}")
+            }
+            Violation::ComputedJump { .. } => {
+                format!("a jump through pc {route}: its timing cannot be checked")
+            }
+        }
+    }
+}
+
+impl Contract {
+    /// A contract from step counts of any integer type, as `#[program(timing(...))]`
+    /// writes them; a count that does not fit is left out (no interval has it).
+    pub fn from_steps<T: TryInto<u32>>(
+        intervals: impl IntoIterator<Item = T>,
+        after_wait: impl IntoIterator<Item = T>,
+        data_dependent: bool,
+        computed_jump: bool,
+    ) -> Self {
+        Contract {
+            intervals: intervals
+                .into_iter()
+                .filter_map(|n| n.try_into().ok())
+                .collect(),
+            after_wait: after_wait
+                .into_iter()
+                .filter_map(|n| n.try_into().ok())
+                .collect(),
+            data_dependent,
+            computed_jump,
+        }
+    }
+}
+
 /// Checks `program` against `contract` on every path through its code:
 /// every interval between events (and after each `wait`) must be one the
 /// contract allows, a loop without events needs a contract with data-set

@@ -24,6 +24,7 @@ use crate::prelude::*;
     out_count = 1,
     set_count = 1,
     shift(autopush, in_right = false, out_right = false, push_threshold = 32),
+    timing(steps = [half_steps, half_steps + 1, half_steps + 3]),
 )]
 pub fn controller(half_steps: u8) {
     assert!((2..=16).contains(&half_steps), "mdio::controller: half periods of 2 to 16 steps");

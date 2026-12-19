@@ -17,7 +17,7 @@ pub const fn step_hz(baud: u64, steps_per_bit: u8) -> u64 {
 ///
 /// TX is the OUT and SET pin. The host pushes one byte per word; drive the
 /// line high (`instr!(set(pins, 1))`) before enabling.
-#[program(out_count = 1, set_count = 1)]
+#[program(out_count = 1, set_count = 1, timing(steps = [steps_per_bit]))]
 pub fn tx(steps_per_bit: u8) {
     assert!(
         (2..=33).contains(&steps_per_bit),
@@ -42,7 +42,7 @@ pub fn tx(steps_per_bit: u8) {
 /// RX is the first IN pin and must also be the `jmp_pin`. Bytes arrive in the
 /// top 8 bits of each word (right shift). A missing stop bit raises IRQ
 /// `framing_error_irq` and drops the byte.
-#[program]
+#[program(timing(steps = [steps_per_bit, 3 * steps_per_bit / 2], after_wait = [3 * steps_per_bit / 2]))]
 pub fn rx(steps_per_bit: u8, framing_error_irq: u8) {
     assert!(
         steps_per_bit.is_multiple_of(2) && (4..=22).contains(&steps_per_bit),
@@ -71,7 +71,7 @@ pub fn rx(steps_per_bit: u8, framing_error_irq: u8) {
 /// For a parity bit, send one more data bit: [`with_parity`] adds it
 /// (7E1 is `data_bits` 8 with even parity over 7 bits; 8E1 and Modbus RTU
 /// are 9; 9-bit multiprocessor mode is 9). Pins as for [`tx`].
-#[program(out_count = 1, set_count = 1)]
+#[program(out_count = 1, set_count = 1, timing(steps = [steps_per_bit, stop_bits * steps_per_bit]))]
 pub fn tx_frame(steps_per_bit: u8, data_bits: u8, stop_bits: u8) {
     assert!((2..=33).contains(&steps_per_bit), "uart::tx_frame: 2 to 33 steps per bit");
     assert!((1..=32).contains(&data_bits), "uart::tx_frame: 1 to 32 data bits");
@@ -94,7 +94,7 @@ pub fn tx_frame(steps_per_bit: u8, data_bits: u8, stop_bits: u8) {
 /// Receiver of frames of `data_bits` bits (1 to 32), `steps_per_bit` steps
 /// per bit (even, 4 to 22). The bits arrive at the top of each word: shift
 /// it right by `32 - data_bits`. Pins and framing errors as for [`rx`].
-#[program]
+#[program(timing(steps = [steps_per_bit, 3 * steps_per_bit / 2], after_wait = [3 * steps_per_bit / 2]))]
 pub fn rx_frame(steps_per_bit: u8, data_bits: u8, framing_error_irq: u8) {
     assert!(
         steps_per_bit.is_multiple_of(2) && (4..=22).contains(&steps_per_bit),

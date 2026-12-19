@@ -14,7 +14,7 @@ use crate::prelude::*;
 /// an empty FIFO the program sends that pulse and the line then rests high
 /// until the next frame, which starts with its nibbles: a receiver sees one
 /// long synchronisation period, which it must not count against the tick.
-#[program(set_count = 1, shift(autopull, out_right = false, pull_threshold = 32))]
+#[program(set_count = 1, shift(autopull, out_right = false, pull_threshold = 32), timing(steps = [5, 7, 51], data_dependent))]
 pub fn tx() {
     loop {
         set(pins, 0).delay(4);

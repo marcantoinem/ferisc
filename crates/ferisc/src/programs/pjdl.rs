@@ -14,7 +14,7 @@ pub const MODE_1_STEP_US: u32 = 4;
 /// or a bare pad and sync bit (`0`, three make an initializer). Data bits
 /// take 11 steps and pads 29 (mode 1 at 4 us a step); the SET and OUT pin
 /// is the line, low while nothing is queued.
-#[program(set_count = 1, out_count = 1, shift(out_right = true, pull_threshold = 32))]
+#[program(set_count = 1, out_count = 1, shift(out_right = true, pull_threshold = 32), timing(steps = [2, 11, 29]))]
 pub fn tx() {
     // X is what an empty FIFO gives `pull noblock`: never a symbol.
     x = !null;

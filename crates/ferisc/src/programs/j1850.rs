@@ -22,7 +22,7 @@ use crate::prelude::*;
 /// data, end of frame and separation) before the next frame. It does not
 /// arbitrate: it is the only transmitter, or the host checks the bus with
 /// [`rx`].
-#[program(out_count = 1, set_count = 1, shift(autopull, out_right = false))]
+#[program(out_count = 1, set_count = 1, shift(autopull, out_right = false), timing(steps = [16, 32, 50, 78]))]
 pub fn tx() {
     loop {
         pull(); // the count word; drops what the previous frame left
@@ -59,7 +59,7 @@ pub fn tx() {
 /// 164 us or more); a last byte cut short is dropped. [`decode`]
 /// gives the bytes and checks the CRC. Shorter active pulses between
 /// frames are ignored.
-#[program(wait_timeout, shift(autopush, in_right = false, push_threshold = 8))]
+#[program(wait_timeout, shift(autopush, in_right = false, push_threshold = 8), timing(steps = []))]
 pub fn rx() {
     osr = !null; // ones, shifted in for the 1 bits (runs once)
     'frame: loop {

@@ -11,7 +11,7 @@ use crate::prelude::*;
 /// 59 and 6 steps). DATA is read as CLOCK falls, a half bit after the edge
 /// that shifted it. The bits come back at the bottom of a word, the first
 /// one at the top: [`buttons`].
-#[program(side_set = 2, shift(in_right = false))]
+#[program(side_set = 2, shift(in_right = false), timing(steps = [1, half_steps, half_steps + 2, 2 * half_steps]))]
 pub fn read(bits: u8, half_steps: u8) {
     assert!((1..=32).contains(&bits) && (2..=8).contains(&half_steps), "nes::read: 1 to 32 bits, half bits of 2 to 8 steps");
     let h = half_steps;

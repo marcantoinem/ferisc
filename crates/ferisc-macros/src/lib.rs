@@ -11,7 +11,7 @@ use syn::{Block, Expr, FnArg, Ident, ItemFn, Pat, ReturnType, Stmt, Token};
 
 /// Program options: the side-set width and the state machine settings of
 /// `ferisc::config::Config`.
-const OPTIONS: [&str; 7] = [
+const OPTIONS: [&str; 8] = [
     "side_set",
     "out_count",
     "set_count",
@@ -19,6 +19,7 @@ const OPTIONS: [&str; 7] = [
     "wait_timeout",
     "shift",
     "coder",
+    "timing",
 ];
 
 /// Options that are flags: a bare name means `= true`.
@@ -40,6 +41,11 @@ const CODER_FIELDS: (&[&str], &[&str]) = (
         "crc32",
     ],
     &["stuff_len", "bit_steps", "crc_poly", "crc_poly32"],
+);
+/// Fields of `timing(..)`, the program's timing contract.
+const TIMING_FIELDS: (&[&str], &[&str]) = (
+    &["data_dependent", "computed_jump"],
+    &["steps", "after_wait"],
 );
 
 enum OptionValue {
@@ -84,6 +90,7 @@ impl Options {
             let (flags, values) = match name.to_string().as_str() {
                 "shift" => SHIFT_FIELDS,
                 "coder" => CODER_FIELDS,
+                "timing" => TIMING_FIELDS,
                 _ => {
                     return Err(syn::Error::new(
                         name.span(),
@@ -175,7 +182,8 @@ impl Parse for Inline {
         {
             let name: Ident = input.fork().parse()?;
             let fields = input.peek2(syn::token::Paren);
-            if !is_option(&name) || fields && name != "shift" && name != "coder" {
+            if !is_option(&name) || fields && name != "shift" && name != "coder" && name != "timing"
+            {
                 break;
             }
             input.parse::<Ident>()?;
@@ -220,13 +228,128 @@ fn check_signature(function: &ItemFn) -> syn::Result<()> {
     Ok(())
 }
 
+/// A parameter of a `#[program]` function, as its timing contract sees it.
+pub(crate) struct Param {
+    pub(crate) name: Ident,
+    /// `u8`, `u16`, ..., `bool`; `None` for any other type.
+    pub(crate) kind: Option<String>,
+}
+
+fn params(function: &ItemFn) -> Vec<Param> {
+    function
+        .sig
+        .inputs
+        .iter()
+        .filter_map(|input| match input {
+            FnArg::Typed(typed) => match &*typed.pat {
+                Pat::Ident(pat) => Some(Param {
+                    name: pat.ident.clone(),
+                    kind: match &*typed.ty {
+                        syn::Type::Path(path) => {
+                            path.path.get_ident().map(ToString::to_string).filter(|ty| {
+                                [
+                                    "u8", "u16", "u32", "u64", "usize", "i8", "i16", "i32", "i64",
+                                    "isize", "bool",
+                                ]
+                                .contains(&ty.as_str())
+                            })
+                        }
+                        _ => None,
+                    },
+                }),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect()
+}
+
+/// The fields of `timing(..)`: allowed step counts between events and
+/// after a `wait` (array expressions), and the two waivers.
+#[derive(Default)]
+pub(crate) struct TimingSpec {
+    pub(crate) steps: Option<Expr>,
+    pub(crate) after_wait: Option<Expr>,
+    pub(crate) data_dependent: bool,
+    pub(crate) computed_jump: bool,
+}
+
+fn timing_spec(options: &Options) -> syn::Result<Option<TimingSpec>> {
+    let Some(value) = options.get("timing") else {
+        return Ok(None);
+    };
+    let OptionValue::Fields(fields) = value else {
+        return Err(syn::Error::new(
+            proc_macro2::Span::call_site(),
+            "write `timing(steps = [..], after_wait = [..], data_dependent, computed_jump)`",
+        ));
+    };
+    let mut spec = TimingSpec::default();
+    for (field, value) in fields {
+        let flag = || match value {
+            None => Ok(true),
+            Some(Expr::Lit(syn::ExprLit {
+                lit: syn::Lit::Bool(b),
+                ..
+            })) => Ok(b.value),
+            Some(other) => Err(syn::Error::new_spanned(other, "write `true` or `false`")),
+        };
+        match field.to_string().as_str() {
+            "steps" => spec.steps = value.clone(),
+            "after_wait" => spec.after_wait = value.clone(),
+            "data_dependent" => spec.data_dependent = flag()?,
+            "computed_jump" => spec.computed_jump = flag()?,
+            _ => unreachable!("fields are checked when parsed"),
+        }
+    }
+    Ok(Some(spec))
+}
+
+/// The `Contract` of `spec`, with each integer or `bool` parameter a `u32`.
+fn contract_expr(spec: &TimingSpec, params: &[Param]) -> proc_macro2::TokenStream {
+    let shadows = params.iter().filter(|p| p.kind.is_some()).map(|p| {
+        let name = &p.name;
+        quote!(#[allow(unused_variables)] let #name = #name as u32;)
+    });
+    let list = |expr: &Option<Expr>| match expr {
+        Some(expr) => quote!(#expr),
+        None => quote!([0u32; 0]),
+    };
+    let (steps, after_wait) = (list(&spec.steps), list(&spec.after_wait));
+    let (data_dependent, computed_jump) = (spec.data_dependent, spec.computed_jump);
+    quote! {{
+        #(#shadows)*
+        ::ferisc::timing::Contract::from_steps::<u32>(#steps, #after_wait, #data_dependent, #computed_jump)
+    }}
+}
+
 fn program_expr(
     name: &str,
     options: &Options,
     stmts: &[Stmt],
+    params: &[Param],
 ) -> syn::Result<proc_macro2::TokenStream> {
     let builder = compile::builder_ident();
     let body = compile::body(stmts, true);
+    // The timing contract, checked on every build.
+    let certify = timing_spec(options)?.map(|spec| {
+        let contract = contract_expr(&spec, params);
+        quote! {
+            if let ::core::result::Result::Err(refusal) = ::ferisc::timing::certify(&program, &#contract) {
+                let reasons: ::std::vec::Vec<::std::string::String> = refusal
+                    .violations
+                    .iter()
+                    .map(|v| ::std::format!("  - {}", v.describe(&__ferisc_sources)))
+                    .collect();
+                ::core::panic!(
+                    "ferisc program `{}::{}` breaks its timing contract:\n{}",
+                    ::core::module_path!(),
+                    #name,
+                    reasons.join("\n")
+                )
+            }
+        }
+    });
     let side_set = match options.get("side_set") {
         Some(OptionValue::Value(expr)) => quote!(#expr),
         _ => quote!(0u8),
@@ -301,8 +424,12 @@ fn program_expr(
             let #builder: &mut ::ferisc::Builder = &mut __ferisc_program;
             #body
         }
-        match __ferisc_program.finish() {
-            ::core::result::Result::Ok(program) => program,
+        match __ferisc_program.finish_with_sources() {
+            ::core::result::Result::Ok((program, __ferisc_sources)) => {
+                #certify
+                let _ = __ferisc_sources;
+                program
+            }
             ::core::result::Result::Err(error) => {
                 ::core::panic!("ferisc program `{}::{}`:\n{}", ::core::module_path!(), #name, error)
             }
@@ -326,7 +453,8 @@ pub fn program(args: TokenStream, item: TokenStream) -> TokenStream {
             block,
             ..
         } = &function;
-        let body = program_expr(&sig.ident.to_string(), &args, &block.stmts)?;
+        let params = params(&function);
+        let body = program_expr(&sig.ident.to_string(), &args, &block.stmts, &params)?;
         let (ident, generics, inputs) = (&sig.ident, &sig.generics, &sig.inputs);
         let where_clause = &sig.generics.where_clause;
         // A program that cannot be built whatever its parameters is a compile error.
@@ -334,12 +462,45 @@ pub fn program(args: TokenStream, item: TokenStream) -> TokenStream {
             Some(OptionValue::Value(expr)) => Some(expr),
             _ => None,
         };
-        let errors = check::program(ident, side_set, compile::body(&block.stmts, true))
-            .into_iter()
-            .map(syn::Error::into_compile_error);
+        let mut errors = check::program(ident, side_set, compile::body(&block.stmts, true));
+        // A path that breaks the timing contract, for any parameter values
+        // the program accepts, is a compile error too. How many parameter
+        // sets were checked is kept in a hidden constant, for the tests.
+        let mut checked = None;
+        if errors.is_empty()
+            && let Some(spec) = timing_spec(&args)?
+        {
+            match check::timing(
+                ident,
+                side_set,
+                compile::body(&block.stmts, true),
+                &params,
+                &spec,
+            ) {
+                Ok(n) => checked = Some(n),
+                Err(broken) => errors = broken,
+            }
+        }
+        let checked = checked.map(|n| {
+            let constant = Ident::new(
+                &format!(
+                    "__FERISC_TIMING_CHECKED_{}",
+                    ident.to_string().to_uppercase()
+                ),
+                ident.span(),
+            );
+            quote! {
+                /// Parameter sets whose timing `#[program(timing(..))]` checked
+                /// when this was compiled (0: checked at build time only).
+                #[doc(hidden)]
+                #vis const #constant: usize = #n;
+            }
+        });
+        let errors = errors.into_iter().map(syn::Error::into_compile_error);
         Ok(quote! {
             #(#attrs)*
             #vis fn #ident #generics (#inputs) -> ::ferisc::Program #where_clause #body
+            #checked
             #(#errors)*
         })
     };
@@ -396,7 +557,7 @@ pub fn fragment(args: TokenStream, item: TokenStream) -> TokenStream {
 #[proc_macro]
 pub fn code(input: TokenStream) -> TokenStream {
     let Inline { options, stmts } = syn::parse_macro_input!(input as Inline);
-    program_expr("code!", &options, &stmts)
+    program_expr("code!", &options, &stmts, &[])
         .unwrap_or_else(syn::Error::into_compile_error)
         .into()
 }

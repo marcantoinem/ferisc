@@ -27,7 +27,7 @@ use crate::prelude::*;
 /// the listeners (holding DATA, then releasing it, then accepting the
 /// byte) without a time limit: a host that wants the 1 ms "device not
 /// present" check times the transfer.
-#[program(out_count = 1, set_count = 2, shift(out_right = true))]
+#[program(out_count = 1, set_count = 2, shift(out_right = true), timing(steps = [1, 2, t_steps, t_steps + 1, t_steps + 3], after_wait = [1, 2]))]
 pub fn controller(t_steps: u8) {
     assert!((3..=32).contains(&t_steps), "iec::controller: phases of 3 to 32 steps");
     let t = t_steps;

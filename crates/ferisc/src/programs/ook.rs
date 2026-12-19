@@ -87,7 +87,7 @@ pub fn decode_ev1527(runs: &[(bool, u32)]) -> Vec<u32> {
 /// starts each frame; frames queued back to back repeat with no gap, as
 /// remotes send them while a key is held; the line stays low after the
 /// last sync.
-#[program(set_count = 1, shift(autopull, out_right = false, pull_threshold = 32))]
+#[program(set_count = 1, shift(autopull, out_right = false, pull_threshold = 32), timing(steps = [t_steps, t_steps + 31, 3 * t_steps], data_dependent))]
 pub fn encoder(t_steps: u8) {
     assert!((6..=10).contains(&t_steps), "ook::encoder: T of 6 to 10 steps");
     let t = t_steps;

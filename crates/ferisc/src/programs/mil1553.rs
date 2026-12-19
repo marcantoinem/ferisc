@@ -35,6 +35,7 @@ const PARITY: u16 = 0x8000;
     set_count = 2,
     shift(out_right = false),
     coder(tx, manchester, bit_steps = half_steps, crc_poly = PARITY),
+    timing(steps = [1, 2, 3, 4, 5, 7]),
 )]
 pub fn tx(half_steps: u8) {
     loop {
@@ -85,6 +86,7 @@ pub fn tx(half_steps: u8) {
 #[program(
     shift(in_right = false),
     coder(rx, manchester, resync, bit_steps = half_steps, crc_poly = PARITY),
+    timing(steps = [2, 3, 5, 5 * half_steps / 2 + 1], after_wait = [2, 3, 5 * half_steps / 2 + 1]),
 )]
 pub fn rx(half_steps: u8) {
     assert!(

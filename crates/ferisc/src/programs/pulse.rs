@@ -7,7 +7,7 @@ use crate::prelude::*;
 /// first unit is counted when the pulse is seen, so a word `n` is a width
 /// between `2n - 1` and `2n + 2` steps, input synchroniser included).
 /// Pulses up to 2^32 units; the low time between pulses is not measured.
-#[program]
+#[program(timing(steps = [2], after_wait = [2]))]
 pub fn high_width() {
     loop {
         wait(pin(0) == 0);
@@ -30,7 +30,7 @@ pub fn high_width() {
 /// [`high_width`]. With 1 us steps (`CLKDIV` 59 at 60 MHz) a unit is 2 us,
 /// and the distance is about `n * 2 / 58` cm. The sensor times out on its
 /// own after about 38 ms with no echo.
-#[program(set_count = 1)]
+#[program(set_count = 1, timing(steps = [2, 5, trigger_steps], after_wait = [2]))]
 pub fn ranger(trigger_steps: u8) {
     assert!((1..=32).contains(&trigger_steps), "pulse::ranger: trigger of 1 to 32 steps");
     loop {
@@ -58,7 +58,7 @@ pub fn ranger(trigger_steps: u8) {
 /// the second the rest of that high run. A logic analyser for slow
 /// signals, and the receiver of any infrared protocol behind a
 /// demodulating receiver (RC5, SIRC, ...): the host decodes the widths.
-#[program]
+#[program(timing(steps = [2, 4, 5]))]
 pub fn levels() {
     loop {
         x = !null;
@@ -85,7 +85,7 @@ pub fn levels() {
 /// period in units of 2 steps: a word `n` is a period of `2n + 6` steps,
 /// give or take one (the program sees the pin every other step). The first word starts at the
 /// first rising edge after a low level.
-#[program]
+#[program(timing(steps = [2, 4, 5]))]
 pub fn period() {
     wait(pin(0) == 0);
     // As long as the steps between periods in the loop.

@@ -20,7 +20,7 @@ use crate::prelude::*;
 /// A burst that does not come within 2.2 ms (31 steps) ends the frame: one
 /// cut short, by a hand in front of the remote for example, returns
 /// nothing, and the next frame is read from its leader.
-#[program(wait_timeout, shift(in_right = true))]
+#[program(wait_timeout, shift(in_right = true), timing(steps = [1, 12, 36, 67], after_wait = [12, 36, 67]))]
 pub fn rx() {
     'frame: loop {
         // Between frames the line is high for as long as it takes.

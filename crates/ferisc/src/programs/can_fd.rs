@@ -35,6 +35,7 @@ pub const CRC21: u32 = 0x10_2899 << 11;
     set_count = 1,
     shift(autopull, out_right = false, in_right = false),
     coder(tx, bit_steps = bit_steps),
+    timing(steps = [1, 2, 3, 4, bit_steps / 2]),
 )]
 pub fn tx(bit_steps: u8) {
     assert!((4..=32).contains(&bit_steps), "can_fd::tx: 4 to 32 steps per bit");
@@ -70,6 +71,7 @@ pub fn tx(bit_steps: u8) {
 #[program(
     shift(autopush, in_right = false),
     coder(rx, resync, stuff_len = 5, bit_steps = bit_steps),
+    timing(steps = [1, 2, 3, 4, 6, 9, 14, 15, 16, 17, 19], after_wait = [4]),
 )]
 pub fn rx(bit_steps: u8, irq: u8) {
     assert!((16..=32).contains(&bit_steps), "can_fd::rx: 16 to 32 steps per bit");
@@ -171,6 +173,7 @@ pub fn rx_start(program: &Program) -> u16 {
     jmp_irq = irq + 2 + u8::from(crc21),
     shift(in_right = false, out_right = false),
     coder(rx, resync, crc32, bit_steps = bit_steps, crc_poly32 = if crc21 { CRC21 } else { CRC17 }),
+    timing(steps = [1, 2, 3, 12, bit_steps, bit_steps / 2, bit_steps / 2 + 1], after_wait = [1]),
 )]
 pub fn checker(bit_steps: u8, crc21: bool, irq: u8) {
     assert!((16..=32).contains(&bit_steps), "can_fd::checker: 16 to 32 steps per bit");

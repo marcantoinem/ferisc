@@ -20,6 +20,7 @@ use crate::prelude::*;
     set_count = 1,
     shift(autopull, out_right = false, in_right = false),
     coder(tx, stuff_len = 5, bit_steps = 10, crc_poly = 0x4599 << 1),
+    timing(steps = [1, 2, 4, 6, 64, 65]),
 )]
 pub fn tx() {
     loop {
@@ -55,6 +56,7 @@ pub fn tx() {
     set_count = 1,
     shift(autopush, in_right = false),
     coder(rx, stuff_len = 5, bit_steps = 10, crc_poly = 0x4599 << 1),
+    timing(steps = [2, 4, 5, 6, 9, 37], after_wait = [6]),
 )]
 pub fn rx(crc_error_irq: u8) {
     loop {

@@ -15,7 +15,7 @@ use crate::prelude::*;
 /// the two stop bits after each frame. Drive the line high
 /// (`set(pins, 1)`) before enabling. The timing between frames (settling
 /// times) is the host's.
-#[program(out_count = 1, set_count = 1, shift(out_right = false))]
+#[program(out_count = 1, set_count = 1, shift(out_right = false), timing(steps = [half_steps, 4 * half_steps]))]
 pub fn tx(half_steps: u8, bits: u8) {
     assert!((3..=32).contains(&half_steps), "dali::tx: half bits of 3 to 32 steps");
     assert!((1..=32).contains(&bits), "dali::tx: 1 to 32 bits");
@@ -50,7 +50,7 @@ pub fn tx(half_steps: u8, bits: u8) {
 /// the sender's bit rate must be within the margin of a quarter bit over
 /// the frame, 1 % for 25 bits (DALI senders keep 0.1 %). A frame cut short
 /// is completed by the idle line (ones) and pushed.
-#[program(shift(autopush, in_right = false, push_threshold = bits))]
+#[program(shift(autopush, in_right = false, push_threshold = bits), timing(steps = [2 * half_steps, 7 * half_steps / 2], after_wait = [7 * half_steps / 2]))]
 pub fn rx(half_steps: u8, bits: u8) {
     assert!(
         half_steps.is_multiple_of(2) && (4..=16).contains(&half_steps),

@@ -11,7 +11,7 @@ use crate::prelude::*;
 /// low for `low_steps` and high for `high_steps` a bit (1 to 16 each), data
 /// on the OUT pin, changing while the clock is low. The clock rests high
 /// between readings.
-#[program(side_set = 1, out_count = 1, shift(out_right = true, pull_threshold = 24))]
+#[program(side_set = 1, out_count = 1, shift(out_right = true, pull_threshold = 24), timing(steps = [2, high_steps, high_steps + 2, low_steps]))]
 pub fn tx(low_steps: u8, high_steps: u8) {
     assert!((1..=16).contains(&low_steps) && (1..=16).contains(&high_steps), "caliper::tx: phases of 1 to 16 steps");
     loop {

@@ -26,6 +26,7 @@ const HIGH: u8 = 0b01;
     out_count = 1,
     set_count = 4,
     shift(autopush, in_right = false, out_right = false, push_threshold = 32),
+    timing(steps = [1, 2, 3]),
 )]
 pub fn read() {
     loop {

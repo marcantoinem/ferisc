@@ -18,7 +18,7 @@ const SYNC_HIGH: u8 = 0b11;
 /// falls. One word per slot, at the top. The exact TDM rate of 8 slots of
 /// 32 bits at 48 kHz, BCLK 12.288 MHz, is steps at 24.576 MHz: `CLKDIV`
 /// 0x00710001 at 60 MHz with the fractional divider ([`step_hz`]).
-#[program(side_set = 2, out_count = 1, shift(autopull, in_right = false, out_right = false, pull_threshold = bits))]
+#[program(side_set = 2, out_count = 1, shift(autopull, in_right = false, out_right = false, pull_threshold = bits), timing(steps = [1]))]
 pub fn tx(slots: u8, bits: u8) {
     assert!((1..=32).contains(&slots), "tdm::tx: 1 to 32 slots");
     assert!((2..=32).contains(&bits), "tdm::tx: 2 to 32 bits per slot");

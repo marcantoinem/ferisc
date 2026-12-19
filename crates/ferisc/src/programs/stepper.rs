@@ -13,7 +13,7 @@ use crate::prelude::*;
 /// segment starts,
 /// with STEP low; drivers want it settled about 200 ns before the next
 /// rising edge, which the low time covers.
-#[program(side_set = 1, out_count = 1, shift(out_right = true))]
+#[program(side_set = 1, out_count = 1, shift(out_right = true), timing(steps = [1, 2, 3, 4, high_steps], data_dependent))]
 pub fn steps(high_steps: u8) {
     assert!((1..=16).contains(&high_steps), "stepper::steps: STEP high 1 to 16 steps");
     loop {

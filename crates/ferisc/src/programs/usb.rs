@@ -37,7 +37,7 @@ use crate::prelude::*;
 /// in those words. The last one or two were sampled in the end of packet,
 /// before [`half_duplex`] raised its flag: the packet is the first `n / 8` bytes.
 /// The host checks the CRC; [`packet`] gives the bytes.
-#[program(jmp_irq = eop_irq, shift(autopush, in_right = true), coder(rx, nrzi, stuff_ones, resync, stuff_len = 6, bit_steps = bit_steps))]
+#[program(jmp_irq = eop_irq, shift(autopush, in_right = true), coder(rx, nrzi, stuff_ones, resync, stuff_len = 6, bit_steps = bit_steps), timing(steps = [1, 2, 4, 5], after_wait = [1]))]
 pub fn rx(bit_steps: u8, eop_irq: u8) {
     loop {
         set(pins, 1); // the line is at J
@@ -96,6 +96,7 @@ pub fn rx(bit_steps: u8, eop_irq: u8) {
     set_count = 2,
     shift(autopull, in_right = false),
     coder(tx, nrzi, stuff_ones, stuff_len = 6, bit_steps = bit_steps),
+    timing(steps = [1, 2, 3, 4, 5, 6, bit_steps, filter_steps], after_wait = [3, 4]),
 )]
 pub fn half_duplex(bit_steps: u8, filter_steps: u8, eop_irq: u8) {
     assert!(

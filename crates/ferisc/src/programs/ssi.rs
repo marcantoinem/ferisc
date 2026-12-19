@@ -15,7 +15,7 @@ use crate::prelude::*;
 /// after the encoder put them out. The host waits out the monoflop time
 /// between reads, or checks the DATA level it reads back by asking one bit
 /// more than the position (a 0 after the position).
-#[program(side_set = 1, shift(in_right = false))]
+#[program(side_set = 1, shift(in_right = false), timing(steps = [2, 3, half_steps]))]
 pub fn read(bits: u8, half_steps: u8) {
     assert!((1..=32).contains(&bits), "ssi::read: 1 to 32 bits");
     assert!((2..=16).contains(&half_steps), "ssi::read: half periods of 2 to 16 steps");

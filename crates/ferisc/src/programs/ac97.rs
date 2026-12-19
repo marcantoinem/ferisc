@@ -28,6 +28,7 @@ use crate::prelude::*;
     side_set = 1,
     out_count = 2,
     shift(autopull, autopush, out_right = false, in_right = false, pull_threshold = 32, push_threshold = 32),
+    timing(steps = [1]),
 )]
 pub fn link() {
     loop {

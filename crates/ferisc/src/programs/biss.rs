@@ -18,7 +18,7 @@ use crate::prelude::*;
 /// bit (CDS, position, error, warning, CRC: 10 to 32) at the bottom of a
 /// word, which [`split`] checks. The host waits out the timeout between
 /// frames.
-#[program(side_set = 1, shift(in_right = false))]
+#[program(side_set = 1, shift(in_right = false), timing(steps = [1, 2, 5, half_steps - 1, half_steps]))]
 pub fn read(bits: u8, half_steps: u8) {
     assert!((10..=32).contains(&bits), "biss::read: 10 to 32 bits");
     assert!((3..=16).contains(&half_steps), "biss::read: half periods of 3 to 16 steps");

@@ -18,7 +18,7 @@ use crate::prelude::*;
 /// bits in order, most significant first; a word starts each frame. The
 /// line is held with no pause for 2 bits after a frame. Drive the pin high
 /// (`set(pins, 1)`) before enabling.
-#[program(set_count = 1, shift(autopull, out_right = false, pull_threshold = 32))]
+#[program(set_count = 1, shift(autopull, out_right = false, pull_threshold = 32), timing(steps = [quarter_steps, quarter_steps + 66, 3 * quarter_steps, 3 * quarter_steps + 66, 5 * quarter_steps, 5 * quarter_steps + 66, 7 * quarter_steps]))]
 pub fn reader_tx(quarter_steps: u8) {
     assert!((5..=8).contains(&quarter_steps), "iso14443a::reader_tx: quarters of 5 to 8 steps");
     let q = quarter_steps;

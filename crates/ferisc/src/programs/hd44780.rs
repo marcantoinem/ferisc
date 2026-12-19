@@ -11,7 +11,7 @@ use crate::prelude::*;
 /// until the next nibble. Each word is two nibble writes, each followed by
 /// a wait of a number of units of 17 steps (4.25 us): [`command`],
 /// [`data`] and [`init`] build them.
-#[program(side_set = 1, out_count = 5, shift(autopull, pull_threshold = 32))]
+#[program(side_set = 1, out_count = 5, shift(autopull, pull_threshold = 32), timing(steps = [2, 19], data_dependent))]
 pub fn write() {
     loop {
         shift_out(pins, 5).side(0).delay(1);

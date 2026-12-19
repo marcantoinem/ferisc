@@ -20,7 +20,7 @@ use crate::prelude::*;
     out_count = 1,
     set_count = 1,
     shift(out_right = true, in_right = true)
-)]
+, timing(steps = [2, 4, 6, high_steps, low_steps, low_steps + 1]))]
 pub fn probe(low_steps: u8, high_steps: u8) {
     assert!(
         (2..=17).contains(&low_steps) && (2..=17).contains(&high_steps),

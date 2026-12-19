@@ -16,7 +16,7 @@ use crate::prelude::*;
     side_set = 1,
     out_count = 2,
     shift(autopull, autopush, out_right = true, in_right = true)
-)]
+, timing(steps = [2, 3, high_steps, low_steps]))]
 pub fn probe(low_steps: u8, high_steps: u8) {
     assert!(
         (1..=16).contains(&low_steps) && (2..=17).contains(&high_steps),

@@ -11,7 +11,7 @@ use crate::prelude::*;
 /// microseconds (pulses last 20 to 100 us) is enough. Frames are counted,
 /// not timed: a reader with another frame length puts the receiver out of
 /// step until a restart.
-#[program(shift(autopush, in_right = false, push_threshold = bits))]
+#[program(shift(autopush, in_right = false, push_threshold = bits), timing(steps = [3, 4]))]
 pub fn rx(bits: u8) {
     assert!((1..=32).contains(&bits), "wiegand::rx: 1 to 32 bits");
     y = 3;
@@ -42,7 +42,7 @@ pub fn rx(bits: u8) {
 /// `32 * (gap + 1) + 2` steps later. `bits` bits per frame (1 to 32), at
 /// the top of each word. Before enabling, the host sets both lines high
 /// (`set(pins, 3)`).
-#[program(set_count = 2, shift(autopull, out_right = false, pull_threshold = bits))]
+#[program(set_count = 2, shift(autopull, out_right = false, pull_threshold = bits), timing(steps = [37, pulse_steps, pulse_steps + 1], data_dependent))]
 pub fn tx(bits: u8, pulse_steps: u8, gap: u8) {
     assert!((1..=32).contains(&bits), "wiegand::tx: 1 to 32 bits");
     assert!((1..=32).contains(&pulse_steps), "wiegand::tx: pulses of 1 to 32 steps");

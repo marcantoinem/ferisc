@@ -9,7 +9,7 @@ use crate::prelude::*;
 /// ([`word`]); the line rests at the gap level when the FIFO runs dry.
 /// With 1 us steps (`CLKDIV` 59 at 60 MHz) [`frame`] makes the usual 22.5
 /// ms frames. Any pulse train: servo pulses are `pulse_level` high.
-#[program(set_count = 1, shift(autopull, out_right = true, pull_threshold = 32))]
+#[program(set_count = 1, shift(autopull, out_right = true, pull_threshold = 32), timing(steps = [3], data_dependent))]
 pub fn tx(pulse_level: bool) {
     let (on, off) = if pulse_level { (1, 0) } else { (0, 1) };
     loop {

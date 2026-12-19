@@ -13,7 +13,7 @@ use crate::prelude::*;
 /// is `half_steps` steps (3 to 32): 16 steps of 52.083 us (`CLKDIV` 3124
 /// at 60 MHz) give 600 bit/s. One level per word, in bits 31 to 24. Set
 /// the pin to its idle level before enabling.
-#[program(out_count = 1, set_count = 1, shift(out_right = false))]
+#[program(out_count = 1, set_count = 1, shift(out_right = false), timing(steps = [half_steps, 4 * half_steps]))]
 pub fn tx(half_steps: u8, idle_high: bool) {
     assert!((3..=32).contains(&half_steps), "dsi::tx: half bits of 3 to 32 steps");
     let h = half_steps;

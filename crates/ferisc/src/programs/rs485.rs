@@ -15,7 +15,7 @@ use crate::prelude::*;
 /// here `data_bits` (1 to 32) data bits, the parity bit included
 /// ([`uart::with_parity`](super::uart::with_parity)). Drive DI high
 /// (`set(pins, 1)`) before enabling.
-#[program(side_set = 1, out_count = 1, set_count = 1)]
+#[program(side_set = 1, out_count = 1, set_count = 1, timing(steps = [1, steps_per_bit]))]
 pub fn tx(steps_per_bit: u8, data_bits: u8) {
     assert!((6..=16).contains(&steps_per_bit), "rs485::tx: 6 to 16 steps per bit");
     assert!((1..=32).contains(&data_bits), "rs485::tx: 1 to 32 data bits");

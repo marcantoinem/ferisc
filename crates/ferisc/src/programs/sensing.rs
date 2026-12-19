@@ -12,7 +12,7 @@ use crate::prelude::*;
 /// comparator is sampled: the density of ones is the input voltage over
 /// the supply. 32 samples per word (3 steps each), the host counts them
 /// (and filters the sums for more bits).
-#[program(out_count = 1, shift(autopush, in_right = false, push_threshold = 32))]
+#[program(out_count = 1, shift(autopush, in_right = false, push_threshold = 32), timing(steps = [1, 2]))]
 pub fn sigma_delta() {
     loop {
         y = pins;
@@ -27,7 +27,7 @@ pub fn sigma_delta() {
 /// go and times its discharge: one word, the time it stayed high in units
 /// of 2 steps. A finger adds capacitance: the time grows by tens of
 /// percent. Steps of 0.1 to 1 us suit tens of pF.
-#[program(set_count = 1)]
+#[program(set_count = 1, timing(steps = [2, 5, 32]))]
 pub fn touch() {
     set(pins, 1);
     loop {
@@ -54,7 +54,7 @@ pub fn touch() {
 /// settles `settle` steps (1 to 32) before its columns are read: more
 /// than 2 system clocks (input synchroniser) plus the wiring's RC. Diodes in
 /// series with the keys avoid ghost keys when several are pressed.
-#[program(set_count = rows, shift(in_right = false))]
+#[program(set_count = rows, shift(in_right = false), timing(steps = [1, 3, settle]))]
 pub fn keypad(rows: u8, cols: u8, settle: u8) {
     assert!((1..=5).contains(&rows), "sensing::keypad: 1 to 5 rows");
     assert!(cols >= 1 && rows * cols <= 32, "sensing::keypad: up to 32 keys");

@@ -17,7 +17,7 @@ use crate::prelude::*;
 ///
 /// USB-PD's 300 kbit/s is a half bit of 100 clocks at 60 MHz: `CLKDIV` 9
 /// with `half_steps` 10.
-#[program(shift(autopush, in_right = true, push_threshold = 32))]
+#[program(shift(autopush, in_right = true, push_threshold = 32), timing(steps = [1, 2, 3 * half_steps / 2 - 2], after_wait = [1, 2]))]
 pub fn rx(half_steps: u8) {
     assert!(
         half_steps.is_multiple_of(2) && (8..=20).contains(&half_steps),

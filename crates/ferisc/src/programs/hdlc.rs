@@ -14,7 +14,7 @@ use crate::prelude::*;
     set_count = 1,
     shift(autopull),
     coder(tx, stuff_ones, stuff_len = 5, bit_steps = 4, crc_poly = 0x1021)
-)]
+, timing(steps = [1, 2, 3, 4, 24]))]
 pub fn tx() {
     loop {
         shift_out(x, 32);

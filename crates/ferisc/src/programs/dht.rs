@@ -14,7 +14,7 @@ use crate::prelude::*;
 /// reads 40 bits: each is 50 us low then high for 26 to 28 us (0) or 70 us
 /// (1), read 41 us after the line rises. They come back as two words of 20
 /// bits, which [`decode`] checks. With no sensor the program waits for one.
-#[program(set_count = 1, shift(autopush, in_right = false, push_threshold = 20))]
+#[program(set_count = 1, shift(autopush, in_right = false, push_threshold = 20), timing(steps = [3, 36, 41], after_wait = [3, 41], data_dependent))]
 pub fn read(start_ms: u8) {
     assert!((1..=32).contains(&start_ms), "dht::read: start pulse of 1 to 32 ms");
     loop {

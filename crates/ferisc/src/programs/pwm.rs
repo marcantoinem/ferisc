@@ -12,7 +12,7 @@ use crate::prelude::*;
 /// all but 2 steps high, in steps of 4. An RC servo at 50 Hz: steps of
 /// 1 us (`CLKDIV` 59 at 60 MHz), `p` 4998 (20 ms), `l` 248 to 498 for
 /// about 1 to 2 ms.
-#[program(set_count = 1)]
+#[program(set_count = 1, timing(steps = [2, 4, 6, 8], data_dependent))]
 pub fn out() {
     pull();
     isr = osr;

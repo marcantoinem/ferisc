@@ -13,7 +13,7 @@ use crate::prelude::*;
 
 /// Line output: one half cell per step on the OUT pin, 32 per word, the
 /// first at the top.
-#[program(out_count = 1, shift(autopull, out_right = false, pull_threshold = 32))]
+#[program(out_count = 1, shift(autopull, out_right = false, pull_threshold = 32), timing(steps = [1]))]
 pub fn tx() {
     loop {
         shift_out(pins, 1);

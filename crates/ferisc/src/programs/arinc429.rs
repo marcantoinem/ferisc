@@ -12,7 +12,7 @@ use crate::prelude::*;
 /// steps (4 to 32): 100 kbit/s is 5 us, 30 steps at `CLKDIV` 9. One word
 /// from the host ([`word`]) per ARINC word, bit 1 in bit 0; then 4 null
 /// bits.
-#[program(set_count = 2, shift(autopull, out_right = true, pull_threshold = 32))]
+#[program(set_count = 2, shift(autopull, out_right = true, pull_threshold = 32), timing(steps = [half_steps, 3 * half_steps], data_dependent))]
 pub fn tx(half_steps: u8) {
     assert!((4..=32).contains(&half_steps), "arinc429::tx: half bits of 4 to 32 steps");
     let h = half_steps;

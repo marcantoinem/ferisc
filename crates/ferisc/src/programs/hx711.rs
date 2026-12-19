@@ -18,7 +18,7 @@ pub const CHANNEL_A_64: u8 = 27;
 /// a word ([`value`]). PD_SCK high for over 60 us powers the chip down,
 /// so the pulses must be short: `(2, 2)` at `CLKDIV` 29 is 1 us high.
 /// The chip converts at 10 or 80 samples per second.
-#[program(side_set = 1, shift(in_right = false))]
+#[program(side_set = 1, shift(in_right = false), timing(steps = [2, high_steps, low_steps, low_steps + 1], after_wait = [2]))]
 pub fn read(pulses: u8, high_steps: u8, low_steps: u8) {
     assert!((25..=27).contains(&pulses), "hx711::read: 25 to 27 pulses");
     assert!(

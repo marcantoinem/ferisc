@@ -14,7 +14,7 @@ use crate::prelude::*;
 /// low then high for `half_steps` steps each (4 to 16). After each
 /// message, one AUDCK cycle with AUDSYNC high and AUDATA 0 (no message)
 /// ends it, so the tool sees it before the next.
-#[program(side_set = 1, out_count = 4, set_count = 1, shift(out_right = true))]
+#[program(side_set = 1, out_count = 4, set_count = 1, shift(out_right = true), timing(steps = [1, 2, half_steps - 3, half_steps - 2, half_steps - 1, half_steps]))]
 pub fn trace(nibbles: u8, half_steps: u8) {
     assert!(matches!(nibbles, 1 | 2 | 4 | 8), "aud::trace: 1, 2, 4 or 8 nibbles");
     assert!((4..=16).contains(&half_steps), "aud::trace: half periods of 4 to 16 steps");

@@ -10,7 +10,7 @@ use crate::prelude::*;
 /// top ([`pack`]); [`packet`] builds a packet with its preamble. The stream
 /// must not run dry: on an empty FIFO the wave stops (a decoder sees a
 /// stretched bit), so the host keeps sending idle packets.
-#[program(set_count = 2, shift(autopull, out_right = false, pull_threshold = 32))]
+#[program(set_count = 2, shift(autopull, out_right = false, pull_threshold = 32), timing(steps = [29, 50]))]
 pub fn tx() {
     loop {
         shift_out(x, 1);

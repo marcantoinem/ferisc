@@ -45,6 +45,7 @@ const PARITY: u16 = 0x8000;
     set_count = 1,
     shift(out_right = true, in_right = true),
     coder(tx, rx, bit_steps = steps, crc_poly = PARITY),
+    timing(steps = [1, 2, 3, 4, 6, 8, 11, steps, steps / 2 + 1, 2 * steps + 2], after_wait = [steps / 2 + 1, 2 * steps + 2]),
 )]
 pub fn reader(steps: u8) {
     assert!((8..=32).contains(&steps), "iso7816::reader: 8 to 32 steps per etu");

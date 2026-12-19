@@ -47,6 +47,7 @@ fn send_byte() {
     set_count = 2,
     shift(autopull, out_right = false),
     coder(tx, crc32, bit_steps = steps, crc_poly32 = CRC24),
+    timing(steps = [1, 2, 3, 5, 6]),
 )]
 pub fn tx(steps: u8, tss_bits: u8) {
     assert!((3..=15).contains(&tss_bits), "flexray::tx: TSS of 3 to 15 bits");
@@ -84,6 +85,7 @@ pub fn tx(steps: u8, tss_bits: u8) {
 #[program(
     shift(autopush, in_right = false, out_right = false),
     coder(rx, resync, crc32, bit_steps = steps, crc_poly32 = CRC24),
+    timing(steps = [1, 2], after_wait = [1, 2]),
 )]
 pub fn rx(steps: u8) {
     assert!((4..=32).contains(&steps), "flexray::rx: 4 to 32 steps per bit");

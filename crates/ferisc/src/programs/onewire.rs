@@ -17,7 +17,7 @@ use crate::prelude::*;
 ///   low until 60 us for a 0, and samples the bus at 15 us. The reply is the
 ///   eight samples: the byte itself when writing, and the byte a device
 ///   sends when the host writes 0xFF, which is how 1-Wire reads.
-#[program(set_count = 1, out_count = 1, shift(in_right = true))]
+#[program(set_count = 1, out_count = 1, shift(in_right = true), timing(steps = [6, 9, 13, 14, 33, 40, 41, 45, 69], data_dependent))]
 pub fn controller() {
     loop {
         pull();

@@ -44,6 +44,7 @@ use crate::prelude::*;
     out_count = 1,
     set_count = 1,
     shift(autopush, in_right = false, out_right = false),
+    timing(steps = [1, 2, 3, 4, 5, 6, 7, 8]),
 )]
 pub fn bus() {
     loop {

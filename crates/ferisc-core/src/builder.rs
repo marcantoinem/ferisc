@@ -494,7 +494,14 @@ impl Builder {
         }
     }
 
-    pub fn finish(mut self) -> Result<Program, BuildError> {
+    pub fn finish(self) -> Result<Program, BuildError> {
+        self.finish_with_sources().map(|(program, _)| program)
+    }
+
+    /// [`finish`](Self::finish), with the source statement of each
+    /// instruction (the name last given to [`at`](Self::at) when it was
+    /// emitted), by address.
+    pub fn finish_with_sources(mut self) -> Result<(Program, Vec<&'static str>), BuildError> {
         self.tidy();
         self.apply_places();
         if self.items.is_empty() {
@@ -566,14 +573,18 @@ impl Builder {
             .iter()
             .map(|(name, label)| (name.clone(), self.resolve(*label) as u8))
             .collect();
-        Ok(Program {
-            instructions,
-            side_count: self.side_count,
-            wrap_bottom: bottom as u8,
-            wrap_top: (end.max(1) - 1) as u8,
-            labels,
-            origin: 0,
-            config: self.config,
-        })
+        let sources = self.items.iter().map(|item| item.context).collect();
+        Ok((
+            Program {
+                instructions,
+                side_count: self.side_count,
+                wrap_bottom: bottom as u8,
+                wrap_top: (end.max(1) - 1) as u8,
+                labels,
+                origin: 0,
+                config: self.config,
+            },
+            sources,
+        ))
     }
 }

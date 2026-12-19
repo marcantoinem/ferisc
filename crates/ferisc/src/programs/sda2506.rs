@@ -11,7 +11,7 @@ use crate::prelude::*;
 /// is the clock (`half_steps` steps a phase, 1 to 16), the OUT pin the data
 /// line, the SET pin CE. After CE falls it stays low for about
 /// `16 * (busy + 1)` steps (the programming time), then rises.
-#[program(side_set = 1, out_count = 1, set_count = 1, shift(out_right = true, pull_threshold = 32))]
+#[program(side_set = 1, out_count = 1, set_count = 1, shift(out_right = true, pull_threshold = 32), timing(steps = [1, 2, half_steps, half_steps + 18], data_dependent))]
 pub fn writer(half_steps: u8, busy: u8) {
     assert!((1..=16).contains(&half_steps), "sda2506::writer: 1 to 16 steps a phase");
     assert!(busy < 32, "sda2506::writer: busy of 0 to 31");

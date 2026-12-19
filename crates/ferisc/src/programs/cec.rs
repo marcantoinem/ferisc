@@ -22,6 +22,7 @@ use crate::prelude::*;
     set_count = 1,
     out_count = 1,
     shift(autopush, in_right = false, out_right = false, push_threshold = 10),
+    timing(steps = [9, 12, 16, 18, 21, 22, 74]),
 )]
 pub fn initiator() {
     loop {

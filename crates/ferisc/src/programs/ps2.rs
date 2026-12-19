@@ -16,7 +16,7 @@ use crate::prelude::*;
 /// 4 us, more than a whole clock period) ends it: a frame the device gave
 /// up, or one the host stopped by holding CLK low, is dropped, and the next
 /// one starts at its start bit.
-#[program(wait_timeout, shift(in_right = true))]
+#[program(wait_timeout, shift(in_right = true), timing(steps = [3], after_wait = [3]))]
 pub fn rx() {
     'frame: loop {
         // Between frames CLK is high for as long as it takes.
@@ -91,7 +91,7 @@ pub fn decode(word: u32) -> Result<u8, FrameError> {
 /// device-to-host frame for [`rx`], which also sees this frame go by and
 /// returns it: the host drops that echo. Before enabling, the host runs
 /// `set(pins, 0)` and `set(pindirs, 0)`.
-#[program(set_count = 2, out_count = 1, shift(out_right = true, in_right = false))]
+#[program(set_count = 2, out_count = 1, shift(out_right = true, in_right = false), timing(steps = [1, 3, 5, 32], after_wait = [1, 3]))]
 pub fn host_tx() {
     loop {
         pull();

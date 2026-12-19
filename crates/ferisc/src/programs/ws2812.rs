@@ -14,7 +14,7 @@ use crate::prelude::*;
 /// The host queues one LED per word: green, red and blue in bits 31 to 8
 /// (24 bits, most significant first). The line rests low between words;
 /// a pause of 50 us (280 us for newer parts) latches the colours.
-#[program(side_set = 1, shift(autopull, out_right = false, pull_threshold = 24))]
+#[program(side_set = 1, shift(autopull, out_right = false, pull_threshold = 24), timing(steps = [t1, t3, t1 + t2, t2 + t3]))]
 pub fn tx(t1: u8, t2: u8, t3: u8) {
     assert!(
         [t1, t2, t3].iter().all(|t| (1..=16).contains(t)),
@@ -41,7 +41,7 @@ pub const fn rgb(red: u8, green: u8, blue: u8) -> u32 {
 /// ([`rgbw`]); SK6812 bit timing is close enough to WS2812's to share
 /// `(3, 4, 3)` at 8 MHz (0.3/0.6 us high, 1.25 us bits). WS2811 at 400
 /// kHz is [`tx`] at half the step rate.
-#[program(side_set = 1, shift(autopull, out_right = false, pull_threshold = 32))]
+#[program(side_set = 1, shift(autopull, out_right = false, pull_threshold = 32), timing(steps = [t1, t3, t1 + t2, t2 + t3]))]
 pub fn tx_rgbw(t1: u8, t2: u8, t3: u8) {
     assert!(
         [t1, t2, t3].iter().all(|t| (1..=16).contains(t)),

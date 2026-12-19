@@ -12,7 +12,7 @@ use crate::prelude::*;
 /// us low), the mark after break (12 us), and each slot as 8N2. Drive the
 /// line high (`set(pins, 1)`) before enabling. The line idles high between
 /// slots while the FIFO is empty, which DMX512 allows.
-#[program(set_count = 1, out_count = 1)]
+#[program(set_count = 1, out_count = 1, timing(steps = [4, 8, 9, 13, 35], data_dependent))]
 pub fn tx() {
     loop {
         pull();
@@ -46,7 +46,7 @@ pub const BREAK: u32 = u32::MAX;
 /// whose stop bit is low: the line is held low for 88 us and more) comes
 /// back as [`BREAK`], so the word after it is the start code, then the
 /// channels in order. The second stop bit is not checked.
-#[program(shift(in_right = true))]
+#[program(shift(in_right = true), timing(steps = [4, 6], after_wait = [6]))]
 pub fn rx() {
     loop {
         wait(pin(0) == 0);

@@ -11,7 +11,7 @@ use crate::prelude::*;
 /// word per byte, the 9 bits (data then parity) at the top; [`byte`]
 /// checks the parity. A stop bit that is not low raises IRQ
 /// `framing_error_irq` and drops the byte.
-#[program(shift(in_right = true))]
+#[program(shift(in_right = true), timing(steps = [10, 15], after_wait = [15]))]
 pub fn rx(framing_error_irq: u8) {
     loop {
         wait(pin(0) == 1);
@@ -41,7 +41,7 @@ fn mov_isr_bit() {
 /// 10 steps per bit, `CLKDIV` 59. One byte per word, as [`word`] builds
 /// it (inverted, with its parity). Drive the line low (`set(pins, 0)`)
 /// before enabling.
-#[program(out_count = 1, set_count = 1)]
+#[program(out_count = 1, set_count = 1, timing(steps = [10, 21]))]
 pub fn tx() {
     loop {
         pull();

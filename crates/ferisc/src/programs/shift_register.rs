@@ -9,7 +9,7 @@ use crate::prelude::*;
 /// of the word) then pulses RCLK, so the outputs change all at once. A
 /// bit takes 2 steps (the 74HC595 runs at 25 MHz and more, so `CLKDIV` 0
 /// works with short wires).
-#[program(side_set = 2, out_count = 1, shift(autopull, out_right = false, pull_threshold = bits))]
+#[program(side_set = 2, out_count = 1, shift(autopull, out_right = false, pull_threshold = bits), timing(steps = [1, 2]))]
 pub fn out(bits: u8) {
     assert!((1..=32).contains(&bits), "shift_register::out: 1 to 32 bits");
     loop {
@@ -31,7 +31,7 @@ pub fn out(bits: u8) {
 /// last chip) as the most significant. A bit takes 3 steps; the data is
 /// read two steps after the clock edge, so `CLKDIV` must be at least 1 (the
 /// input synchroniser takes two system clocks).
-#[program(side_set = 2, shift(in_right = false))]
+#[program(side_set = 2, shift(in_right = false), timing(steps = [1, 2]))]
 pub fn input(bits: u8) {
     assert!((1..=32).contains(&bits), "shift_register::input: 1 to 32 bits");
     loop {

@@ -8,7 +8,7 @@ use crate::prelude::*;
 /// frequency up to 30 MHz comes out right on average: an audio codec's
 /// 12.288 MHz MCLK is 1 step high and 1 low at 24.576 MHz steps
 /// (`CLKDIV` 0x00710001, jitter of one 60 MHz clock).
-#[program(side_set = 1)]
+#[program(side_set = 1, timing(steps = [high_steps, low_steps]))]
 pub fn square(high_steps: u8, low_steps: u8) {
     assert!(
         (1..=16).contains(&high_steps) && (1..=16).contains(&low_steps),
@@ -26,7 +26,7 @@ pub fn square(high_steps: u8, low_steps: u8) {
 /// that the host sets through `EXEC`), pulse counters, chip test clocks.
 /// After a burst the program pushes a word (any value), so the host knows
 /// when the motor has done its steps.
-#[program(side_set = 1)]
+#[program(side_set = 1, timing(steps = [2, high_steps, low_steps, low_steps + 3]))]
 pub fn burst(high_steps: u8, low_steps: u8) {
     assert!(
         (2..=16).contains(&high_steps) && (2..=16).contains(&low_steps),

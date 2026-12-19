@@ -11,7 +11,7 @@ use crate::prelude::*;
 /// carrier is a square wave of `half_steps` steps a half period (2 to 16)
 /// on the SET pin; the gap holds it low. Bursts follow each other with
 /// 2 steps more of gap each.
-#[program(set_count = 1, shift(autopull, out_right = true, pull_threshold = 32))]
+#[program(set_count = 1, shift(autopull, out_right = true, pull_threshold = 32), timing(steps = [half_steps, 3 * half_steps + 2], data_dependent))]
 pub fn field(half_steps: u8) {
     assert!((2..=16).contains(&half_steps), "rfid::field: 2 to 16 steps a half period");
     loop {

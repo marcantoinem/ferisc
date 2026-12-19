@@ -8,7 +8,7 @@ use crate::prelude::*;
 /// R-2R DAC, parallel test vectors. Samples are packed `32 / width` to a
 /// word, the first in the low bits. When the FIFO runs dry the pins hold
 /// the last sample.
-#[program(out_count = width, shift(autopull, out_right = true, pull_threshold = 32))]
+#[program(out_count = width, shift(autopull, out_right = true, pull_threshold = 32), timing(steps = [steps]))]
 pub fn out(width: u8, steps: u8) {
     assert!([1, 2, 4, 8, 16, 32].contains(&width), "parallel::out: width of 1, 2, 4, 8, 16 or 32");
     assert!((1..=32).contains(&steps), "parallel::out: 1 to 32 steps a sample");
@@ -22,7 +22,7 @@ pub fn out(width: u8, steps: u8) {
 /// the low bits. With `trigger`, sampling starts once input
 /// `trigger.0` (counted from the IN base) reads `trigger.1`. The host must
 /// read the words as fast as they come (a full FIFO stalls the sampling).
-#[program(shift(autopush, in_right = true, push_threshold = 32))]
+#[program(shift(autopush, in_right = true, push_threshold = 32), timing(steps = [steps]))]
 pub fn capture(width: u8, steps: u8, trigger: Option<(u8, bool)>) {
     assert!([1, 2, 4, 8, 16, 32].contains(&width), "parallel::capture: width of 1, 2, 4, 8, 16 or 32");
     assert!((1..=32).contains(&steps), "parallel::capture: 1 to 32 steps a sample");
@@ -45,7 +45,7 @@ pub fn capture(width: u8, steps: u8, trigger: Option<(u8, bool)>) {
 /// a step. ILI9341 needs 66 ns a transfer: `CLKDIV` 1 at 60 MHz (15
 /// Mtransfers/s). /WR is low from reset until the program runs, so the
 /// host keeps /CS high (another GPIO) until then.
-#[program(side_set = 1, out_count = 9, shift(autopull, out_right = true, pull_threshold = 9))]
+#[program(side_set = 1, out_count = 9, shift(autopull, out_right = true, pull_threshold = 9), timing(steps = [1]))]
 pub fn i8080() {
     // All nine OUT pins are outputs.
     #[side(1)]

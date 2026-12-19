@@ -11,7 +11,7 @@ use crate::prelude::*;
 /// words; the program sends the command bits and the stop bit, then reads
 /// the answer, one byte per word (at the bottom). A controller that does
 /// not answer stalls it: the host restarts it.
-#[program(set_count = 1, out_count = 1, shift(autopush, out_right = false, in_right = false, push_threshold = 8))]
+#[program(set_count = 1, out_count = 1, shift(autopush, out_right = false, in_right = false, push_threshold = 8), timing(steps = [2, 4, 6], after_wait = [4, 6]))]
 pub fn host() {
     set(pins, 0);
     loop {

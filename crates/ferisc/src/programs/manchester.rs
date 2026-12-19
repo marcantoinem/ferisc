@@ -9,7 +9,7 @@ use crate::prelude::*;
 /// Transmitter: the OUT pin, a half bit of `half_steps` steps (2 to 32).
 /// 32 bits per word, most significant first. When the FIFO runs dry the
 /// line holds the second half of the last bit.
-#[program(out_count = 1, shift(autopull, out_right = false, pull_threshold = 32))]
+#[program(out_count = 1, shift(autopull, out_right = false, pull_threshold = 32), timing(steps = [half_steps]))]
 pub fn tx(half_steps: u8) {
     assert!((2..=32).contains(&half_steps), "manchester::tx: half bits of 2 to 32 steps");
     let h = half_steps;
@@ -30,7 +30,7 @@ pub fn tx(half_steps: u8) {
 /// by several percent. It locks onto the stream at the first two bits that
 /// differ; the host finds the frames with a preamble and a sync word in
 /// the words (32 bits each, first received at the top).
-#[program(shift(autopush, in_right = false, push_threshold = 32))]
+#[program(shift(autopush, in_right = false, push_threshold = 32), timing(steps = [1, 2, 3 * half_steps / 2 - 1], after_wait = [1, 2]))]
 pub fn rx(half_steps: u8) {
     assert!(
         half_steps.is_multiple_of(2) && (4..=20).contains(&half_steps),

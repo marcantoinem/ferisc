@@ -47,7 +47,7 @@ fn clock_bit(low: u8, high: u8, hold: u8) {
 #[program(
     set_count = 2,
     shift(autopush, in_right = false, out_right = false, push_threshold = 9)
-)]
+, timing(steps = [quarter, quarter + 3, quarter + 4, quarter + 6, quarter + 7, quarter + 9, quarter + 10], after_wait = [quarter]))]
 pub fn controller(quarter: u8) {
     assert!(
         (1..=32).contains(&quarter),
@@ -110,7 +110,7 @@ pub const fn read(last: bool, stop: bool) -> u32 {
 /// On a START it raises IRQ flag `start_irq` for the [`target`]; on a STOP
 /// it raises `stop_irq`, which the host can watch to know that a
 /// transaction is over.
-#[program]
+#[program(timing(steps = [1], after_wait = [1]))]
 pub fn monitor(start_irq: u8, stop_irq: u8) {
     loop {
         wait(pin(0) == 0); // SDA falls...
@@ -183,7 +183,7 @@ const READ: u8 = 32;
 /// Page 0 has the address check and the write half; a read match runs on
 /// into page 1 (`place`), and the read half returns to address 0 with
 /// `mov pc, null`. Load it at address 0.
-#[program(set_count = 1, out_count = 1, jmp_irq = start_irq, shift(in_right = false, out_right = false))]
+#[program(set_count = 1, out_count = 1, jmp_irq = start_irq, shift(in_right = false, out_right = false), timing(steps = [1, 2, 6], after_wait = [1, 2, 6], computed_jump))]
 pub fn target(address: u8, start_irq: u8) {
     assert!(address < 128, "i2c::target: 7-bit address");
     // Page 0, until a read for this target: then run on into page 1.

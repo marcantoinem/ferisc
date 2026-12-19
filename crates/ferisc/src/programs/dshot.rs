@@ -12,7 +12,7 @@ use crate::prelude::*;
 /// frames, 1 to 8 kHz usually). Step rates ([`step_hz`]): DShot600 is
 /// 4.8 MHz, `CLKDIV` 0x0080000B at 60 MHz (12.5 clocks); DShot300
 /// `CLKDIV` 24; DShot150 `CLKDIV` 49.
-#[program(side_set = 1, shift(autopull, out_right = false, pull_threshold = 16))]
+#[program(side_set = 1, shift(autopull, out_right = false, pull_threshold = 16), timing(steps = [2, 3, 5, 6]))]
 pub fn tx() {
     loop {
         shift_out(x, 1).side(0).delay(1);

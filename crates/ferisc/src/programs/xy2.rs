@@ -11,7 +11,7 @@ use crate::prelude::*;
 /// `half_steps` steps (2 to 16) of CLOCK high then low: 15 steps at
 /// `CLKDIV` 0 is 2 MHz at 60 MHz. The host queues 2 words per frame
 /// ([`frame`]); when the FIFO runs dry CLOCK stops high.
-#[program(side_set = 1, out_count = 3, shift(autopull, out_right = true, pull_threshold = 30))]
+#[program(side_set = 1, out_count = 3, shift(autopull, out_right = true, pull_threshold = 30), timing(steps = [half_steps]))]
 pub fn tx(half_steps: u8) {
     assert!((2..=16).contains(&half_steps), "xy2::tx: half bits of 2 to 16 steps");
     loop {

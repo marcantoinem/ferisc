@@ -12,7 +12,7 @@ use crate::prelude::*;
 /// line (drive it open drain through an external transistor, or let the
 /// chip drive it on a point-to-point link). The line rests high while the
 /// FIFO is empty. [`break_instructions`] send a break through `EXEC`.
-#[program(set_count = 1, out_count = 1, shift(out_right = true, pull_threshold = 8))]
+#[program(set_count = 1, out_count = 1, shift(out_right = true, pull_threshold = 8), timing(steps = [bit_steps / 2, bit_steps / 4]))]
 pub fn tx(bit_steps: u8) {
     assert!((12..=32).contains(&bit_steps) && bit_steps % 4 == 0, "sdq::tx: 12 to 32 steps a bit, a multiple of 4");
     let q = bit_steps / 4;

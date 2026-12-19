@@ -439,4 +439,16 @@ pub mod options {
     /// (the polynomial of `crc32`, IEEE 802.3 when left out). `coder = value`
     /// takes a whole [`Coder`].
     pub const coder: Option<Coder> = None;
+    /// `timing(steps = [..], after_wait = [..], data_dependent, computed_jump)`:
+    /// the program's timing contract ([`crate::timing::Contract`]), written
+    /// with the function's parameters (each integer or `bool` parameter is
+    /// a `u32` there). `steps` are the step counts allowed between two
+    /// events (pin writes, side-set changes, input samples) on any path,
+    /// `after_wait` those from the end of a `wait` to the next event;
+    /// `data_dependent` allows delay loops counted by X or Y, and
+    /// `computed_jump` jumps through `pc`. The program is walked against
+    /// the contract when it is compiled, for every parameter value its
+    /// `assert!`s accept (a late path is then a compile error on its
+    /// statements), and again each time it is built (a panic).
+    pub const timing: Option<crate::timing::Contract> = None;
 }

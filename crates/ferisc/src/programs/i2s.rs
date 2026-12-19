@@ -33,6 +33,7 @@ pub const fn step_hz(sample_rate: u64, bits: u8) -> u64 {
     side_set = 2,
     out_count = 1,
     shift(autopull, out_right = false, pull_threshold = if bits <= 16 { 2 * bits } else { bits }),
+    timing(steps = [1]),
 )]
 pub fn tx(bits: u8) {
     assert!(
@@ -71,6 +72,7 @@ pub fn tx(bits: u8) {
 #[program(
     side_set = 2,
     shift(autopush, in_right = false, push_threshold = if bits <= 16 { 2 * bits } else { bits }),
+    timing(steps = [2]),
 )]
 pub fn rx(bits: u8) {
     assert!(

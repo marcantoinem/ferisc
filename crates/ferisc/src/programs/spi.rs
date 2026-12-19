@@ -16,6 +16,7 @@ use crate::prelude::*;
     side_set = 1,
     out_count = 1,
     shift(autopush, autopull, in_right = false, out_right = false, push_threshold = bits, pull_threshold = bits),
+    timing(steps = [high_steps, low_steps]),
 )]
 pub fn master(low_steps: u8, high_steps: u8, bits: u8) {
     assert!(
@@ -50,6 +51,7 @@ pub fn master(low_steps: u8, high_steps: u8, bits: u8) {
 #[program(
     out_count = 1,
     shift(autopush, in_right = false, out_right = false, push_threshold = bits, pull_threshold = bits),
+    timing(steps = [1, 2, 3], after_wait = [1, 2, 3]),
 )]
 pub fn target(bits: u8) {
     assert!((1..=32).contains(&bits), "spi::target: frames of 1 to 32 bits");
@@ -75,7 +77,7 @@ pub fn target(bits: u8) {
 
 /// MISO driver control for [`target`]: drives the SET pin (MISO) while CS,
 /// the IN pin, is low, and lets it go while CS is high.
-#[program(set_count = 1)]
+#[program(set_count = 1, timing(steps = [1], after_wait = [1]))]
 pub fn select() {
     loop {
         wait(pin(0) == 0);
@@ -99,7 +101,7 @@ pub fn select() {
 /// the host's (another GPIO through `EXEC`) or [`select`]-like programs'.
 /// In modes 2 and 3 SCK is low until the state machine is enabled: enable
 /// it before selecting the device.
-#[program(side_set = 1, out_count = 1, shift(in_right = false, out_right = false))]
+#[program(side_set = 1, out_count = 1, shift(in_right = false, out_right = false), timing(steps = [2, active_steps, idle_steps, (mode & 1) * idle_steps + 3]))]
 pub fn master_mode(mode: u8, idle_steps: u8, active_steps: u8, bits: u8) {
     assert!(mode <= 3, "spi::master_mode: modes 0 to 3");
     assert!(

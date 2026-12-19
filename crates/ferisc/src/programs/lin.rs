@@ -15,7 +15,7 @@ use crate::prelude::*;
 /// Drive the line high (`set(pins, 1)`) before enabling. To receive, run
 /// [`uart::rx`](super::uart::rx) on the transceiver's RXD: the break comes
 /// as a framing error IRQ, then the sync byte and the rest as bytes.
-#[program(out_count = 1, set_count = 1)]
+#[program(out_count = 1, set_count = 1, timing(steps = [steps_per_bit]))]
 pub fn tx(steps_per_bit: u8) {
     assert!((2..=33).contains(&steps_per_bit), "lin::tx: 2 to 33 steps per bit");
     let hold = steps_per_bit - 2;

@@ -41,7 +41,7 @@ const TABLE: u8 = 32;
 /// the previous and the new state of the pins, so it must be loaded at
 /// address 0 (it cannot be relocated). A turn of its loop takes 12 to 17
 /// steps, and the pins must hold each state for at least that long.
-#[program(shift(in_right = false, out_right = true))]
+#[program(shift(in_right = false, out_right = true), timing(steps = [], computed_jump))]
 pub fn counter() {
     y = 1;
     y = reverse(y); // 2^31: position 0

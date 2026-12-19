@@ -12,7 +12,7 @@ use crate::prelude::*;
 /// PDI_DATA, changing while the clock is low. The clock keeps running with
 /// the data line high (idle) when the FIFO is empty, which keeps the PDI
 /// of the target enabled.
-#[program(side_set = 1, out_count = 1, shift(out_right = true, pull_threshold = 32))]
+#[program(side_set = 1, out_count = 1, shift(out_right = true, pull_threshold = 32), timing(steps = [half_steps]))]
 pub fn programmer(half_steps: u8) {
     assert!((2..=16).contains(&half_steps), "pdi::programmer: 2 to 16 steps a phase");
     // An empty FIFO gives 12 idle bits (all ones) to `pull noblock`.

@@ -18,7 +18,7 @@ use crate::prelude::*;
 /// periods ([`segment`]). Every segment starts with 2 more steps low, which
 /// lengthens the spaces by less than a carrier period. When the FIFO runs
 /// dry the LED stays off.
-#[program(out_count = 1, shift(autopull, pull_threshold = 32))]
+#[program(out_count = 1, shift(autopull, pull_threshold = 32), timing(steps = [high_steps, low_steps, low_steps + 2]))]
 pub fn tx(high_steps: u8, low_steps: u8) {
     assert!(
         (1..=32).contains(&high_steps) && (2..=33).contains(&low_steps),

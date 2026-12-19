@@ -12,7 +12,7 @@ use crate::prelude::*;
 /// sampling on the falling edge). 32 samples per word, the first at the
 /// top. The host filters them (CIC then FIR) into PCM. 2.4 MHz from 60 MHz:
 /// `CLKDIV` 11 (steps of 12 clocks).
-#[program(side_set = 1, shift(autopush, in_right = false, push_threshold = 32))]
+#[program(side_set = 1, shift(autopush, in_right = false, push_threshold = 32), timing(steps = [1]))]
 pub fn mic() {
     loop {
         nop().side(0);
@@ -23,7 +23,7 @@ pub fn mic() {
 /// Output: one bit per step on the OUT pin, 32 per word, the first at the
 /// top. The host computes the bit stream (a sigma-delta modulator); an RC
 /// low-pass filter turns it into a voltage.
-#[program(out_count = 1, shift(autopull, out_right = false, pull_threshold = 32))]
+#[program(out_count = 1, shift(autopull, out_right = false, pull_threshold = 32), timing(steps = [1]))]
 pub fn out() {
     loop {
         shift_out(pins, 1);

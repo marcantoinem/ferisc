@@ -21,7 +21,7 @@ use crate::prelude::*;
 /// last word may be partial. Drive both lines high
 /// (`set(pins, 3)`) before enabling. Replies from the device need a
 /// receiver (not here): the bus is turned around after the end pattern.
-#[program(set_count = 2, shift(autopull, out_right = false, pull_threshold = 32))]
+#[program(set_count = 2, shift(autopull, out_right = false, pull_threshold = 32), timing(steps = [phase_steps, phase_steps + 4]))]
 pub fn host_tx(phase_steps: u8) {
     assert!((5..=31).contains(&phase_steps), "maple::host_tx: phases of 5 to 31 steps");
     let p = phase_steps;

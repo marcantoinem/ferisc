@@ -15,7 +15,7 @@ use crate::prelude::*;
 /// of a command), for the sensor's answer. The host waits the marking time
 /// after a break before the command. Before enabling, the host runs
 /// `set(pins, 0)`.
-#[program(out_count = 1, set_count = 1)]
+#[program(out_count = 1, set_count = 1, timing(steps = [1, 2, steps_per_bit, steps_per_bit + 1]))]
 pub fn tx(steps_per_bit: u8) {
     assert!((3..=33).contains(&steps_per_bit), "sdi12::tx: 3 to 33 steps per bit");
     let hold = steps_per_bit - 2;
@@ -43,7 +43,7 @@ pub fn tx(steps_per_bit: u8) {
 /// checks the parity. A stop bit that is not low raises IRQ
 /// `framing_error_irq`, as the break does. It also reads the recorder's
 /// own command go by.
-#[program(shift(in_right = true))]
+#[program(shift(in_right = true), timing(steps = [steps_per_bit, 3 * steps_per_bit / 2], after_wait = [3 * steps_per_bit / 2]))]
 pub fn rx(steps_per_bit: u8, framing_error_irq: u8) {
     assert!(
         steps_per_bit.is_multiple_of(2) && (4..=22).contains(&steps_per_bit),

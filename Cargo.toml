@@ -9,3 +9,8 @@ members = ["crates/ferisc", "crates/ferisc-core", "crates/ferisc-macros"]
 [dependencies]
 ferisc = { path = "crates/ferisc" }
 marlin = { version = "0.21.1", features = ["spade"] }
+
+# The `#[program]` macro checks timing contracts while compiling: build it
+# and its dependencies optimised, even in debug builds.
+[profile.dev.build-override]
+opt-level = 3

@@ -54,7 +54,7 @@ fn load_isr(mantissa: u8, shift: u8) {
     set_count = 2,
     shift(autopull, in_right = false),
     coder(tx, manchester, crc32, bit_steps = 3)
-)]
+, timing(steps = [1, 2, 3, 6, 16, 37, 70], data_dependent))]
 pub fn tx() {
     // Idle loop turns between link pulses, kept in ISR: a 5-bit mantissa and
     // a shift are enough, the period only has to fall in 8 to 24 ms.
@@ -121,7 +121,7 @@ pub fn tx() {
 /// single words up to the count word, the word `n` at index
 /// `(n + 1) / 32 + 1` of the frame, and clears the flag; the next frame's
 /// first word comes at least 19 us after the end of this one.
-#[program(jmp_irq = 4 + sm, shift(autopush), coder(rx, manchester, resync, bit_steps = 3))]
+#[program(jmp_irq = 4 + sm, shift(autopush), coder(rx, manchester, resync, bit_steps = 3), timing(steps = [1, 2, 3], after_wait = [1]))]
 pub fn rx(sm: u8, frame_irq: u8) {
     y = !null; // the two bits that end the start frame delimiter, as the hunt sees them
     'frame: loop {
