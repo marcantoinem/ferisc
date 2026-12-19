@@ -28,10 +28,10 @@ machine (bit stuffing, NRZI, Manchester, a CRC of any polynomial up to 32
 bits, clock recovery), a fractional clock divider, bounded waits, FIFO
 links between state machines, and a host port clocked by the host's own
 SCK that reaches 240 Mbit/s in quad mode. There is no protocol logic on the
-chip: the 106 programs of [programs.md](programs.md), for 119 protocols, from UART to CAN FD,
+chip: the 108 programs of [programs.md](programs.md), for 126 protocols, from UART to CAN FD,
 FlexRay, USB full speed and 10BASE-T, are Rust functions, each tested on the
-whole simulated chip through its pads. Eight of them were drawn at random
-from a sealed list after the RTL freeze, and sigrok read all eight exactly. The layout signs off with DRC, LVS,
+whole simulated chip through its pads. Sixteen protocols were drawn at random
+from sealed lists after the RTL freeze, in two rounds, and sigrok read all sixteen exactly. The layout signs off with DRC, LVS,
 antenna, timing at three corners, the IR-drop report and the Tiny Tapeout
 precheck all clean.
 
@@ -62,7 +62,10 @@ first nixpkgs commit after a fixed time. The 8 drawn protocols (PJDL, AVR
 PDI, TI SDQ, SDA 2506 EEPROM, EM4305 and T55x7 RFID downlinks, a Gray-code
 encoder, a digital caliper) were written in about half an hour for the
 frozen chip, and sigrok read all 8 exactly
-([results](../heldout/RESULTS.md)).
+([results](../heldout/RESULTS.md)). A second round six days later, with a
+new pool (DS28EA00, AVR ISP, 24xx EEPROM, SIPI over LFAST, STM32 JTAG,
+X2444M, Z80 bus, 93xx EEPROM drawn), also gave 8 of 8
+([results](../heldout/round2/RESULTS.md)).
 
 **The hardware is generic on purpose.** The only protocol-shaped hardware is
 the line coder, and nothing in it names a protocol: the stuffing rule
@@ -100,7 +103,7 @@ of PIO programs translates mostly line by line
 ([architecture.md](architecture.md#compared-with-the-rp2040-pio)).
 
 **How far the instruction set goes.** The catalog in
-[programs.md](programs.md) groups 106 programs for 119 protocols and device
+[programs.md](programs.md) groups 108 programs for 126 protocols and device
 families into serial links and fieldbuses, synchronous buses, line-coded
 links, single-wire and pulse-coded devices, audio and time codes, infrared,
 debug probes (JTAG, SWD), displays, sensors and motion. Its
@@ -193,7 +196,7 @@ every parameter value the program accepts (7,744 sets), or the exact set of
 intervals. The contract is written in the program's own
 `#[program(timing(..))]`, and the macro checks it while compiling, for the
 parameter values the program accepts: a late program is a compile error at
-the late statement (103 of the 106 programs; every build checks the other 3
+the late statement (105 of the 108 programs; every build checks the other 3
 and any other values). The same walk is the loader's gate: `ferisc::timing::certify`
 refuses a program whose paths break its contract and names the path, and
 `load_certified` writes only accepted programs. A formal proof
@@ -224,8 +227,8 @@ full table; the outline:
 | --- | --- | --- |
 | Whole-chip tests | instructions, registers, FIFOs and every protocol program work | about 200 Rust tests on the Verilated RTL, through the pads and the SPI port only, as the demo board's microcontroller sees the chip |
 | Device and bus models | each program talks to a real counterpart | models of a DS18B20, a JTAG TAP, an SWD port, a PS/2 keyboard, a quad SPI flash...; error cases (corrupted CAN bits, a receiver 3 % slow, an absent device) |
-| Independent decoders | an outside implementation agrees | sigrok's decoders read the recorded pads at the real bit rate: 76 of the 106 programs, every one sigrok has a working decoder for; the measuring programs (pulse widths, sensing, a logic analyser, SSI, a Manchester reader) agree with sigrok's own measurements of their pins (11 more); Wireshark and community sigrok decoders at pinned commits read 17 more (Ethernet, DShot, DCC, SENT, PPM, MIL-STD-1553, Joybus, HDLC, ISO 7816, ARINC 429, HX711, QSPI, PS/2 host, PDM): 104 of 106; they share no code with ferisc |
-| Held-out and blind rounds | it works on protocols and frames nobody chose | 8 protocols drawn from a sealed pool, 8 of 8 read by sigrok; random frames from a seed given at run time on 12 protocols |
+| Independent decoders | an outside implementation agrees | sigrok's decoders read the recorded pads at the real bit rate: 78 of the 108 programs, every one sigrok has a working decoder for; the measuring programs (pulse widths, sensing, a logic analyser, SSI, a Manchester reader) agree with sigrok's own measurements of their pins (11 more); Wireshark and community sigrok decoders at pinned commits read 17 more (Ethernet, DShot, DCC, SENT, PPM, MIL-STD-1553, Joybus, HDLC, ISO 7816, ARINC 429, HX711, QSPI, PS/2 host, PDM): 106 of 108; they share no code with ferisc |
+| Held-out and blind rounds | it works on protocols and frames nobody chose | two rounds of 8 protocols drawn from sealed pools, 8 of 8 read by sigrok each time; random frames from a seed given at run time on 12 protocols |
 | Timing contracts | the timing holds on every path, not just the tested one, and a program that breaks it does not compile and is never loaded | static analysis of every path, in the `#[program]` macro at compile time for the parameter values each program accepts, again at every build, and in the host loader, which refuses any program outside its contract |
 | Formal proofs | every block against its document: the whole instruction set, the line coder, the FIFOs (flop and latch), the CRC for every polynomial of 1 to 32 bits, the fractional divider, the program memory path, the host port and its clock crossing, the pins; and that no edge of any program is late without the chip flagging it | 16 SymbiYosys proofs on the generated Verilog that is hardened (15 unbounded, the clock crossing bounded), against reference models written separately |
 | Mutation testing | the tests would notice a bug | 148 mutants of the RTL: 138 killed, the 10 others shown equivalent |
@@ -296,7 +299,7 @@ very state that failed.
 | Need | What ferisc provides |
 | --- | --- |
 | RTL | Spade (`src/*.spade`), compiled to `src/ferisc.sv`; a SystemVerilog wrapper for the SRAM and latch RAM |
-| Programs | the Rust frontend `#[ferisc::program]` and 106 ready programs in `crates/ferisc/src/programs/`; a text assembler |
+| Programs | the Rust frontend `#[ferisc::program]` and 108 ready programs in `crates/ferisc/src/programs/`; a text assembler |
 | Host side | `ferisc::config` computes divider and configuration words; `src/harness.rs` is a reference host that speaks the SPI protocol |
 | Simulation | `make test` (Verilator through Marlin), `make tt-test` (cocotb), `make tt-lockstep`, `make gl-lockstep`, `make gl-sdf` (3 corners) |
 | Proofs | `make formal` (16 SymbiYosys proofs), `make gl-equiv`, `scripts/mutate.py` |
@@ -320,7 +323,7 @@ program on the simulated chip.
 - The chip does not refuse a late program by itself: the checks run in the
   compiler and the host's loader. Doing it on chip (a guard that stops a state machine
   before an edge outside its contract) needs RTL, which was frozen first.
-- 2 of the 106 programs (`quadrature::counter`, `biss::read`) have no
+- 2 of the 108 programs (`quadrature::counter`, `biss::read`) have no
   outside decoder to check them against, only our own models.
 - The host port at high SCK is limited by pads and board delay, which the
   host should calibrate ([host-interface.md](host-interface.md#timing-of-the-port)).

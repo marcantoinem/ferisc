@@ -39,20 +39,23 @@ record() { lines+=("$(printf '%-4s  %-10s %5ss  %s' "$result" "$1" "$took" "$2")
 # Sums the "N passed" / "N failed" of cargo's test summaries in a log.
 passed() { grep -h '^test result' "$1" | sed 's/.* \([0-9]*\) passed; \([0-9]*\) failed.*/\1 \2/' | awk '{p+=$1; f+=$2} END {printf "%d passed, %d failed", p, f}'; }
 
-# 1. The held-out draw: pool and script hashes, then the draw from the seed.
+# 1. The held-out draws: pool and script hashes, then the draw from the
+# seed, for each round (heldout/ is round 1, heldout/round2/ round 2).
 heldout_draw() {
-    local pool draw seed
-    pool=$(sha256sum heldout/pool.txt | cut -d' ' -f1)
-    draw=$(sha256sum heldout/draw.py | cut -d' ' -f1)
-    grep -q "$pool" heldout/README.md || { echo "pool.txt hash $pool not the sealed one"; return 1; }
-    grep -q "$draw" heldout/README.md || { echo "draw.py hash $draw not the sealed one"; return 1; }
-    seed=$(grep -o 'Seed: `[0-9a-f]*`' heldout/RESULTS.md | grep -o '[0-9a-f]\{40\}')
-    python3 heldout/draw.py "$seed" | tee "$LOG/draw.txt"
-    # The drawn names, in order, must be the 8 tests of tests/heldout.rs.
-    diff <(awk '{print $2}' "$LOG/draw.txt" | sort) <(grep -A1 '^#\[test\]' tests/heldout.rs | grep -o 'fn [a-z0-9_]*' | cut -c4- | sort)
+    local dir=$1 tests=$2 pool draw seed
+    pool=$(sha256sum "$dir/pool.txt" | cut -d' ' -f1)
+    draw=$(sha256sum "$dir/draw.py" | cut -d' ' -f1)
+    grep -q "$pool" "$dir/README.md" || { echo "$dir/pool.txt hash $pool not the sealed one"; return 1; }
+    grep -q "$draw" "$dir/README.md" || { echo "$dir/draw.py hash $draw not the sealed one"; return 1; }
+    seed=$(grep -o 'Seed: `[0-9a-f]*`' "$dir/RESULTS.md" | grep -o '[0-9a-f]\{40\}')
+    python3 "$dir/draw.py" "$seed" | tee "$LOG/$(basename "$tests" .rs)-draw.txt"
+    # The drawn names must be the 8 tests of the round's test file.
+    diff <(awk '{print $2}' "$LOG/$(basename "$tests" .rs)-draw.txt" | sort) <(grep -A1 '^#\[test\]' "$tests" | grep -o 'fn [a-z0-9_]*' | cut -c4- | sort)
 }
-step draw heldout_draw
-record draw "pool and draw.py match their sealed hashes; seed $(grep -o '[0-9a-f]\{40\}' heldout/RESULTS.md | head -1 | cut -c1-7) draws: $(awk '{printf "%s ", $2}' "$LOG/draw.txt" 2>/dev/null)"
+step draw heldout_draw heldout tests/heldout.rs
+record draw "round 1 pool and draw.py match their sealed hashes; seed $(grep -o '[0-9a-f]\{40\}' heldout/RESULTS.md | head -1 | cut -c1-7) draws: $(awk '{printf "%s ", $2}' "$LOG/heldout-draw.txt" 2>/dev/null)"
+step draw2 heldout_draw heldout/round2 tests/heldout2.rs
+record draw2 "round 2 pool and draw.py match their sealed hashes; seed $(grep -o 'Seed: `[0-9a-f]*`' heldout/round2/RESULTS.md | grep -o '[0-9a-f]\{40\}' | cut -c1-7) draws: $(awk '{printf "%s ", $2}' "$LOG/heldout2-draw.txt" 2>/dev/null)"
 
 # 2. Every test of the workspace (whole chip, units, sigrok, held-out, contracts).
 step tests "$CARGO" test --release --workspace
@@ -61,6 +64,8 @@ record tests "workspace tests: $(passed "$LOG/tests.log")"
 # 3. The held-out protocols, each judged by its sigrok decoder.
 step heldout "$CARGO" test --release --test heldout
 record heldout "held-out protocols read by sigrok: $(grep -c '^test .* ok$' "$LOG/heldout.log") of $(grep -c '^#\[test\]' tests/heldout.rs)"
+step heldout2 "$CARGO" test --release --test heldout2
+record heldout2 "held-out round 2 read by sigrok: $(grep -c '^test .* ok$' "$LOG/heldout2.log") of $(grep -c '^#\[test\]' tests/heldout2.rs)"
 
 # 3b. The programs sigrok has no decoder for, read by community decoders
 # at pinned commits (scripts/outside_decoders.sh; fetched if missing).

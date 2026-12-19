@@ -502,6 +502,7 @@ fn contracts_are_checked_at_compile_time() {
         ("manchester::rx", manchester::__FERISC_TIMING_CHECKED_RX),
         ("maple::host_tx", maple::__FERISC_TIMING_CHECKED_HOST_TX),
         ("mdio::controller", mdio::__FERISC_TIMING_CHECKED_CONTROLLER),
+        ("microwire::master", microwire::__FERISC_TIMING_CHECKED_MASTER),
         ("mil1553::tx", mil1553::__FERISC_TIMING_CHECKED_TX),
         ("mil1553::rx", mil1553::__FERISC_TIMING_CHECKED_RX),
         ("nec::rx", nec::__FERISC_TIMING_CHECKED_RX),
@@ -561,6 +562,7 @@ fn contracts_are_checked_at_compile_time() {
         ("ws2812::tx", ws2812::__FERISC_TIMING_CHECKED_TX),
         ("ws2812::tx_rgbw", ws2812::__FERISC_TIMING_CHECKED_TX_RGBW),
         ("xy2::tx", xy2::__FERISC_TIMING_CHECKED_TX),
+        ("z80::bus", z80::__FERISC_TIMING_CHECKED_BUS),
     ];
     let build_time_only = ["ethernet::tx", "parallel::capture", "quadrature::counter"];
     for (name, sets) in checked {
@@ -572,7 +574,7 @@ fn contracts_are_checked_at_compile_time() {
     }
     let total: usize = checked.iter().map(|(_, n)| n).sum();
     eprintln!("{} programs, {total} parameter sets checked at compile time", checked.len());
-    assert_eq!(checked.len(), 106);
+    assert_eq!(checked.len(), 108);
 }
 
 /// A program built with values the macro did not sweep is still checked

@@ -7,13 +7,13 @@ short version:
 | --- | --- | --- | --- |
 | Each instruction, register and FIFO does what [isa.md](isa.md) and [host-interface.md](host-interface.md) say | 34 whole-chip tests through the pads and the SPI port | tested | `tests/integration.rs` |
 | The line coder follows its reference model | 11 tests against `src/coder.rs` (CAN, USB framing, both directions) | tested | `tests/coder.rs` |
-| The 106 protocol programs work | whole-chip tests against device and bus models | tested | `tests/protocols/` (one module per family), `tests/ethernet.rs`, `tests/heldout.rs` |
-| ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 76 of the 106 programs, every one that sigrok has a working decoder for; 11 measuring or reading programs checked against sigrok's `timing`, `parallel`, `uart`, `spi` and `em4100`; 17 more read by Wireshark's `tshark` and community sigrok decoders at pinned commits: 104 of 106 | tested, independent | `tests/sigrok.rs`, `tests/protocols/`, `tests/heldout.rs`, `tests/outside_judges.rs`, `tests/protocols/judged.rs`, `tests/ethernet.rs` |
-| Their timing is what the protocol needs, on every path | static timing contracts on all 106 programs, for every parameter value the programs accept | checked on all paths | `tests/timing_contracts.rs` |
-| A program that breaks its timing does not compile, and is never loaded | each program declares its contract in `#[program(timing(..))]`; the macro walks every path of the program for the parameter values it accepts and makes a late path a compile error at its statement (103 of the 106 programs checked while compiling, 16,240 parameter sets); every build checks the contract again, and the loader (`ferisc::timing::certify`, `Harness::load_certified`) refuses any interval a contract does not allow, saying which path | checked on all paths | `tests/timing_contracts.rs` |
+| The 108 protocol programs work | whole-chip tests against device and bus models | tested | `tests/protocols/` (one module per family), `tests/ethernet.rs`, `tests/heldout.rs`, `tests/heldout2.rs` |
+| ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 78 of the 108 programs, every one that sigrok has a working decoder for; 11 measuring or reading programs checked against sigrok's `timing`, `parallel`, `uart`, `spi` and `em4100`; 17 more read by Wireshark's `tshark` and community sigrok decoders at pinned commits: 106 of 108 | tested, independent | `tests/sigrok.rs`, `tests/protocols/`, `tests/heldout.rs`, `tests/heldout2.rs`, `tests/outside_judges.rs`, `tests/protocols/judged.rs`, `tests/ethernet.rs` |
+| Their timing is what the protocol needs, on every path | static timing contracts on all 108 programs, for every parameter value the programs accept | checked on all paths | `tests/timing_contracts.rs` |
+| A program that breaks its timing does not compile, and is never loaded | each program declares its contract in `#[program(timing(..))]`; the macro walks every path of the program for the parameter values it accepts and makes a late path a compile error at its statement (105 of the 108 programs checked while compiling, 16,277 parameter sets); every build checks the contract again, and the loader (`ferisc::timing::certify`, `Harness::load_certified`) refuses any interval a contract does not allow, saying which path | checked on all paths | `tests/timing_contracts.rs` |
 | No edge of any program is late without the chip saying so | the step of every pin event is the sum of 1 + delay along the path (`timing.sby`, any program), steps come at floor(k * P) cycles (`clkdiv.sby`), and an instruction is held back only by a `wait`, the line coder's bit clock, or a FIFO, which raises the FDEBUG stall flag | proved | `formal/timing.sby` |
 | Every instruction does what isa.md says from any state, the line coder sends and receives what line-coder.md says, the FIFOs never lose, duplicate or reorder a word (flop and latch versions), the CRC is the textbook CRC for every polynomial of 1 to 32 bits, the fractional clock divider never drifts, the bit helpers are exact; the core, the registers each state machine sees, the program memory path, the host port on each side of its clock crossing and across it, and the pins match the register map and pin tables | 16 SymbiYosys proofs on the generated Verilog (15 unbounded, the clock crossing bounded) | proved | `formal/` |
-| ...on protocols nobody chose | held-out round: 8 protocols drawn from a pool of 24 sealed by hash before a public seed existed, written after the RTL freeze with no RTL change; all 8 read correctly by sigrok | tested, held out | `heldout/`, `tests/heldout.rs` |
+| ...on protocols nobody chose | two held-out rounds: each time 8 protocols drawn from a pool of 24 sealed by hash before a public seed existed, written after the RTL freeze with no RTL change; 8 of 8 read correctly by sigrok in each round | tested, held out | `heldout/`, `tests/heldout.rs`, `tests/heldout2.rs` |
 | ...on frames nobody chose | blind round: frames drawn at random from a seed given at run time (a public beacon for a held-out round), 12 protocols, decoded by sigrok | tested, blind | `tests/sigrok.rs` (`blind_*`) |
 | The tests would notice a bug | mutation testing: 138 of 148 mutants killed, the 10 others proven equivalent | measured | `scripts/mutate.py`, [formal/README.md](../formal/README.md) |
 | The latch memories of the chip behave like flop memories | random-traffic lockstep, every output every cycle | tested | `make tt-lockstep` |
@@ -65,9 +65,9 @@ warnings) with what was sent. The capture's sample rate is chosen so that
 the test's step rate becomes the protocol's real rate, so the decoders check
 the timing too. `tests/sigrok.rs` holds 49 tests written for sigrok; 44
 more tests in `tests/protocols/` also hand their pins to it, receivers
-included (sigrok then reads the line the receiver decoded). **76 of the 106
-programs** are read by a sigrok decoder (the 6 of the held-out round in
-`tests/heldout.rs`); the other 30 have none that
+included (sigrok then reads the line the receiver decoded). **78 of the 108
+programs** are read by a sigrok decoder (the 6 of the first held-out round in
+`tests/heldout.rs`, the 2 new ones of the second in `tests/heldout2.rs`); the other 30 have none that
 sigrok ships, or none that reads them correctly. The list, program by
 program, is in [programs.md](programs.md#independent-decoders). The
 captures stay in `target/tmp/sigrok/` to open in PulseView.
@@ -91,7 +91,7 @@ so. The programs that measure or read (pulse widths, densities, keys, a
 logic analyser, an SSI encoder, a Manchester reader) are checked the other
 way round: sigrok measures or decodes the same pins with `timing`,
 `parallel`, `uart`, `spi` or `em4100`, and the program's numbers must agree
-with sigrok's (`tests/protocols/judged.rs`). **104 of the 106 programs**
+with sigrok's (`tests/protocols/judged.rs`). **106 of the 108 programs**
 are then read or measured by an outside implementation; 2 are not
 (`quadrature::counter` and `biss::read`, with no decoder anywhere).
 
@@ -112,6 +112,16 @@ The round found one limit, met in the programs and not the RTL: with a
 side-set pin an instruction has at most 15 steps of delay, so the clocked
 programs take phases of at most 16 steps (a slower clock comes from
 `CLKDIV`).
+
+A second round ran the same way on 2026-12-19 with a new pool of 24
+([heldout/round2/](../heldout/round2/RESULTS.md)), seed: the first nixpkgs
+commit after 21:45Z. Drawn: DS28EA00 1-Wire thermometer, AVR in-system
+programming, 24xx I2C EEPROM, SIPI over LFAST, STM32 JTAG debug port,
+X2444M NOVRAM, Z80 bus cycles, 93xx Microwire EEPROM. **8 of 8 read
+exactly** (`tests/heldout2.rs`), with two new programs (`z80::bus`,
+`microwire::master`) and host helpers for the rest; no RTL change. The
+results list the decoder limits the tests had to work around, and a slip
+in the pool: four of its protocols ran on existing generic programs.
 
 ### Blind round
 
@@ -150,7 +160,7 @@ parameters. The macro builds each program while the crate compiles, for the
 parameter values its `assert!`s accept (at most 1,024 sets a program), walks
 it, and makes a path outside the contract a compile error that names the
 parameter values and points at the statement where the late interval ends:
-a late program does not compile. 103 of the 106 programs are checked this
+a late program does not compile. 105 of the 108 programs are checked this
 way; the macro cannot build the other 3 on its own (`ethernet::tx` computes
 a shift with `leading_zeros`, `parallel::capture` takes an `Option`,
 `quadrature::counter` builds a jump table from a constant array). Every

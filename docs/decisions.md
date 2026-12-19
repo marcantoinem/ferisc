@@ -23,7 +23,7 @@ protocol a program fits, including ones written after the chip is made.
 The PIO model is known, documented and proven on the RP2040, so its
 programs translate line by line ([architecture.md](architecture.md#compared-with-the-rp2040-pio)).
 
-**Evidence.** 106 programs for 119 protocols run on the whole-chip
+**Evidence.** 108 programs for 126 protocols run on the whole-chip
 simulation ([programs.md](programs.md)).
 
 ### D2. 60 MHz system clock

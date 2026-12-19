@@ -2,8 +2,8 @@
 
 ferisc has no protocol logic: every protocol below is a program of
 `ferisc::programs` (`crates/ferisc/src/programs/`, one module per protocol,
-written with the Rust frontend of [frontend.md](frontend.md)). There are 106
-programs in 102 modules, covering the 119 protocols and device families of the
+written with the Rust frontend of [frontend.md](frontend.md)). There are 108
+programs in 106 modules, covering the 126 protocols and device families of the
 tables. A program is a Rust function: its parameters (bit period, pins,
 polarity, IRQ flag...) are evaluated when it is built, so one function
 serves every rate and wiring.
@@ -233,6 +233,23 @@ Tests: `tests/heldout.rs`. Protocols drawn from a sealed pool
 | Gray-code absolute encoder | `parallel::out` (helpers `graycode`) | 1 | 1 | 4 or 8 code lines | two turns forward, one back (`graycode`) |
 | Digital caliper | `caliper::tx` (helper `caliper::reading`) | 1 | 4 | CLK (side-set), DATA | mm, negative and inch readings (`caliper`) |
 
+### Held-out round 2
+
+Tests: `tests/heldout2.rs`. A second draw from a new sealed pool
+([heldout/round2/](../heldout/round2/README.md)); every test is judged by
+sigrok's decoder.
+
+| Protocol | Programs | SMs | Words | Pins | Test against |
+| --- | --- | --- | --- | --- | --- |
+| DS28EA00 1-Wire thermometer | `onewire::controller` | 1 | 26 | one open-drain pin | Read and Match ROM, Convert T polled, scratchpad write and read with CRC, power mode (`ds28ea00`) |
+| AVR in-system programming | `spi::master` (helpers `avr_isp`) | 1 | 2 | MOSI, SCK (side-set), MISO | ATmega328P: programming enable, signature, fuses, chip erase, page load and write, flash and EEPROM reads (`avr_isp`) |
+| 24xx I2C EEPROM | `i2c::controller` | 1 | 29 | SDA, SCL (open drain) | M24C02: byte and page writes, ACK polling, random, sequential and current-address reads (`eeprom24xx`) |
+| SIPI over LFAST | `parallel::out` (helpers `lfast::frame`, `lfast::sipi`) | 1 | 1 | the LFAST data line | writes, reads, answers, trigger, ID read, a bad CRC (`lfast`, `sipi`) |
+| STM32 JTAG debug port | `jtag::probe` (helpers `jtag::scan`, `jtag::reset`, `jtag::arm_dp`) | 1 | 6 | TDI, TMS, TCK (side-set), TDO | STM32F103 two-TAP chain: IDCODE, DP power-up, AP IDR, memory write and read (`jtag_stm32`) |
+| Xicor X2444M NOVRAM | `microwire::master` (helpers `x2444m`) | 1 | 8 | DI, SK and CS (side-set), DO | recall, write enable, writes, reads, store, sleep (`x2444m`) |
+| Z80 bus cycles | `z80::bus` (helper `z80::cycle`) | 1 | 7 | D0 to D7, /M1, /RD, /WR, /MREQ, /IORQ | opcode fetches, memory and I/O reads and writes of 6 instructions (`z80`) |
+| 93xx Microwire EEPROM | `microwire::master` (helpers `microwire::word`, `erase`, `write_disable`) | 1 | 8 | DI, SK and CS (side-set), DO | 93C46: write enable, writes, reads, erase, write disable, a refused write (`eeprom93xx`) |
+
 ## Independent decoders
 
 The tests above check each program against models written for ferisc. The
@@ -246,7 +263,7 @@ a receiver with what the program returned. `tests/sigrok.rs` holds the tests
 written for sigrok; many tests of `tests/protocols/` also decode their pins
 (the helpers `capture` and `sigrok` in `tests/protocols/common.rs`).
 
-**Read by sigrok: 76 of the 106 programs.** 13 more are read by other outside judges, and 15 measuring or reading programs are checked against outside measurements of their pins (both below): 104 in all.
+**Read by sigrok: 78 of the 108 programs.** 13 more are read by other outside judges, and 15 measuring or reading programs are checked against outside measurements of their pins (both below): 106 in all.
 
 | Decoder | Programs | Where |
 | --- | --- | --- |
@@ -282,6 +299,7 @@ written for sigrok; many tests of `tests/protocols/` also decode their pins
 | `parallel` | `hd44780::write` (4-bit bus, RS) | displays |
 | `pwm` | `pwm::out`, `clock::{square, burst}` | motion |
 | `pjdl`, `avr_pdi`, `sdq`, `sda2506`, `t55xx`, `em4305`, `graycode`, `caliper` | `pjdl::tx`, `pdi::programmer`, `sdq::tx`, `sda2506::writer`, `rfid::field`, `parallel::out` (Gray codes), `caliper::tx` | heldout.rs |
+| `ds28ea00`, `avr_isp`, `eeprom24xx`, `sipi` (on `lfast`), `jtag_stm32`, `x2444m`, `z80`, `eeprom93xx` | `onewire::controller`, `spi::master`, `i2c::controller`, `parallel::out`, `jtag::probe`, `microwire::master`, `z80::bus` | heldout2.rs |
 | `maple_bus`, `ac97`, `aud`, `ieee488` (IEC), `miller`, `st7735`, `stepper_motor`, `dsi`, `rc_encode` | `maple::host_tx`, `ac97::link` (both directions), `aud::trace`, `iec::controller`, `iso14443a::reader_tx`, `st7735::write`, `stepper::steps`, `dsi::tx`, `ook::encoder` (PT2262, EV1527) | sigrok.rs |
 
 **Read by another outside judge: 13 more programs.** sigrok ships no
@@ -335,8 +353,8 @@ them with `sed` and says why, without changing what they decode. The PDM
 decoder's own amplitude output is not used: with this SciPy it filters
 each block of 10 bits alone, so its values do not follow the level.
 
-So **104 of the 106 programs** are read or measured by an outside
-implementation: 87 by sigrok's own decoders, 17 by Wireshark or pinned
+So **106 of the 108 programs** are read or measured by an outside
+implementation: 89 by sigrok's own decoders, 17 by Wireshark or pinned
 community decoders.
 
 **Not read by an outside judge: 2 programs.** `quadrature::counter` (no

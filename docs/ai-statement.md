@@ -54,7 +54,7 @@ from there with Claude, between 2 and 14 December 2026.
 | | Claude | Us |
 | --- | --- | --- |
 | Architecture | proposed and wrote the extensions: line coder, SCK-clocked host port, latch FIFOs with parity banks, FIFO link, fractional divider, wait timeout | chose them, and their order (FIFO link, then 8 words everywhere, then the faster host port) |
-| Protocols | wrote the programs and their device models; wrote the 8 held-out programs after the draw | chose the protocol lists and asked for the held-out round |
+| Protocols | wrote the programs and their device models; wrote the held-out programs of both rounds after each draw | chose the protocol lists and asked for the held-out round |
 | Verification | wrote the tests, the sigrok harness, the timing contracts, the 16 proofs and their reference models, the mutation script, the lockstep and equivalence flows | asked for each layer and for the independent judges |
 | Layout | ran and analysed the flows, proposed every setting and SDC constraint, measured each before keeping it | ran the server and runners; decided when a candidate was final |
 | Documentation | wrote `docs/`, the datasheet and this write-up | reviewed and edited them |
@@ -81,8 +81,8 @@ The decisions that changed the chip were ours. Examples:
 
 | Claude does | Checked by | Result |
 | --- | --- | --- |
-| Writes 106 protocol programs | whole-chip tests through the pads; sigrok's decoders, which share no code with ferisc | 104 of 106 read or measured by an outside decoder (87 by sigrok, 17 by Wireshark or community sigrok decoders); the other 2 have no decoder and rest on our models |
-| Writes programs for protocols nobody chose | held-out round: pool sealed by hash, seed from a later nixpkgs commit, sigrok judges | 8 of 8 read exactly, written in about 25 minutes for the frozen RTL |
+| Writes 108 protocol programs | whole-chip tests through the pads; sigrok's decoders, which share no code with ferisc | 106 of 108 read or measured by an outside decoder (89 by sigrok, 17 by Wireshark or community sigrok decoders); the other 2 have no decoder and rest on our models |
+| Writes programs for protocols nobody chose | held-out round: pool sealed by hash, seed from a later nixpkgs commit, sigrok judges | round 1: 8 of 8 read exactly, written in about 25 minutes for the frozen RTL; round 2: 8 of 8 read exactly |
 | Writes the timing of each program | timing contracts on every path, for every parameter value; `timing.sby` | contracts caught a PJDL last bit of 12 steps and an AVR PDI clock 2 steps long between frames, both fixed before the results |
 | Writes the RTL | 16 SymbiYosys proofs against reference models written from the documents | the proofs found places where the documents and the RTL disagreed (below) |
 | Writes the tests | mutation testing, 148 mutants | first run killed 83 %; the survivors showed 4 real gaps; now 93 %, the 10 left proven equivalent |
@@ -110,5 +110,5 @@ reference models of the proofs, so it could misread a specification the
 same way twice. That is why the strongest claims rest on outside judges:
 sigrok's decoders for the protocols, the held-out draw for the choice of
 protocols, the signoff tools for the layout. Where only our own models
-check a program (2 of 106), [programs.md](programs.md) says so. There is
+check a program (2 of 108), [programs.md](programs.md) says so. There is
 no silicon and no recorded FPGA bench run yet.

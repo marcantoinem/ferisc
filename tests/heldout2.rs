@@ -105,7 +105,7 @@ fn sigrok(name: &str, samples: &[u16], samplerate: u64, decoders: &str, annotati
 /// 7. Z80 bus cycles: `z80::bus` plays the CPU, a memory and an I/O port
 /// answer the reads; sigrok's `z80` decoder disassembles the bus.
 #[test]
-fn z80_bus() -> TestResult {
+fn z80() -> TestResult {
     use programs::z80::{self, Cycle::*};
     // LD A,42h; OUT (10h),A; LD (8000h),A; IN A,(20h); HALT; NOP.
     let rom = [0x3Eu8, 0x42, 0xD3, 0x10, 0x32, 0x00, 0x80, 0xDB, 0x20, 0x76, 0x00, 0x00];
@@ -158,7 +158,7 @@ fn z80_bus() -> TestResult {
 /// builds (`lfast::frame`, `lfast::sipi`); sigrok's `lfast` decoder reads
 /// the frames and `sipi` the transactions in them, CRCs checked.
 #[test]
-fn sipi_over_lfast() -> TestResult {
+fn sipi() -> TestResult {
     use programs::lfast::{self, command};
     use programs::parallel;
     // Data channel A (4): a 4-byte write, a 4-byte read, the target's
@@ -293,7 +293,7 @@ fn atmega328p() -> impl FnMut(&mut Chip<'_>, u64) {
 /// commands of `avr_isp`; sigrok's `avr_isp` decoder (on `spi`) reads them
 /// and the target's answers, and names the part from its signature.
 #[test]
-fn avr_isp_programmer() -> TestResult {
+fn avr_isp() -> TestResult {
     use programs::{avr_isp as isp, spi};
     let commands = [
         isp::programming_enable(),
@@ -409,7 +409,7 @@ fn eeprom_93c46(memory: Rc<RefCell<[u16; 64]>>) -> impl FnMut(&mut Chip<'_>, u64
 /// erase and write disable to a 93C46; sigrok's `eeprom93xx` decoder (on
 /// `microwire`) reads every command, address and word.
 #[test]
-fn eeprom_93xx() -> TestResult {
+fn eeprom93xx() -> TestResult {
     use programs::microwire as mw;
     let frames = [
         mw::for_master(mw::write_enable(6), 9),
@@ -511,7 +511,7 @@ fn x2444(store: Rc<RefCell<([u16; 16], [u16; 16])>>) -> impl FnMut(&mut Chip<'_>
 /// writes, reads, store, sleep and write disable; sigrok's `x2444m`
 /// decoder (on `spi`, CS active high) reads each one.
 #[test]
-fn x2444m_novram() -> TestResult {
+fn x2444m() -> TestResult {
     use programs::{microwire, x2444m as x};
     let frames = [
         x::command(x::RCL),
@@ -687,7 +687,7 @@ fn stm32f103() -> impl FnMut(&mut Chip<'_>, u64) {
 /// `jtag_stm32` decodes one DR scan after each IR scan, so every access is
 /// preceded by its IR scan.
 #[test]
-fn jtag_stm32_debug_port() -> TestResult {
+fn jtag_stm32() -> TestResult {
     use programs::jtag::{self, arm_dp::*};
     const BS_BYPASS: u64 = 0b11111 << 4;
     // An access: the IR scan, then the 35 bits plus the BS TAP's bypass bit.
@@ -891,7 +891,7 @@ fn m24c02(memory: Rc<RefCell<[u8; 256]>>, busy: u64) -> impl FnMut(&mut Chip<'_>
 /// write, ACK polling while it is busy, page write, random, sequential and
 /// current-address reads); sigrok's `eeprom24xx` names each operation.
 #[test]
-fn eeprom_24xx() -> TestResult {
+fn eeprom24xx() -> TestResult {
     use programs::i2c;
     const W: u8 = 0x50 << 1;
     const R: u8 = W | 1;
@@ -988,7 +988,7 @@ fn crc8_maxim(bytes: &[u8]) -> u8 {
 /// 1), Read Scratchpad (9 bytes with CRC), Write Scratchpad (TH, TL,
 /// configuration), Read Power Mode (1: external supply). A device sends a 0
 /// by holding the bus low 30 us after the controller's falling edge.
-fn ds28ea00(rom: [u8; 8], us: u64, convert_slots: u32) -> impl FnMut(&mut Chip<'_>, u64) {
+fn ds28ea00_model(rom: [u8; 8], us: u64, convert_slots: u32) -> impl FnMut(&mut Chip<'_>, u64) {
     #[derive(Clone, Copy, PartialEq)]
     enum Phase {
         Idle,
@@ -1085,7 +1085,7 @@ fn ds28ea00(rom: [u8; 8], us: u64, convert_slots: u32) -> impl FnMut(&mut Chip<'
 /// sigrok's `ds28ea00` decoder (over `onewire_link` and
 /// `onewire_network`) names every command and byte.
 #[test]
-fn ds28ea00_thermometer() -> TestResult {
+fn ds28ea00() -> TestResult {
     use programs::onewire;
     // 2 clocks a step instead of 1 us: 2 Msamples/s.
     const US: u64 = 2;
@@ -1093,7 +1093,7 @@ fn ds28ea00_thermometer() -> TestResult {
     rom[7] = crc8_maxim(&rom[..7]);
     let program = onewire::controller();
     with_chip(|mut h| {
-        h.external = Some(Box::new(ds28ea00(rom, US, 12)));
+        h.external = Some(Box::new(ds28ea00_model(rom, US, 12)));
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { set_base: 4, out_base: 4, in_base: 4, ..Pins::default() } });
         h.exec(0, instr!(set(pins, 0)));
