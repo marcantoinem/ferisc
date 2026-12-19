@@ -12,7 +12,8 @@
 - Seed: `cd967ebfea5ed70d34bf5d05497a7128a32788bd`, the first commit of
   NixOS/nixpkgs with a committer date at or after 2026-12-19T21:45:00Z
   (committed 21:48:08Z), read from GitHub's commit search at 21:58Z (at
-  21:51Z the index did not list any commit after 21:37Z yet).
+  21:51Z the index did not list any commit after 21:37Z yet), and again at
+  22:22Z with the same answer (the next commit listed is 21:48:46Z).
 - `python3 draw.py cd967ebfea5ed70d34bf5d05497a7128a32788bd`:
 
 | # | Protocol | sigrok decoder |
