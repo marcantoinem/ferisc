@@ -190,7 +190,11 @@ program without running it and returns the step counts between pin events.
 Each protocol program has a contract: a formula of its parameters (UART bit
 time and sample point, I2C quarters, Manchester half bits...) checked for
 every parameter value the program accepts (7,744 sets), or the exact set of
-intervals. The same walk is the loader's gate: `ferisc::timing::certify`
+intervals. The contract is written in the program's own
+`#[program(timing(..))]`, and the macro checks it while compiling, for the
+parameter values the program accepts: a late program is a compile error at
+the late statement (103 of the 106 programs; every build checks the other 3
+and any other values). The same walk is the loader's gate: `ferisc::timing::certify`
 refuses a program whose paths break its contract and names the path, and
 `load_certified` writes only accepted programs. A formal proof
 (`timing.sby`) shows that the chip runs any program at exactly the step
@@ -222,7 +226,7 @@ full table; the outline:
 | Device and bus models | each program talks to a real counterpart | models of a DS18B20, a JTAG TAP, an SWD port, a PS/2 keyboard, a quad SPI flash...; error cases (corrupted CAN bits, a receiver 3 % slow, an absent device) |
 | Independent decoders | an outside implementation agrees | sigrok's decoders read the recorded pads at the real bit rate: 76 of the 106 programs, every one sigrok has a working decoder for; Wireshark and community sigrok decoders at pinned commits read 13 more (Ethernet, DShot, DCC, SENT, PPM, MIL-STD-1553, Joybus, HDLC, ISO 7816, ARINC 429, HX711): 89 of 106; they share no code with ferisc |
 | Held-out and blind rounds | it works on protocols and frames nobody chose | 8 protocols drawn from a sealed pool, 8 of 8 read by sigrok; random frames from a seed given at run time on 12 protocols |
-| Timing contracts | the timing holds on every path, not just the tested one, and a program that breaks it is never loaded | static analysis of each compiled program, for every parameter value it accepts; the host loader refuses any program outside its contract |
+| Timing contracts | the timing holds on every path, not just the tested one, and a program that breaks it does not compile and is never loaded | static analysis of every path, in the `#[program]` macro at compile time for the parameter values each program accepts, again at every build, and in the host loader, which refuses any program outside its contract |
 | Formal proofs | every block against its document: the whole instruction set, the line coder, the FIFOs (flop and latch), the CRC for every polynomial of 1 to 32 bits, the fractional divider, the program memory path, the host port and its clock crossing, the pins; and that no edge of any program is late without the chip flagging it | 16 SymbiYosys proofs on the generated Verilog that is hardened (15 unbounded, the clock crossing bounded), against reference models written separately |
 | Mutation testing | the tests would notice a bug | 148 mutants of the RTL: 138 killed, the 10 others shown equivalent |
 | Netlist equivalence | the routed netlist computes what the RTL does | formal key-point equivalence on the final layout's netlist: 6,738 of 6,738 points |
@@ -313,8 +317,8 @@ program on the simulated chip.
 - The proofs cover each block against its document; the chip as one piece
   rests on the whole-chip tests, and the host clock crossing is proved for a
   bounded number of cycles.
-- The chip does not refuse a late program by itself: the check runs in the
-  host's loader. Doing it on chip (a guard that stops a state machine
+- The chip does not refuse a late program by itself: the checks run in the
+  compiler and the host's loader. Doing it on chip (a guard that stops a state machine
   before an edge outside its contract) needs RTL, which was frozen first.
 - 17 of the 106 programs have no outside decoder to check them against,
   only our own models (mostly generic pulse and sensor measurements).

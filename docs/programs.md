@@ -341,7 +341,10 @@ half bits, I2C quarters, WS2812 phases, SPI and clock phases...) the
 contract is that formula, checked for every parameter value the program
 accepts, and for the others the exact set as it is. A branch one step longer than its twin or a
 forgotten delay adds an interval, and the test fails (it checks this on
-two broken programs). The loader uses the same walk:
+two broken programs). Each program also carries its contract in
+`#[program(timing(..))]`, and the macro runs the same walk while compiling:
+a path outside the contract is a compile error at its statement
+([frontend.md](frontend.md#timing-contracts)). The loader uses the same walk:
 `ferisc::timing::certify` (and `Harness::load_certified`) refuses a program
 whose paths break its `Contract`, with the path of each violation. The
 steps it counts are the hardware's: `formal/timing.sby`

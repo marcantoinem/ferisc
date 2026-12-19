@@ -347,9 +347,58 @@ A value given at the call is only checked when the function runs:
 `uart::tx(1)` compiles, then panics on the `assert!` of `uart::tx`, and an
 out-of-range delay passed as an argument panics with the offending
 statement. So does a layout that depends on a parameter (a loop count, an
-`if`, `place`, the delay of a jump), on a fragment, or on a constant from
-outside the function; and everything in `code!`, which is built where it is
-written.
+`if`, `place`, the delay of a jump), on a constant or a fragment from
+another file; and everything in `code!`, which is built where it is
+written. The `const`s and `#[fragment]`s of the program's own file are
+followed.
+
+## Timing contracts
+
+A program can say how far apart its pin events must be:
+`timing(steps = [..])` lists the step counts allowed between two events
+(an output or pin-direction write, a side-set change, an input sample), as
+expressions of the parameters, which are `u32` there. The macro builds the
+program for each parameter value its `assert!`s accept (the values a
+`(a..=b).contains(&p)`, `[..].contains(&p)` or `p <= n` names, else a
+range; at most 1,024 sets), walks every path of each one with
+[`timing::intervals`](crate::timing::intervals), and a path whose events are
+too close or too far apart is a compile error at the statement where it
+ends. Here the data bits are one step late:
+
+```rust,compile_fail
+use ferisc::prelude::*;
+
+#[program(out_count = 1, set_count = 1, timing(steps = [steps_per_bit]))]
+fn tx(steps_per_bit: u8) {
+    assert!((2..=33).contains(&steps_per_bit));
+    let hold = steps_per_bit - 2;
+    loop {
+        pull();
+        set(pins, 0).delay(hold);
+        x = 7;
+        for _ in 0..=x {
+            shift_out(pins, 1).delay(hold + 1);
+        }
+        set(pins, 1).delay(hold);
+    }
+}
+```
+
+```text
+error: ferisc program `tx` breaks its timing contract with steps_per_bit = 2:
+       3 steps between events, which the contract does not allow, from
+       `shift_out(pins, 1).delay(hold + 1)` to `shift_out(pins, 1).delay(hold + 1)`
+       (steps = [2], after_wait = [])
+```
+
+The other fields: `after_wait = [..]`, the steps allowed from the end of a
+`wait` to the next event (a sample point after an edge); `data_dependent`,
+when a gap counted by X or Y is part of the protocol; `computed_jump`, when
+the program jumps through `pc` (a jump table). Every build checks the
+contract again, with the values given, so a program the macro could not
+build on its own (a parameter of another type, a value from a function)
+panics when built with values that break it. All the programs of
+`ferisc::programs` declare theirs.
 
 ## State machine setup
 
