@@ -1229,6 +1229,12 @@ fn em4100_rfid_tags() -> TestResult {
         let got = sigrok("em4100", &line.borrow(), 62_500, "em4100:data=0:polarity=active-low", "em4100=tag:rowparity-err:colparity-err");
         let (a, b) = ("Tag: 0100123456", "Tag: A5DEADBEEF");
         assert_eq!(got[..5], [a, a, a, b, b], "{got:?}");
+        // manchester::rx against sigrok on the same line: one list of tags
+        // is a run of the other (the reader locks during the first frame,
+        // sigrok does not annotate the last one).
+        let read: Vec<String> = tags.iter().map(|(v, s)| format!("Tag: {v:02X}{s:08X}")).collect();
+        let (short, long) = if read.len() <= got.len() { (&read, &got) } else { (&got, &read) };
+        assert!(short.len() >= 4 && long.windows(short.len()).any(|w| w == short.as_slice()), "reader {read:?}, sigrok {got:?}");
         // A known frame: version 0x01, serial 0x00123456.
         let f = em4100::frame(0x01, 0x0012_3456);
         assert_eq!(f[9..14], [false, false, false, false, false], "row 0: 0, even parity");

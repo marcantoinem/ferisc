@@ -313,3 +313,96 @@ fn i8080_vs_sigrok_parallel() -> TestResult {
         assert_eq!(got, expected);
     })
 }
+
+#[test]
+fn logic_analyser_trace_vs_sigrok_uart() -> TestResult {
+    use programs::{parallel, uart};
+    // uart::tx (SM0) sends text on GPIO 8, looped back to input GPIO 8;
+    // parallel::capture (SM1) samples that input 8 times a bit. The samples
+    // the chip returns are written as a capture file and sigrok's `uart`
+    // decoder reads the text in them.
+    let text = b"ferisc logic analyser";
+    let (tx, cap) = (uart::tx(16), parallel::capture(1, 2, None));
+    with_chip(|mut h| {
+        h.load_into(0b01, &tx);
+        h.load_into(0b10, &cap);
+        let pins = Pins { out_base: 8, set_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
+        // 16 clocks a step: 256 clocks a bit, a sample every 32 clocks.
+        h.configure(0, &tx, SmSetup { clkdiv: 15, pins });
+        h.configure(1, &cap, SmSetup { clkdiv: 15, pins });
+        h.exec(0, instr!(set(pins, 1)));
+        loopback(&mut h);
+        h.enable(0b11);
+        let mut samples: Vec<u16> = Vec::new();
+        let mut take = |h: &mut Harness<'_>, samples: &mut Vec<u16>| {
+            while h.read(reg::FSTAT) >> 9 & 1 == 0 {
+                let w = h.read(reg::rxf(1));
+                samples.extend((0..32).map(|i| (w >> i & 1) as u16));
+            }
+        };
+        let words: Vec<u32> = text.iter().map(|&b| u32::from(b)).collect();
+        feed(&mut h, 0, &words, |h| take(h, &mut samples));
+        for _ in 0..40 {
+            h.ticks(1000);
+            take(&mut h, &mut samples);
+        }
+        let got = sigrok("capture_uart", &samples, 8 * 9600, "uart:rx=0:baudrate=9600", "uart=rx-data");
+        let expected: Vec<String> = text.iter().map(|b| format!("{b:02X}")).collect();
+        assert_eq!(got, expected);
+    })
+}
+
+#[test]
+fn ssi_vs_sigrok_spi() -> TestResult {
+    use programs::ssi;
+    // The 13-bit Gray code encoder of sensors.rs. sigrok's `spi` decoder
+    // (no chip select, CLK idle high, mode 2) reads DATA on each falling
+    // edge of CLK, MSB first, 14 bits a frame: the first falling edge only
+    // latches the position (DATA still high), the next 13 carry the Gray
+    // code.
+    let program = ssi::read(13, 3);
+    let positions = [0u32, 1, 4095, 8191, 5000, 1234];
+    with_chip(|mut h| {
+        h.load(&program);
+        h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { side_base: 8, in_base: 8, ..Pins::default() } });
+        let (mut clk, mut latched, mut index, mut next) = (false, None::<u32>, 0usize, 0usize);
+        let mut high_since: Option<u64> = None;
+        let list = positions;
+        h.external = Some(Box::new(move |chip, cycle| {
+            let now = out_pin(chip, 0);
+            if clk && !now && latched.is_none() {
+                latched = Some(ssi::binary_to_gray(list[next.min(list.len() - 1)]));
+                next += 1;
+                index = 0;
+            } else if !clk && now && latched.is_some() {
+                index += 1;
+            }
+            high_since = if now { high_since.or(Some(cycle)) } else { None };
+            if index > 13 && high_since.is_some_and(|t| cycle - t > 100) {
+                latched = None;
+            }
+            let data = match latched {
+                None => true,
+                Some(_) if index == 0 => true,
+                Some(g) if index <= 13 => g >> (13 - index) & 1 == 1,
+                Some(_) => false,
+            };
+            drive(chip, 0, data);
+            clk = now;
+        }));
+        let pins = capture(&mut h, vec![output(0), input(0)]);
+        h.enable(1);
+        let mut got = Vec::new();
+        for _ in positions {
+            h.write(reg::txf(0), 0);
+            h.ticks(14 * 12 + 300);
+            got.push(h.read(reg::rxf(0)));
+        }
+        let wire = sigrok("ssi_spi", &pins.borrow(), 1_000_000, "spi:clk=0:miso=1:cpol=1:cpha=0:wordsize=14", "spi=miso-data");
+        let wire: Vec<u32> = wire.iter().map(|w| u32::from_str_radix(w, 16).expect("hex word")).collect();
+        assert!(wire.iter().all(|w| w >> 13 == 1), "DATA high at the latching edge: {wire:?}");
+        let wire: Vec<u32> = wire.iter().map(|w| w & 0x1FFF).collect();
+        assert_eq!(wire, got, "sigrok's words against the program's");
+        assert_eq!(got.iter().map(|&g| ssi::gray_to_binary(g)).collect::<Vec<_>>(), positions);
+    })
+}
