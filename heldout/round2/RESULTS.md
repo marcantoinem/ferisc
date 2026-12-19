@@ -2,6 +2,13 @@
 
 ## The draw
 
+- Sealing: the pool and the rules were pushed in commit
+  `978587cff4bf6aa06a8d405ea9612a18770705d6` (committed 2026-12-19T20:56:47Z,
+  pushed 20:56:49Z) on branch `feat/heldout-2`. The branch was rebased on
+  `master` afterwards, so the same files now sit in a commit with another
+  hash; `pool.txt` and `draw.py` are unchanged (same SHA-256 as in the
+  README).
+
 - Seed: `cd967ebfea5ed70d34bf5d05497a7128a32788bd`, the first commit of
   NixOS/nixpkgs with a committer date at or after 2026-12-19T21:45:00Z
   (committed 21:48:08Z), read from GitHub's commit search at 21:58Z (at
