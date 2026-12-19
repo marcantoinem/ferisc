@@ -21,6 +21,7 @@ mod buses;
 mod debug_probes;
 mod displays;
 mod infrared;
+mod judged;
 mod line_coded;
 mod motion;
 mod pulse_coded;
