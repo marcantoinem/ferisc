@@ -6,8 +6,12 @@ SURFER ?= surfer
 .PHONY: all build test formal waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gl-sdf gl-equiv replay gds gds-check clean
 all: bitstream
 
+# One thread for the Spade compiler: it numbers the modules it generates in the
+# order its threads ask for them, so with several threads every build of the
+# same sources gives another ferisc.sv, and another layout. With one the file
+# is the same byte for byte, for about 0.05 s more.
 build:
-	$(SWIM) build
+	RAYON_NUM_THREADS=1 $(SWIM) build
 
 test: build
 	$(CARGO) test --workspace

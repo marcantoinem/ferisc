@@ -287,12 +287,14 @@ Three problems shaped the flow and may help other entrants:
   recommended dev4 for SRAM designs. CI pins that version with the IR-drop
   report on ([D14](decisions.md#d14-librelane-310dev4-with-the-ir-drop-report-on)).
 
-One more lesson: the Spade compiler numbers internal instances differently
-on each build, so each CI run hardens a slightly different netlist. One run
-had clock tree synthesis leave a FIFO clock gate input unconnected. The SDC
-now carries a structural guard that reconnects any such orphan gate after
-clock tree synthesis and does nothing otherwise; it was validated on the
-very state that failed.
+One more lesson: the Spade compiler numbers internal instances in the order
+its threads ask for them, so each build of the same sources gave a slightly
+different netlist, and each CI run another layout. One run had clock tree
+synthesis leave a FIFO clock gate input unconnected. The SDC now carries a
+structural guard that reconnects any such orphan gate after clock tree
+synthesis and does nothing otherwise; it was validated on the very state that
+failed. The `Makefile` now runs the Spade compiler on one thread, which makes
+the Verilog the same byte for byte on every build.
 
 ## Toolchain
 

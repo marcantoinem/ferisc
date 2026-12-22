@@ -97,7 +97,7 @@ The decisions that changed the chip were ours. Examples:
 | Estimated a 4x4 FIFO crossbar at 250 to 350 cells | the layout run: +927 cells, global routing overflow 1,624 | replaced by a link on the host write bus |
 | Added hold margin on the FIFO bank gates to fix 2 hold violations | the next run: 14 violations | reverted; the 16-word join was dropped |
 | Called the SRAM short a tool artefact from reasoning alone | measurement: same layout, dev4 all connected, dev8 32 shorts; no Metal4 in the SRAM GDS there | claimed only after the measurement; confirmed by Tiny Tapeout |
-| Blamed comment edits in the Spade sources for a changed netlist | rebuilding the same commit twice gave two netlists | the real cause (unstable instance numbering) is documented, and the flow carries a guard for its effect |
+| Blamed comment edits in the Spade sources for a changed netlist | rebuilding the same commit twice gave two netlists | the real cause (instance numbers that depend on thread order) is documented, the Spade compiler now runs on one thread, and the flow carries a guard for the effect |
 | Its first clock gate guard misread the netlist after clock tree synthesis | replaying the failed CI state | guard fixed and validated on that state |
 | Documented that `jmp x--` decrements a register of 0, that host writes land within 4 clocks, that `IMEM_PAGE[3]` is ignored | a whole-chip test and the proofs | documents fixed to match the RTL |
 | Trusted tests after a failed Verilator build | the test framework had silently reused the previous build | build directory cleaned after every RTL change |
