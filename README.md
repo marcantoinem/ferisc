@@ -86,8 +86,8 @@ machines the program takes and what it is tested against.
 | --- | --- | --- |
 | [Getting started](docs/getting-started.md): tools, tests, a first program | [Instruction set](docs/isa.md) | [Architecture](docs/architecture.md) |
 | [Writing programs in Rust](docs/frontend.md) | [Host interface and registers](docs/host-interface.md) | [Design decisions](docs/decisions.md) |
+| [On the demo board](docs/demo-board.md): the RP2350 host | [Tiny Tapeout datasheet](docs/info.md) | [Physical design](docs/physical-design.md) |
 | [Protocol programs](docs/programs.md) | [Line coder](docs/line-coder.md) | [Verification](docs/verification.md) |
-| | [Tiny Tapeout datasheet](docs/info.md) | [Physical design](docs/physical-design.md) |
 | | | [Competition write-up](docs/writeup.md) · [Use of AI](docs/ai-statement.md) |
 
 ## Quick start
@@ -97,6 +97,7 @@ nix develop .#sim  # Spade, Verilator, Icarus, cocotb, sigrok, SymbiYosys, Rust
 make test          # all Rust tests, the whole-chip ones included
 make formal        # the SymbiYosys proofs
 make tt-test       # cocotb on the Tiny Tapeout top level (Icarus)
+make host-test     # the MicroPython host of the demo board against the RTL
 make tt-lockstep   # latch memories against flop memories, cycle by cycle
 make tt-sources    # compile Spade and export src/ferisc.sv for Tiny Tapeout
 make replay        # every claim of the docs replayed, one line of result each
@@ -125,10 +126,11 @@ the formal equivalence of a routed netlist, `RUN_DIR=<hardening run>` its SDF si
 | `librelane_plugin_sram_pdn.py`, `odb_stripes.py` | Power stripes over the SRAMs, from the [Tiny Tapeout SRAM example](https://github.com/TinyTapeout/ttihp-cmos5l-sram-example), unchanged |
 | `crates/ferisc` | Host side: Rust frontend (`#[ferisc::program]`), the protocol programs, text assembler |
 | `crates/ferisc-core`, `crates/ferisc-macros` | Instruction set and configuration types; the frontend's macros |
+| `host/` | MicroPython driver and first test for the RP2350 of the demo board |
 | `src/harness.rs` | The host as a test harness: SPI transactions on the simulated chip |
 | `tests/` | Whole-chip tests (`tests/protocols/` has one module per protocol family) |
 | `formal/` | SymbiYosys proofs and the mutation testing results |
-| `test/`, `test/lockstep/` | cocotb test (RTL and gate level), lockstep comparisons |
+| `test/`, `test/host/`, `test/lockstep/` | cocotb test (RTL and gate level), test of `host/`, lockstep comparisons |
 
 ## Building the layout
 

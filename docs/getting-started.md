@@ -146,7 +146,8 @@ shell, `nix develop`) the trace a test of `tests/integration.rs` writes to
 
 On the Tiny Tapeout demo board the RP2350 is the host: it drives the SPI
 pins (SCK `ui[0]`, CS `ui[1]`, MOSI `ui[2]`, MISO `uo[7]`) and sends the
-same transactions. [host-interface.md](host-interface.md#worked-example-a-115200-baud-uart)
+same transactions. `host/` has a MicroPython driver for it and a first test,
+[demo-board.md](demo-board.md) how to run them. [host-interface.md](host-interface.md#worked-example-a-115200-baud-uart)
 lists the bytes for a UART like the one above, command by command, and
 `test/test.py` is a small host in Python (cocotb) that loads a program and
 runs an instruction through the pins alone; it also runs against the
@@ -156,6 +157,7 @@ gate-level netlist.
 
 | To... | Read |
 | --- | --- |
+| run it on the demo board | [demo-board.md](demo-board.md) |
 | see what the chip is made of | [architecture.md](architecture.md) |
 | write more complex programs | [frontend.md](frontend.md), [programs.md](programs.md#patterns) |
 | look up an instruction or a register | [isa.md](isa.md), [host-interface.md](host-interface.md) |

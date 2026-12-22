@@ -3,7 +3,7 @@ VIVADO ?= vivado
 CARGO ?= cargo
 SURFER ?= surfer
 
-.PHONY: all build test formal waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gl-sdf gl-equiv replay gds gds-check clean
+.PHONY: all build test host-test formal waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gl-sdf gl-equiv replay gds gds-check clean
 all: bitstream
 
 # One thread for the Spade compiler: it numbers the modules it generates in the
@@ -21,6 +21,10 @@ tt-sources: build
 
 tt-test: tt-sources
 	$(MAKE) -C test
+
+# The MicroPython host of the demo board (host/) against the RTL.
+host-test: tt-sources
+	$(MAKE) -C test/host
 
 tt-lockstep: tt-sources
 	$(MAKE) -C test/lockstep

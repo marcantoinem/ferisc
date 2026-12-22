@@ -17,9 +17,11 @@ gds_render.png
 pdk/
 __pycache__/
 test/sim_build/
+test/host/sim_build/
 test/lockstep/build*/
 test/sdf/build*/
 test/results.xml
+test/host/results.xml
 test/tb.fst
 test/tb.vcd
 test/gate_level_netlist.v

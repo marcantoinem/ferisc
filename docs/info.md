@@ -214,6 +214,8 @@ After reset every state machine is disabled with `CLKDIV = 0`,
    inputs.
 2. From the RP2350, use SPI mode 0 on `ui[0]` (SCK), `ui[1]` (CS),
    `ui[2]` (MOSI) and `uo[7]` (MISO), at any SCK up to the system clock.
+   `host/` in the repository has a MicroPython driver; its `demo.main()`
+   does the steps below and a UART loopback.
 3. Read `ID`: send `0x26` and a dummy byte, then clock 32 bits. MISO
    returns `0x4652000B`.
 4. Load a 115,200 baud UART transmitter on SM0, with TX on GPIO 8
@@ -279,6 +281,8 @@ The full documentation is in the repository:
 
 - [getting-started.md](https://github.com/marcantoinem/ferisc/blob/master/docs/getting-started.md):
   from a clone to a program on the simulated chip;
+- [demo-board.md](https://github.com/marcantoinem/ferisc/blob/master/docs/demo-board.md):
+  the MicroPython host for the RP2350;
 - [architecture.md](https://github.com/marcantoinem/ferisc/blob/master/docs/architecture.md):
   the parts of the chip, the pins, the timing;
 - [isa.md](https://github.com/marcantoinem/ferisc/blob/master/docs/isa.md) and

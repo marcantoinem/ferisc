@@ -13,8 +13,9 @@ path.
 - [FIFOs](#fifos), [FIFO link](#fifo-link) and [forced instructions](#forced-instructions-exec)
 - [Typical host sequence](#typical-host-sequence), with a [worked example](#worked-example-a-115200-baud-uart)
 
+`host/ferisc.py` (MicroPython, for the demo board: [demo-board.md](demo-board.md)),
 `src/harness.rs` (Rust, used by every whole-chip test) and `test/test.py`
-(Python, cocotb) are two complete host implementations to read alongside
+(Python, cocotb) are three complete host implementations to read alongside
 this page.
 
 ## Transactions
@@ -57,7 +58,8 @@ transaction.
 - MISO and its lanes change after a rising edge of SCK and keep their value
   until the next one: the host samples them at the next rising edge, as it
   would in mode 0 with a slow device, or later by the delay of the pads and
-  the board when SCK is fast. They are 0 during the command and the dummy
+  the board when SCK is fast. A bit-banged host must read MISO before it
+  raises SCK, not after. They are 0 during the command and the dummy
   cycles.
 - SCK is at most as fast as the system clock, and idles low.
 - CS high resets the port, without a clock. Between two transactions it

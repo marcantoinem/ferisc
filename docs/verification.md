@@ -21,6 +21,7 @@ short version:
 | ...and in simulation | gate-level lockstep: 16 seeds, 3,063,237 cycles, 0 mismatch, 0 X (v122) | tested | `make gl-lockstep` |
 | ...with its real delays, at every corner | the final netlist with the SDF of the slow, typical and fast corners at 60 MHz (every cell and wire delay annotated): cocotb 2/2 and a transaction-level lockstep against the RTL (454 transactions, ~41k reply bits, every pad sequence) at each corner, 0 mismatch, 0 X; the slow corner at 100 MHz and one critical path at twice its delay both fail | tested | `make gl-sdf`, [test/sdf/results.md](../test/sdf/results.md) |
 | The netlist answers on the Tiny Tapeout pins | cocotb on the RTL and on the gate-level netlist | tested | `test/test.py` |
+| The host of the demo board drives the chip | the MicroPython files of `host/`, unchanged, on the RTL, through a model of the RP2350's PIO; not yet on a board | tested | `make host-test`, [demo-board.md](demo-board.md#how-it-is-tested) |
 | The layout is manufacturable and meets timing | DRC, LVS, antenna, STA at 3 corners, IR drop, Tiny Tapeout precheck: all clean | signed off | [physical-design.md](physical-design.md) |
 | It works on silicon | no chip yet | not done | |
 
@@ -290,7 +291,7 @@ speeds, loads a program, reads it back and runs an instruction through
 
 | Job | Runs |
 | --- | --- |
-| `test` | `make test`, `make tt-test`, `make tt-lockstep`, `make formal` |
+| `test` | `make test`, `make tt-test`, `make host-test`, `make tt-lockstep`, `make formal` |
 | `gds` | the Tiny Tapeout action with LibreLane 3.1.0.dev4 ([physical-design.md](physical-design.md)) |
 | `gl_test` | cocotb on the netlist, then the gate-level lockstep (8 seeds) |
 | `precheck` | Tiny Tapeout precheck (IHP DRC in deep mode) |

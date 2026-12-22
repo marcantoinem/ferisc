@@ -8,6 +8,7 @@ extern crate self as ferisc;
 
 pub mod asm;
 pub mod builtins;
+pub mod micropython;
 pub mod programs;
 
 pub use ferisc_core::{BuildError, Builder, Fragment, Label, Program, Value, builder, config, isa, timing};
