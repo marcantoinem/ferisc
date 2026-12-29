@@ -660,7 +660,8 @@ mod h_kansas_city;
 fn handin_kansas_city() {
     let v = kansas_city::judge(&entry!(h_kansas_city));
     println!("verdict kansas_city: {v:?}");
-    assert_eq!(v, Ok(()));
+    // Failed as handed in (RESULTS.md); see corrected_kansas_city.
+    assert!(v.is_err());
 }
 #[path = "../heldout/round3/handin/mfm.rs"]
 #[allow(dead_code)]
@@ -723,7 +724,8 @@ mod h_lanc;
 fn handin_lanc() {
     let v = lanc::judge(&entry!(h_lanc));
     println!("verdict lanc: {v:?}");
-    assert_eq!(v, Ok(()));
+    // Failed as handed in (RESULTS.md); see corrected_lanc.
+    assert!(v.is_err());
 }
 #[path = "../heldout/round3/handin/c64_tape.rs"]
 #[allow(dead_code)]
@@ -759,7 +761,8 @@ mod h_sle44xx;
 fn handin_sle44xx() {
     let v = sle44xx::judge(&entry!(h_sle44xx), sle44xx::Host { atr: h_sle44xx::atr, read_main: h_sle44xx::read_main, read_protection: h_sle44xx::read_protection, bytes: h_sle44xx::bytes });
     println!("verdict sle44xx: {v:?}");
-    assert_eq!(v, Ok(()));
+    // Failed as handed in (RESULTS.md); see corrected_sle44xx.
+    assert!(v.is_err());
 }
 #[path = "../heldout/round3/handin/unio.rs"]
 #[allow(dead_code)]
@@ -777,7 +780,8 @@ mod h_cjtag;
 fn handin_cjtag() {
     let v = cjtag::judge(&entry!(h_cjtag), cjtag::Host { activate: h_cjtag::activate, scan: h_cjtag::scan, tdo: h_cjtag::tdo });
     println!("verdict cjtag: {v:?}");
-    assert_eq!(v, Ok(()));
+    // Failed as handed in (RESULTS.md); see corrected_cjtag.
+    assert!(v.is_err());
 }
 #[path = "../heldout/round3/handin/updi.rs"]
 #[allow(dead_code)]
@@ -795,5 +799,44 @@ mod h_adb;
 fn handin_adb() {
     let v = adb::judge(&entry!(h_adb), adb::Host { talk: h_adb::talk, listen: h_adb::listen, answer: h_adb::answer });
     println!("verdict adb: {v:?}");
+    assert_eq!(v, Ok(()));
+}
+
+// Hand-ins corrected by their authors with the judge's message in hand
+// (heldout/round3/handin/corrected/), listed as corrected in RESULTS.md.
+#[path = "../heldout/round3/handin/corrected/kansas_city.rs"]
+#[allow(dead_code)]
+mod c_kansas_city;
+#[test]
+fn corrected_kansas_city() {
+    let v = kansas_city::judge(&entry!(c_kansas_city));
+    println!("verdict kansas_city (corrected): {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/corrected/lanc.rs"]
+#[allow(dead_code)]
+mod c_lanc;
+#[test]
+fn corrected_lanc() {
+    let v = lanc::judge(&entry!(c_lanc));
+    println!("verdict lanc (corrected): {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/corrected/cjtag.rs"]
+#[allow(dead_code)]
+mod c_cjtag;
+#[test]
+fn corrected_cjtag() {
+    let v = cjtag::judge(&entry!(c_cjtag), cjtag::Host { activate: c_cjtag::activate, scan: c_cjtag::scan, tdo: c_cjtag::tdo });
+    println!("verdict cjtag (corrected): {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/corrected/sle44xx.rs"]
+#[allow(dead_code)]
+mod c_sle44xx;
+#[test]
+fn corrected_sle44xx() {
+    let v = sle44xx::judge(&entry!(c_sle44xx), sle44xx::Host { atr: c_sle44xx::atr, read_main: c_sle44xx::read_main, read_protection: c_sle44xx::read_protection, bytes: c_sle44xx::bytes });
+    println!("verdict sle44xx (corrected): {v:?}");
     assert_eq!(v, Ok(()));
 }

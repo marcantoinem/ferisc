@@ -226,8 +226,11 @@ pub fn judge(entry: &Entry, host: Host) -> Verdict {
             line_prev = !(host_low || target_low);
             chip.uio_in = (chip.uio_in & !1) | u8::from(line_prev);
         }));
-        start(h, entry);
+        // Corrected after the first run: the recording starts before the
+        // program is loaded, so that sigrok sees TCKC rise before the escape
+        // even when init() already takes TCKC high.
         let lines = capture(h, vec![output(0), Box::new(|chip: &Chip<'_>| chip.uio_in & 1 == 1)]);
+        start(h, entry);
         h.ticks(5 * US);
         serve(h, &(host.activate)(), 50 * US);
         let mut got = Vec::new();

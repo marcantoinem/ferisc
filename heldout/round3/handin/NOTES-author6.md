@@ -80,3 +80,19 @@ carries a timing contract equal to the interval set the checker computes.
   completion (assumed yes, per the Sensirion datasheet).
 - TASKS.md (unio): "standby pulse: high for at least 600 us" does not say
   from when (after the last transaction, or a fresh low-to-high edge).
+
+## Correction (sle44xx)
+
+- What was wrong: the stop condition sat inside the 24th CLK pulse (I/O low
+  at the rising edge, released while CLK was still high). The judge's sigrok
+  decoder only counts a command bit once its CLK pulse is complete (falling
+  edge), so it saw 23 bits and decoded "Command: 30 f0" instead of the
+  3-byte "read main memory, addr f0". From then on it was out of step: it
+  took the protection-read command and its data as more "Outgoing" bytes.
+  (The card model itself answered correctly: the 16 main-memory bytes were
+  right.)
+- Change: bit 24 (data bit 7, still 0) now gets a full CLK pulse of its own;
+  I/O stays low across the falling edge, and the stop is made on a separate
+  25th CLK pulse (CLK rises with I/O low, I/O released while CLK is high,
+  CLK falls), as real SLE 4442 readers do. All halves are still 16 us; the
+  read phase, word formats and host functions are unchanged.

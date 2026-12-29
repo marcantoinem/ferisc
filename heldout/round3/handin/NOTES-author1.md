@@ -67,3 +67,18 @@
 - docs/architecture.md: says outputs reset to 0, but not what a task should do
   about active-low outputs between reset and `init()` (uo pins cannot be
   released, only driven).
+
+## Correction (kansas_city)
+- Wrong: the bits were half as long as the sheet asks. "8 cycles of 2400 Hz"
+  is 16 halves, not 8, and "4 cycles of 1200 Hz" is 8 halves, not 4; the
+  hand-in sent 8 x 25 and 4 x 50 steps (1666.7 us, 600 baud), so a 300-baud
+  bit window of the judge's demodulator held two of the hand-in's bits and
+  mixed both tones ("a bit mixes 1200 and 2400 Hz at 40133.83 us").
+- Changed: each bit is now 400 steps (3333.3 us): a 1 is 8 cycles of
+  25+25 steps, a 0 is 4 cycles of 50+50, written as a `jmp x--` loop (X set
+  to 6 or 2 after the bit is tested, X is free once `jmp !x` has branched)
+  plus one unrolled last cycle, so the program stays in page 0 (33 words).
+  The extra `set x` makes the inter-bit overhead 13 steps, taken from the
+  last low half (`set pins, 0 [10]` + `jmp`, and `set pins, 0 [31]` +
+  `nop [4]`); every half is still exactly 25 or 50 steps, and CLKDIV, pins,
+  init, the frame logic and the word format (byte in bits 7:0) are unchanged.

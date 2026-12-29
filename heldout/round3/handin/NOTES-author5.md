@@ -56,3 +56,8 @@ All three hand-ins build with `cargo build --offline`, and their timing contract
 - TASKS.md (cjtag): "release TMSC from the falling edge": it is unclear whether the release must happen on the same clock as the edge or may come shortly after. It also does not say whether TCKC may stay high (stopped) between scans, or whether TMSC must be released at idle.
 - TASKS.md (j1850_pwm): it is unclear whether the 72 us passive gap is counted from the end of the last bit time or from the end of the last active phase.
 - docs/architecture.md: "Pin writes become visible on the pads one system clock after the step" and the 2-flop input synchroniser are documented. Whether the GPIO 0-7 input (the pad, reading back a driven value) goes through the same synchroniser is only implied by "the general inputs".
+
+## Correction (cjtag)
+
+- What was wrong: in a TDO cycle the program released TMSC one step (100 ns) after the falling edge of TCKC that starts the cycle (`nop side 0`, then `set pindirs, 0`). When the preceding TMS bit was 0, the probe was still driving TMSC low for those 100 ns of the TDO bit, which the judge reported ("the probe drives TMSC at 108.73 us during a TDO bit"; the first TDO bit after a TMS = 0 cycle). This was the hand-over choice listed above as uncertain.
+- What I changed (handin/src/cjtag.rs only): the TDO cycle now starts with `set(pindirs, 0).side(0).delay(5)`, so TMSC is released on the same step, and so the same system clock, as the falling edge; sampling stays at step 6 and every TCKC half stays 700 ns. The probe still drives the next nTDI bit one step after the falling edge that ends the TDO cycle. Word formats, CLKDIV, pins(), init() and the host functions are unchanged; `cargo build --offline` passes.
