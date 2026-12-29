@@ -480,3 +480,28 @@ mod broken_adns5020 {
     }
 }
 judged!(judge_adns5020, adns5020::judge, ref_adns5020, [("2.5 us turnaround", broken_adns5020::short_turnaround), ("3 MHz SCLK", broken_adns5020::fast)]);
+
+#[path = "heldout3/sle44xx.rs"]
+mod sle44xx;
+#[path = "heldout3/reference/sle44xx.rs"]
+mod ref_sle44xx;
+#[test]
+fn judge_sle44xx() {
+    use ref_sle44xx as r;
+    let host = || sle44xx::Host { atr: r::atr, read_main: r::read_main, read_protection: r::read_protection, bytes: r::bytes };
+    assert_eq!(sle44xx::judge(&entry!(ref_sle44xx), host()), Ok(()));
+    mod fast {
+        pub use crate::ref_sle44xx::{init, pins, program};
+        pub const CLKDIV: u32 = 299;
+    }
+    let v = sle44xx::judge(&entry!(fast), host());
+    println!("5 us CLK halves: {v:?}");
+    assert!(v.is_err());
+    let v = sle44xx::judge(&entry!(ref_sle44xx), sle44xx::Host { read_main: |a| {
+        let mut w = r::read_main(a);
+        w[1] -= 1;
+        w
+    }, ..host() });
+    println!("no final pulse: {v:?}");
+    assert!(v.is_err());
+}
