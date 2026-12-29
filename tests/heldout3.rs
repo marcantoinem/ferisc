@@ -1,0 +1,284 @@
+//! Held-out round 3 (heldout/round3/README.md): the judges. Each judge runs
+//! a program on the whole chip (state machine 0, alone, at 60 MHz), serves
+//! its FIFOs through the SPI port and reads the recorded pins with a sigrok
+//! decoder or a device model with timing limits. It returns the verdict
+//! instead of panicking, so the same judge scores the reference, its broken
+//! copies and the authors' hand-ins.
+
+use ferisc::config::Pins;
+use ferisc::{instr, programs};
+use ferisc_test::Chip;
+use ferisc_test::harness::{Harness, SmSetup, reg};
+use marlin::spade::prelude::*;
+use std::cell::RefCell;
+use std::path::Path;
+use std::process::Command;
+use std::rc::Rc;
+
+type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+fn with_chip(f: impl FnOnce(Harness<'_>)) -> TestResult {
+    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
+    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
+    f(Harness::new(chip));
+    Ok(())
+}
+
+fn out_pin(chip: &Chip<'_>, n: u8) -> bool {
+    chip.uo_out >> n & 1 == 1
+}
+
+/// Queues `words` on TX FIFO `sm`, waiting while it is full; `idle` runs
+/// after each word and on every wait.
+fn feed(h: &mut Harness<'_>, sm: u8, words: &[u32], mut idle: impl FnMut(&mut Harness<'_>)) {
+    for &w in words {
+        while h.read(reg::FSTAT) >> (16 + sm) & 1 == 1 {
+            h.ticks(20);
+            idle(h);
+        }
+        h.write(reg::txf(sm), w);
+        idle(h);
+    }
+}
+
+/// Moves every word of RX FIFO `sm` into `into`.
+fn drain(h: &mut Harness<'_>, sm: u8, into: &mut Vec<u32>) {
+    while h.read(reg::FSTAT) >> (8 + sm) & 1 == 0 {
+        into.push(h.read(reg::rxf(sm)));
+    }
+}
+
+type Probe = Box<dyn Fn(&Chip<'_>) -> bool>;
+
+/// Output GPIO `8 + n`.
+fn output(n: u8) -> Probe {
+    Box::new(move |chip| out_pin(chip, n))
+}
+
+/// Bidirectional GPIO `n` (0 to 7) as seen on the pad: the chip's level
+/// when it drives it, else what the device models put on `uio_in`.
+fn pad(n: u8) -> Probe {
+    Box::new(move |chip| {
+        if chip.uio_oe >> n & 1 == 1 {
+            chip.uio_out >> n & 1 == 1
+        } else {
+            chip.uio_in >> n & 1 == 1
+        }
+    })
+}
+
+/// Records `probes` (sigrok channels 0 up, at most 16) after every rising
+/// edge.
+fn capture(h: &mut Harness<'_>, probes: Vec<Probe>) -> Rc<RefCell<Vec<u16>>> {
+    let samples = Rc::new(RefCell::new(Vec::new()));
+    let sink = samples.clone();
+    h.monitor = Some(Box::new(move |chip, _| {
+        let word = probes.iter().enumerate().fold(0u16, |b, (i, p)| b | u16::from(p(chip)) << i);
+        sink.borrow_mut().push(word);
+    }));
+    samples
+}
+
+/// Runs `sigrok-cli` on a capture with the decoder stack `decoders` and
+/// returns the text of the annotations `annotations` selects, in order.
+fn sigrok(name: &str, samples: &[u16], samplerate: u64, decoders: &str, annotations: &str) -> Vec<String> {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("sigrok");
+    std::fs::create_dir_all(&dir).expect("capture directory");
+    let file = dir.join(format!("{name}.bin"));
+    let bytes: Vec<u8> = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
+    std::fs::write(&file, bytes).expect("capture file");
+    let input = format!("binary:numchannels=16:samplerate={samplerate}");
+    let out = Command::new("sigrok-cli")
+        .args(["-I", &input, "-i"])
+        .arg(&file)
+        .args(["-P", decoders, "-A", annotations])
+        .output()
+        .expect("sigrok-cli: run the tests in `nix develop .#sim`");
+    assert!(out.status.success(), "sigrok-cli: {}", String::from_utf8_lossy(&out.stderr));
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(!err.contains("Traceback"), "the decoder failed: {err}");
+    let text = String::from_utf8(out.stdout).expect("UTF-8 annotations");
+    if std::env::var_os("SIGROK_SHOW").is_some() {
+        println!("{name}:\n{text}");
+    }
+    text.lines().map(|l| l.split_once(": ").map_or(l, |x| x.1).to_string()).collect()
+}
+
+fn drive(chip: &mut Chip<'_>, n: u8, level: bool) {
+    let bit = 1 << (3 + n);
+    chip.ui_in = if level { chip.ui_in | bit } else { chip.ui_in & !bit };
+}
+
+/// Input GPIO `8 + n`, as the chip sees it.
+fn input(n: u8) -> Probe {
+    Box::new(move |chip| chip.ui_in >> (3 + n) & 1 == 1)
+}
+
+/// What every hand-in gives (heldout/round3/TASKS.md): the program, its
+/// pins, the `CLKDIV` register and the instructions to run by `EXEC` first.
+struct Entry {
+    program: ferisc::Program,
+    clkdiv: u32,
+    pins: Pins,
+    init: Vec<u16>,
+}
+
+macro_rules! entry {
+    ($m:path) => {{
+        use $m as m;
+        Entry { program: m::program(), clkdiv: m::CLKDIV, pins: m::pins(), init: m::init() }
+    }};
+}
+
+/// Loads `entry` on state machine 0 as the task sheets say: configure, the
+/// `CLKDIV` value, the `EXEC` instructions, then enable.
+fn start(h: &mut Harness<'_>, entry: &Entry) {
+    h.load(&entry.program);
+    h.configure(0, &entry.program, SmSetup { clkdiv: 0, pins: entry.pins });
+    h.write(reg::clkdiv(0), entry.clkdiv);
+    for &i in &entry.init {
+        h.exec(0, i);
+    }
+    h.enable(1);
+}
+
+type Verdict = Result<(), String>;
+
+/// Fails the verdict with `what` unless `ok`.
+fn check(ok: bool, what: impl FnOnce() -> String) -> Verdict {
+    if ok { Ok(()) } else { Err(what()) }
+}
+
+/// System clocks per microsecond.
+const US: usize = 60;
+
+/// The level changes of channel `ch` in a capture: (sample, new level),
+/// with the level at sample 0 first.
+fn edges(samples: &[u16], ch: u8) -> Vec<(usize, bool)> {
+    let mut out = Vec::new();
+    let mut last = None;
+    for (i, &s) in samples.iter().enumerate() {
+        let v = s >> ch & 1 == 1;
+        if last != Some(v) {
+            out.push((i, v));
+            last = Some(v);
+        }
+    }
+    out
+}
+
+fn level(samples: &[u16], t: usize, ch: u8) -> bool {
+    samples[t.min(samples.len() - 1)] >> ch & 1 == 1
+}
+
+/// `t` clocks as microseconds, for messages.
+fn us(t: usize) -> String {
+    format!("{:.2} us", t as f64 / US as f64)
+}
+
+/// Runs `words` through the chip: feeds them, drains RX into the result,
+/// then runs `tail` more clocks. Stops early once `rx_count` words came back
+/// and the FIFO is fed (if `rx_count` is given).
+fn serve(h: &mut Harness<'_>, words: &[u32], tail: usize) -> Vec<u32> {
+    let mut rx = Vec::new();
+    feed(h, 0, words, |h| drain(h, 0, &mut rx));
+    let mut left = tail;
+    while left > 0 {
+        let n = left.min(2000);
+        h.ticks(n);
+        left -= n;
+        drain(h, 0, &mut rx);
+    }
+    rx
+}
+
+#[path = "heldout3/rgb_led_spi.rs"]
+mod rgb_led_spi;
+
+#[path = "heldout3/reference/rgb_led_spi.rs"]
+mod ref_rgb_led_spi;
+
+/// Broken copies of the references: the judge must refuse each.
+mod broken {
+    pub mod rgb_short_latch {
+        pub use crate::ref_rgb_led_spi::{CLKDIV, init, pins};
+        pub fn program() -> ferisc::Program {
+            crate::ref_rgb_led_spi::ws2801(7)
+        }
+    }
+    pub mod rgb_fast_clock {
+        pub use crate::ref_rgb_led_spi::{init, pins, program};
+        pub const CLKDIV: u32 = 6;
+    }
+}
+
+#[test]
+fn judge_rgb_led_spi() {
+    assert_eq!(rgb_led_spi::judge(&entry!(ref_rgb_led_spi)), Ok(()));
+    for (name, e) in [("short latch", entry!(broken::rgb_short_latch)), ("fast clock", entry!(broken::rgb_fast_clock))] {
+        let v = rgb_led_spi::judge(&e);
+        println!("{name}: {v:?}");
+        assert!(v.is_err(), "{name} accepted");
+    }
+}
+
+/// The judge test of one protocol: the reference passes, every broken copy
+/// fails.
+macro_rules! judged {
+    ($test:ident, $judge:path, $reference:path, [$(($name:literal, $bad:path)),* $(,)?]) => {
+        #[test]
+        fn $test() {
+            assert_eq!($judge(&entry!($reference)), Ok(()));
+            $(
+                let v = $judge(&entry!($bad));
+                println!("{}: {v:?}", $name);
+                assert!(v.is_err(), "{} accepted", $name);
+            )*
+        }
+    };
+}
+
+/// Runs a judge body on a fresh chip and returns its verdict.
+fn run(body: impl FnOnce(&mut Harness<'_>) -> Verdict) -> Verdict {
+    let mut verdict = Err("the judge did not run".to_string());
+    with_chip(|mut h| verdict = body(&mut h)).map_err(|e| e.to_string())?;
+    verdict
+}
+
+#[path = "heldout3/seven_segment.rs"]
+mod seven_segment;
+#[path = "heldout3/reference/seven_segment.rs"]
+mod ref_seven_segment;
+mod broken_seven_segment {
+    pub mod no_blank {
+        pub use crate::ref_seven_segment::{CLKDIV, init, pins};
+        pub fn program() -> ferisc::Program {
+            crate::ref_seven_segment::mux(5, 99)
+        }
+    }
+    pub mod slow {
+        pub use crate::ref_seven_segment::{CLKDIV, init, pins};
+        pub fn program() -> ferisc::Program {
+            crate::ref_seven_segment::mux(1, 109)
+        }
+    }
+}
+judged!(judge_seven_segment, seven_segment::judge, ref_seven_segment, [("70 us blanking", broken_seven_segment::no_blank), ("1.1 ms digits", broken_seven_segment::slow)]);
+
+#[path = "heldout3/kansas_city.rs"]
+mod kansas_city;
+#[path = "heldout3/reference/kansas_city.rs"]
+mod ref_kansas_city;
+mod broken_kansas_city {
+    pub mod one_stop {
+        pub use crate::ref_kansas_city::{CLKDIV, init, pins};
+        pub fn program() -> ferisc::Program {
+            crate::ref_kansas_city::kcs(1)
+        }
+    }
+    pub mod off_frequency {
+        pub use crate::ref_kansas_city::{init, pins, program};
+        pub const CLKDIV: u32 = 395;
+    }
+}
+judged!(judge_kansas_city, kansas_city::judge, ref_kansas_city, [("one stop bit", broken_kansas_city::one_stop), ("1.4 % slow", broken_kansas_city::off_frequency)]);
