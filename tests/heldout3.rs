@@ -303,3 +303,25 @@ fn judge_c64_tape() {
     println!("3 % slow: {v:?}");
     assert!(v.is_err());
 }
+
+#[path = "heldout3/j1850_pwm.rs"]
+mod j1850_pwm;
+#[path = "heldout3/reference/j1850_pwm.rs"]
+mod ref_j1850_pwm;
+#[test]
+fn judge_j1850_pwm() {
+    assert_eq!(j1850_pwm::judge(&entry!(ref_j1850_pwm), ref_j1850_pwm::frame), Ok(()));
+    let v = j1850_pwm::judge(&entry!(ref_j1850_pwm), |b| ref_j1850_pwm::frame_with(b, false));
+    println!("bad CRC: {v:?}");
+    assert!(v.is_err());
+    mod slow {
+        pub use crate::ref_j1850_pwm::{init, pins};
+        pub const CLKDIV: u32 = 59;
+        pub fn program() -> ferisc::Program {
+            crate::ref_j1850_pwm::pwm(9)
+        }
+    }
+    let v = j1850_pwm::judge(&entry!(slow), ref_j1850_pwm::frame);
+    println!("9 us units: {v:?}");
+    assert!(v.is_err());
+}
