@@ -381,6 +381,8 @@ Pin: SCIO on GPIO 0, open drain with a pull-up.
   address high byte, address low byte, then the data bytes, which the slave
   sends (release the line for their 8 bits) and you acknowledge: MAK = 1
   after each but the last, MAK = 0 after the last.
-- Host word: bits 15:0 the start address, bits 23:16 the number of bytes to
-  read (1 to 16). RX word for each byte read: bits 7:0 the byte, bit 8 = 1
-  if any SAK of the transaction was missing.
+- Host functions: `read(address: u16, count: u8) -> Vec<u32>`, the words of
+  one read of `count` bytes (1 to 16) from `address`; and `bytes(rx: &[u32])
+  -> Option<Vec<u8>>`, the bytes of that read from its RX words, or `None` if
+  any SAK of the transaction was missing. Word formats are yours; the judge
+  gives `bytes` all the RX words of one read once it is over.

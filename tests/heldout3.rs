@@ -505,3 +505,24 @@ fn judge_sle44xx() {
     println!("no final pulse: {v:?}");
     assert!(v.is_err());
 }
+
+#[path = "heldout3/unio.rs"]
+mod unio;
+#[path = "heldout3/reference/unio.rs"]
+mod ref_unio;
+#[test]
+fn judge_unio() {
+    use ref_unio as r;
+    let host = || unio::Host { read: r::read, bytes: r::bytes };
+    assert_eq!(unio::judge(&entry!(ref_unio), host()), Ok(()));
+    mod slow {
+        pub use crate::ref_unio::{init, pins, program};
+        pub const CLKDIV: u32 = 159;
+    }
+    let v = unio::judge(&entry!(slow), host());
+    println!("6.7 % slow: {v:?}");
+    assert!(v.is_err());
+    let v = unio::judge(&entry!(ref_unio), unio::Host { bytes: |rx| Some(r::bytes(rx).unwrap_or_default()), ..host() });
+    println!("ignores SAK: {v:?}");
+    assert!(v.is_err());
+}
