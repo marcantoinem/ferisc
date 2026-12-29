@@ -31,8 +31,9 @@ own.
 
 - The chip runs at 60 MHz. Your program is loaded alone on state machine 0;
   the other three state machines are off. The host configures state machine
-  0 with your program's settings (`Program::registers`), your `pins()` and
-  your `CLKDIV`, runs `init()` through `EXEC`, then enables it.
+  0 with your program's settings (`Program::registers`) and your `pins()`,
+  runs `init()` through `EXEC` (at full speed), writes your `CLKDIV`, then
+  enables it.
 - The host then queues the words your host functions build into TX FIFO 0,
   each as soon as the FIFO has room, and reads RX FIFO 0 whenever it holds
   something. The host talks to the chip over SPI: each access takes a few

@@ -131,14 +131,16 @@ macro_rules! entry {
 }
 
 /// Loads `entry` on state machine 0 as the task sheets say: configure, the
-/// `CLKDIV` value, the `EXEC` instructions, then enable.
+/// `EXEC` instructions, the `CLKDIV` value, then enable.
 fn start(h: &mut Harness<'_>, entry: &Entry) {
     h.load(&entry.program);
     h.configure(0, &entry.program, SmSetup { clkdiv: 0, pins: entry.pins });
-    h.write(reg::clkdiv(0), entry.clkdiv);
+    // EXEC at full speed: with a slow divider an instruction waits for the
+    // next step, and the next EXEC write would replace it.
     for &i in &entry.init {
         h.exec(0, i);
     }
+    h.write(reg::clkdiv(0), entry.clkdiv);
     h.enable(1);
 }
 
@@ -282,3 +284,22 @@ mod broken_kansas_city {
     }
 }
 judged!(judge_kansas_city, kansas_city::judge, ref_kansas_city, [("one stop bit", broken_kansas_city::one_stop), ("1.4 % slow", broken_kansas_city::off_frequency)]);
+
+#[path = "heldout3/c64_tape.rs"]
+mod c64_tape;
+#[path = "heldout3/reference/c64_tape.rs"]
+mod ref_c64_tape;
+#[test]
+fn judge_c64_tape() {
+    assert_eq!(c64_tape::judge(&entry!(ref_c64_tape), ref_c64_tape::block), Ok(()));
+    let v = c64_tape::judge(&entry!(ref_c64_tape), |d| ref_c64_tape::block_with(d, false));
+    println!("even parity: {v:?}");
+    assert!(v.is_err());
+    mod slow {
+        pub use crate::ref_c64_tape::{init, pins, program};
+        pub const CLKDIV: u32 = 988;
+    }
+    let v = c64_tape::judge(&entry!(slow), ref_c64_tape::block);
+    println!("3 % slow: {v:?}");
+    assert!(v.is_err());
+}
