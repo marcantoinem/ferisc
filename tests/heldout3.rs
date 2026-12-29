@@ -373,3 +373,32 @@ fn judge_arm_tpiu() {
     println!("no sync packets: {v:?}");
     assert!(v.is_err());
 }
+
+#[path = "heldout3/centronics.rs"]
+mod centronics;
+#[path = "heldout3/reference/centronics.rs"]
+mod ref_centronics;
+mod broken_centronics {
+    pub mod no_setup {
+        pub use crate::ref_centronics::{init, pins};
+        pub const CLKDIV: u32 = 29;
+        pub fn program() -> ferisc::Program {
+            crate::ref_centronics::host(0, 2, true)
+        }
+    }
+    pub mod long_strobe {
+        pub use crate::ref_centronics::{CLKDIV, init, pins};
+        pub fn program() -> ferisc::Program {
+            crate::ref_centronics::host(1, 6, true)
+        }
+    }
+}
+mod broken_centronics_ack {
+    pub mod no_handshake {
+        pub use crate::ref_centronics::{CLKDIV, init, pins};
+        pub fn program() -> ferisc::Program {
+            crate::ref_centronics::host(1, 2, false)
+        }
+    }
+}
+judged!(judge_centronics, centronics::judge, ref_centronics, [("500 ns setup", broken_centronics::no_setup), ("7 us strobe", broken_centronics::long_strobe), ("no handshake", broken_centronics_ack::no_handshake)]);
