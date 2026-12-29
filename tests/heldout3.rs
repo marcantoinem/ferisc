@@ -609,3 +609,21 @@ fn judge_adb() {
     println!("Listen data rotated: {v:?}");
     assert!(v.is_err());
 }
+
+#[path = "heldout3/lanc.rs"]
+mod lanc;
+#[path = "heldout3/reference/lanc.rs"]
+mod ref_lanc;
+mod broken_lanc {
+    pub mod late_release {
+        pub use crate::ref_lanc::{CLKDIV, init, pins};
+        pub fn program() -> ferisc::Program {
+            crate::ref_lanc::controller(24)
+        }
+    }
+    pub mod slow {
+        pub use crate::ref_lanc::{init, pins, program};
+        pub const CLKDIV: u32 = 251;
+    }
+}
+judged!(judge_lanc, lanc::judge, ref_lanc, [("8 us before the bit end", broken_lanc::late_release), ("5 % slow", broken_lanc::slow)]);
