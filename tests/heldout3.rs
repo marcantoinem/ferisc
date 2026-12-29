@@ -627,3 +627,168 @@ mod broken_lanc {
     }
 }
 judged!(judge_lanc, lanc::judge, ref_lanc, [("8 us before the bit end", broken_lanc::late_release), ("5 % slow", broken_lanc::slow)]);
+
+// The authors' hand-ins, as handed in (heldout/round3/handin/). Each test
+// prints the judge's verdict; the first run of each is the score (RESULTS.md).
+#[path = "../heldout/round3/handin/rgb_led_spi.rs"]
+#[allow(dead_code)]
+mod h_rgb_led_spi;
+#[test]
+fn handin_rgb_led_spi() {
+    let v = rgb_led_spi::judge(&entry!(h_rgb_led_spi));
+    println!("verdict rgb_led_spi: {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/seven_segment.rs"]
+#[allow(dead_code)]
+mod h_seven_segment;
+#[test]
+fn handin_seven_segment() {
+    let v = seven_segment::judge(&entry!(h_seven_segment));
+    println!("verdict seven_segment: {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/kansas_city.rs"]
+#[allow(dead_code)]
+mod h_kansas_city;
+#[test]
+fn handin_kansas_city() {
+    let v = kansas_city::judge(&entry!(h_kansas_city));
+    println!("verdict kansas_city: {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/mfm.rs"]
+#[allow(dead_code)]
+mod h_mfm;
+#[test]
+fn handin_mfm() {
+    let v = mfm::judge(&entry!(h_mfm));
+    println!("verdict mfm: {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/centronics.rs"]
+#[allow(dead_code)]
+mod h_centronics;
+#[test]
+fn handin_centronics() {
+    let v = centronics::judge(&entry!(h_centronics));
+    println!("verdict centronics: {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/ieee488.rs"]
+#[allow(dead_code)]
+mod h_ieee488;
+#[test]
+fn handin_ieee488() {
+    let v = ieee488::judge(&entry!(h_ieee488));
+    println!("verdict ieee488: {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/hdq.rs"]
+#[allow(dead_code)]
+mod h_hdq;
+#[test]
+fn handin_hdq() {
+    let v = hdq::judge(&entry!(h_hdq));
+    println!("verdict hdq: {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/sht1x.rs"]
+#[allow(dead_code)]
+mod h_sht1x;
+#[test]
+fn handin_sht1x() {
+    let v = sht1x::judge(&entry!(h_sht1x));
+    println!("verdict sht1x: {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/adns5020.rs"]
+#[allow(dead_code)]
+mod h_adns5020;
+#[test]
+fn handin_adns5020() {
+    let v = adns5020::judge(&entry!(h_adns5020));
+    println!("verdict adns5020: {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/lanc.rs"]
+#[allow(dead_code)]
+mod h_lanc;
+#[test]
+fn handin_lanc() {
+    let v = lanc::judge(&entry!(h_lanc));
+    println!("verdict lanc: {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/c64_tape.rs"]
+#[allow(dead_code)]
+mod h_c64_tape;
+#[test]
+fn handin_c64_tape() {
+    let v = c64_tape::judge(&entry!(h_c64_tape), h_c64_tape::block);
+    println!("verdict c64_tape: {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/j1850_pwm.rs"]
+#[allow(dead_code)]
+mod h_j1850_pwm;
+#[test]
+fn handin_j1850_pwm() {
+    let v = j1850_pwm::judge(&entry!(h_j1850_pwm), h_j1850_pwm::frame);
+    println!("verdict j1850_pwm: {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/arm_tpiu.rs"]
+#[allow(dead_code)]
+mod h_arm_tpiu;
+#[test]
+fn handin_arm_tpiu() {
+    let v = arm_tpiu::judge(&entry!(h_arm_tpiu), h_arm_tpiu::frames);
+    println!("verdict arm_tpiu: {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/sle44xx.rs"]
+#[allow(dead_code)]
+mod h_sle44xx;
+#[test]
+fn handin_sle44xx() {
+    let v = sle44xx::judge(&entry!(h_sle44xx), sle44xx::Host { atr: h_sle44xx::atr, read_main: h_sle44xx::read_main, read_protection: h_sle44xx::read_protection, bytes: h_sle44xx::bytes });
+    println!("verdict sle44xx: {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/unio.rs"]
+#[allow(dead_code)]
+mod h_unio;
+#[test]
+fn handin_unio() {
+    let v = unio::judge(&entry!(h_unio), unio::Host { read: h_unio::read, bytes: h_unio::bytes });
+    println!("verdict unio: {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/cjtag.rs"]
+#[allow(dead_code)]
+mod h_cjtag;
+#[test]
+fn handin_cjtag() {
+    let v = cjtag::judge(&entry!(h_cjtag), cjtag::Host { activate: h_cjtag::activate, scan: h_cjtag::scan, tdo: h_cjtag::tdo });
+    println!("verdict cjtag: {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/updi.rs"]
+#[allow(dead_code)]
+mod h_updi;
+#[test]
+fn handin_updi() {
+    let v = updi::judge(&entry!(h_updi), updi::Host { command: h_updi::command, received: h_updi::received });
+    println!("verdict updi: {v:?}");
+    assert_eq!(v, Ok(()));
+}
+#[path = "../heldout/round3/handin/adb.rs"]
+#[allow(dead_code)]
+mod h_adb;
+#[test]
+fn handin_adb() {
+    let v = adb::judge(&entry!(h_adb), adb::Host { talk: h_adb::talk, listen: h_adb::listen, answer: h_adb::answer });
+    println!("verdict adb: {v:?}");
+    assert_eq!(v, Ok(()));
+}
