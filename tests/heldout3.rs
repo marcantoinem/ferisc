@@ -425,3 +425,21 @@ mod broken_ieee488_ndac {
     }
 }
 judged!(judge_ieee488, ieee488::judge, ref_ieee488, [("1 us settle", broken_ieee488::no_settle), ("ignores NDAC", broken_ieee488_ndac::no_ndac)]);
+
+#[path = "heldout3/hdq.rs"]
+mod hdq;
+#[path = "heldout3/reference/hdq.rs"]
+mod ref_hdq;
+mod broken_hdq {
+    pub mod late_sample {
+        pub use crate::ref_hdq::{CLKDIV, init, pins};
+        pub fn program() -> ferisc::Program {
+            crate::ref_hdq::hdq(25)
+        }
+    }
+    pub mod fast {
+        pub use crate::ref_hdq::{init, pins, program};
+        pub const CLKDIV: u32 = 239;
+    }
+}
+judged!(judge_hdq, hdq::judge, ref_hdq, [("late sample", broken_hdq::late_sample), ("20 % fast", broken_hdq::fast)]);
