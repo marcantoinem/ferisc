@@ -264,6 +264,8 @@ when idle.
 - At start, and whenever no word is waiting between frames, send full
   synchronisation packets (0xFF 0xFF 0xFF 0x7F); a frame starts only after at
   least one sync packet. Frames are never broken by sync packets.
+- Once the first byte is sent, the line is never idle for more than 5 us
+  between two bytes (trace tools start a frame over after a pause).
 
 No RX words.
 

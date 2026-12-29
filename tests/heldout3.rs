@@ -343,3 +343,33 @@ mod broken_mfm {
     }
 }
 judged!(judge_mfm, mfm::judge, ref_mfm, [("0.5 % slow", broken_mfm::slow), ("no filler", broken_mfm::no_filler)]);
+
+#[path = "heldout3/arm_tpiu.rs"]
+mod arm_tpiu;
+#[path = "heldout3/reference/arm_tpiu.rs"]
+mod ref_arm_tpiu;
+#[test]
+fn judge_arm_tpiu() {
+    assert_eq!(arm_tpiu::judge(&entry!(ref_arm_tpiu), ref_arm_tpiu::frames), Ok(()));
+    // Frames without the low bits of the even slots.
+    let v = arm_tpiu::judge(&entry!(ref_arm_tpiu), |d| {
+        let mut w = ref_arm_tpiu::frames(d);
+        for (i, x) in w.iter_mut().enumerate() {
+            if i % 4 == 3 {
+                *x &= 0x00FF_FFFF;
+            }
+        }
+        w
+    });
+    println!("no auxiliary byte: {v:?}");
+    assert!(v.is_err());
+    mod no_sync {
+        pub use crate::ref_arm_tpiu::{CLKDIV, init, pins};
+        pub fn program() -> ferisc::Program {
+            crate::ref_arm_tpiu::tpiu(false)
+        }
+    }
+    let v = arm_tpiu::judge(&entry!(no_sync), ref_arm_tpiu::frames);
+    println!("no sync packets: {v:?}");
+    assert!(v.is_err());
+}
