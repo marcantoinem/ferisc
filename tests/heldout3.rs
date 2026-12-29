@@ -526,3 +526,35 @@ fn judge_unio() {
     println!("ignores SAK: {v:?}");
     assert!(v.is_err());
 }
+
+#[path = "heldout3/cjtag.rs"]
+mod cjtag;
+#[path = "heldout3/reference/cjtag.rs"]
+mod ref_cjtag;
+#[test]
+fn judge_cjtag() {
+    use ref_cjtag as r;
+    let host = || cjtag::Host { activate: r::activate, scan: r::scan, tdo: r::tdo };
+    assert_eq!(cjtag::judge(&entry!(ref_cjtag), host()), Ok(()));
+    mod four_toggles {
+        pub use crate::ref_cjtag::{CLKDIV, init, pins};
+        pub fn program() -> ferisc::Program {
+            crate::ref_cjtag::probe(8)
+        }
+    }
+    let v = cjtag::judge(&entry!(four_toggles), host());
+    println!("8 escape edges: {v:?}");
+    assert!(v.is_err());
+    let v = cjtag::judge(&entry!(ref_cjtag), cjtag::Host {
+        scan: |p| {
+            let mut w = r::scan(p);
+            for x in &mut w[1..] {
+                *x |= 0x2492_4924; // drive TMSC low in TDO slots too
+            }
+            w
+        },
+        ..host()
+    });
+    println!("drives TDO: {v:?}");
+    assert!(v.is_err());
+}
