@@ -75,7 +75,10 @@ pub fn judge(entry: &Entry) -> Verdict {
                         }
                         if !host_low && pulled_since.is_some() {
                             let end = bs + BIT;
-                            if end - t < 10 * US as u64 {
+                            // Corrected after the first run: the sheet asks for
+                            // the release no earlier than 10 us before the end
+                            // (the sealed judge asked for it 10 us before at least).
+                            if end - t > 10 * US as u64 {
                                 fail(&mut l, format!("byte {k} bit {b}: released {} before the bit ended", us((end - t) as usize)));
                             }
                             if t - pulled_since.unwrap() < BIT - 20 * US as u64 {

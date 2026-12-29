@@ -24,7 +24,9 @@ pub fn judge(entry: &Entry, frame: fn(&[u8]) -> Vec<u32>) -> Verdict {
         for f in FRAMES {
             words.extend(frame(f));
         }
-        serve(h, &words, 1000 * US);
+        // Corrected after the first run: 1 ms after the last word was too
+        // short when all the words fit in the TX FIFO at once.
+        serve(h, &words, 4000 * US);
         let s = lines.borrow();
         // The two wires switch together: BUS- may lag BUS+ by 1 clock.
         for (i, w) in s.iter().enumerate() {

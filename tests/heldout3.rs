@@ -615,18 +615,23 @@ mod lanc;
 #[path = "heldout3/reference/lanc.rs"]
 mod ref_lanc;
 mod broken_lanc {
-    pub mod late_release {
+    // Corrected after the first run: with the sheet's rule, release 24 (3.5 us
+    // before the bit ends) is right and release 21 (13 us before) is wrong.
+    pub mod reference {
         pub use crate::ref_lanc::{CLKDIV, init, pins};
         pub fn program() -> ferisc::Program {
             crate::ref_lanc::controller(24)
         }
     }
+    pub mod early_release {
+        pub use crate::ref_lanc::{CLKDIV, init, pins, program};
+    }
     pub mod slow {
-        pub use crate::ref_lanc::{init, pins, program};
+        pub use super::reference::{init, pins, program};
         pub const CLKDIV: u32 = 251;
     }
 }
-judged!(judge_lanc, lanc::judge, ref_lanc, [("8 us before the bit end", broken_lanc::late_release), ("5 % slow", broken_lanc::slow)]);
+judged!(judge_lanc, lanc::judge, broken_lanc::reference, [("13 us before the bit end", broken_lanc::early_release), ("5 % slow", broken_lanc::slow)]);
 
 // The authors' hand-ins, as handed in (heldout/round3/handin/). Each test
 // prints the judge's verdict; the first run of each is the score (RESULTS.md).
