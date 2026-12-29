@@ -50,3 +50,25 @@ This file and the pool are public before the draw.
   authors are also asked where the documentation was wrong, unclear or
   silent; their notes are published.
 - **All results are published** in `RESULTS.md`, the failures included.
+
+## Before the authors started
+
+- **Task sheets and judges**: [`TASKS.md`](TASKS.md) and `tests/heldout3.rs`
+  with `tests/heldout3/*.rs`, one judge per protocol; each accepts its
+  reference (`tests/heldout3/reference/`) and refuses two or three broken
+  copies of it (`cargo test --test heldout3 judge_`, 18 of 18 in the sealing
+  commit). Their SHA-256 are in [`SEAL.txt`](SEAL.txt).
+- **Sheet changes while the judges were written** (all before sealing): the
+  ADB, UPDI and UNI/O sheets first fixed the host word and RX word formats;
+  they now name host functions instead, with formats left to the author, as
+  the other sheets with replies do (a reference that fits the fixed formats
+  in 32 instructions could not be found for ADB and UNI/O; UPDI needed the
+  parity check on the host). The ARM TPIU sheet gained the 5 us idle limit
+  (sigrok's decoder starts a frame over after a pause), and the common part
+  says that `init()` runs at full speed before `CLKDIV` is written (with a
+  slow divider an `EXEC` waits for the next step and the next `EXEC`
+  replaces it).
+- **Authors**: draws 1 to 3 go to author 1, 4 to 6 to author 2, and so on:
+  1 `ieee488`, `kansas_city`, `c64_tape`; 2 `adb`, `updi`, `rgb_led_spi`;
+  3 `lanc`, `centronics`, `seven_segment`; 4 `mfm`, `hdq`, `arm_tpiu`;
+  5 `cjtag`, `adns5020`, `j1850_pwm`; 6 `sht1x`, `sle44xx`, `unio`.
