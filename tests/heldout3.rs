@@ -461,3 +461,22 @@ mod broken_sht1x {
     }
 }
 judged!(judge_sht1x, sht1x::judge, ref_sht1x, [("no ACK", broken_sht1x::no_ack), ("500 ns SCK halves", broken_sht1x::fast)]);
+
+#[path = "heldout3/adns5020.rs"]
+mod adns5020;
+#[path = "heldout3/reference/adns5020.rs"]
+mod ref_adns5020;
+mod broken_adns5020 {
+    pub mod short_turnaround {
+        pub use crate::ref_adns5020::{init, pins};
+        pub const CLKDIV: u32 = 29;
+        pub fn program() -> ferisc::Program {
+            crate::ref_adns5020::adns(0)
+        }
+    }
+    pub mod fast {
+        pub use crate::ref_adns5020::{init, pins, program};
+        pub const CLKDIV: u32 = 19;
+    }
+}
+judged!(judge_adns5020, adns5020::judge, ref_adns5020, [("2.5 us turnaround", broken_adns5020::short_turnaround), ("3 MHz SCLK", broken_adns5020::fast)]);
