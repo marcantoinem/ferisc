@@ -443,3 +443,21 @@ mod broken_hdq {
     }
 }
 judged!(judge_hdq, hdq::judge, ref_hdq, [("late sample", broken_hdq::late_sample), ("20 % fast", broken_hdq::fast)]);
+
+#[path = "heldout3/sht1x.rs"]
+mod sht1x;
+#[path = "heldout3/reference/sht1x.rs"]
+mod ref_sht1x;
+mod broken_sht1x {
+    pub mod no_ack {
+        pub use crate::ref_sht1x::{CLKDIV, init, pins};
+        pub fn program() -> ferisc::Program {
+            crate::ref_sht1x::sht(false)
+        }
+    }
+    pub mod fast {
+        pub use crate::ref_sht1x::{init, pins, program};
+        pub const CLKDIV: u32 = 29;
+    }
+}
+judged!(judge_sht1x, sht1x::judge, ref_sht1x, [("no ACK", broken_sht1x::no_ack), ("500 ns SCK halves", broken_sht1x::fast)]);
