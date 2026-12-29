@@ -6,6 +6,7 @@ and share uio[0]. The text then goes out on uo[0], for a USB-UART adapter.
 
 import ferisc
 import programs
+import spare
 
 BAUD = 115_200
 TEXT = b"ferisc"
@@ -32,6 +33,32 @@ def loopback(chip, text=TEXT, baud=BAUD, pin=0):
     return bytes(received)
 
 
+def failover(chip, text=TEXT * 4, baud=BAUD, pin=0):
+    """Sends `text` over GPIO `pin` (0 to 7) from SM0 and its spare copy SM1,
+    and stops SM0 in the middle. SM2 feeds the two, SM3 receives."""
+    step_hz = 8 * baud
+    chip.load(3, programs.uart_rx)
+    pair = spare.Pair(chip, 0, 1, feeder=2)
+    pair.load(programs.uart_tx, step_hz, out=pin, set=pin, run=[ferisc.SET_PINS_1, ferisc.SET_PINDIRS_1])
+    chip.setup(3, programs.uart_rx, step_hz, in_=pin, jmp=pin)
+    chip.start(3)
+    pair.start()
+    pair.put(text[:8])
+    received = chip.get(3, 2)
+    pair.retire(0)
+    for i in range(8, len(text), 4):
+        pair.put(text[i : i + 4])
+        received += chip.get(3, 4)
+    received += chip.get(3, len(text) - len(received))
+    pair.rejoin()
+    pair.retire(1)
+    pair.put(text[:4])  # now from SM0 alone, loaded again
+    received += chip.get(3, 4)
+    chip.stop(0, 1, 2, 3)
+    chip.exec(0, ferisc.SET_PINDIRS_0)
+    return bytes([word >> 24 for word in received]) == text + text[:4]
+
+
 def say(chip, text=TEXT, baud=BAUD):
     """Sends `text` on uo[0] (GPIO 8), 8N1."""
     chip.load(2, programs.uart_tx)
@@ -47,8 +74,10 @@ def main():
     print("SPI link: {} wrong bits".format(wrong))
     received = loopback(chip)
     print("UART loopback on uio[0]: sent {}, received {}".format(TEXT, received))
+    survived = failover(chip)
+    print("UART with a spare copy, one stopped in the middle: {}".format("whole" if survived else "broken"))
     say(chip)
     print("sent {} on uo[0] at {} baud".format(TEXT, BAUD))
-    passed = wrong == 0 and received == TEXT
+    passed = wrong == 0 and received == TEXT and survived
     print("PASS" if passed else "FAIL")
     return passed

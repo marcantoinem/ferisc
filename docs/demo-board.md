@@ -7,6 +7,7 @@ MicroPython with Tiny Tapeout's SDK, and `host/` has what to add to it:
 | --- | --- |
 | `host/ferisc.py` | The driver: SPI link, registers, program loading, FIFOs |
 | `host/programs.py` | Programs of the `ferisc` crate as Python, written by the Rust frontend |
+| `host/spare.py` | A [spare copy](spare-copy.md) of a program on a second state machine |
 | `host/demo.py` | A first test that needs no wire |
 
 None of it has run on a real board yet: there is no chip. `make host-test`
@@ -19,7 +20,7 @@ link), then copy the files with
 [mpremote](https://docs.micropython.org/en/latest/reference/mpremote.html):
 
 ```sh
-mpremote cp host/ferisc.py host/programs.py host/demo.py :
+mpremote cp host/ferisc.py host/programs.py host/spare.py host/demo.py :
 mpremote exec "import demo; demo.main()"
 ```
 
@@ -32,6 +33,7 @@ drives), and sends it once more on `uo[0]` at 115,200 baud:
 ferisc found, ID 0x4652000B
 SPI link: 0 wrong bits
 UART loopback on uio[0]: sent b'ferisc', received b'ferisc'
+UART with a spare copy, one stopped in the middle: whole
 sent b'ferisc' on uo[0] at 115200 baud
 PASS
 ```
@@ -110,8 +112,8 @@ runs `demo.main()` on the RTL. MicroPython's own assembler translates the PIO
 program, and a model of the PIO (`test/host/_rp2.py`) executes it cycle by
 cycle on the pads, with the input synchroniser of the RP2350 and a round trip
 of 20 ns. Other tests cover SCK from 1 to 15 MHz, the failure at 30 MHz that a
-20 ns round trip must cause, full and empty FIFOs, and a program longer than a
-page.
+20 ns round trip must cause, full and empty FIFOs, a program longer than a
+page, and a spare copy without a feeder.
 
 The model of the PIO and the stand-in for the SDK are ours, written from
 their documentation and sources: the first run on a board is still to do.

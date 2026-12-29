@@ -206,6 +206,19 @@ the line coder's bit clock, or a FIFO, which raises a stall flag. So a
 program the loader accepts never moves a pin early or late while that flag
 stays clear ([programs.md](programs.md#timing-contracts)).
 
+### A spare copy that takes over without a gap
+
+Two state machines can run one program in the same clock cycles on the same
+pins: one `CTRL` write restarts both, clock dividers included, and a FIFO
+link gives both each word in the same cycle. When one stops in the middle of
+a bit, the pads do not change by a single clock, because the other was
+already driving them: no detection and no switch. The one that stopped is
+loaded again, or with a new program, while the frame goes on. This came
+after the RTL freeze and needed no change to the chip. It is tested by
+stopping each copy at every clock of UART, CAN, SPI and I2C messages, and
+proved for every program ([spare-copy.md](spare-copy.md)). It covers a copy
+that stops, not one that drives wrong levels.
+
 ### Programs as Rust functions
 
 Programs are written with `#[ferisc::program]`, a procedural macro in the
@@ -304,7 +317,7 @@ the Verilog the same byte for byte on every build.
 | Programs | the Rust frontend `#[ferisc::program]` and 108 ready programs in `crates/ferisc/src/programs/`; a text assembler |
 | Host side | `ferisc::config` computes divider and configuration words; `src/harness.rs` is a reference host that speaks the SPI protocol; `host/` is the MicroPython driver for the demo board ([demo-board.md](demo-board.md)) |
 | Simulation | `make test` (Verilator through Marlin), `make tt-test` (cocotb), `make tt-lockstep`, `make gl-lockstep`, `make gl-sdf` (3 corners) |
-| Proofs | `make formal` (16 SymbiYosys proofs), `make gl-equiv`, `scripts/mutate.py` |
+| Proofs | `make formal` (17 SymbiYosys proofs), `make gl-equiv`, `scripts/mutate.py` |
 | Replay | `make replay`: every claim of the documentation, one line of result each |
 | Layout | `make gds` locally, the Tiny Tapeout action in CI |
 | FPGA | the same core on a PYNQ-Z2 (`make bitstream`) |

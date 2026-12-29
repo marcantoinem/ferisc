@@ -58,7 +58,7 @@ replay:
 formal: tt-sources
 	grep -o 'module \\ferisc::fifo::fifo_held\[[0-9]*\]' src/ferisc.sv | head -n 1 \
 		| sed 's/^module /`define FIFO_HELD /' > formal/fifo_held.vh
-	cd formal && for proof in bits clkdiv coder coder_rx core crc fifo fifo_latch host hostlink imem isa slot spi_front timing top; do sby -f $$proof.sby || exit 1; done
+	cd formal && for proof in bits clkdiv coder coder_rx core crc fifo fifo_latch host hostlink imem isa slot spare spi_front timing top; do sby -f $$proof.sby || exit 1; done
 
 gds: tt-sources
 	bash scripts/harden.sh
