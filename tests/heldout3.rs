@@ -402,3 +402,26 @@ mod broken_centronics_ack {
     }
 }
 judged!(judge_centronics, centronics::judge, ref_centronics, [("500 ns setup", broken_centronics::no_setup), ("7 us strobe", broken_centronics::long_strobe), ("no handshake", broken_centronics_ack::no_handshake)]);
+
+#[path = "heldout3/ieee488.rs"]
+mod ieee488;
+#[path = "heldout3/reference/ieee488.rs"]
+mod ref_ieee488;
+mod broken_ieee488 {
+    pub mod no_settle {
+        pub use crate::ref_ieee488::{init, pins};
+        pub const CLKDIV: u32 = 29;
+        pub fn program() -> ferisc::Program {
+            crate::ref_ieee488::talker(0, true)
+        }
+    }
+}
+mod broken_ieee488_ndac {
+    pub mod no_ndac {
+        pub use crate::ref_ieee488::{CLKDIV, init, pins};
+        pub fn program() -> ferisc::Program {
+            crate::ref_ieee488::talker(1, false)
+        }
+    }
+}
+judged!(judge_ieee488, ieee488::judge, ref_ieee488, [("1 us settle", broken_ieee488::no_settle), ("ignores NDAC", broken_ieee488_ndac::no_ndac)]);
