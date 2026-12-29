@@ -34,3 +34,11 @@ for t in "$@"; do
     echo "pub mod $t;" >> "$dest/handin/src/lib.rs"
     printf '//! %s: your hand-in (see TASKS.md).\n' "$t" > "$dest/handin/src/$t.rs"
 done
+# The task sheets: the common part, then this author's tasks only.
+python3 - "$dest/TASKS.md" "$@" <<'PY'
+import re, sys
+text = open("heldout/round3/TASKS.md").read()
+head, rest = text.split("\n### ", 1)
+sections = {s.split(":", 1)[0]: "### " + s for s in ("\n### " + rest).split("\n### ")[1:]}
+open(sys.argv[1], "w").write(head.rstrip() + "\n\n" + "\n".join(sections[t].rstrip() + "\n" for t in sys.argv[2:]))
+PY
