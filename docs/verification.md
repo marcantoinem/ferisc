@@ -228,6 +228,19 @@ document that specifies it; a block that another proof covers is cut out
 Each proof has a cover task, so that its assumptions cannot hide the cases
 that matter. Details and assumptions: [formal/README.md](../formal/README.md).
 
+### The timing of each program, on the RTL
+
+`timing.sby` proves the pacing for any program; a timing contract adds up
+steps along the paths that `ferisc::timing` walks. `make formal-programs`
+closes the gap for each of the 108 library programs: one state machine of
+the generated RTL runs the program, with its settings, everything else
+free, and the proof shows that it only runs the program's words, takes
+only the paths the walk follows (a jump through `pc` included), keeps the
+exact pacing, and changes pins only at the instructions the walk counts.
+So each contract holds on the chip, not only in the model. **108 of 108
+prove** (about 11 minutes on 4 cores, in parallel), and 5 of 5 wrong walks
+are rejected. Details: [formal/README.md](../formal/README.md#the-timing-of-each-program-on-the-rtl-make-formal-programs).
+
 ## Mutation testing
 
 `scripts/mutate.py` makes copies of the Spade source with one small bug each

@@ -87,6 +87,8 @@ proofs() {
         | sed 's/^module /`define FIFO_HELD /' >formal/fifo_held.vh
     local ok=0 n=0
     for sby in formal/*.sby; do
+        # program.sby runs once a program, in the next step.
+        [ "$sby" = formal/program.sby ] && continue
         n=$((n + 1))
         if (cd formal && sby -f "$(basename "$sby")" >/dev/null 2>&1); then
             ok=$((ok + 1))
@@ -100,6 +102,8 @@ proofs() {
 }
 step formal proofs
 record formal "formal proofs: $(tail -1 "$LOG/formal.log")"
+step programs bash scripts/prove_programs.sh
+record programs "timing of each library program on the RTL: $(tail -1 "$LOG/programs.log")"
 
 # 7. Optional: the routed netlist against the RTL, formally.
 if [ -n "${NETLIST:-}" ] && [ -n "${LIBERTY:-}" ]; then

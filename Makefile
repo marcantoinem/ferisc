@@ -3,7 +3,7 @@ VIVADO ?= vivado
 CARGO ?= cargo
 SURFER ?= surfer
 
-.PHONY: all build test host-test formal waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gl-sdf gl-equiv replay gds gds-check clean
+.PHONY: all build test host-test formal formal-programs waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gl-sdf gl-equiv replay gds gds-check clean
 all: bitstream
 
 # One thread for the Spade compiler: it numbers the modules it generates in the
@@ -59,6 +59,12 @@ formal: tt-sources
 	grep -o 'module \\ferisc::fifo::fifo_held\[[0-9]*\]' src/ferisc.sv | head -n 1 \
 		| sed 's/^module /`define FIFO_HELD /' > formal/fifo_held.vh
 	cd formal && for proof in bits clkdiv coder coder_rx core crc fifo fifo_latch host hostlink imem isa slot spi_front timing top; do sby -f $$proof.sby || exit 1; done
+
+# The timing of each library program proved on the generated RTL (formal/program.sv),
+# in parallel (JOBS=n), and the check that a wrong walk fails: formal/README.md
+formal-programs: tt-sources
+	bash scripts/prove_programs.sh
+	bash scripts/mutate_programs.sh
 
 gds: tt-sources
 	bash scripts/harden.sh

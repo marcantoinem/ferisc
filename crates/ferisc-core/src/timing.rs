@@ -142,18 +142,38 @@ impl Walker<'_> {
     }
 }
 
+/// The control flow the walk assumes, by instruction address: for each
+/// instruction of `program`, the addresses that can run next (`None` for a
+/// jump through `pc`, which can go anywhere), and whether it can change the
+/// pins (a pin write or a side-set value). The formal proofs of each
+/// program (`formal/program.sv`) check the chip against exactly this.
+pub fn flow(program: &Program) -> Vec<(Option<Vec<usize>>, bool)> {
+    let mut walker = walk_setup(program);
+    let origin = usize::from(program.origin);
+    (0..walker.code.len())
+        .map(|i| {
+            let op = walker.code[i].op;
+            let next = match op {
+                Op::Out { dest: OutDest::Pc, .. } | Op::Mov { dest: MovDest::Pc, .. } => None,
+                _ => Some(walker.next(i).into_iter().map(|n| origin + n).collect()),
+            };
+            (next, writes_pins(&op) || walker.code[i].side.is_some())
+        })
+        .collect()
+}
+
 /// The event intervals of `program` (see the module documentation).
 pub fn intervals(program: &Program) -> Timing {
     walk(program).timing
 }
 
-fn walk(program: &Program) -> Walker<'_> {
+fn walk_setup(program: &Program) -> Walker<'_> {
     let code: Vec<Instr> = program
         .instructions
         .iter()
         .map(|&w| Instr::decode(w, program.side_count).expect("a valid instruction"))
         .collect();
-    let mut walker = Walker {
+    Walker {
         program,
         code,
         timing: Timing::default(),
@@ -161,7 +181,11 @@ fn walk(program: &Program) -> Walker<'_> {
         wait_paths: BTreeMap::new(),
         loop_path: None,
         jump_at: None,
-    };
+    }
+}
+
+fn walk(program: &Program) -> Walker<'_> {
+    let mut walker = walk_setup(program);
     // The side-set values that can come before each instruction.
     let n = walker.code.len();
     let mut before: Vec<Vec<Option<u8>>> = vec![Vec::new(); n];
