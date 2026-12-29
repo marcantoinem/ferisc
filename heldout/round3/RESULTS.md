@@ -73,9 +73,10 @@ Each hand-in ([handin/](handin/), as handed in) was run once by its judge
 
 ## Judge errors (3), corrected after the first run
 
-Each failure was traced before anything was corrected. Three were the
-judges' fault, not the authors'; each judge was corrected in its own
-commit, checked again against its reference and its broken copies, and
+Each failure was traced before anything was corrected. Two of the five
+first-run failures came from a judge error, and a third judge error showed
+up while checking a correction. Each judge was corrected in a labelled
+commit and checked again against its reference and its broken copies, and
 the unchanged hand-in was run again.
 
 - **LANC**: the sheet asks a 1 bit to be pulled "to no earlier than 10 us
