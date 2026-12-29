@@ -141,13 +141,17 @@ Pin: UPDI on GPIO 0, open drain with a pull-up.
 - UART frames, 8E2: a start bit 0, 8 data bits least significant first, an
   even parity bit, two stop bits 1. 100 kbit/s, every bit 10 us within 1.5 %.
 - BREAK: the line low for 1 ms (0.9 to 1.5), then high for at least 20 us.
-- Host word: bits 7:0 a byte to send; bit 9 = 1: send a BREAK before it;
-  bit 8 = 1: after this byte, receive one byte from the device.
-- The device starts its byte 2 to 128 bit times after the end of your last
-  stop bit (it may send immediately after the 2 bits). Do not drive the line
-  from the end of your last stop bit until the device's byte is over.
-- RX word for each received byte: bits 7:0 the byte, bit 8 = 1 if its
-  parity bit or a stop bit was wrong.
+- Host functions: `command(break_first: bool, bytes: &[u8], receive: usize)
+  -> Vec<u32>`, the words that send a BREAK if asked, then `bytes`, then
+  receive `receive` bytes (0 to 4) from the device;
+  and `received(rx: &[u32]) -> Vec<Option<u8>>`, the received bytes of that
+  command from its RX words, `None` for a byte whose parity bit or a stop bit
+  was wrong. Word formats are yours. The judge reads all the RX words of a
+  command before it pushes the next one.
+- The device starts each byte 2 to 128 bit times after the end of your last
+  stop bit or of its previous byte (it may send immediately after the 2
+  bits). Do not drive the line from the end of your last stop bit until the
+  device's last byte is over.
 
 ### rgb_led_spi: WS2801 LED strip
 

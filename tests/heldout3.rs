@@ -32,9 +32,16 @@ fn out_pin(chip: &Chip<'_>, n: u8) -> bool {
 /// after each word and on every wait.
 fn feed(h: &mut Harness<'_>, sm: u8, words: &[u32], mut idle: impl FnMut(&mut Harness<'_>)) {
     for &w in words {
+        // A program that never takes its words must not hang the judge:
+        // give up after 50 ms.
+        let mut waited = 0;
         while h.read(reg::FSTAT) >> (16 + sm) & 1 == 1 {
             h.ticks(20);
             idle(h);
+            waited += 1;
+            if waited > 50 * 60_000 / 20 {
+                return;
+            }
         }
         h.write(reg::txf(sm), w);
         idle(h);
@@ -556,5 +563,28 @@ fn judge_cjtag() {
         ..host()
     });
     println!("drives TDO: {v:?}");
+    assert!(v.is_err());
+}
+
+#[path = "heldout3/updi.rs"]
+mod updi;
+#[path = "heldout3/reference/updi.rs"]
+mod ref_updi;
+#[test]
+fn judge_updi() {
+    use ref_updi as r;
+    let host = || updi::Host { command: r::command, received: r::received };
+    assert_eq!(updi::judge(&entry!(ref_updi), host()), Ok(()));
+    mod fast {
+        pub use crate::ref_updi::{CLKDIV, init, pins};
+        pub fn program() -> ferisc::Program {
+            crate::ref_updi::programmer(7)
+        }
+    }
+    let v = updi::judge(&entry!(fast), host());
+    println!("12.5 % fast: {v:?}");
+    assert!(v.is_err());
+    let v = updi::judge(&entry!(ref_updi), updi::Host { received: |rx| rx.iter().map(|&w| Some(w as u8)).collect(), ..host() });
+    println!("no parity check: {v:?}");
     assert!(v.is_err());
 }
