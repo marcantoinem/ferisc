@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ferisc simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="3"/><path d="M11 3v4M16 3v4M21 3v4M11 25v4M16 25v4M21 25v4M3 11h4M3 16h4M3 21h4M25 11h4M25 16h4M25 21h4"/><circle cx="16" cy="16" r="3.2"/></svg>
+    <div>
+      <b>ferisc</b>
+      <small>simulator · real RTL · 60 MHz</small>
+    </div>
+  </div>
+  <div class="example-pick">
+    <button id="home" class="ghost" title="Start here: what ferisc is, and demos to open">Start here</button>
+    <select id="example" aria-label="example"></select>
+  </div>
+  <div class="group" title="The test: reset, load the programs, send the stimulus, run, check">
+    <label class="switch" title="Run the test again each time the program or the test changes"><input type="checkbox" id="live" checked><i></i>Live</label>
+    <button id="run-test" class="primary" title="Run the test now (Ctrl+Enter)">
+      <svg viewBox="0 0 20 20"><path d="M4 10a6 6 0 1 0 2-4.5M4 3v3.5h3.5"/></svg>Run test</button>
+  </div>
+  <div class="group" title="The clock after the test">
+    <button id="run" class="run" title="Run on, or pause (Space)">
+      <svg class="play" viewBox="0 0 20 20"><path d="M6 4l10 6-10 6z"/></svg>
+      <svg class="pause" viewBox="0 0 20 20"><path d="M6 4h3v12H6zM11 4h3v12h-3z"/></svg>
+      <span>Run on</span></button>
+    <button id="step-cycle" title="One clock cycle (→)">+1</button>
+    <button id="step-instr" title="Until the selected state machine takes its next instruction (S)">Step SM</button>
+    <details class="pop more" id="clock-more"><summary title="Run a number of cycles, speed of Run on">⋯</summary><div>
+      <span class="run-n"><button id="run-n-go" title="Run this many cycles">+</button><input id="run-n" type="number" value="1000" min="1" step="100" aria-label="cycles to run"></span>
+      <select id="speed" title="Speed of Run on" aria-label="speed">
+        <option value="1">1 cycle / frame</option>
+        <option value="10">10 / frame</option>
+        <option value="100">100 / frame</option>
+        <option value="1000">1k / frame</option>
+        <option value="0" selected>full speed</option>
+      </select>
+    </div></details>
+  </div>
+  <div class="clock"><b id="time">0.00 µs</b><span id="cycles">cycle 0</span></div>
+  <button id="share" title="Copy a link that opens the page as it is now: programs, stimulus and checks">Share</button>
+  <button id="help" class="ghost" title="How it works">?</button>
+</header>
+
+<main>
+  <section class="pane program">
+    <div class="story">
+      <h1 id="example-title"></h1>
+      <p id="about-example" class="about"></p>
+      <button id="about-more" class="link" hidden>more</button>
+    </div>
+    <nav id="sm-tabs" class="tabs" aria-label="state machines"></nav>
+    <div id="sm-empty" class="empty" hidden>
+      <p><b id="empty-name">SM2</b> runs nothing in this example.</p>
+      <button id="use-sm" class="primary">Write a program for it</button>
+    </div>
+    <div id="sm-edit">
+      <div class="toolbar">
+        <div class="seg" role="radiogroup" aria-label="language">
+          <button data-lang="rust" role="radio">Rust</button>
+          <button data-lang="asm" role="radio">Assembly</button>
+        </div>
+        <span id="builder" class="builder" role="status"><i></i><span>no server</span></span>
+        <label class="call" id="call-wrap" title="The #[program] function to build, with its arguments">
+          <span>build</span><input id="call" spellcheck="false" list="call-list" placeholder="tx(8)"><datalist id="call-list"></datalist>
+        </label>
+        <button id="unuse-sm" class="ghost small" title="This state machine runs nothing">Remove</button>
+      </div>
+      <details class="settings" id="settings"><summary id="settings-sum"></summary>
+        <div class="pins">
+          <label title="One step every CLKDIV + 1 cycles">CLKDIV<input id="clkdiv" type="number" min="0" max="65535"></label>
+          <label title="First GPIO of the OUT group (out, mov pins)">OUT<input id="out_base" type="number" min="0" max="15"></label>
+          <label title="First GPIO of the SET group (set pins)">SET<input id="set_base" type="number" min="0" max="15"></label>
+          <label title="First GPIO of the side-set group">SIDE<input id="side_base" type="number" min="0" max="15"></label>
+          <label title="First GPIO of the IN group (in pins, wait pin)">IN<input id="in_base" type="number" min="0" max="15"></label>
+          <label title="GPIO tested by jmp pin">JMP<input id="jmp_pin" type="number" min="0" max="15"></label>
+          <span id="step-time" class="muted"></span>
+        </div>
+        <label class="init"><span>Before start <small>instructions run through EXEC, one per line</small></span>
+          <textarea id="init" rows="2" spellcheck="false" placeholder="none (example: set pins, 1)"></textarea>
+        </label>
+      </details>
+      <div class="code" id="code">
+        <div class="gutter" id="gutter" aria-hidden="true"></div>
+        <div class="code-area">
+          <pre id="hl" aria-hidden="true"></pre>
+          <textarea id="editor" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" aria-label="program"></textarea>
+        </div>
+      </div>
+      <div id="errors" class="errors"></div>
+    </div>
+  </section>
+
+  <section class="bench">
+    <div id="verdict" class="verdict" role="status"></div>
+
+    <div class="wave">
+      <div class="wave-bar">
+        <h2>Waveforms</h2>
+        <div class="seg small">
+          <button id="wave-fit" title="Show the whole test">Fit</button>
+          <button id="wave-zoom-in" title="Zoom in">+</button>
+          <button id="wave-zoom-out" title="Zoom out">−</button>
+        </div>
+        <label class="check" title="Keep the latest cycles in view while the clock runs on"><input type="checkbox" id="wave-follow"> follow</label>
+        <details id="signals" class="pop"><summary>Signals</summary><div id="signal-list"></div></details>
+        <details id="decoders" class="pop"><summary>Decoders <b id="decoder-count"></b></summary><div id="decoder-list"></div></details>
+        <button id="wave-vcd" class="small" title="Download the rows shown, from the start of the programs, as a VCD file: PulseView (with its sigrok decoders) or GTKWave open it">VCD</button>
+        <span id="wave-cursor" class="muted mono"></span>
+        <span class="muted hint">wheel: zoom · drag: pan · click: measure from there</span>
+      </div>
+      <div class="wave-box"><canvas id="wave"></canvas></div>
+    </div>
+    <div id="split" class="split" role="separator" aria-orientation="horizontal" title="Drag: more room for the waveforms or for the panels"></div>
+
+    <div class="dock">
+      <nav id="dock-tabs" class="dock-tabs" role="tablist">
+        <button data-tab="test" role="tab">Test</button>
+        <button data-tab="chip" role="tab">Chip</button>
+        <button data-tab="host" role="tab">Host console</button>
+        <button data-tab="board" role="tab">Board pads</button>
+      </nav>
+
+      <div class="panel" data-panel="test">
+        <div class="col">
+          <h2>Stimulus <small>what the chip gets, from reset</small></h2>
+          <div class="stim">
+            <label class="row" title="Cycles the test runs after the programs start">Run
+              <input id="run-length" type="number" min="1" step="100"><span>cycles</span><span id="run-time" class="muted mono"></span></label>
+            <div id="tx-list"></div>
+            <div id="device" class="device"></div>
+          </div>
+          <div id="experiments" class="experiments"></div>
+        </div>
+        <div class="col">
+          <h2>Expect <small>checked after each run</small></h2>
+          <div id="checks" class="checks"></div>
+          <div class="check-add">
+            <select id="check-add" aria-label="add a check"></select>
+            <span class="muted">leave it empty, run, then accept what it got</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" data-panel="chip" hidden>
+        <div class="col">
+          <h2>Die <small id="die-sub">the final layout, lit by what each block does now · hover the waveforms to go back in time</small></h2>
+          <div id="die" class="die"></div>
+          <h2>Pins <small>level now · faded = not driven by the chip</small></h2>
+          <div id="pinstrip" class="pinstrip"></div>
+          <h2>State machines</h2>
+          <div id="sm-cards" class="cards"></div>
+          <div id="irqs" class="irqs"></div>
+        </div>
+        <div class="col">
+          <h2>Program memory <small id="mem-sub">click a line to stop there</small></h2>
+          <div id="listing" class="listing"></div>
+        </div>
+      </div>
+
+      <div class="panel" data-panel="host" hidden>
+        <div class="quick">
+          <select id="host-sm" aria-label="state machine"><option value="0">SM0</option><option value="1">SM1</option><option value="2">SM2</option><option value="3">SM3</option></select>
+          <input id="tx-words" placeholder="0x41, 66, 'hi'" spellcheck="false" aria-label="words to push">
+          <button id="tx-push" title="Push the words into the TX FIFO">Push TX</button>
+          <button id="rx-drain" title="Read the RX FIFO until it is empty">Read RX</button>
+          <span class="muted">SPI at clk/8, as the RP2350 on the board</span>
+        </div>
+        <pre id="console" class="console"></pre>
+        <form id="cmd-form" class="cmd"><span>›</span><input id="cmd" spellcheck="false" autocomplete="off" placeholder="help · tx 0 0x41 · rx 1 · exec 0 set pins, 1 · read id"></form>
+      </div>
+
+      <div class="panel" data-panel="board" hidden>
+        <h2>Board <small>what a pad reads when the chip does not drive it</small></h2>
+        <table id="pads" class="pads"></table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="welcome" class="welcome"></dialog>
+
+<dialog id="about">
+  <article>
+    <header><h2>How it works</h2><form method="dialog"><button id="tour-start" value="tour">Take the tour</button> <button class="ghost">Close</button></form></header>
+    <p>This page runs the <b>real RTL</b> of ferisc, the Verilog that becomes
+    the chip (<code>src/ferisc.sv</code>, from the Spade sources), compiled
+    with Verilator and emscripten to WebAssembly. Every waveform here is
+    what the silicon does, cycle for cycle, at 60 MHz.</p>
+    <p>Programs are written in <b>Rust</b>, with the frontend of the
+    <code>ferisc</code> crate (<code>#[program]</code> functions, as in
+    <code>crates/ferisc/src/programs</code>), or in <b>assembly</b>. Rust is
+    built with the real cargo and rustc by the build server (<code>web/server</code>);
+    assembly is built in the page by the project's assembler compiled to
+    WebAssembly. Both are built as you type. Without a server, the Rust examples load as
+    they are; edit them in assembly.</p>
+    <p>The chip has four state machines (SM0 to SM3). Each runs its own
+    program from a 256-word memory, one <i>step</i> every
+    <code>CLKDIV + 1</code> cycles, and talks to the host through an 8-word
+    TX FIFO and an 8-word RX FIFO. They share 16 GPIOs: 0 to 7
+    bidirectional (<code>uio</code>), 8 to 14 outputs (<code>uo[6:0]</code>),
+    8 to 12 inputs (<code>ui[7:3]</code>). A line coder on each adds bit
+    stuffing, NRZI, Manchester and CRCs.</p>
+    <h3>The test</h3>
+    <p>A <b>test</b> starts from reset: it loads everything over SPI, as the
+    host on the Tiny Tapeout board does (program words, control registers,
+    the start-up instructions through <code>EXEC</code>, the first TX words,
+    then <code>CTRL</code> to enable), lets the board device send, runs the
+    clock for the length you give, then checks what you expect: the frames
+    a decoder reads on the pins, or the words in an RX FIFO.</p>
+    <p>With <b>Live</b> on, the test runs again each time the program or the
+    test changes: write the protocol on the left, watch the waveforms and
+    the checks on the right. To pin down a behaviour, add a check, leave it
+    empty, and <b>accept</b> what the run got. After the test the chip keeps
+    its state: <b>Run on</b>, the steps and the host console go on from
+    there.</p>
+    <h3>A protocol of your own</h3>
+    <p>The examples of known protocols use their decoder and device (UART,
+    SPI, I2C, PS/2&hellip;). A protocol the simulator does not know is
+    tested with generic tools:</p>
+    <ul>
+      <li><b>Timing rules</b>, as a datasheet gives them (Add a check,
+      <i>&hellip; timing</i>), one a line: <code>high &gt;= 4us</code>,
+      <code>t_low: gpio1 low &gt;= 4.7us</code>, <code>period = 1.25us ± 600ns</code>,
+      <code>cs- -&gt; sck+ &gt;= 100ns</code>, <code>longest low &gt;= 88us</code>,
+      <code>edges = 16</code>. Every occurrence is checked; the first one out
+      of its limits is drawn in red, and a click on it shows it. Left empty,
+      a run proposes the times it gave. Pins: <code>gpio8</code> (driven),
+      <code>in8</code> (read), <code>sck cs mosi miso</code>, <code>irq0</code>;
+      a time with no unit is cycles.</li>
+      <li><b>The timing contract</b> of a state machine (Add a check,
+      <i>SMn timing contract</i>): the steps between pin events its program
+      may have, checked on every path before it runs, as the chip's loader
+      does. A late path is refused even if the run never takes it, and
+      drawn in red in the Chip tab's listing.</li>
+      <li><b>Try</b>: each example has one-click experiments (a sender too
+      fast, a bit flipped, a program one step late) with what to look at.
+      Reset in the example list undoes them.</li>
+      <li><b>Bits</b>, as a decoder and as a board device: the bits of a
+      line in a code (NRZ, NRZI, Manchester), a number of cycles per bit,
+      grouped into words. A check on its frames is what the pin must send,
+      written as words; the device sends words to a receiver. The Ethernet
+      examples work this way: the frame is typed, and checked, as the bytes
+      on the wire.</li>
+      <li><b>A reference waveform</b> of a pin (Add a check, <i>&hellip;
+      waveform</i>): look at the pin, measure it (a click on the waveform
+      counts time from that edge), and when it is right, Accept. The
+      reference is drawn behind the pin; a later change shows where the pin
+      leaves it. Its text, <code>level cycles, &hellip;</code>, is also what
+      the Levels device plays: the output of one program can be recorded
+      and fed to another.</li>
+      <li><b>A loopback</b>: the transmitter on one state machine, wired by
+      a board pad to the receiver on another; the host's TX words go in,
+      and the check is the words of the RX FIFO.</li>
+      <li><b>A device that answers</b>: the I2C EEPROM on the board
+      acknowledges, stores and sends back; its memory is a check.</li>
+      <li><b>VCD</b> saves the rows shown for PulseView (and its sigrok
+      decoders) or GTKWave; <b>Share</b> copies a link to the page as it
+      is.</li>
+    </ul>
+    <h3>Rust</h3>
+<pre>use ferisc::prelude::*;
+
+#[program(out_count = 1, set_count = 1)]
+fn tx(steps: u8) {
+    loop {
+        pull();                          // OSR = next TX word
+        set(pins, 0).delay(steps - 2);   // build-time arithmetic
+        x = 7;
+        for _ in 0..=x {                 // jmp x-- loop
+            shift_out(pins, 1).delay(steps - 2);
+        }
+        set(pins, 1).delay(steps - 2);   // stop bit
+    }
+}</pre>
+    <h3>Assembly</h3>
+<pre>label:                 ; a label; ; or // start a comment
+    set pins, 1 [7]    ; [n] = n idle steps after
+    jmp x-- label      ; always !x x-- !y y-- x!=y pin !osre
+    wait 1 pin 0       ; wait polarity gpio|pin|irq index
+    in pins, 8         ; out / in: pins x y null isr osr
+    pull / push [iffull|ifempty] [block|noblock]
+    mov x, ~osr        ; ~ invert, :: bit-reverse; crc
+    irq set 3 / irq clear 3
+.side_set 1   .wrap_target   .wrap
+.out_count n  .set_count n   .jmp_irq n   .wait_timeout
+.shift autopull out_right=false pull_threshold=8 tx_link=1
+.coder tx rx nrzi stuff_len=6 bit_steps=4 crc_poly=0x8005</pre>
+    <h3>Keys</h3>
+    <p><kbd>Ctrl</kbd>+<kbd>Enter</kbd> run the test · <kbd>Space</kbd> run on/pause ·
+    <kbd>→</kbd> one cycle · <kbd>S</kbd> step the selected state machine (outside the editor).</p>
+    <p class="muted">Reference: <code>docs/info.md</code> (datasheet),
+    <code>docs/isa.md</code>, <code>docs/host-interface.md</code>, <code>docs/frontend.md</code>, <code>docs/programs.md</code>.</p>
+  </article>
+</dialog>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>
