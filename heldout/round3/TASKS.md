@@ -129,10 +129,12 @@ Pin: the ADB line on GPIO 0, open drain with a pull-up.
   the low part of its stop bit: a start bit 1, 16 data bits most significant
   first, a stop bit 0.
 - Leave the line high at least 400 us between transactions.
-- Host word: bits 7:0 the command byte; for a Listen, bits 23:8 the 16 data
-  bits.
-- One RX word per command: for a Talk, bit 16 = 1 if a device answered and
-  bits 15:0 its 16 data bits (0 if none); for a Listen, 0.
+- Host functions: `talk(command: u8) -> Vec<u32>` and `listen(command: u8,
+  data: u16) -> Vec<u32>`, the words of one transaction; `answer(rx: &[u32])
+  -> Option<u16>`, from the RX words of a Talk, the device's 16 bits or
+  `None` if no device answered. Word formats are yours. The judge reads all
+  the RX words of a transaction before it pushes the next one (a Listen may
+  push RX words; they are ignored).
 
 ### updi: Microchip UPDI programmer
 

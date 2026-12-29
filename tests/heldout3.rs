@@ -588,3 +588,24 @@ fn judge_updi() {
     println!("no parity check: {v:?}");
     assert!(v.is_err());
 }
+
+#[path = "heldout3/adb.rs"]
+mod adb;
+#[path = "heldout3/reference/adb.rs"]
+mod ref_adb;
+#[test]
+fn judge_adb() {
+    use ref_adb as r;
+    let host = || adb::Host { talk: r::talk, listen: r::listen, answer: r::answer };
+    assert_eq!(adb::judge(&entry!(ref_adb), host()), Ok(()));
+    mod slow {
+        pub use crate::ref_adb::{init, pins, program};
+        pub const CLKDIV: u32 = 155;
+    }
+    let v = adb::judge(&entry!(slow), host());
+    println!("4 % slow: {v:?}");
+    assert!(v.is_err());
+    let v = adb::judge(&entry!(ref_adb), adb::Host { listen: |c, d| r::listen(c, d.rotate_left(1)), ..host() });
+    println!("Listen data rotated: {v:?}");
+    assert!(v.is_err());
+}
