@@ -325,3 +325,21 @@ fn judge_j1850_pwm() {
     println!("9 us units: {v:?}");
     assert!(v.is_err());
 }
+
+#[path = "heldout3/mfm.rs"]
+mod mfm;
+#[path = "heldout3/reference/mfm.rs"]
+mod ref_mfm;
+mod broken_mfm {
+    pub mod slow {
+        pub use crate::ref_mfm::{init, pins, program};
+        pub const CLKDIV: u32 = 2 | 4 << 16;
+    }
+    pub mod no_filler {
+        pub use crate::ref_mfm::{CLKDIV, init, pins};
+        pub fn program() -> ferisc::Program {
+            crate::ref_mfm::mfm([22, 3, 7, 3, 20, 4, 5], false)
+        }
+    }
+}
+judged!(judge_mfm, mfm::judge, ref_mfm, [("0.5 % slow", broken_mfm::slow), ("no filler", broken_mfm::no_filler)]);
