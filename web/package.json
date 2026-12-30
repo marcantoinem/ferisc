@@ -1,0 +1,17 @@
+{
+  "name": "ferisc-web",
+  "private": true,
+  "type": "module",
+  "description": "Browser simulator of ferisc, see README.md",
+  "scripts": {
+    "test": "node --test test/unit/*.test.mjs test/chip.test.mjs test/e2e.test.mjs",
+    "test:unit": "node --test test/unit/*.test.mjs",
+    "test:chip": "node --test test/chip.test.mjs",
+    "test:e2e": "node --test test/e2e.test.mjs",
+    "serve": "node serve.mjs",
+    "dev": "node serve.mjs --dev"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}

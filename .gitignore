@@ -32,3 +32,8 @@ src/user_config.json
 formal/*/
 mutation/
 formal/fifo_held.vh
+# Browser simulator build outputs
+web/build/
+web/dist/
+web/core/target/
+web/node_modules

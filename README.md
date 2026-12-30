@@ -101,6 +101,7 @@ make host-test     # the MicroPython host of the demo board against the RTL
 make tt-lockstep   # latch memories against flop memories, cycle by cycle
 make tt-sources    # compile Spade and export src/ferisc.sv for Tiny Tapeout
 make replay        # every claim of the docs replayed, one line of result each
+nix develop .#web -c make web-test  # build the browser simulator and test it
 ```
 
 `make replay` (`scripts/replay.sh`) checks the held-out draw against its
@@ -132,6 +133,7 @@ the formal equivalence of a routed netlist, `RUN_DIR=<hardening run>` its SDF si
 | `tests/` | Whole-chip tests (`tests/protocols/` has one module per protocol family) |
 | `formal/` | SymbiYosys proofs and the mutation testing results |
 | `test/`, `test/host/`, `test/lockstep/` | cocotb test (RTL and gate level), test of `host/`, lockstep comparisons |
+| `web/` | Browser simulator of the real RTL (Verilator + emscripten): programs in Rust (built with cargo by a self-hosted server, `web/server`) or assembly, a test that reruns as you type (stimulus, waveforms, protocol decoders, checks), a debugger, see [web/README.md](web/README.md) |
 
 ## Building the layout
 

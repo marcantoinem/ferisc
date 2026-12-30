@@ -1,0 +1,25 @@
+[package]
+name = "ferisc-web"
+version = "0.1.0"
+edition = "2024"
+description = "The logic of the ferisc browser simulator: assembler, host, board, test bench, decoders, examples (wasm32-unknown-unknown)"
+publish = false
+
+# Built on its own for wasm32-unknown-unknown, outside the main workspace.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ferisc = { path = "../../crates/ferisc" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# `#[program]` expands to a `cfg(rust_analyzer)` for editors.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(rust_analyzer)'] }
+
+[profile.release]
+opt-level = "s"
+lto = true
