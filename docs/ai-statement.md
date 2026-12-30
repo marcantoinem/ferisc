@@ -39,7 +39,7 @@ from there with Claude, between 2 and 30 December 2026.
 - **Cloud for code, our server for layout.** Code sessions ran in a cloud
   sandbox (Verilator, SymbiYosys, sigrok). LibreLane cannot run there, so a
   separate Claude session on our own server ran the layout flows (about 130
-  full runs, v4 to v131), static timing, Magic DRC, the precheck and the
+  full runs, v4 to v144), static timing, Magic DRC, the precheck and the
   gate-level checks, and reported the numbers. That session made no
   commits; code changes always came from the cloud sessions.
 - **Options, then our decision.** For each choice that changed the chip,
@@ -87,7 +87,7 @@ The decisions that changed the chip were ours. Examples:
 | Writes the RTL | 16 SymbiYosys proofs against reference models written from the documents | the proofs found places where the documents and the RTL disagreed (below) |
 | Writes the tests | mutation testing, 148 mutants | first run killed 83 %; the survivors showed 4 real gaps; now 93 %, the 10 left proven equivalent |
 | Changes flow settings and constraints | the full layout flow, STA at 3 corners, DRC, LVS, IR drop, precheck | about 130 runs; a setting stays only if its run signs off |
-| Touches the netlist (clock gate guard) | formal key-point equivalence of the final netlist; gate-level lockstep | 6,738 of 6,738 points equivalent; 1,538,232 cycles, 0 mismatch |
+| Touches the netlist (clock gate guard) | formal key-point equivalence of the final netlist; gate-level lockstep | 6,802 of 6,802 points equivalent; 1,538,232 cycles, 0 mismatch |
 
 ## Where the AI was wrong, and what caught it
 

@@ -20,8 +20,8 @@ short version:
 | ...on frames nobody chose | blind round: frames drawn at random from a seed given at run time (a public beacon for a held-out round), 12 protocols, decoded by sigrok | tested, blind | `tests/sigrok.rs` (`blind_*`) |
 | The tests would notice a bug | mutation testing: 138 of 148 mutants killed, the 10 others proven equivalent | measured | `scripts/mutate.py`, [formal/README.md](../formal/README.md) |
 | The latch memories of the chip behave like flop memories | random-traffic lockstep, every output every cycle | tested | `make tt-lockstep` |
-| The routed netlist computes what the RTL does | formal equivalence by key points (every register, latch and SRAM pin, the clock tree included): 6,738 of 6,738 points on the netlist of the reference layout ([physical-design.md](physical-design.md#at-a-glance)) | proved | `make gl-equiv` |
-| ...and in simulation | gate-level lockstep on the reference layout: 8 seeds, 1,538,232 cycles, 0 mismatch; an earlier layout of the same RTL: 16 seeds, 3,063,237 cycles, 0 mismatch, 0 X | tested | `make gl-lockstep` |
+| The routed netlist computes what the RTL does | formal equivalence by key points (every register, latch and SRAM pin, the clock tree included): 6,802 of 6,802 points on the netlist of the reference layout (each of the two layouts LibreLane 3.1.0.dev4 can give) ([physical-design.md](physical-design.md#at-a-glance)) | proved | `make gl-equiv` |
+| ...and in simulation | gate-level lockstep on the reference layout: 8 seeds, 1,538,232 cycles, 0 mismatch; an earlier layout, before the shared clock: 16 seeds, 3,063,237 cycles, 0 mismatch, 0 X | tested | `make gl-lockstep` |
 | ...with its real delays, at every corner | the reference layout's netlist with the SDF of the slow, typical and fast corners at 60 MHz: 0 mismatch; in detail, on the layout of 13 December (every cell and wire delay annotated): cocotb 2/2 and a transaction-level lockstep against the RTL (454 transactions, ~41k reply bits, every pad sequence) at each corner, 0 mismatch, 0 X; the slow corner at 100 MHz and one critical path at twice its delay both fail | tested | `make gl-sdf`, [test/sdf/results.md](../test/sdf/results.md) |
 | The netlist answers on the Tiny Tapeout pins | cocotb on the RTL and on the gate-level netlist | tested | `test/test.py` |
 | The host of the demo board drives the chip | the MicroPython files of `host/`, unchanged, on the RTL, through a model of the RP2350's PIO; not yet on a board | tested | `make host-test`, [demo-board.md](demo-board.md#how-it-is-tested) |
@@ -304,9 +304,11 @@ one-hot go through the same Yosys pass in the RTL first. Method and limits:
 
 | Netlist | Registers paired | Compare points | Result |
 | --- | --- | --- | --- |
-| **Reference layout** (v131, 29 December 2026, `GRT_ADJUSTMENT` 0.20, `ferisc.sv` md5 `7a6281a7…`) | all | 6,738 | **6,738 proven: equivalent** |
+| **Reference layout** (v135, 30 December 2026, with the shared clock, `ferisc.sv` md5 `1c5b12da…`), and the second layout LibreLane 3.1.0.dev4 can give (v142) | all | 6,802 | **6,802 proven: equivalent**, for each of the two |
+| The same RTL laid out by LibreLane 3.1.0 (v139; the FDEBUG bits that are always 0, which 3.1.0's Yosys removes, masked) | all | 6,778 | **6,778 proven: equivalent** |
+| Earlier layout of 29 December 2026 (v131, before the shared clock, `ferisc.sv` md5 `7a6281a7…`) | all | 6,738 | **6,738 proven: equivalent** |
 | Earlier layout: master CI of 13 December 2026 (3f05747, run 49060262964, netlist md5 `73c0f013…`), against its own `ferisc.sv` (md5 `2cf0d3fa…`) | 4,447 of 4,447 (1 stored inverted) | 6,738 | **6,738 proven: equivalent** (9 min 40 s) |
-| Earlier layout of 22 December 2026 (v125, same `ferisc.sv` as the reference) | all | 6,738 | **6,738 proven: equivalent** |
+| Earlier layout of 22 December 2026 (v125, same `ferisc.sv` as v131) | all | 6,738 | **6,738 proven: equivalent** |
 | Earlier layout, on the build machine (v123, its own `ferisc.sv`) | 4,447 of 4,447 | 6,738 | **6,738 proven: equivalent** |
 | The netlist of 13 December with one AND cell of the core changed into an OR (counter-test) | 4,447 | 6,738 | 6,734 proven; the 4 fed by that cell (`A_DIN[6]` of the four program SRAMs) not: fails, as it must |
 | CI run of 6 December 2026 (v88 design) | 4,319 of 4,319 | 6,482 | 6,482 proven: equivalent (7 min 30 s, 6 GB) |

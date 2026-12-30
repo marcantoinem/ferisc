@@ -22,24 +22,26 @@ action, `tt_tool.py --harden`, LibreLane 3.1.0.dev4, PDK `89d42ee`).
 | | Value |
 | --- | --- |
 | Die | 1,724.16 x 710.64 µm (8x4 tiles), core 1,208,170 µm² |
-| Synthesis | 29,108 cells, 418,798 µm² (`SYNTH_STRATEGY` AREA 0) |
-| After place and route | 42,864 standard cells (634,521 µm²) and 4 SRAM macros (112,508 µm²) |
-| Core utilisation | 61.8 % (57.9 % without the SRAMs) |
-| Hold buffers | 5,767 (94,146 µm², 7.8 % of the core) |
-| Clock tree | 1,051 buffers, 129 inverters |
-| Wire length, vias | 2.54 m, 301,204 vias |
-| Setup | no violation at any corner (worst path not ending on a latch, slow corner: +1.36 ns) |
-| Hold | +0.254 / +0.545 / +1.040 ns at the fast / typical / slow corner |
+| Synthesis | 30,845 cells, 422,772 µm² (`SYNTH_STRATEGY` AREA 0) |
+| After place and route | 45,751 standard cells (659,404 µm²) and 4 SRAM macros (112,508 µm²) |
+| Core utilisation | 63.9 % (60.2 % without the SRAMs) |
+| Hold buffers | 6,521 (106,353 µm², 8.8 % of the core) |
+| Clock tree | 1,075 buffers, 140 inverters |
+| Wire length, vias | 2.67 m, 318,719 vias |
+| Setup | no violation at any corner (worst path not ending on a latch, slow corner: +1.07 ns) |
+| Hold | +0.288 / +0.581 / +1.062 ns at the fast / typical / slow corner |
 | Max slew, max capacitance | 0, 0 |
-| Power (default activity) | 14.7 mW typical, 18.3 mW fast, 11.6 mW slow |
-| IR drop (typical) | VPWR 0.50 mV worst (0.04 %), VGND 0.38 mV, all shapes connected |
-| Signoff | detailed routing 0 violations, KLayout DRC 0, LVS clean, antenna 0; Magic DRC: 123,744 markers, all inside the 4 SRAM macros (IHP's macro, none in our routing) |
+| Power (default activity) | 15.1 mW typical, 18.9 mW fast, 12.0 mW slow |
+| IR drop (typical) | VPWR 0.46 mV worst (0.04 %), VGND 0.45 mV, all shapes connected |
+| Signoff | detailed routing 0 violations, KLayout DRC 0, LVS clean, antenna 0; Magic DRC: 123,743 markers, all inside the 4 SRAM macros (IHP's macro, none in our routing) |
 | Tiny Tapeout precheck | 10/10 (tt-support-tools main c32fff6), with the build's PDK and with `e73adb4` |
-| Gate-level checks | cocotb 2/2; lockstep 8 seeds, 1,538,232 cycles, 0 mismatch; netlist = RTL (6,738 of 6,738 proven); SDF simulation at the slow, typical and fast corners, 0 mismatch |
-| Flow time | 115 minutes on 9 threads (beside three other flows) |
+| Gate-level checks | cocotb 2/2; lockstep 8 seeds, 1,538,232 cycles, 0 mismatch; netlist = RTL (6,802 of 6,802 proven); SDF simulation at the slow, typical and fast corners, 2 seeds each, 0 mismatch |
+| Flow time | 116 minutes on 11 threads (beside two other flows) |
 
 Tool versions in that build: OpenROAD `dcf36133`, Yosys 0.69, Magic 8.3.677,
-KLayout 0.30.12, Netgen 1.5.323. GDS md5 `741265f3301215024150714493b366e2`.
+KLayout 0.30.12, Netgen 1.5.323. GDS md5 `bf5ecd2df37f260e27d040deeae1a089` (a GDS holds its write date, so each rebuild has another md5; with the date fields zeroed, every rebuild of this layout gives `9898d186ab392ffcc8bf6110d162142f`).
+
+The timing repair after global routing in LibreLane 3.1.0.dev4 gives one of two layouts from run to run (one hold cell mirrored), whatever the thread count: this one, and a second that signs off the same way (setup +1.06 ns, hold +0.227 ns at the fast corner, 45,765 cells, Magic 123,743 markers all inside the SRAMs, precheck, lockstep, SDF and netlist = RTL passed). So the CI can give either.
 
 ## Floorplan
 
@@ -81,15 +83,16 @@ Worst slack per kind of path at the reference build:
 
 | Path | Fast | Typical | Slow |
 | --- | --- | --- | --- |
-| Setup, flop to flop | +10.82 ns | +7.97 ns | +2.87 ns |
-| Setup, FIFO clock gates | +6.71 ns | +6.07 ns | +1.51 ns |
-| Setup, SRAM output to flop | +10.40 ns | +7.11 ns | +1.36 ns |
-| Setup, into the SRAMs | +10.50 ns | +7.29 ns | +1.66 ns |
-| Setup, all paths | +2.49 ns | met¹ | met¹ |
-| Hold, FIFO word latch to flop | **+0.254 ns** | +0.545 ns | +1.040 ns |
-| Hold, flop to flop | +0.308 ns | +0.595 ns | +1.092 ns |
-| Hold, into the SRAMs | +0.635 ns | +1.119 ns | +1.957 ns |
-| Hold, all paths | +0.254 ns | +0.545 ns | +1.040 ns |
+| Setup, flop to flop | +10.60 ns | +7.61 ns | +2.48 ns |
+| Setup, FIFO clock gates | +6.58 ns | +5.91 ns | +1.51 ns |
+| Setup, SRAM output to flop | +10.25 ns | +6.95 ns | +1.07 ns |
+| Setup, into the SRAMs | +10.41 ns | +7.39 ns | +2.20 ns |
+| Setup, all paths | +2.51 ns | met¹ | met¹ |
+| Hold, flop to FIFO master latch | **+0.288 ns** | +0.619 ns | +1.207 ns |
+| Hold, FIFO word latch to flop | +0.512 ns | +0.885 ns | +1.529 ns |
+| Hold, flop to flop | +0.298 ns | +0.581 ns | +1.062 ns |
+| Hold, into the SRAMs | +0.301 ns | +0.634 ns | +1.241 ns |
+| Hold, all paths | +0.288 ns | +0.581 ns | +1.062 ns |
 
 ¹ The reported worst setup slack is 0.000 ns at the typical and slow
 corners. That path is a latch borrowing time (SRAM `A_DOUT` into a FIFO
@@ -118,12 +121,12 @@ The constraints in `src/ferisc_pnr.sdc` add to LibreLane's default SDC:
 ## Power
 
 Power at the default switching activity (OpenROAD's estimate, not a
-measurement): 14.67 mW at the typical corner, of which 10.65 mW internal,
-3.98 mW switching and 0.03 mW leakage.
+measurement): 15.07 mW at the typical corner, of which 10.97 mW internal,
+4.07 mW switching and 0.03 mW leakage.
 
 The IR-drop report runs on the routed design: at the typical corner the
-worst drop is 0.50 mV on VPWR (0.04 % of 1.2 V, average 0.04 mV) and
-0.38 mV on VGND, and every power shape, including the SRAM rails `VDD!`,
+worst drop is 0.46 mV on VPWR (0.04 % of 1.2 V, average 0.05 mV) and
+0.45 mV on VGND, and every power shape, including the SRAM rails `VDD!`,
 `VDDARRAY!` and `VSS!`, is connected to the grid.
 
 ### Why LibreLane 3.1.0.dev4
@@ -248,13 +251,14 @@ short), so a rebuild with the action's default gives a working chip:
 | | 3.1.0 | 3.1.0.dev4 |
 | --- | --- | --- |
 | Global routing overflow, detailed routing violations | 0, 0 | 0, 0 |
-| Setup | no violation (slow corner, outside latches: +1.64 ns) | no violation (+1.36 ns) |
-| Hold, fast / typical / slow | +0.291 / +0.578 / +1.097 ns | +0.254 / +0.545 / +1.040 ns |
+| Setup | no violation (slow corner, outside latches: +1.42 ns) | no violation (+1.07 ns) |
+| Hold, fast / typical / slow | +0.190 / +0.450 / +0.877 ns | +0.288 / +0.581 / +1.062 ns |
 | Max slew / max cap | 0 / 0 | 0 / 0 |
 | DRC / LVS / antenna | 0 / 0 / 0 | 0 / 0 / 0 |
-| Utilisation, wire length | 61.4 %, 2.44 m | 61.8 %, 2.54 m |
-| IR drop | not run (false short) | VPWR 0.50 mV |
-| Precheck, gate-level cocotb, lockstep (8 seeds), netlist = RTL | pass | pass |
+| Utilisation, wire length | 63.4 %, 2.70 m | 63.9 %, 2.67 m |
+| IR drop | not run (false short) | VPWR 0.46 mV |
+| Magic DRC markers outside the SRAMs | 0 | 0 |
+| Precheck, gate-level cocotb, lockstep (8 seeds), SDF at 3 corners, netlist = RTL | pass | pass |
 
 With the earlier global routing reserve (30 %) the 3.1.0 build failed
 setup by 0.376 ns; the thread count (4 or 24) gives the same layout to

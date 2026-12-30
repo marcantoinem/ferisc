@@ -262,7 +262,7 @@ full table; the outline:
 | Timing contracts | the timing holds on every path, not just the tested one, and a program that breaks it does not compile and is never loaded | static analysis of every path, in the `#[program]` macro at compile time for the parameter values each program accepts, again at every build, and in the host loader, which refuses any program outside its contract |
 | Formal proofs | every block against its document: the whole instruction set, the line coder, the FIFOs (flop and latch), the CRC for every polynomial of 1 to 32 bits, the fractional divider, the program memory path, the host port and its clock crossing, the pins; and that no edge of any program is late without the chip flagging it | 16 SymbiYosys proofs on the generated Verilog that is hardened (15 unbounded, the clock crossing bounded), against reference models written separately |
 | Mutation testing | the tests would notice a bug | 148 mutants of the RTL: 138 killed, the 10 others shown equivalent |
-| Netlist equivalence | the routed netlist computes what the RTL does | formal key-point equivalence on the reference layout's netlist: 6,738 of 6,738 points |
+| Netlist equivalence | the routed netlist computes what the RTL does | formal key-point equivalence on the reference layout's netlist: 6,802 of 6,802 points |
 | Lockstep | the latch memories behave like flop memories; the netlist agrees in simulation too | random host traffic, every output compared every cycle; gate level: 8 seeds, 1,538,232 cycles, 0 mismatch |
 | Delay simulation | the final netlist works with its real delays at every corner | SDF of the slow, typical and fast corners at 60 MHz: cocotb and a transaction-level lockstep against the RTL, 0 mismatch at each corner; the slow corner at 100 MHz and a critical path at twice its delay fail, as they should |
 | Signoff | the layout is manufacturable and meets timing | DRC, LVS, antenna, STA at 3 corners, IR drop, Tiny Tapeout precheck, cocotb on the netlist |
@@ -289,9 +289,9 @@ cycles, and the device models other than sigrok were written by us.
 ## Physical design
 
 The signed-off numbers are in [physical-design.md](physical-design.md): die
-1,724 x 711 µm, 62 % utilisation, four SRAM macros along the bottom edge,
-setup clean at every corner (+1.36 ns worst at the slow corner), hold
-+0.254 ns at the fast corner, IR drop 0.50 mV worst, precheck passed. It
+1,724 x 711 µm, 64 % utilisation, four SRAM macros along the bottom edge,
+setup clean at every corner (+1.07 ns worst at the slow corner), hold
++0.288 ns at the fast corner, IR drop 0.46 mV worst, precheck passed. It
 signs off under LibreLane 3.1.0.dev4 (the CI) and under 3.1.0 (the
 action's default since 23 December). The
 layout is built by Tiny Tapeout's own GitHub action on CI; about 130 full
