@@ -179,9 +179,7 @@ layout LibreLane 3.1.0.dev4 can give: 123,743; the 3.1.0 build: 123,752,
 also 0 outside). KLayout's
 DRC, with the PDK's own deck, reports 0 errors on the same GDS.
 
-The kinds of markers, counted on the previous layout (22 December 2026,
-before `GRT_ADJUSTMENT` 0.20 and the shared clock; same macros, 123,748 markers,
-also all inside the SRAMs):
+The kinds of markers on that layout:
 
 | Magic rule | Markers |
 | --- | --- |
@@ -189,8 +187,8 @@ also all inside the SRAMs):
 | "Can't overlap those layers" | 58,905 |
 | "Can't abut or partially overlap between subcells" | 1,472 |
 | Extension of the tie diffusion (LU.d, LU.d1) | 1,320 |
-| N-diffusion to N-well spacing, SRAM exception (NW.d) | 458 |
-| Contact in SRAM (Cnt.c, SRAM exception) | 105 |
+| N-diffusion to N-well spacing, SRAM exception (NW.d) | 460 |
+| Contact in SRAM (Cnt.c, SRAM exception) | 98 |
 | N-diffusion contact (Cnt.c) | 48 |
 
 ## Building the layout

@@ -84,7 +84,7 @@ The decisions that changed the chip were ours. Examples:
 | Writes 108 protocol programs | whole-chip tests through the pads; sigrok's decoders, which share no code with ferisc | 106 of 108 read or measured by an outside decoder (89 by sigrok, 17 by Wireshark or community sigrok decoders); the other 2 have no decoder and rest on our models |
 | Writes programs for protocols nobody chose | held-out round: pool sealed by hash, seed from a later nixpkgs commit, sigrok judges | round 1: 8 of 8 read exactly, written in about 25 minutes for the frozen RTL; round 2: 8 of 8 read exactly |
 | Writes the timing of each program | timing contracts on every path, for every parameter value; `timing.sby` | contracts caught a PJDL last bit of 12 steps and an AVR PDI clock 2 steps long between frames, both fixed before the results |
-| Writes the RTL | 16 SymbiYosys proofs against reference models written from the documents | the proofs found places where the documents and the RTL disagreed (below) |
+| Writes the RTL | 18 SymbiYosys proofs against reference models written from the documents | the proofs found places where the documents and the RTL disagreed (below) |
 | Writes the tests | mutation testing, 148 mutants | first run killed 83 %; the survivors showed 4 real gaps; now 93 %, the 10 left proven equivalent |
 | Changes flow settings and constraints | the full layout flow, STA at 3 corners, DRC, LVS, IR drop, precheck | about 130 runs; a setting stays only if its run signs off |
 | Touches the netlist (clock gate guard) | formal key-point equivalence of the final netlist; gate-level lockstep | 6,802 of 6,802 points equivalent; 1,538,232 cycles, 0 mismatch |
