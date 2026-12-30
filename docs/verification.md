@@ -16,6 +16,7 @@ short version:
 | A program goes on when the state machine that runs it stops | with a [spare copy](spare-copy.md): main copy or spare stopped at every clock of a message (UART, CAN, SPI, I2C; every 13th clock for 10BASE-T), 9,684 stops, pads identical clock for clock and no received byte lost (another 600 stops) | tested | `tests/spare.rs` |
 | ...for any program | two state machines restarted together stay in the same state, and when one stops the pins, directions and IRQ flags do not change | proved | `formal/spare.sby` |
 | ...on protocols nobody chose | two held-out rounds: each time 8 protocols drawn from a pool of 24 sealed by hash before a public seed existed, written after the RTL freeze with no RTL change; 8 of 8 read correctly by sigrok in each round | tested, held out | `heldout/`, `tests/heldout.rs`, `tests/heldout2.rs` |
+| ...when someone else writes the programs | round 3: 18 drawn protocols written by six fresh AI agents from the documentation alone (no RTL, no simulator), judged by sigrok or device models sealed before they started: 13 of 18 on the first run, 14 of 18 once three judge errors were corrected, 18 of 18 after one correction each | tested, held out | `heldout/round3/`, `tests/heldout3.rs` |
 | ...on frames nobody chose | blind round: frames drawn at random from a seed given at run time (a public beacon for a held-out round), 12 protocols, decoded by sigrok | tested, blind | `tests/sigrok.rs` (`blind_*`) |
 | The tests would notice a bug | mutation testing: 138 of 148 mutants killed, the 10 others proven equivalent | measured | `scripts/mutate.py`, [formal/README.md](../formal/README.md) |
 | The latch memories of the chip behave like flop memories | random-traffic lockstep, every output every cycle | tested | `make tt-lockstep` |
@@ -125,6 +126,21 @@ exactly** (`tests/heldout2.rs`), with two new programs (`z80::bus`,
 `microwire::master`) and host helpers for the rest; no RTL change. The
 results list the decoder limits the tests had to work around, and a slip
 in the pool: four of its protocols ran on existing generic programs.
+
+A third round ([heldout/round3/](../heldout/round3/RESULTS.md)) asked
+whether someone else can program the chip from its documentation alone. 18
+protocols were drawn from a sealed pool of 36 (seed: the first nixpkgs
+commit after 2026-12-29T03:30Z); for each, a task sheet and a judge (sigrok
+decoder or device model, each checked to accept a reference and refuse
+broken copies) were committed before the authors started. The authors were
+six fresh AI agents with the documentation and the frontend crates only:
+no RTL, no simulator. **13 of 18 passed on the first run**; three judge
+errors were then found and corrected in labelled commits (two of them had
+failed a correct hand-in or correction), giving **14 of 18 right as handed
+in**, and the other four passed after one correction each by their
+authors with the judge's message in hand (`tests/heldout3.rs`). The
+authors' notes on what the documentation left out are published with the
+results.
 
 ### Blind round
 

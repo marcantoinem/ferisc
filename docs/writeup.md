@@ -65,7 +65,14 @@ frozen chip, and sigrok read all 8 exactly
 ([results](../heldout/RESULTS.md)). A second round six days later, with a
 new pool (DS28EA00, AVR ISP, 24xx EEPROM, SIPI over LFAST, STM32 JTAG,
 X2444M, Z80 bus, 93xx EEPROM drawn), also gave 8 of 8
-([results](../heldout/round2/RESULTS.md)).
+([results](../heldout/round2/RESULTS.md)). A third round tested the
+documentation instead of us: 18 protocols drawn from a sealed pool of 36
+were written by six fresh AI agents that had the documentation and the
+frontend but neither the RTL nor a simulator, and judged by sigrok or
+device models sealed before they started. 13 of 18 passed on the first
+run; three judge errors were found and corrected (two of them had refused a
+correct program), so 14 of 18 were right as handed in, and the other four passed
+after one correction each ([results](../heldout/round3/RESULTS.md)).
 
 **The hardware is generic on purpose.** The only protocol-shaped hardware is
 the line coder, and nothing in it names a protocol: the stuffing rule
@@ -241,7 +248,7 @@ full table; the outline:
 | Whole-chip tests | instructions, registers, FIFOs and every protocol program work | about 200 Rust tests on the Verilated RTL, through the pads and the SPI port only, as the demo board's microcontroller sees the chip |
 | Device and bus models | each program talks to a real counterpart | models of a DS18B20, a JTAG TAP, an SWD port, a PS/2 keyboard, a quad SPI flash...; error cases (corrupted CAN bits, a receiver 3 % slow, an absent device) |
 | Independent decoders | an outside implementation agrees | sigrok's decoders read the recorded pads at the real bit rate: 78 of the 108 programs, every one sigrok has a working decoder for; the measuring programs (pulse widths, sensing, a logic analyser, SSI, a Manchester reader) agree with sigrok's own measurements of their pins (11 more); Wireshark and community sigrok decoders at pinned commits read 17 more (Ethernet, DShot, DCC, SENT, PPM, MIL-STD-1553, Joybus, HDLC, ISO 7816, ARINC 429, HX711, QSPI, PS/2 host, PDM): 106 of 108; they share no code with ferisc |
-| Held-out and blind rounds | it works on protocols and frames nobody chose | two rounds of 8 protocols drawn from sealed pools, 8 of 8 read by sigrok each time; random frames from a seed given at run time on 12 protocols |
+| Held-out and blind rounds | it works on protocols and frames nobody chose | two rounds of 8 protocols drawn from sealed pools, 8 of 8 read by sigrok each time; a third round of 18 written by AI agents from the docs alone, 14 of 18 right as handed in, 18 of 18 after one correction each; random frames from a seed given at run time on 12 protocols |
 | Timing contracts | the timing holds on every path, not just the tested one, and a program that breaks it does not compile and is never loaded | static analysis of every path, in the `#[program]` macro at compile time for the parameter values each program accepts, again at every build, and in the host loader, which refuses any program outside its contract |
 | Formal proofs | every block against its document: the whole instruction set, the line coder, the FIFOs (flop and latch), the CRC for every polynomial of 1 to 32 bits, the fractional divider, the program memory path, the host port and its clock crossing, the pins; and that no edge of any program is late without the chip flagging it | 16 SymbiYosys proofs on the generated Verilog that is hardened (15 unbounded, the clock crossing bounded), against reference models written separately |
 | Mutation testing | the tests would notice a bug | 148 mutants of the RTL: 138 killed, the 10 others shown equivalent |
