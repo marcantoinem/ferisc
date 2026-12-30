@@ -104,13 +104,13 @@ print(chip.late())                           # [] if every time was met
 `host/programs.py` has UART, SPI, I2C, 1-Wire, WS2812, DMX512, NEC,
 quadrature and CAN programs, and the four of the shared clock; the comment on each gives its step rate, pins
 and word format. To add one, put it in `standard()` in
-`crates/ferisc/src/micropython.rs`, then:
+`crates/ferisc/src/micropython/module.rs`, then:
 
 ```sh
 cargo run -p ferisc --example micropython > host/programs.py
 ```
 
-`ferisc::micropython::module` does the same for programs of your own.
+`ferisc::micropython::Module` does the same for programs of your own.
 
 ## The SPI link
 

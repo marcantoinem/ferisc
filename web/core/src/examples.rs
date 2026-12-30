@@ -43,7 +43,7 @@ impl Sm {
             sm,
             title,
             lang: "asm",
-            program: ferisc::asm::listing(program),
+            program: ferisc::asm::Listing::from_program(program).to_string(),
             call: "",
             clkdiv,
             pins,
@@ -202,7 +202,7 @@ fn extras(id: &str) -> (Value, Value, Value) {
     let timing = |row: i64, expect: &str| json!({"kind": "timing", "row": row, "expect": expect});
     // The loader's check: the program keeps the timing it has as shipped.
     let contract = |sm: u8, program: &ferisc::Program| {
-        json!({"kind": "contract", "sm": sm, "expect": crate::contract::text(&ferisc::timing::intervals(program))})
+        json!({"kind": "contract", "sm": sm, "expect": crate::contract::text(&ferisc::timing::Timing::from_program(program))})
     };
     match id {
         "counter" => (json!([]), Value::Null, json!([rx(0, "word", "5 12 3")])),

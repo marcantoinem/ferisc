@@ -176,7 +176,7 @@ bursts came too early or too late.
 | `[23:16]` | RW | 0 | Fraction of a cycle, in 1/256 |
 
 One step every `[15:0] + 1 + [23:16] / 256` system clocks on average; see
-[architecture.md](architecture.md#timing). `ferisc::config::clock_divider`
+[architecture.md](architecture.md#timing). `ferisc::ClockDivider`
 computes the value for a step rate.
 
 ### `EXECCTRL[n]` (`0x31 + 4n`)

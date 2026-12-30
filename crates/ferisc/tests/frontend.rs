@@ -4,13 +4,13 @@
 // Instruction words are grouped by field: opcode, delay/side-set, operands.
 #![allow(clippy::unusual_byte_groupings)]
 
-use ferisc::asm::assemble;
+use ferisc::asm::Listing;
 use ferisc::config::{Coder, Config, Pins, Shift};
 use ferisc::{Program, code, fragment, instr, program, programs};
 
 #[track_caller]
 fn same(rust: Program, asm: &str) {
-    let asm = assemble(asm).unwrap();
+    let asm = Listing::from_text(asm).assemble().unwrap();
     let listing = format!("frontend:\n{rust}\nassembler:\n{asm}");
     assert_eq!(rust.instructions, asm.instructions, "{listing}");
     assert_eq!(
@@ -320,7 +320,7 @@ fn build_time_values_unroll_and_select() {
     assert_eq!(long.len(), 9);
     assert_eq!(
         long.instructions[7],
-        assemble(".side_set 1\nirq 1 side 0").unwrap().instructions[0]
+        Listing::from_text(".side_set 1\nirq 1 side 0").assemble().unwrap().instructions[0]
     );
     // Match guards pick an arm at build time too.
     let pick = |n: u8| {
@@ -515,7 +515,7 @@ fn programs_carry_their_setup() {
         "OUT and SET: one pin at GPIO 8"
     );
     assert_eq!(
-        programs::usb::half_duplex(10, 3, 2).config.coder.codectrl(),
+        programs::usb::half_duplex(10, 3, 2).config.coder.to_codectrl(),
         0x0000_096D
     );
     let spi = programs::spi::master(3, 2, 12).registers(
@@ -583,7 +583,7 @@ fn programs_carry_their_setup() {
         wait_timeout: false,
     };
     assert_eq!(program.config, expected);
-    assert_eq!(program.relocated(4).config, expected);
+    assert_eq!(program.relocated_by_words(4).config, expected);
     // A whole value works too.
     let coder = Coder {
         rx: true,
@@ -649,7 +649,7 @@ fn listing_round_trips() {
         programs::ethernet::rx(1, 0),
         unrolled(3, false),
     ] {
-        let again = assemble(&program.to_string()).unwrap();
+        let again = Listing::from_text(&program.to_string()).assemble().unwrap();
         assert_eq!(again.instructions, program.instructions, "{program}");
         assert_eq!(
             (again.wrap_bottom, again.wrap_top),
@@ -662,10 +662,10 @@ fn listing_round_trips() {
 #[test]
 fn relocation() {
     let hang = code! { x = 20; while { dec(x) } {} irq_set(1); loop {} };
-    let moved = hang.relocated(3);
+    let moved = hang.relocated_by_words(3);
     assert_eq!(
         moved.instructions,
-        assemble("nop\nnop\nnop\nset x, 20\nl: jmp x-- l\nirq 1\nh: jmp h")
+        Listing::from_text("nop\nnop\nnop\nset x, 20\nl: jmp x-- l\nirq 1\nh: jmp h").assemble()
             .unwrap()
             .instructions[3..]
     );
@@ -710,12 +710,12 @@ fn jumps_stay_in_their_page() {
     let program = code! { for _ in 0..33 { nop(); } x = 3; while { dec(x) } {} irq_set(1); };
     assert_eq!(
         program.instructions[34],
-        assemble("jmp x-- 2").unwrap().instructions[0],
+        Listing::from_text("jmp x-- 2").assemble().unwrap().instructions[0],
         "{program}"
     );
     // Relocation keeps each target in its jump's page.
     assert_eq!(
-        program.relocated(8).instructions[34],
+        program.relocated_by_words(8).instructions[34],
         program.instructions[34] + 8
     );
 }
@@ -808,7 +808,7 @@ fn place_starts_a_page() {
     // 37 is word 5 of page 1.
     assert_eq!(
         program.instructions[32..36],
-        [assemble("jmp 5").unwrap().instructions[0]; 4],
+        [Listing::from_text("jmp 5").assemble().unwrap().instructions[0]; 4],
         "{program}"
     );
 }
@@ -822,5 +822,5 @@ fn place_cannot_go_back() {
 #[test]
 #[should_panic(expected = "cannot move")]
 fn computed_jumps_do_not_relocate() {
-    code! { pull(); shift_out(pc, 8); }.relocated(4);
+    code! { pull(); shift_out(pc, 8); }.relocated_by_words(4);
 }

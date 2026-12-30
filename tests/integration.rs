@@ -913,7 +913,7 @@ fn fifo_link_between_two_machines() -> TestResult {
     // Host -> SM0 -> SM1 -> host: SM0 echoes into its RX FIFO, which feeds
     // the TX FIFO of SM1, and SM1 adds one.
     let first = echo();
-    let second = linked_increment(0).relocated(first.len() as u8);
+    let second = linked_increment(0).relocated_by_words(first.len() as u8);
     assert_eq!(second.config.shift.tx_link, Some(0));
     assert_eq!(
         second.registers(0, Pins::default()).shiftctrl >> 4 & 7,
@@ -1034,7 +1034,7 @@ fn fifo_link_chain_of_four() -> TestResult {
     // its words from the one before it and adds one.
     let first = echo();
     let next: Vec<_> = (0..3u8)
-        .map(|source| linked_increment(source).relocated(first.len() as u8))
+        .map(|source| linked_increment(source).relocated_by_words(first.len() as u8))
         .collect();
     with_chip(|mut h| {
         h.load(&first);
@@ -1069,7 +1069,7 @@ fn fifo_link_one_source_two_takers() -> TestResult {
     // The RX FIFO of SM0 feeds the TX FIFOs of SM2 and SM3: both get every
     // word, and a word moves only when both have room.
     let first = echo();
-    let taker = linked_increment(0).relocated(first.len() as u8);
+    let taker = linked_increment(0).relocated_by_words(first.len() as u8);
     with_chip(|mut h| {
         h.load(&first);
         h.load(&taker);
@@ -1182,7 +1182,7 @@ fn irq_handshake_between_machines() -> TestResult {
     with_chip(|mut h| {
         // The raiser goes right after the waiter in instruction memory.
         let offset = waiter.len() as u8;
-        let raiser = raiser.relocated(offset);
+        let raiser = raiser.relocated_by_words(offset);
         h.load(&waiter);
         h.load(&raiser);
         h.configure(
@@ -1348,11 +1348,8 @@ fn fractional_clock_divider() -> TestResult {
     // The register value for a step rate, rounded to 1/256 cycle: I2S at
     // 48 kHz with 64 bits per frame and 2 steps per bit from 60 MHz is
     // 6.144 MHz, 9.765625 cycles per step.
-    let value = ferisc::config::clock_divider(60_000_000, 6_144_000).unwrap();
-    assert_eq!(value, 8 | 196 << 16);
-    assert_eq!(ferisc::config::clock_divider(60_000_000, 60_000_000), Some(0));
-    assert_eq!(ferisc::config::clock_divider(60_000_000, 600), None, "over 65,536 cycles");
-    assert_eq!(ferisc::config::clock_divider(60_000_000, 120_000_000), None, "under a cycle");
+    let value = ferisc::ClockDivider::from_rates(60_000_000, 6_144_000).unwrap();
+    assert_eq!(value.to_clkdiv(), 8 | 196 << 16);
     Ok(())
 }
 

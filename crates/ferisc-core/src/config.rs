@@ -42,7 +42,8 @@ impl Default for Shift {
 }
 
 impl Shift {
-    pub fn shiftctrl(self) -> u32 {
+    /// Value of `SHIFTCTRL`.
+    pub fn to_shiftctrl(self) -> u32 {
         u32::from(self.autopush)
             | u32::from(self.autopull) << 1
             | u32::from(self.in_right) << 2
@@ -88,7 +89,8 @@ pub struct Coder {
 }
 
 impl Coder {
-    pub fn codectrl(self) -> u32 {
+    /// Value of `CODECTRL`.
+    pub fn to_codectrl(self) -> u32 {
         u32::from(self.tx)
             | u32::from(self.rx) << 1
             | u32::from(self.nrzi) << 2
@@ -101,37 +103,17 @@ impl Coder {
 
     /// Value of `CRCPOLY`: the polynomial of the CRC, of any width up to 32
     /// bits, top-aligned.
-    pub fn crcpoly(self) -> u32 {
-        if !self.crc32 {
-            u32::from(self.crc_poly) << 16
-        } else if self.crc_poly32 == 0 {
-            CRC32_IEEE
-        } else {
-            self.crc_poly32
+    pub fn to_crcpoly(self) -> u32 {
+        match (self.crc32, self.crc_poly32) {
+            (false, _) => u32::from(self.crc_poly) << 16,
+            (true, 0) => CRC32_IEEE,
+            (true, poly) => poly,
         }
     }
 }
 
 /// Polynomial of the CRC-32 of IEEE 802.3, the reset value of `CRCPOLY`.
 pub const CRC32_IEEE: u32 = 0x04C1_1DB7;
-
-/// `CLKDIV` for one step at `step_hz` with a system clock of `clk_hz`: the
-/// step period, `clk_hz / step_hz` cycles rounded to 1/256 of a cycle, goes
-/// in as `[15:0]` = whole cycles - 1 and `[23:16]` = the fraction. Steps then
-/// come every `[15:0] + 1` or `[15:0] + 2` cycles, at the right rate on
-/// average. `None` when the period is under one cycle or over 65,536.
-pub fn clock_divider(clk_hz: u64, step_hz: u64) -> Option<u32> {
-    if step_hz == 0 {
-        return None;
-    }
-    // Period in 1/256 of a cycle, rounded to the nearest.
-    let period = (u128::from(clk_hz) * 256 + u128::from(step_hz) / 2) / u128::from(step_hz);
-    let whole = period >> 8;
-    if !(1..=65_536).contains(&whole) {
-        return None;
-    }
-    Some(((whole - 1) as u32) | ((period & 255) as u32) << 16)
-}
 
 /// What a program expects of its state machine besides its code. The side-set
 /// width is [`Program::side_count`](crate::Program::side_count).
@@ -153,39 +135,40 @@ pub struct Config {
 
 impl Config {
     /// What does not fit the registers, one message per problem.
-    pub(crate) fn problems(&self) -> Vec<String> {
-        let mut problems = Vec::new();
-        let mut check = |ok: bool, message: &str| {
-            if !ok {
-                problems.push(message.to_string());
-            }
-        };
-        let shift = &self.shift;
-        check(
-            (1..=32).contains(&shift.push_threshold),
-            "shift: push_threshold must be 1 to 32",
-        );
-        check(
-            (1..=32).contains(&shift.pull_threshold),
-            "shift: pull_threshold must be 1 to 32",
-        );
-        check(
-            shift.tx_link.is_none_or(|source| source <= 3),
-            "shift: tx_link must name state machine 0 to 3",
-        );
-        let coder = &self.coder;
-        check(coder.stuff_len <= 7, "coder: stuff_len must be at most 7");
-        check(
-            !(coder.tx || coder.rx) || (1..=32).contains(&coder.bit_steps),
-            "coder: bit_steps must be 1 to 32",
-        );
-        check(self.out_count <= 16, "out_count must be at most 16");
-        check(self.set_count <= 5, "set_count must be at most 5");
-        check(
-            self.jmp_irq.is_none_or(|flag| flag <= 7),
-            "jmp_irq must be at most 7",
-        );
-        problems
+    pub(crate) fn problems(&self) -> impl Iterator<Item = &'static str> {
+        let (shift, coder) = (&self.shift, &self.coder);
+        let coded = coder.tx || coder.rx;
+        [
+            (
+                is_bit_count(shift.push_threshold),
+                "shift: push_threshold must be 1 to 32",
+            ),
+            (
+                is_bit_count(shift.pull_threshold),
+                "shift: pull_threshold must be 1 to 32",
+            ),
+            (
+                shift.tx_link.is_none_or(|source| source <= 3),
+                "shift: tx_link must name state machine 0 to 3",
+            ),
+            (
+                coder.stuff_len <= 7,
+                "coder: stuff_len must be at most 7",
+            ),
+            (
+                !coded || is_bit_count(coder.bit_steps),
+                "coder: bit_steps must be 1 to 32",
+            ),
+            (self.out_count <= 16, "out_count must be at most 16"),
+            (self.set_count <= 5, "set_count must be at most 5"),
+            (
+                self.jmp_irq.is_none_or(|flag| flag <= 7),
+                "jmp_irq must be at most 7",
+            ),
+        ]
+        .into_iter()
+        .filter(|(fits, _)| !fits)
+        .map(|(_, problem)| problem)
     }
 }
 
@@ -210,4 +193,9 @@ pub struct Registers {
     pub pinctrl: u32,
     pub codectrl: u32,
     pub crcpoly: u32,
+}
+
+/// Whether `count` fits a 5-bit field in which 0 stands for 32.
+fn is_bit_count(count: u8) -> bool {
+    (1..=32).contains(&count)
 }

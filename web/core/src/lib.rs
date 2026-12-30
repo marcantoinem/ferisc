@@ -11,7 +11,7 @@
 //! `{"op": ..}` and reads a JSON answer: see [`call`] for the operations.
 
 use ferisc::Program;
-use ferisc::asm::listing;
+use ferisc::asm::Listing;
 use ferisc::config::Pins;
 use ferisc::isa::Instr;
 use serde_json::{Value, json};
@@ -48,7 +48,7 @@ pub fn built(program: &Program, clkdiv: u16, pins: Pins) -> Value {
             "clkdiv": r.clkdiv, "execctrl": r.execctrl, "shiftctrl": r.shiftctrl,
             "pinctrl": r.pinctrl, "codectrl": r.codectrl, "crcpoly": r.crcpoly,
         },
-        "listing": listing(program),
+        "listing": Listing::from_program(program).to_string(),
         "timing": contract::timing(program),
     })
 }
@@ -67,7 +67,7 @@ fn pins_of(v: &Value) -> Pins {
 /// Assembles the program of a state machine setup `{program, clkdiv,
 /// pins}`: [`built`], or `{ok: false, errors: [{line, column, message}]}`.
 pub fn assemble(s: &Value) -> Value {
-    match ferisc::asm::assemble(s["program"].as_str().unwrap_or("")) {
+    match Listing::from_text(s["program"].as_str().unwrap_or("")).assemble() {
         Ok(program) => built(&program, s["clkdiv"].as_u64().unwrap_or(0) as u16, pins_of(&s["pins"])),
         Err(e) => json!({"ok": false, "errors": [{"line": e.line, "column": 0, "message": e.message}]}),
     }
@@ -75,7 +75,7 @@ pub fn assemble(s: &Value) -> Value {
 
 /// One instruction for `EXEC`, for a program with `side_count` side-set bits.
 pub fn instruction(text: &str, side_count: u32) -> Result<u32, String> {
-    match ferisc::asm::assemble(&format!(".side_set {side_count}\n{text}")) {
+    match Listing::from_text(format!(".side_set {side_count}\n{text}")).assemble() {
         Ok(program) if program.len() == 1 => Ok(u32::from(program.instructions[0])),
         Ok(_) => Err("expected exactly one instruction".into()),
         Err(e) => Err(e.message),
@@ -84,7 +84,7 @@ pub fn instruction(text: &str, side_count: u32) -> Result<u32, String> {
 
 /// The text of an instruction word, as listings print it.
 pub fn disassemble(word: u16, side_count: u8) -> String {
-    match Instr::decode(word, side_count) {
+    match Instr::from_word(word, side_count) {
         Some(instr) => instr.to_string(),
         None => format!("; reserved {word:#06x}"),
     }

@@ -251,7 +251,7 @@ of which needs code in the simulator:
   for PulseView and its sigrok decoders (a second opinion on a frame) or
   GTKWave.
 - **The timing contract** of a program, as the loader checks it
-  (`ferisc::timing::certify`): add the check *SMn timing contract*. It
+  (`Contract::certify`): add the check *SMn timing contract*. It
   lists the steps between pin events the program may have (`8, 9; after
   wait 3; data gaps; jump table`); every path of the program is checked
   before it runs, so a late path is refused even when the run never takes
@@ -339,7 +339,7 @@ tabs. The line between the waveforms and the tabs can be dragged.
 - **Board pads** tab: what each input pad reads.
 
 The assembler syntax is in the page (How it works) and in
-`crates/ferisc/src/asm.rs`. Besides `.side_set`, `.wrap_target` and
+`crates/ferisc/src/asm/`. Besides `.side_set`, `.wrap_target` and
 `.wrap`, the settings that `#[program(...)]` takes are directives:
 `.out_count`, `.set_count`, `.jmp_irq`, `.wait_timeout`, `.shift ...` and
 `.coder ...`.

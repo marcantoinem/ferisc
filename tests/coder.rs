@@ -86,8 +86,8 @@ fn codectrl_register() -> TestResult {
         h.write(reg::codectrl(2), 0xFFFF_FFFF);
         assert_eq!(h.read(reg::codectrl(2)), 0x0000_3FFF);
         assert_eq!(h.read(reg::codectrl(1)), 0);
-        assert_eq!(usb_coder(true, 11).codectrl(), 0x0A6D);
-        assert_eq!(usb_coder(true, 11).crcpoly(), 0x8005_0000, "CRC-16 at the top of CRCPOLY");
+        assert_eq!(usb_coder(true, 11).to_codectrl(), 0x0A6D);
+        assert_eq!(usb_coder(true, 11).to_crcpoly(), 0x8005_0000, "CRC-16 at the top of CRCPOLY");
     })
 }
 
@@ -105,14 +105,14 @@ fn crcpoly_register() -> TestResult {
             crc32: true,
             ..Coder::default()
         };
-        assert_eq!(coder.crcpoly(), CRC32_POLY, "0 stands for IEEE 802.3");
-        assert_eq!(Coder::default().crcpoly(), 0, "no CRC");
+        assert_eq!(coder.to_crcpoly(), CRC32_POLY, "0 stands for IEEE 802.3");
+        assert_eq!(Coder::default().to_crcpoly(), 0, "no CRC");
         assert_eq!(
             Coder {
                 crc_poly32: 0x1EDC_6F41,
                 ..coder
             }
-            .crcpoly(),
+            .to_crcpoly(),
             0x1EDC_6F41
         );
     })

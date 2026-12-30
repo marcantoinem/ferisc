@@ -74,7 +74,7 @@ I2S at 48 kHz, WS2812 at 800 kHz or NEC infrared are not exact either.
 With the fraction they are within tens of ppm. The divider is a host
 register, not an instruction, because the right value depends on the
 board's clock and the rate the user wants; the frontend computes it
-(`config::clock_divider`).
+(`ferisc::ClockDivider`).
 
 ### D6. Bounded waits and IRQ jumps
 

@@ -335,7 +335,7 @@ fn program_expr(
     let certify = timing_spec(options)?.map(|spec| {
         let contract = contract_expr(&spec, params);
         quote! {
-            if let ::core::result::Result::Err(refusal) = ::ferisc::timing::certify(&program, &#contract) {
+            if let ::core::result::Result::Err(refusal) = #contract.certify(&program) {
                 let reasons: ::std::vec::Vec<::std::string::String> = refusal
                     .violations
                     .iter()
@@ -383,7 +383,7 @@ fn program_expr(
                 }}
             }
         };
-        Some(quote!(__ferisc_program.config.#field = #value;))
+        Some(quote!(__ferisc_program.config_mut().#field = #value;))
     });
     let counts = ["out_count", "set_count"].map(|option| {
         let Some(OptionValue::Value(value)) = options.get(option) else {
@@ -391,18 +391,20 @@ fn program_expr(
         };
         let field = Ident::new(option, proc_macro2::Span::call_site());
         Some(quote! {
-            __ferisc_program.config.#field = __ferisc_program.config_value(#value, #option);
+            let __ferisc_value = __ferisc_program.config_value(#value, #option);
+            __ferisc_program.config_mut().#field = __ferisc_value;
         })
     });
     let jmp_irq = match options.get("jmp_irq") {
         Some(OptionValue::Value(value)) => Some(quote! {
-            __ferisc_program.config.jmp_irq = ::core::option::Option::Some(__ferisc_program.config_value(#value, "jmp_irq"));
+            let __ferisc_value = __ferisc_program.config_value(#value, "jmp_irq");
+            __ferisc_program.config_mut().jmp_irq = ::core::option::Option::Some(__ferisc_value);
         }),
         _ => None,
     };
     let wait_timeout = match options.get("wait_timeout") {
         Some(OptionValue::Value(value)) => Some(quote! {
-            __ferisc_program.config.wait_timeout = #value;
+            __ferisc_program.config_mut().wait_timeout = #value;
         }),
         _ => None,
     };

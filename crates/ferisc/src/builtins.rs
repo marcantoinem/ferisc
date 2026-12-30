@@ -271,7 +271,7 @@ pub fn nop() -> Step {
 /// `shift_out(pc, n)`) expects it, or to start code on a new 32-word page:
 /// `jmp` only reaches its own page, but running off the end of a page goes
 /// on into the next one. A program with a computed jump cannot be
-/// [`relocated`](crate::Program::relocated).
+/// [`relocated_by_words`](crate::Program::relocated_by_words).
 pub fn place(address: impl Value) -> Step {
     unreachable!("{OUTSIDE}")
 }

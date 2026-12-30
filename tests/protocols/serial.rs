@@ -568,7 +568,7 @@ fn crsf_rc_channels() -> TestResult {
         h.configure(0, &tx, SmSetup { clkdiv: 0, pins });
         h.configure(1, &rx, SmSetup { clkdiv: 0, pins });
         // 420,000 baud from 60 MHz: 17 + 219/256 clocks a step.
-        let clkdiv = ferisc::config::clock_divider(60_000_000, crsf::STEP_HZ).unwrap();
+        let clkdiv = ferisc::ClockDivider::from_rates(60_000_000, crsf::STEP_HZ).unwrap().to_clkdiv();
         assert_eq!(clkdiv, 0x00DB_0010);
         for sm in 0..2 {
             h.set_clkdiv(sm, 16, 0xDB);

@@ -1,11 +1,12 @@
 //! Writes the inputs of the per-program timing proofs (`make
 //! formal-programs`): for each library program, at the parameters its tests
 //! use, a Verilog header with its words, its settings and the control flow
-//! `ferisc::timing` walks (`formal/program.sv` includes it).
+//! `Program::control_flow` gives (`formal/program.sv` includes it).
 //!
 //! `cargo run -p ferisc --example formal_programs -- <directory>`
 use ferisc::Program;
 use ferisc::programs::*;
+use ferisc::timing::FlowStep;
 use std::fmt::Write;
 
 fn programs() -> Vec<(&'static str, Program)> {
@@ -137,7 +138,7 @@ fn set(name: &str, addresses: impl IntoIterator<Item = usize>) -> String {
 
 fn header(name: &str, program: &Program) -> String {
     assert_eq!(program.origin, 0, "{name}: library programs start at 0");
-    let flow = ferisc::timing::flow(program);
+    let flow: Vec<FlowStep> = program.control_flow().collect();
     // Reachable from the entry, the only place a restart goes.
     let mut reach = vec![false; flow.len()];
     let mut todo = vec![0usize];
@@ -146,7 +147,7 @@ fn header(name: &str, program: &Program) -> String {
         if a >= flow.len() || std::mem::replace(&mut reach[a], true) {
             continue;
         }
-        match &flow[a].0 {
+        match &flow[a].next {
             Some(next) => todo.extend(next),
             None => any = true,
         }
@@ -170,7 +171,7 @@ fn header(name: &str, program: &Program) -> String {
     writeln!(s, "localparam P_OUT_RIGHT = 1'b{};", u8::from(sh.out_right)).unwrap();
     writeln!(s, "localparam [5:0] P_PUSH_THRESH = 6'd{};", sh.push_threshold).unwrap();
     writeln!(s, "localparam [5:0] P_PULL_THRESH = 6'd{};", sh.pull_threshold).unwrap();
-    let writers = flow.iter().enumerate().filter(|(a, f)| reach[*a] && f.1).count();
+    let writers = flow.iter().enumerate().filter(|(a, f)| reach[*a] && f.changes_pins).count();
     writeln!(s, "localparam P_HAS_WRITER = 1'b{};", u8::from(writers > 0)).unwrap();
     writeln!(s, "localparam P_HAS_COMPUTED = 1'b{};", u8::from(any)).unwrap();
     s += "function automatic [15:0] rom(input [7:0] a);\n    case (a)\n";
@@ -179,11 +180,11 @@ fn header(name: &str, program: &Program) -> String {
     }
     s += "        default: rom = 16'h0000;\n    endcase\nendfunction\n";
     s += &set("reach", (0..flow.len()).filter(|&a| reach[a]));
-    s += &set("writer", (0..flow.len()).filter(|&a| flow[a].1));
-    s += &set("computed", (0..flow.len()).filter(|&a| flow[a].0.is_none()));
+    s += &set("writer", (0..flow.len()).filter(|&a| flow[a].changes_pins));
+    s += &set("computed", (0..flow.len()).filter(|&a| flow[a].next.is_none()));
     s += "function automatic succ(input [7:0] a, input [7:0] b);\n    case (a)\n";
-    for (a, (next, _)) in flow.iter().enumerate() {
-        match next {
+    for (a, step) in flow.iter().enumerate() {
+        match &step.next {
             Some(next) if next.is_empty() => writeln!(s, "        8'd{a}: succ = 1'b0;").unwrap(),
             Some(next) => {
                 let terms: Vec<String> = next.iter().map(|n| format!("b == 8'd{n}")).collect();

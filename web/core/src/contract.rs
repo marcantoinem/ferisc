@@ -1,7 +1,7 @@
 //! Timing contracts in the page: what `ferisc::timing` finds of a program
 //! without running it (the step counts between the events of its timing,
 //! on every path), the loader's check of a program against its contract
-//! (`certify`, which refuses a program that would move a pin early or
+//! (`Contract::certify`, which refuses a program that would move a pin early or
 //! late), and "make it late", which adds one step where a pin moves, for
 //! the check to refuse.
 //!
@@ -9,15 +9,15 @@
 //! `;`: `8, 9; after wait 3; data gaps; jump table`.
 
 use ferisc::Program;
-use ferisc::asm::listing;
-use ferisc::isa::{Instr, MovDest, Op, OutDest, SetDest};
-use ferisc::timing::{Contract, Timing, Violation, certify, intervals};
+use ferisc::asm::Listing;
+use ferisc::isa::Instr;
+use ferisc::timing::{Contract, Timing};
 use serde_json::{Value, json};
 
 /// The program of a built answer (`built` in lib.rs), from its listing,
 /// which keeps the settings; else from its words.
 pub fn program(built: &Value) -> Option<Program> {
-    if let Some(Ok(p)) = built["listing"].as_str().map(ferisc::asm::assemble) {
+    if let Some(Ok(p)) = built["listing"].as_str().map(|text| Listing::from_text(text).assemble()) {
         return Some(p);
     }
     let u8_of = |k: &str| built[k].as_u64().unwrap_or(0) as u8;
@@ -36,7 +36,7 @@ pub fn program(built: &Value) -> Option<Program> {
 /// data_dependent, computed_jump, text}`, `text` being the contract that
 /// the program meets exactly.
 pub fn timing(program: &Program) -> Value {
-    let t = intervals(program);
+    let t = Timing::from_program(program);
     json!({
         "intervals": t.intervals, "after_wait": t.after_wait,
         "data_dependent": t.data_dependent, "computed_jump": t.computed_jump,
@@ -88,7 +88,7 @@ pub fn check(built: Option<&Value>, text: &str, step: u32) -> Value {
     let Some(p) = built.and_then(program) else {
         return json!({"ok": false, "got": "", "note": "this state machine runs nothing"});
     };
-    let found = intervals(&p);
+    let found = Timing::from_program(&p);
     let steps = |s: &std::collections::BTreeSet<u32>| {
         s.iter().map(|n| format!("{n} ({})", crate::timing::time(f64::from(n * step)))).collect::<Vec<_>>().join(", ")
     };
@@ -106,17 +106,13 @@ pub fn check(built: Option<&Value>, text: &str, step: u32) -> Value {
         Ok(c) => c,
         Err(e) => return json!({"ok": false, "got": got, "note": e}),
     };
-    match certify(&p, &contract) {
+    match contract.certify(&p) {
         Ok(()) => json!({"ok": true, "got": got, "note": "certified: every path keeps the contract"}),
         Err(refusal) => {
             let first = &refusal.violations[0];
-            let path = match first {
-                Violation::Interval { path, .. } | Violation::AfterWait { path, .. } | Violation::DataDependent { path } => path.clone(),
-                Violation::ComputedJump { at } => vec![*at],
-            };
             let more = refusal.violations.len() - 1;
             json!({
-                "ok": false, "got": got, "path": path, "accept": self::text(&found),
+                "ok": false, "got": got, "path": first.path(), "accept": self::text(&found),
                 "note": format!("refused: {first}{}", if more > 0 { format!(", and {more} more") } else { String::new() }),
             })
         }
@@ -131,19 +127,15 @@ pub fn late(built: &Value) -> Result<(String, usize), String> {
     let loop_start = usize::from(p.wrap_bottom.saturating_sub(p.origin));
     let order: Vec<usize> = (loop_start..p.instructions.len()).chain(0..loop_start).collect();
     for i in order {
-        let Some(mut ins) = Instr::decode(p.instructions[i], p.side_count) else { continue };
-        let writes = matches!(
-            ins.op,
-            Op::Out { dest: OutDest::Pins | OutDest::Pindirs, .. } | Op::Set { dest: SetDest::Pins | SetDest::Pindirs, .. } | Op::Mov { dest: MovDest::Pins, .. }
-        );
-        if !writes && ins.side.is_none() {
+        let Some(mut ins) = Instr::from_word(p.instructions[i], p.side_count) else { continue };
+        if !ins.op.writes_pins() && ins.side.is_none() {
             continue;
         }
-        ins.delay += 1;
-        if let Ok(word) = ins.encode(p.side_count) {
+        ins.delay_steps += 1;
+        if let Ok(word) = ins.to_word(p.side_count) {
             p.instructions[i] = word;
             let address = usize::from(p.origin) + i;
-            return Ok((listing(&p), address));
+            return Ok((Listing::from_program(&p).to_string(), address));
         }
     }
     Err("no instruction that moves a pin has room for one more delay step".into())
@@ -166,7 +158,7 @@ mod tests {
         assert_eq!(empty["accept"], "8");
         // One step more where a pin moves: refused, and the path says where.
         let (text, address) = late(&b).expect("room for a delay");
-        let late = ferisc::asm::assemble(&text).expect("the listing assembles");
+        let late = Listing::from_text(text).assemble().expect("the listing assembles");
         assert_eq!(late.instructions.len(), p.instructions.len());
         let lb = crate::built(&late, 0, Default::default());
         let c = check(Some(&lb), "8", 2);

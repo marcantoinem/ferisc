@@ -283,7 +283,7 @@ clean-ups of the control flow, so the address holds whatever comes after
 already reaches past the address. Running off the end of a page goes on
 into the next one, so `place(32)` also starts code on page 1 after
 set-up code on page 0, as `programs::quadrature::counter` does.
-[`Program::relocated`](crate::Program::relocated) refuses a program with
+[`Program::relocated_by_words`](crate::Program::relocated_by_words) refuses a program with
 `mov pc` or `out pc`: the addresses it computes assume where it was built.
 
 Mistakes in the shape of the program (an unknown register, a condition the
@@ -363,7 +363,7 @@ expressions of the parameters, which are `u32` there. The macro builds the
 program for each parameter value its `assert!`s accept (the values a
 `(a..=b).contains(&p)`, `[..].contains(&p)` or `p <= n` names, else a
 range; at most 1,024 sets), walks every path of each one with
-[`timing::intervals`](crate::timing::intervals), and a path whose events are
+[`Timing::from_program`](crate::timing::Timing::from_program), and a path whose events are
 too close or too far apart is a compile error at the statement where it
 ends. Here the data bits are one step late:
 
@@ -467,8 +467,8 @@ fn framer(steps: u8) {
     }
 }
 
-assert_eq!(framer(4).config.coder.codectrl(), 0x0359);
-assert_eq!(framer(4).config.coder.crcpoly(), 0x1021_0000);
+assert_eq!(framer(4).config.coder.to_codectrl(), 0x0359);
+assert_eq!(framer(4).config.coder.to_crcpoly(), 0x1021_0000);
 ```
 
 The host adds what depends on the board: the first GPIO of each pin group
@@ -525,10 +525,10 @@ assert_eq!(clocked.side_count, 1);
 assert!(clocked.config.shift.autopull);
 ```
 
-[`Program::relocated`](crate::Program::relocated) moves a program to another
+[`Program::relocated_by_words`](crate::Program::relocated_by_words) moves a program to another
 address so that several can share one instruction memory; it panics if a jump
 would end up in another page than its target.
 
 The macros expand to calls on [`Builder`](crate::Builder), which can be used
 directly when a program is easier to generate than to write. The text
-assembler is still there as `ferisc::asm::assemble`.
+assembler is still there as `ferisc::asm::Listing`.

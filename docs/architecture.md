@@ -144,7 +144,7 @@ steps are `[15:0] + 1` or `[15:0] + 2` cycles apart, and any 256 steps take
 exactly `256 * ([15:0] + 1) + [23:16]` cycles. With a fraction of 0 every
 step is `[15:0] + 1` cycles apart. This gives rates that are not a whole
 fraction of 60 MHz, such as the 6.144 MHz bit clock of 48 kHz audio
-(`CLKDIV = 0x00C40008`, 9.765625 cycles). `ferisc::config::clock_divider`
+(`CLKDIV = 0x00C40008`, 9.765625 cycles). `ferisc::ClockDivider`
 computes the value for a rate. A step either issues an instruction or burns
 one delay cycle.
 

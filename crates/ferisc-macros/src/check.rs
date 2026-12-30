@@ -552,7 +552,7 @@ fn sweep(
                 spec.computed_jump,
             );
             checked += 1;
-            if let Err(refusal) = ferisc_core::timing::certify(&program, &contract) {
+            if let Err(refusal) = contract.certify(&program) {
                 let shown: Vec<String> = values
                     .iter()
                     .map(|(n, v)| match v {

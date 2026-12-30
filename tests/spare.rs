@@ -2,7 +2,8 @@
 //! state machines that run it in step stops at any clock cycle, and the pads
 //! of the chip are the same, clock for clock, as if it had not.
 
-use ferisc::config::{Pins, clock_divider};
+use ferisc::ClockDivider;
+use ferisc::config::Pins;
 use ferisc::{Program, instr, programs};
 use ferisc_test::Chip;
 use ferisc_test::harness::{CLOCK_HZ, External, Harness, SmSetup, model_config, reg};
@@ -203,7 +204,7 @@ fn without_a_spare_the_frame_breaks() -> TestResult {
 /// clocks, long and short ones alike.
 #[test]
 fn uart_with_a_fractional_divider() -> TestResult {
-    let clkdiv = clock_divider(CLOCK_HZ, 4 * 5_333_333).expect("a divider");
+    let clkdiv = ClockDivider::from_rates(CLOCK_HZ, 4 * 5_333_333).expect("a divider").to_clkdiv();
     assert_ne!(clkdiv >> 16, 0);
     survives(&Case { clkdiv, clocks: 700, ..uart() }, &[Fault::Retired], 1)
 }

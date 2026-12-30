@@ -299,10 +299,10 @@ impl<'a> Harness<'a> {
     }
 
     /// Loads `program` like [`load_into`](Self::load_into) only if it keeps
-    /// `contract` on every path ([`ferisc::timing::certify`]); a refused
+    /// `contract` on every path ([`Contract::certify`](ferisc::timing::Contract::certify)); a refused
     /// program is not written to the chip.
     pub fn load_certified(&mut self, mask: u8, program: &Program, contract: &ferisc::timing::Contract) -> Result<(), ferisc::timing::Refusal> {
-        ferisc::timing::certify(program, contract)?;
+        contract.certify(program)?;
         self.load_into(mask, program);
         Ok(())
     }

@@ -205,7 +205,7 @@ whole array any more.
 
 A protocol program is only right if its timing is: a branch one step
 longer than its twin shifts every following bit. Simulation sees the paths
-the test takes; `ferisc::timing::intervals` walks every path of a compiled
+the test takes; `Timing::from_program` walks every path of a compiled
 program without running it and returns the step counts between pin events.
 Each protocol program has a contract: a formula of its parameters (UART bit
 time and sample point, I2C quarters, Manchester half bits...) checked for
@@ -214,7 +214,7 @@ intervals. The contract is written in the program's own
 `#[program(timing(..))]`, and the macro checks it while compiling, for the
 parameter values the program accepts: a late program is a compile error at
 the late statement (105 of the 108 programs; every build checks the other 3
-and any other values). The same walk is the loader's gate: `ferisc::timing::certify`
+and any other values). The same walk is the loader's gate: `Contract::certify`
 refuses a program whose paths break its contract and names the path, and
 `load_certified` writes only accepted programs. A formal proof
 (`timing.sby`) shows that the chip runs any program at exactly the step

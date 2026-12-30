@@ -389,7 +389,7 @@ shell lacks) have no decoder of their own.
 
 ## Timing contracts
 
-`ferisc::timing::intervals` reads a compiled program and walks every path
+`Timing::from_program` reads a compiled program and walks every path
 through its code, without running it, from each event of its timing to the
 next one: an output or pin direction write, a side-set change, an input
 sample. A `wait` is where the outside world sets the time, so measures
@@ -408,7 +408,7 @@ two broken programs). Each program also carries its contract in
 `#[program(timing(..))]`, and the macro runs the same walk while compiling:
 a path outside the contract is a compile error at its statement
 ([frontend.md](frontend.md#timing-contracts)). The loader uses the same walk:
-`ferisc::timing::certify` (and `Harness::load_certified`) refuses a program
+`Contract::certify` (and `Harness::load_certified`) refuses a program
 whose paths break its `Contract`, with the path of each violation. The
 steps it counts are the hardware's: `formal/timing.sby`
 proves for any program that pins change only when an instruction issues,

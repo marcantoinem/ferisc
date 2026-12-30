@@ -11,7 +11,7 @@ pub const LINK_STATISTICS: u8 = 0x14;
 pub const BATTERY_SENSOR: u8 = 0x08;
 
 /// Step rate of the UART programs for 420,000 baud at 8 steps per bit:
-/// `config::clock_divider(60_000_000, STEP_HZ)` is 0x00DB0010 at 60 MHz
+/// `ClockDivider::from_rates(60_000_000, STEP_HZ)` is 0x00DB0010 at 60 MHz
 /// (17.86 clocks a step, exact on average).
 pub const STEP_HZ: u64 = 420_000 * 8;
 
