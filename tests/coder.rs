@@ -1,5 +1,5 @@
 //! Line coder tests: the chip's coded output and input are compared, cycle
-//! by cycle, with the reference model in `ferisc_test::coder`.
+//! by cycle, with the reference model in `ferisc_harness`.
 
 use ferisc::config::{Coder, Pins};
 use ferisc::{Program, code};
