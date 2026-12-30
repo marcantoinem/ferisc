@@ -1,5 +1,6 @@
 pub mod coder;
 pub mod harness;
+pub mod spare;
 pub mod usb_host;
 
 use marlin::spade::prelude::*;
