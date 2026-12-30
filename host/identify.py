@@ -529,9 +529,10 @@ class I2c(_Listener):
 
     def parse(self, chip, words):
         items = [(w >> 9 & 1, w >> 1 & 0xFF, not w & 1) for w in words[0]]
-        while items and not items[0][0]:
-            items.pop(0)
-        return items
+        # The first transaction was under way, or its START was the start of
+        # the listening: from the second one on, every START was seen.
+        starts = [i for i, item in enumerate(items) if item[0]]
+        return items[starts[1] :] if len(starts) > 1 else []
 
     def check(self, items):
         starts = [acknowledged for start, _, acknowledged in items if start]
