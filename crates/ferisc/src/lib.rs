@@ -14,6 +14,8 @@ pub mod asm;
 pub mod builtins;
 pub mod micropython;
 pub mod programs;
+#[cfg(test)]
+mod refusals;
 
 pub use ferisc_core::{
     BuildError, Builder, ClockDivider, Fragment, Label, Program, Value, builder, config, isa,

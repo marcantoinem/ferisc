@@ -1,7 +1,7 @@
 //! Infrared: the programs of this family in
 //! [docs/programs.md](../../docs/programs.md), on the whole chip.
 
-use crate::common::*;
+use crate::bench::*;
 
 /// Output of an IR receiver for NEC frames (low during a burst), `unit`
 /// clocks per 562.5 us unit. `None` is a repeat code.
@@ -55,7 +55,7 @@ fn ir_segments(samples: &[bool], step: usize) -> Vec<(bool, usize)> {
 fn nec_remote_frames() -> TestResult {
     use ferisc::programs::nec;
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let mut h = new_chip(&runtime)?;
+    let mut h = Harness::from_runtime(&runtime)?;
     let program = nec::rx();
     h.load(&program);
     // 50 clocks per step, 400 per unit: time scaled down from CLKDIV 4218
@@ -106,11 +106,11 @@ fn nec_remote_frames() -> TestResult {
         let level = wave[((cycle - start).min(length - 1)) as usize];
         chip.ui_in = (chip.ui_in & !0b1000) | u8::from(level) << 3;
     });
-    let ir = capture(&mut h, vec![input(0)]);
+    let ir = h.capture(vec![Probe::input(0)]);
     h.enable(0b1000);
     h.ticks(length as usize + 100);
     // sigrok reads the same waveform (400 clocks a 562.5 us unit).
-    let got = sigrok("nec_rx", &ir.borrow(), 711_111, "ir_nec:ir=0", "ir_nec=addr:addr-inv:cmd:cmd-inv:repeat-code:warning");
+    let got = Sigrok::decode("nec_rx", &ir.borrow(), 711_111, "ir_nec:ir=0", "ir_nec=addr:addr-inv:cmd:cmd-inv:repeat-code:warning");
     let frame = ["Address: 0x04", "Address#: 0xFB", "Command: 0x08", "Command#: 0xF7"];
     let mut expected = frame.to_vec();
     expected.extend(["Repeat code", "Repeat code"]);
@@ -144,21 +144,21 @@ fn ir_remote_frames() -> TestResult {
     let tx = ir::tx(1, 2);
     let levels = pulse::levels();
     let frames = [ir::rc5(true, 5, 0x35), ir::sirc(21, 1, 5), ir::nec(0x04, 0x08), ir::nec_repeat()];
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &tx);
         h.load_into(0b10, &levels);
         h.configure(0, &tx, SmSetup { clkdiv: 3, pins: Pins { out_base: 8, ..Pins::default() } });
         h.configure(1, &levels, SmSetup { clkdiv: 0, pins: Pins { in_base: 9, jmp_pin: 9, ..Pins::default() } });
         let mut last_high: Option<u64> = None;
         h.set_external(move |chip, cycle| {
-            if out_pin(chip, 0) {
+            if chip.output(0) {
                 last_high = Some(cycle);
             }
-            drive(chip, 1, last_high.is_none_or(|t| cycle - t > 16));
+            chip.drive(1, last_high.is_none_or(|t| cycle - t > 16));
         });
         let lines = Rc::new(RefCell::new(Vec::new()));
         let sink = lines.clone();
-        h.set_monitor(move |chip, _| sink.borrow_mut().push((out_pin(chip, 0), chip.ui_in >> 4 & 1 == 1)));
+        h.set_monitor(move |chip, _| sink.borrow_mut().push((chip.output(0), chip.ui_in >> 4 & 1 == 1)));
         h.enable(0b11);
         let mut units = Vec::new();
         for words in &frames {
@@ -168,7 +168,7 @@ fn ir_remote_frames() -> TestResult {
                     units.push(h.read(Reg::rxf(1)));
                 }
             };
-            feed(&mut h, 0, words, |h| drain(h, &mut units));
+            h.feed(0, words, |h| drain(h, &mut units));
             let periods: u32 = words.iter().map(|w| (w >> 1) + 1).sum();
             let end = h.cycle() + 12 * periods as u64 + 300;
             while h.cycle() < end {
@@ -225,10 +225,10 @@ fn ir_envelopes(h: &mut Harness<'_>, frames: &[Vec<u32>], carrier_hz: u32) -> Ve
     h.configure(1, &levels, SmSetup { clkdiv: 0, pins: Pins { in_base: 9, jmp_pin: 9, ..Pins::default() } });
     let mut last_high: Option<u64> = None;
     h.set_external(move |chip, cycle| {
-        if out_pin(chip, 0) {
+        if chip.output(0) {
             last_high = Some(cycle);
         }
-        drive(chip, 1, last_high.is_none_or(|t| cycle - t > 32));
+        chip.drive(1, last_high.is_none_or(|t| cycle - t > 32));
     });
     // Quad writes: RC6 segments are only 16 carrier periods.
     h.set_quad(true);
@@ -244,7 +244,7 @@ fn ir_envelopes(h: &mut Harness<'_>, frames: &[Vec<u32>], carrier_hz: u32) -> Ve
     let mut words = Vec::new();
     for frame in frames {
         let from = words.len();
-        feed(h, 0, frame, |h| drain(h, &mut words));
+        h.feed(0, frame, |h| drain(h, &mut words));
         let periods: u32 = frame.iter().map(|w| (w >> 1) + 1).sum();
         // Past the frame, then 10 ms of idle line.
         let end = h.cycle() + 24 * (u64::from(periods) + u64::from(carrier_hz / 100)) + 300;
@@ -265,7 +265,7 @@ fn ir_envelopes(h: &mut Harness<'_>, frames: &[Vec<u32>], carrier_hz: u32) -> Ve
 #[test]
 fn jvc_remote_frames() -> TestResult {
     use programs::ir;
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let frames = [ir::jvc(0x03, 0x17, false), ir::jvc(0x03, 0x17, true), ir::jvc(0xC5, 0x80, false)];
         assert_eq!(frames[0][..2], [ir::segment(true, 319), ir::segment(false, 160)], "JVC leader");
         let got = ir_envelopes(&mut h, &frames, 38_000);
@@ -280,7 +280,7 @@ fn jvc_remote_frames() -> TestResult {
 #[test]
 fn samsung_remote_frames() -> TestResult {
     use programs::ir;
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let frames = [ir::samsung(0x07, 0x02), ir::samsung(0xE0, 0xE6)];
         let got = ir_envelopes(&mut h, &frames, 38_000);
         let decode = |env: &[(bool, u32)]| ir::decode_pulse_distance(env, Some((4500, 4500)), 560, 560, 1690, 32);
@@ -292,18 +292,18 @@ fn samsung_remote_frames() -> TestResult {
 #[test]
 fn rc6_remote_frames() -> TestResult {
     use programs::ir;
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let frames = [ir::rc6(false, 0x00, 0x0C), ir::rc6(true, 0x04, 0xFF), ir::rc6(false, 0xA5, 0x5A)];
         // Leader 6 T of burst, 2 T of space; a T is 16 periods at 36 kHz.
         assert_eq!(frames[0][..2], [ir::segment(true, 96), ir::segment(false, 32)]);
-        let line = capture(&mut h, vec![input(1)]);
+        let line = h.capture(vec![Probe::input(1)]);
         let got = ir_envelopes(&mut h, &frames, 36_000);
         assert_eq!(ir::decode_rc6(&got[0]), Some((false, 0x00, 0x0C)));
         assert_eq!(ir::decode_rc6(&got[1]), Some((true, 0x04, 0xFF)));
         assert_eq!(ir::decode_rc6(&got[2]), Some((false, 0xA5, 0x5A)));
         // sigrok's RC-6 decoder on the receiver's output (24 clocks a
         // 36 kHz period).
-        let got = sigrok("rc6", &line.borrow(), 864_000, "ir_rc6:ir=0", "ir_rc6=togglebit:address:command");
+        let got = Sigrok::decode("rc6", &line.borrow(), 864_000, "ir_rc6:ir=0", "ir_rc6=togglebit:address:command");
         // (The line reads low until the receiver model starts: a stray
         // toggle bit first.)
         assert_eq!(got[0], "Toggle: 0");
@@ -324,8 +324,8 @@ pub(crate) fn key_line(h: &mut Harness<'_>, words: &[u32], sample: usize) -> Vec
     h.configure(0, &out, SmSetup { clkdiv: (sample / steps - 1) as u16, pins: Pins { out_base: 8, ..Pins::default() } });
     h.configure(1, &levels, SmSetup { clkdiv: 0, pins: Pins { in_base: 9, jmp_pin: 9, ..Pins::default() } });
     h.set_external(|chip, _| {
-        let level = out_pin(chip, 0);
-        drive(chip, 1, level);
+        let level = chip.output(0);
+        chip.drive(1, level);
     });
     h.enable(0b11);
     let mut got = Vec::new();
@@ -334,7 +334,7 @@ pub(crate) fn key_line(h: &mut Harness<'_>, words: &[u32], sample: usize) -> Vec
             got.push(h.read(Reg::rxf(1)));
         }
     };
-    feed(h, 0, words, |h| drain(h, &mut got));
+    h.feed(0, words, |h| drain(h, &mut got));
     let end = h.cycle() + (8 * 32 * sample) as u64 + 1000;
     while h.cycle() < end {
         h.ticks(500);
@@ -348,7 +348,7 @@ pub(crate) fn key_line(h: &mut Harness<'_>, words: &[u32], sample: usize) -> Vec
 #[test]
 fn ook_433_mhz_remote_codes() -> TestResult {
     use programs::ook;
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         // A sample (T = 350 us) every 64 clocks.
         let words = [ook::ev1527_words(0x5A3C1, 3), ook::ev1527_words(0xF00F8, 2)].concat();
         let runs = key_line(&mut h, &words, 64);

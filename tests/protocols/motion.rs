@@ -1,13 +1,13 @@
 //! Motion, timing and instruments: the programs of this family in
 //! [docs/programs.md](../../docs/programs.md), on the whole chip.
 
-use crate::common::*;
+use crate::bench::*;
 
 #[test]
 fn quadrature_counts_both_ways() -> TestResult {
     use ferisc::programs::quadrature;
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let mut h = new_chip(&runtime)?;
+    let mut h = Harness::from_runtime(&runtime)?;
     let program = quadrature::counter();
     h.load(&program);
     h.configure(
@@ -42,8 +42,8 @@ fn quadrature_counts_both_ways() -> TestResult {
     let mut position = 0i64;
     let mut state_index = 3usize; // at 00
     let count = |h: &mut Harness<'_>| {
-        queue(h, 2, 0);
-        quadrature::position(receive(h, 2))
+        h.queue(2, 0);
+        quadrature::position(h.receive(2))
     };
     let steps = |forward: bool, n: usize, state_index: &mut usize| {
         let mut list = Vec::new();
@@ -90,12 +90,12 @@ fn quadrature_counts_both_ways() -> TestResult {
 fn pwm_levels() -> TestResult {
     use programs::pwm;
     let program = pwm::out();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         let pins = Pins { set_base: 8, ..Pins::default() };
         h.configure(0, &program, SmSetup { clkdiv: 0, pins });
-        let line = record(&mut h, |chip| out_pin(chip, 0));
-        let pwm_line = capture(&mut h, vec![output(0)]);
+        let line = h.record(|chip| chip.output(0));
+        let pwm_line = h.capture(vec![Probe::output(0)]);
         let p = 20u32;
         h.write(Reg::txf(0), p);
         h.enable(1);
@@ -125,7 +125,7 @@ fn pwm_levels() -> TestResult {
         // taken at the end of a period, so one period in between mixes the
         // old and the new level; above the period the line stays low and
         // sigrok sees no period).
-        let got = sigrok("pwm", &pwm_line.borrow(), 1_000_000, "pwm:data=0", "pwm=duty-cycle");
+        let got = Sigrok::decode("pwm", &pwm_line.borrow(), 1_000_000, "pwm:data=0", "pwm=duty-cycle");
         let mut settled: Vec<String> = Vec::new();
         for w in got.windows(3) {
             if w[0] == w[1] && w[1] == w[2] && settled.last() != Some(&w[0]) {
@@ -142,15 +142,15 @@ fn clock_square_and_bursts() -> TestResult {
     use programs::clock;
     let square = clock::square(2, 3);
     let burst = clock::burst(3, 4);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &square);
         h.load_into(0b10, &burst);
         h.configure(0, &square, SmSetup { clkdiv: 1, pins: Pins { side_base: 8, ..Pins::default() } });
         h.configure(1, &burst, SmSetup { clkdiv: 0, pins: Pins { side_base: 9, ..Pins::default() } });
         let lines = Rc::new(RefCell::new(Vec::new()));
         let sink = lines.clone();
-        h.set_monitor(move |chip, _| sink.borrow_mut().push((out_pin(chip, 0), out_pin(chip, 1))));
-        let clk = capture(&mut h, vec![output(0), output(1)]);
+        h.set_monitor(move |chip, _| sink.borrow_mut().push((chip.output(0), chip.output(1))));
+        let clk = h.capture(vec![Probe::output(0), Probe::output(1)]);
         h.enable(0b11);
         h.write(Reg::txf(1), 4);
         h.ticks(200);
@@ -158,10 +158,10 @@ fn clock_square_and_bursts() -> TestResult {
         h.ticks(100);
         // High 2 steps, low 3, 2 clocks a step: sigrok sees a 40 % duty
         // cycle and a 10-sample period throughout.
-        let got = sigrok("clock_square", &clk.borrow(), 1_000_000, "pwm:data=0", "pwm=duty-cycle:period");
+        let got = Sigrok::decode("clock_square", &clk.borrow(), 1_000_000, "pwm:data=0", "pwm=duty-cycle:period");
         assert!(got.len() > 20, "{got:?}");
         assert!(got.chunks(2).all(|c| c == ["40.000000%", "10.0 μs"]), "{got:?}");
-        let got = sigrok("clock_burst", &clk.borrow(), 1_000_000, "pwm:data=1", "pwm=duty-cycle:period");
+        let got = Sigrok::decode("clock_burst", &clk.borrow(), 1_000_000, "pwm:data=1", "pwm=duty-cycle:period");
         // Bursts of 3 steps high, 4 low (1 clock a step): 3/7 within a
         // burst; the fifth pulse runs into the gap before the next burst.
         assert_eq!(&got[..8], ["42.857143%", "7.0 μs"].repeat(4), "{got:?}");
@@ -173,7 +173,7 @@ fn clock_square_and_bursts() -> TestResult {
         assert_eq!(pulses, [3; 6], "5 then 1 pulses of 3 steps");
         let gaps: Vec<usize> = b[1..b.len() - 1].iter().filter(|r| !r.0).map(|r| r.1).collect();
         assert_eq!(&gaps[..4], &[4; 4], "4 steps low inside a burst");
-        assert_eq!(read_words(&mut h, 1, 2).len(), 2);
+        assert_eq!(h.read_words(1, 2).len(), 2);
         assert_eq!(h.read(Reg::FSTAT) >> 9 & 1, 1, "one word per burst");
     })
 }
@@ -186,7 +186,7 @@ fn pattern_generator_and_logic_analyser() -> TestResult {
     let (out, cap) = (parallel::out(4, 3), parallel::capture(4, 3, Some((3, true))));
     let sequence = [0b0001u32, 0b0011, 0b0010, 0b0110, 0b0100, 0b1100, 0b1000, 0b1001];
     let word = sequence.iter().enumerate().fold(0u32, |w, (i, &s)| w | s << (4 * i));
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &out);
         h.load_into(0b10, &cap);
         h.configure(0, &out, SmSetup { clkdiv: 0, pins: Pins { out_base: 8, ..Pins::default() } });
@@ -211,7 +211,7 @@ fn pattern_generator_and_logic_analyser() -> TestResult {
         assert!(l[start..start + 96].chunks(3).all(|c| c[0] == c[1] && c[1] == c[2]));
         // The analyser started at the first pattern with GPIO 11 high (0b1100)
         // and sees the sequence from there, 3 clocks a sample.
-        let words = read_words(&mut h, 1, 3);
+        let words = h.read_words(1, 3);
         let samples: Vec<u32> = words.iter().flat_map(|&w| (0..8).map(move |i| w >> (4 * i) & 15)).collect();
         let from = sequence.iter().position(|&s| s == 0b1100).unwrap();
         let expected: Vec<u32> = sequence.iter().cycle().skip(from).take(24).copied().collect();
@@ -223,23 +223,23 @@ fn pattern_generator_and_logic_analyser() -> TestResult {
 fn quadrature_generator_into_counter() -> TestResult {
     use programs::{parallel, quadrature};
     let (generator, counter) = (parallel::out(2, 32), quadrature::counter());
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &generator);
         h.load_into(0b10, &counter);
         h.configure(0, &generator, SmSetup { clkdiv: 0, pins: Pins { out_base: 8, ..Pins::default() } });
         h.configure(1, &counter, SmSetup { clkdiv: 0, pins: Pins { in_base: 8, ..Pins::default() } });
         // A and B looped back from GPIO 8 and 9.
         h.set_external(|chip, _| {
-            let (a, b) = (out_pin(chip, 0), out_pin(chip, 1));
-            drive(chip, 0, a);
-            drive(chip, 1, b);
+            let (a, b) = (chip.output(0), chip.output(1));
+            chip.drive(0, a);
+            chip.drive(1, b);
         });
         h.enable(0b11);
         let mut position = 0;
         for moves in [&[10][..], &[-3, 7], &[25], &[-40, 1]] {
             let words = quadrature::pattern(position, moves);
             position += moves.iter().sum::<i32>();
-            feed(&mut h, 0, &words, |_| {});
+            h.feed(0, &words, |_| {});
             // 16 samples of 32 clocks a word.
             h.ticks(512 * words.len() + 200);
             h.write(Reg::txf(1), 0);
@@ -255,19 +255,19 @@ fn xy2_100_galvo_frames() -> TestResult {
     use programs::xy2;
     // CLOCK on GPIO 8 (side-set), SYNC, X, Y on GPIO 9 to 11: 2 MHz.
     let program = xy2::tx(15);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { out_base: 9, side_base: 8, ..Pins::default() } });
-        let lines = record(&mut h, |chip| chip.uo_out & 1 == 1);
-        let pads = capture(&mut h, (0..4).map(output).collect());
+        let lines = h.record(|chip| chip.uo_out & 1 == 1);
+        let pads = h.capture((0..4).map(Probe::output).collect());
         // The scanner reads SYNC, X and Y as CLOCK falls.
         let frames = Rc::new(RefCell::new(Vec::new()));
         let sink = frames.clone();
         let (mut clock, mut bits): (bool, Vec<(bool, bool, bool)>) = (false, Vec::new());
         h.set_external(move |chip, _| {
-            let c = out_pin(chip, 0);
+            let c = chip.output(0);
             if clock && !c {
-                bits.push((out_pin(chip, 1), out_pin(chip, 2), out_pin(chip, 3)));
+                bits.push((chip.output(1), chip.output(2), chip.output(3)));
                 if !bits[bits.len() - 1].0 {
                     sink.borrow_mut().push(std::mem::take(&mut bits));
                 }
@@ -296,7 +296,7 @@ fn xy2_100_galvo_frames() -> TestResult {
         assert!(r[1..r.len() - 1].iter().all(|&(_, n)| n == 15), "{:?}", &r[..6]);
         // sigrok's XY2-100 decoder on each axis.
         for (name, data) in [("xy2_x", 2), ("xy2_y", 3)] {
-            let got = sigrok(name, &pads.borrow(), 60_000_000, &format!("xy2-100:clk=0:sync=1:data={data}"), "xy2-100=position:parity:warning");
+            let got = Sigrok::decode(name, &pads.borrow(), 60_000_000, &format!("xy2-100:clk=0:sync=1:data={data}"), "xy2-100=position:parity:warning");
             let expected: Vec<String> = positions
                 .iter()
                 .flat_map(|&(x, y)| ["OK".to_string(), (if data == 2 { x } else { y } as i16).to_string()])

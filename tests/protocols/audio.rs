@@ -1,7 +1,7 @@
 //! Audio and time codes: the programs of this family in
 //! [docs/programs.md](../../docs/programs.md), on the whole chip.
 
-use crate::common::*;
+use crate::bench::*;
 
 /// An I2S receiver: samples (LRCLK, data) on rising BCLK (bit 0 of each
 /// sample, LRCLK bit 1, data bit 2); a 16-bit word starts one bit after
@@ -39,7 +39,7 @@ fn i2s_adc(samples: Vec<(u16, u16)>) -> impl FnMut(&mut Chip<'_>, u64) {
     let mut next = [0usize; 2];
     let mut start = false;
     move |chip, _| {
-        let (b, l) = (out_pin(chip, 0), out_pin(chip, 1));
+        let (b, l) = (chip.output(0), chip.output(1));
         if bclk && !b {
             if start {
                 let channel = usize::from(l);
@@ -55,7 +55,7 @@ fn i2s_adc(samples: Vec<(u16, u16)>) -> impl FnMut(&mut Chip<'_>, u64) {
             lr = l;
             let bit = index < 16 && word >> (15 - index) & 1 == 1;
             index += 1;
-            drive(chip, 0, bit);
+            chip.drive(0, bit);
         }
         bclk = b;
     }
@@ -91,7 +91,7 @@ fn spdif_decode(cells: &[bool]) -> Vec<(char, u32)> {
 fn i2s_stereo_samples() -> TestResult {
     use ferisc::programs::i2s;
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let mut h = new_chip(&runtime)?;
+    let mut h = Harness::from_runtime(&runtime)?;
     let program = i2s::tx(16);
     h.load(&program);
     // BCLK on GPIO 8, LRCLK 9, data 10; 2 clocks per step, BCLK = clk / 4.
@@ -156,7 +156,7 @@ fn i2s_exact_48_khz() -> TestResult {
     // the fractional divider every frame takes exactly 1,250 clocks.
     use ferisc::programs::i2s;
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let mut h = new_chip(&runtime)?;
+    let mut h = Harness::from_runtime(&runtime)?;
     let program = i2s::tx(16);
     h.load(&program);
     let pins = Pins {
@@ -214,7 +214,7 @@ fn pdm_microphone_and_output() -> TestResult {
     let mic = pdm::mic();
     let out = pdm::out();
     let pattern = [0xF0F0_3C5Au32, 0x1234_5678, 0xFFFF_0000];
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &mic);
         h.load_into(0b10, &out);
         // Microphone clock on GPIO 8, data on input GPIO 8; output on GPIO 9.
@@ -225,14 +225,14 @@ fn pdm_microphone_and_output() -> TestResult {
         let mut next = 0usize;
         let mut clock = false;
         h.set_external(move |chip, _| {
-            let c = out_pin(chip, 0);
+            let c = chip.output(0);
             if clock && !c {
-                drive(chip, 0, bits.get(next).copied().unwrap_or(false));
+                chip.drive(0, bits.get(next).copied().unwrap_or(false));
                 next += 1;
             }
             clock = c;
         });
-        let line = record(&mut h, |chip| out_pin(chip, 1));
+        let line = h.record(|chip| chip.output(1));
         for w in pattern {
             h.write(Reg::txf(1), w);
         }
@@ -240,7 +240,7 @@ fn pdm_microphone_and_output() -> TestResult {
         h.ticks(3 * 32 * 8 + 200);
         // The first falling edge comes after the first sample: words are
         // one bit late at the start, so look for the pattern.
-        let words = read_words(&mut h, 0, 3);
+        let words = h.read_words(0, 3);
         let stream: Vec<bool> = words.iter().flat_map(|&w| (0..32).rev().map(move |i| w >> i & 1 == 1)).collect();
         let expect: Vec<bool> = pattern.iter().flat_map(|&w| (0..32).rev().map(move |i| w >> i & 1 == 1)).collect();
         assert!(
@@ -260,20 +260,20 @@ fn i2s_receiver() -> TestResult {
     use programs::i2s;
     let program = i2s::rx(16);
     let samples: Vec<(u16, u16)> = (0..6u16).map(|i| (0x1357 ^ (i * 0x1111), 0x8000 | i)).collect();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(3, &program, SmSetup { clkdiv: 1, pins: Pins { side_base: 8, in_base: 8, ..Pins::default() } });
         h.set_external(i2s_adc(samples.clone()));
-        let lines = capture(&mut h, vec![output(0), output(1), input(0)]);
+        let lines = h.capture(vec![Probe::output(0), Probe::output(1), Probe::input(0)]);
         h.enable(0b1000);
         h.ticks(7 * 32 * 8 + 100);
         // sigrok reads the bus the receiver clocked: the same pairs.
-        let got = sigrok("i2s_rx", &lines.borrow(), 60_000_000, "i2s:sck=0:ws=1:sd=2", "i2s=left:right");
+        let got = Sigrok::decode("i2s_rx", &lines.borrow(), 60_000_000, "i2s:sck=0:ws=1:sd=2", "i2s=left:right");
         let pairs: Vec<String> = (0..5)
             .flat_map(|i| [format!("Left channel: {:08X}", samples[i].0), format!("Right channel: {:08X}", samples[i + 1].1)])
             .collect();
         assert!(got.windows(10).any(|w| w == &pairs[..]), "sigrok: {got:?}");
-        let words = read_words(&mut h, 3, 6);
+        let words = h.read_words(3, 6);
         // The ADC's first frame has no LRCLK edge before its left sample.
         // Its first channel is a right one, so each left sample i goes out
         // just before right sample i + 1, which the frame word pairs.
@@ -294,7 +294,7 @@ fn tdm_frames() -> TestResult {
     let slots: Vec<u16> = (0..16u16).map(|i| 0x1111u16.wrapping_mul(i) ^ 0x8001).collect();
     let frames = Rc::new(RefCell::new(Vec::new()));
     let sink = frames.clone();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         let pins = Pins { side_base: 8, out_base: 10, ..Pins::default() };
         h.configure(0, &program, SmSetup { clkdiv: 0, pins });
@@ -302,9 +302,9 @@ fn tdm_frames() -> TestResult {
         let (mut bclk, mut bits) = (false, None::<Vec<bool>>);
         let mut syncs = 0usize;
         h.set_external(move |chip, _| {
-            let now = out_pin(chip, 0);
+            let now = chip.output(0);
             if now && !bclk {
-                let (sync, data) = (out_pin(chip, 1), out_pin(chip, 2));
+                let (sync, data) = (chip.output(1), chip.output(2));
                 if sync {
                     syncs += 1;
                     if let Some(b) = bits.take() {
@@ -319,7 +319,7 @@ fn tdm_frames() -> TestResult {
             bclk = now;
         });
         h.enable(1);
-        feed(&mut h, 0, &slots.iter().map(|&s| u32::from(s) << 16).collect::<Vec<_>>(), |_| {});
+        h.feed(0, &slots.iter().map(|&s| u32::from(s) << 16).collect::<Vec<_>>(), |_| {});
         h.ticks(5 * 64 * 2);
         let f = frames.borrow();
         // Whole frames of 64 bits, each FSYNC pulse one bit long.
@@ -344,14 +344,14 @@ fn spdif_frames() -> TestResult {
     let status = spdif::consumer_status(48_000);
     let words = spdif::encode(&samples, &status);
     assert_eq!(words.len(), 6 * 4);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         // Half cells of 4 clocks, so that the host keeps up in simulation.
         h.configure(0, &program, SmSetup { clkdiv: 3, pins: Pins { out_base: 8, ..Pins::default() } });
-        let line = record(&mut h, |chip| out_pin(chip, 0));
-        feed(&mut h, 0, &words[..8], |_| {});
+        let line = h.record(|chip| chip.output(0));
+        h.feed(0, &words[..8], |_| {});
         h.enable(1);
-        feed(&mut h, 0, &words[8..], |_| {});
+        h.feed(0, &words[8..], |_| {});
         h.ticks(1200);
         let l = line.borrow();
         let start = l.iter().position(|&x| x).unwrap();
@@ -385,15 +385,15 @@ fn ltc_timecode() -> TestResult {
     ];
     let words = ltc::encode(&frames);
     assert_eq!(words.len(), 10);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 3, pins: Pins { out_base: 8, ..Pins::default() } });
-        let line = record(&mut h, |chip| out_pin(chip, 0));
+        let line = h.record(|chip| chip.output(0));
         for &w in &words[..8] {
             h.write(Reg::txf(0), w);
         }
         h.enable(1);
-        feed(&mut h, 0, &words[8..], |_| {});
+        h.feed(0, &words[8..], |_| {});
         h.ticks(1400);
         // A biphase-mark decoder: a transition at every bit boundary, a 1
         // has one more in its middle.
@@ -423,14 +423,14 @@ fn irig_b_frames() -> TestResult {
     let program = spdif::tx();
     let times = [Time { day: 345, hours: 16, minutes: 59, seconds: 58 }, Time { day: 1, hours: 0, minutes: 0, seconds: 0 }];
     let words = irig::encode(&times);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         // Cells of 4 clocks instead of 1 ms.
         h.configure(0, &program, SmSetup { clkdiv: 3, pins: Pins { out_base: 8, ..Pins::default() } });
-        let line = record(&mut h, |chip| out_pin(chip, 0));
-        feed(&mut h, 0, &words[..8], |_| {});
+        let line = h.record(|chip| chip.output(0));
+        h.feed(0, &words[..8], |_| {});
         h.enable(1);
-        feed(&mut h, 0, &words[8..], |_| {});
+        h.feed(0, &words[8..], |_| {});
         h.ticks(1500);
         // A decoder: the width of each high pulse, every 10 cells.
         let l = line.borrow();
@@ -461,7 +461,7 @@ fn irig_b_frames() -> TestResult {
 #[test]
 fn dcf77_time_signal() -> TestResult {
     use programs::{dcf77, dcf77::Time, parallel};
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let first = Time { minute: 59, hour: 23, day: 31, weekday: 4, month: 12, year: 26, summer: false };
         let second = Time { minute: 0, hour: 0, day: 1, weekday: 5, month: 1, year: 27, summer: false };
         let summer = Time { minute: 42, hour: 13, day: 14, weekday: 3, month: 7, year: 27, summer: true };
@@ -476,10 +476,10 @@ fn dcf77_time_signal() -> TestResult {
         levels.extend(bad.into_iter().map(u32::from));
         levels.extend([1; 20]);
         // (sigrok reads the pulses, low here, as high ones.)
-        let line = capture(&mut h, vec![Box::new(|chip| !out_pin(chip, 0))]);
+        let line = h.capture(vec![Probe::new(|chip| !chip.output(0))]);
         let runs = crate::infrared::key_line(&mut h, &parallel::pack(1, &levels), 32);
         // sigrok's DCF77 decoder (32 clocks are 100 ms).
-        let got = sigrok("dcf77", &line.borrow(), 320, "dcf77:data=0", "dcf77=minute:hour:hour-parity:day:day-of-week:month:year:date-parity:warning");
+        let got = Sigrok::decode("dcf77", &line.borrow(), 320, "dcf77:data=0", "dcf77=minute:hour:hour-parity:day:day-of-week:month:year:date-parity:warning");
         // It starts at the first minute mark, so from the second minute on;
         // the flipped bit makes hour 13 an 11 with a bad parity.
         let minute = |m: &str, h: &str, parity: &str, day: &str, weekday: &str, month: &str| {

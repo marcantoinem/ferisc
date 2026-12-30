@@ -10,8 +10,7 @@
 
 use ferisc::config::Pins;
 use ferisc::{instr, programs};
-use ferisc_harness::{Chip, Harness, Reg, SmSetup};
-use marlin::spade::prelude::*;
+use ferisc_harness::{Chip, Harness, JoybusPad, Probe, Reg, Sigrok, SmSetup};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -19,61 +18,6 @@ use std::rc::Rc;
 use std::sync::OnceLock;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
-
-fn with_chip(f: impl FnOnce(Harness<'_>)) -> TestResult {
-    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
-    f(Harness::new(chip));
-    Ok(())
-}
-
-/// Sets input GPIO `8 + n` (`ui_in` bit `3 + n`).
-fn drive(chip: &mut Chip<'_>, n: u8, level: bool) {
-    let bit = 1 << (3 + n);
-    chip.ui_in = if level {
-        chip.ui_in | bit
-    } else {
-        chip.ui_in & !bit
-    };
-}
-
-fn out_pin(chip: &Chip<'_>, n: u8) -> bool {
-    chip.uo_out >> n & 1 == 1
-}
-
-/// Queues `words` on TX FIFO `sm`, waiting while it is full; `idle` runs
-/// after each word and on every wait.
-fn feed(h: &mut Harness<'_>, sm: u8, words: &[u32], mut idle: impl FnMut(&mut Harness<'_>)) {
-    for &w in words {
-        while h.read(Reg::FSTAT) >> (16 + sm) & 1 == 1 {
-            h.ticks(20);
-            idle(h);
-        }
-        h.write(Reg::txf(sm), w);
-        idle(h);
-    }
-}
-
-type Probe = Box<dyn Fn(&Chip<'_>) -> bool>;
-
-/// Output GPIO `8 + n`.
-fn output(n: u8) -> Probe {
-    Box::new(move |chip| out_pin(chip, n))
-}
-
-/// Records `probes` (sigrok channels 0 up) after every rising edge.
-fn capture(h: &mut Harness<'_>, probes: Vec<Probe>) -> Rc<RefCell<Vec<u8>>> {
-    let samples = Rc::new(RefCell::new(Vec::new()));
-    let sink = samples.clone();
-    h.set_monitor(move |chip, _| {
-        let byte = probes
-            .iter()
-            .enumerate()
-            .fold(0u8, |b, (i, p)| b | u8::from(p(chip)) << i);
-        sink.borrow_mut().push(byte);
-    });
-    samples
-}
 
 /// The fetched decoders, fetching them on first use.
 fn decoders() -> &'static Path {
@@ -94,69 +38,9 @@ fn decoders() -> &'static Path {
     })
 }
 
-/// Runs `sigrok-cli`, with the outside decoders, on a capture with the
-/// decoder stack `stack` and returns the text of the annotations
-/// `annotations` selects, in order.
-fn judge(
-    name: &str,
-    samples: &[u8],
-    samplerate: u64,
-    stack: &str,
-    annotations: &str,
-) -> Vec<String> {
-    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("outside");
-    std::fs::create_dir_all(&dir).expect("capture directory");
-    let file = dir.join(format!("{name}.bin"));
-    std::fs::write(&file, samples).expect("capture file");
-    // Through a session file: some of these decoders read the sample rate
-    // when they start, which a raw input only gives them later.
-    let session = file.with_extension("sr");
-    let input = format!("binary:numchannels=8:samplerate={samplerate}");
-    let convert = Command::new("sigrok-cli")
-        .args(["-I", &input, "-i"])
-        .arg(&file)
-        .arg("-o")
-        .arg(&session)
-        .output()
-        .expect("sigrok-cli: run the tests in `nix develop .#sim`");
-    assert!(
-        convert.status.success(),
-        "sigrok-cli: {}",
-        String::from_utf8_lossy(&convert.stderr)
-    );
-    let mut cmd = Command::new("sigrok-cli");
-    cmd.env("SIGROKDECODE_DIR", decoders())
-        .env("PYTHONIOENCODING", "utf-8");
-    // SciPy for the PDM decoder, from `nix develop .#sim`.
-    if let Some(scipy) = std::env::var_os("SIGROK_SCIPY") {
-        cmd.env("PYTHONPATH", scipy);
-    }
-    let out = cmd
-        .arg("-i")
-        .arg(&session)
-        .args(["-P", stack, "-A", annotations])
-        .output()
-        .expect("sigrok-cli");
-    assert!(
-        out.status.success(),
-        "sigrok-cli: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let text = String::from_utf8(out.stdout).expect("UTF-8 annotations");
-    if std::env::var_os("SIGROK_SHOW").is_some() {
-        println!("{name}:\n{text}");
-    }
-    // Annotations only: some decoders also print to standard output.
-    let decoder = stack.split(':').next().unwrap_or_default();
-    text.lines()
-        .filter_map(|l| {
-            l.split_once(": ").filter(|(who, _)| {
-                who.strip_prefix(decoder)
-                    .is_some_and(|n| n.starts_with('-'))
-            })
-        })
-        .map(|(_, a)| a.to_string())
-        .collect()
+/// [`Sigrok::decode_with`] the outside decoders.
+fn judge(name: &str, samples: &[u16], samplerate: u64, stack: &str, annotations: &str) -> Vec<String> {
+    Sigrok::decode_with(decoders(), name, samples, samplerate, stack, annotations)
 }
 
 #[test]
@@ -171,7 +55,7 @@ fn dshot600() -> TestResult {
         dshot::frame(0, false),
         dshot::frame(1000, false) ^ 1 << 16,
     ];
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         // One step a clock: 4.8 M samples/s is DShot600's step rate.
         h.configure(
@@ -185,7 +69,7 @@ fn dshot600() -> TestResult {
                 },
             },
         );
-        let line = capture(&mut h, vec![output(0)]);
+        let line = h.capture(vec![Probe::output(0)]);
         h.enable(1);
         for f in frames {
             h.write(Reg::txf(0), f);
@@ -228,7 +112,7 @@ fn dcc() -> TestResult {
     .concat();
     let words = dcc::pack(&bits);
     let program = dcc::tx();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         // One step a clock: steps of 2 us are 500,000 samples/s.
         h.configure(
@@ -242,9 +126,9 @@ fn dcc() -> TestResult {
                 },
             },
         );
-        let line = capture(&mut h, vec![output(0)]);
+        let line = h.capture(vec![Probe::output(0)]);
         h.enable(1);
-        feed(&mut h, 0, &words, |_| {});
+        h.feed(0, &words, |_| {});
         h.ticks(words.len() * 32 * 100);
         let got = judge("dcc", &line.borrow(), 500_000, "dcc:data=0", "dcc");
         // What the decoder makes of the packets, without the bits.
@@ -311,7 +195,7 @@ fn sent() -> TestResult {
         [7, 7, 7, 7, 7, 7],
     ];
     let program = sent::tx();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         // 3 clocks a tick: 1 M samples/s is a 3 us tick.
         h.configure(
@@ -326,7 +210,7 @@ fn sent() -> TestResult {
             },
         );
         h.exec(0, instr!(set(pins, 1)));
-        let line = capture(&mut h, vec![output(0)]);
+        let line = h.capture(vec![Probe::output(0)]);
         for (i, d) in data.iter().enumerate() {
             let status = i as u8;
             // The last frame's CRC is wrong: the decoder must see it.
@@ -373,7 +257,7 @@ fn ppm() -> TestResult {
     words.extend(ppm::frame(&channels, 300, 22_500));
     words.extend(ppm::frame(&channels, 300, 22_500));
     let program = ppm::tx(false);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         // One step a clock: 1 us steps are 1 M samples/s.
         h.configure(
@@ -388,9 +272,9 @@ fn ppm() -> TestResult {
             },
         );
         h.exec(0, instr!(set(pins, 1)));
-        let line = capture(&mut h, vec![output(0)]);
+        let line = h.capture(vec![Probe::output(0)]);
         h.enable(1);
-        feed(&mut h, 0, &words, |_| {});
+        h.feed(0, &words, |_| {});
         h.ticks(22_500 + 1000);
         let got = judge("ppm", &line.borrow(), 1_000_000, "ppm:data=0", "ppm");
         let mut frame: Vec<String> = channels
@@ -426,7 +310,7 @@ fn mil_std_1553() -> TestResult {
         (true, mil1553::command(9, true, 3, 1)),
         (false, 0x0000),
     ];
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &tx);
         h.load_into(0b10, &rx);
         // 3 clocks a step, 10 steps a half bit: 1 Mbit/s at 60 MHz.
@@ -457,17 +341,17 @@ fn mil_std_1553() -> TestResult {
         // The bus: the positive output (GPIO 9) to the receiver's positive
         // input (GPIO 8), the negative one (GPIO 8) to GPIO 9.
         h.set_external(|chip, _| {
-            let (positive, negative) = (out_pin(chip, 1), out_pin(chip, 0));
-            drive(chip, 0, positive);
-            drive(chip, 1, negative);
+            let (positive, negative) = (chip.output(1), chip.output(0));
+            chip.drive(0, positive);
+            chip.drive(1, negative);
         });
-        let bus = capture(&mut h, vec![output(1)]);
+        let bus = h.capture(vec![Probe::output(1)]);
         h.enable(0b11);
         h.ticks(50);
         let fifo: Vec<u32> = words.iter().map(|&(c, d)| mil1553::word(c, d)).collect();
-        feed(&mut h, 0, &fifo[..4], |_| {});
+        h.feed(0, &fifo[..4], |_| {});
         h.ticks(20 * 60 * 5);
-        feed(&mut h, 0, &fifo[4..], |_| {});
+        h.feed(0, &fifo[4..], |_| {});
         h.ticks(20 * 60 * 3);
         let mut got = Vec::new();
         while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
@@ -511,94 +395,12 @@ fn mil_std_1553() -> TestResult {
     })
 }
 
-/// An N64 or GameCube controller on the Joybus line, as in
-/// `tests/protocols/pulse_coded.rs`: it reads the console's command and
-/// answers it.
-struct JoybusPad {
-    us: u64,
-    line: bool,
-    fell: u64,
-    bits: Vec<bool>,
-    /// Levels to drive (true: low) until a clock.
-    schedule: std::collections::VecDeque<(bool, u64)>,
-}
-
-impl JoybusPad {
-    fn answer(command: u32) -> Vec<u8> {
-        match command {
-            0x00 => vec![0x05, 0x00, 0x02],
-            0x01 => vec![0x80, 0x10, 0x7F, 0x81],
-            0x40_0300 => vec![0x01, 0x80, 0x80, 0x80, 0x7F, 0x7F, 0x10, 0x20],
-            other => panic!("unexpected command {other:x}"),
-        }
-    }
-
-    /// One clock: the console's level (true: it pulls low); returns true
-    /// when the controller pulls low.
-    fn clock(&mut self, cycle: u64, console_low: bool) -> bool {
-        while self
-            .schedule
-            .front()
-            .is_some_and(|&(_, until)| cycle >= until)
-        {
-            self.schedule.pop_front();
-        }
-        if let Some(&(low, _)) = self.schedule.front() {
-            return low;
-        }
-        let line = !console_low;
-        if !line && self.line {
-            self.fell = cycle;
-        }
-        if line && !self.line {
-            self.bits.push(cycle - self.fell < 2 * self.us);
-            let first = self
-                .bits
-                .iter()
-                .take(8)
-                .fold(0u32, |v, &b| v << 1 | u32::from(b));
-            let len = if self.bits.len() >= 8 && first == 0x40 {
-                24
-            } else {
-                8
-            };
-            if self.bits.len() == len + 1 {
-                let command = self.bits[..len]
-                    .iter()
-                    .fold(0u32, |v, &b| v << 1 | u32::from(b));
-                self.bits.clear();
-                let mut t = cycle + 2 * self.us;
-                for byte in Self::answer(command) {
-                    for i in (0..8).rev() {
-                        let low = if byte >> i & 1 == 1 { 1 } else { 3 };
-                        self.schedule.push_back((false, t));
-                        t += low * self.us;
-                        self.schedule.push_back((true, t));
-                        t += (4 - low) * self.us;
-                    }
-                }
-                self.schedule.push_back((false, t));
-                self.schedule.push_back((true, t + 2 * self.us));
-                self.schedule.push_back((false, t + 3 * self.us));
-            }
-        }
-        self.line = line;
-        false
-    }
-}
-
 #[test]
 fn joybus() -> TestResult {
     use programs::joybus;
     let program = joybus::host();
-    let pad = Rc::new(RefCell::new(JoybusPad {
-        us: 60,
-        line: true,
-        fell: 0,
-        bits: Vec::new(),
-        schedule: Default::default(),
-    }));
-    with_chip(|mut h| {
+    let pad = Rc::new(RefCell::new(JoybusPad::new(60)));
+    Harness::with_chip(|mut h| {
         h.load(&program);
         // The line on GPIO 0; steps of 0.5 us (CLKDIV 29): 60 M samples/s.
         h.configure(
@@ -614,14 +416,8 @@ fn joybus() -> TestResult {
                 },
             },
         );
-        h.set_external(move |chip, cycle| {
-            let console_low = chip.uio_oe & 1 == 1 && chip.uio_out & 1 == 0;
-            let pad_low = pad.borrow_mut().clock(cycle, console_low);
-            chip.uio_in = (chip.uio_in & !1) | u8::from(!(console_low || pad_low));
-        });
-        let line = capture(
-            &mut h,
-            vec![Box::new(|chip: &Chip<'_>| chip.uio_in & 1 == 1)],
+        h.set_external(move |chip, cycle| pad.borrow_mut().clock(chip, cycle));
+        let line = h.capture(vec![Probe::new(|chip: &Chip<'_>| chip.uio_in & 1 == 1)],
         );
         h.enable(0b01);
         for (command, bits, bytes) in [joybus::N64_INFO, joybus::N64_STATE, joybus::GAMECUBE_POLL] {
@@ -682,7 +478,7 @@ fn hdlc() -> TestResult {
         &[0xFF, 0xFF, 0x7E, 0x00, 0xF8],
         &[0x03, 0x3F, 0x00, 0x55],
     ];
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         // 25 clocks a step, 4 steps a bit: 100 samples a bit.
         h.configure(
@@ -698,7 +494,7 @@ fn hdlc() -> TestResult {
             },
         );
         h.exec(0, instr!(set(pins, 1)));
-        let line = capture(&mut h, vec![output(0)]);
+        let line = h.capture(vec![Probe::output(0)]);
         h.enable(1);
         for payload in payloads {
             h.write(Reg::txf(0), 8 * payload.len() as u32 - 1);
@@ -716,7 +512,7 @@ fn hdlc() -> TestResult {
         // the data's.
         let data: Vec<bool> = line.borrow().iter().map(|&s| s & 1 == 1).collect();
         let mut anchor = 0;
-        let lines: Vec<u8> = data
+        let lines: Vec<u16> = data
             .iter()
             .enumerate()
             .map(|(i, &d)| {
@@ -724,7 +520,7 @@ fn hdlc() -> TestResult {
                     anchor = i;
                 }
                 let clk = (25..75).contains(&((i - anchor) % 100));
-                u8::from(clk) | u8::from(d) << 1
+                u16::from(clk) | u16::from(d) << 1
             })
             .collect();
         // The idle ones between frames read as an abort. A frame shows when
@@ -857,7 +653,7 @@ fn iso7816_t0() -> TestResult {
         tx_ready_at: 0,
     }));
     let model = card.clone();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &reader);
         h.load_into(0b10, &clk);
         h.configure(
@@ -891,18 +687,16 @@ fn iso7816_t0() -> TestResult {
             let line = model.borrow_mut().clock(reader, chip.uo_out & 1 == 1);
             chip.uio_in = (chip.uio_in & !1) | u8::from(line);
         });
-        let lines = capture(
-            &mut h,
-            vec![output(0), Box::new(|chip: &Chip<'_>| chip.uio_in & 1 == 1)],
+        let lines = h.capture(vec![Probe::output(0), Probe::new(|chip: &Chip<'_>| chip.uio_in & 1 == 1)],
         );
         h.enable(0b11);
         let etu = 744;
         let header = [0x00, 0xA4, 0x04, 0x00, 0x02].map(iso7816::send);
-        feed(&mut h, 0, &header, |_| {});
-        feed(&mut h, 0, &[iso7816::RECEIVE], |_| {});
+        h.feed(0, &header, |_| {});
+        h.feed(0, &[iso7816::RECEIVE], |_| {});
         h.ticks(40 * etu);
-        feed(&mut h, 0, &[0x3F, 0x00].map(iso7816::send), |_| {});
-        feed(&mut h, 0, &[iso7816::RECEIVE, iso7816::RECEIVE], |_| {});
+        h.feed(0, &[0x3F, 0x00].map(iso7816::send), |_| {});
+        h.feed(0, &[iso7816::RECEIVE, iso7816::RECEIVE], |_| {});
         h.ticks(100 * etu);
         let mut got = Vec::new();
         while h.read(Reg::FSTAT) >> 8 & 1 == 0 {
@@ -952,7 +746,7 @@ fn arinc_429() -> TestResult {
         .collect();
     // The last word again with a data bit flipped: a parity error.
     words.push(words[3] ^ 1 << 12);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         // HI-A on GPIO 8, HI-B on GPIO 9: half bits of 30 steps at CLKDIV 9
         // are 100 kbit/s at 60 MHz.
@@ -968,7 +762,7 @@ fn arinc_429() -> TestResult {
             },
         );
         h.exec(0, instr!(set(pins, 0)));
-        let lines = capture(&mut h, vec![output(0), output(1)]);
+        let lines = h.capture(vec![Probe::output(0), Probe::output(1)]);
         for &w in &words {
             h.write(Reg::txf(0), w);
         }
@@ -1013,7 +807,7 @@ fn hx711() -> TestResult {
         hx711::CHANNEL_A_64,
     ] {
         let program = hx711::read(pulses, 2, 2);
-        with_chip(|mut h| {
+        Harness::with_chip(|mut h| {
             h.load(&program);
             // PD_SCK on GPIO 9, DOUT on GPIO 8; 30 clocks a step (CLKDIV
             // 29): pulses 1 us high, 1.5 us low at 60 MHz.
@@ -1032,7 +826,7 @@ fn hx711() -> TestResult {
                 (false, 0usize, 0u64, 0usize, gap);
             let mut dout = true;
             h.set_external(move |chip, t| {
-                let now = out_pin(chip, 1);
+                let now = chip.output(1);
                 if now && !sck {
                     n += 1;
                     dout = n <= 24 && values[next] >> (24 - n) & 1 == 1 || n > 24;
@@ -1047,13 +841,11 @@ fn hx711() -> TestResult {
                     dout = false;
                 }
                 sck = now;
-                drive(chip, 0, dout);
+                chip.drive(0, dout);
             });
-            let lines = capture(
-                &mut h,
-                vec![
-                    Box::new(|chip: &Chip<'_>| chip.ui_in >> 3 & 1 == 1),
-                    output(1),
+            let lines = h.capture(vec![
+                    Probe::new(|chip: &Chip<'_>| chip.ui_in >> 3 & 1 == 1),
+                    Probe::output(1),
                 ],
             );
             h.enable(1);
@@ -1115,7 +907,7 @@ fn spacewire() -> TestResult {
         Char::Eep,
         Char::Null,
     ];
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(
             0,
@@ -1128,9 +920,9 @@ fn spacewire() -> TestResult {
                 },
             },
         );
-        let lines = capture(&mut h, vec![output(0), output(1)]);
+        let lines = h.capture(vec![Probe::output(0), Probe::output(1)]);
         h.enable(1);
-        feed(&mut h, 0, &spacewire::words(&chars), |_| {});
+        h.feed(0, &spacewire::words(&chars), |_| {});
         h.ticks(16 * 30 * 9);
         // Characters and control codes, with each parity checked (a "Parity
         // Error" warning otherwise). The judge syncs on the first NULL and
@@ -1148,18 +940,6 @@ fn spacewire() -> TestResult {
             "NULL", "0x3c", "EEP", "ESC",
         ];
         assert_eq!(got, expected);
-    })
-}
-
-/// Level of bidirectional GPIO `n` (0 to 7): what the chip drives when its
-/// output is enabled, else what the device models put on `uio_in`.
-fn pad(n: u8) -> Probe {
-    Box::new(move |chip| {
-        if chip.uio_oe >> n & 1 == 1 {
-            chip.uio_out >> n & 1 == 1
-        } else {
-            chip.uio_in >> n & 1 == 1
-        }
     })
 }
 
@@ -1192,19 +972,19 @@ fn pdm_microphone() -> TestResult {
     let program = pdm::mic();
     let level = 0.4;
     let bits = pdm_bits(level, 32 * 400);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 3, pins: Pins { side_base: 8, in_base: 8, ..Pins::default() } });
         let (list, mut next, mut clock) = (bits.clone(), 0usize, false);
         h.set_external(move |chip, _| {
-            let c = out_pin(chip, 0);
+            let c = chip.output(0);
             if clock && !c {
-                drive(chip, 0, list.get(next).copied().unwrap_or(false));
+                chip.drive(0, list.get(next).copied().unwrap_or(false));
                 next += 1;
             }
             clock = c;
         });
-        let lines = capture(&mut h, vec![output(0), Box::new(|chip: &Chip<'_>| chip.ui_in >> 3 & 1 == 1)]);
+        let lines = h.capture(vec![Probe::output(0), Probe::new(|chip: &Chip<'_>| chip.ui_in >> 3 & 1 == 1)]);
         h.enable(1);
         let mut words = Vec::new();
         for _ in 0..30 {
@@ -1234,24 +1014,24 @@ fn pdm_output() -> TestResult {
     // community PDM decoder reads the bits at that clock.
     let program = pdm::out();
     let parts = [(0.5f64, 32 * 24usize), (-0.3, 32 * 24)];
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 15, pins: Pins { out_base: 8, ..Pins::default() } });
-        let line = capture(&mut h, vec![output(0)]);
+        let line = h.capture(vec![Probe::output(0)]);
         let mut words = vec![0xAAAA_AAAAu32];
         for &(level, n) in &parts {
             let bits = pdm_bits(level, n);
             words.extend(bits.chunks(32).map(|c| c.iter().fold(0u32, |w, &b| w << 1 | u32::from(b))));
         }
         h.enable(1);
-        feed(&mut h, 0, &words, |_| {});
+        h.feed(0, &words, |_| {});
         h.ticks(32 * 32 * 4);
         let samples = line.borrow();
         let first = samples.iter().position(|&s| s & 1 == 1).expect("output starts");
-        let with_clock: Vec<u8> = samples[first..]
+        let with_clock: Vec<u16> = samples[first..]
             .iter()
             .enumerate()
-            .map(|(i, &s)| s | u8::from(i % 16 >= 8) << 1)
+            .map(|(i, &s)| s | u16::from(i % 16 >= 8) << 1)
             .collect();
         // Every bit, played without a gap: the judge's bits, read at the
         // clock, are the words' bits.
@@ -1279,14 +1059,14 @@ fn qspi_flash_read() -> TestResult {
     // or IO3 bits are all 0 or all 1, which flash data can be.
     let program = qspi::read();
     let memory: Vec<u8> = (0..1024u32).map(|i| (i * 7 + 3) as u8).collect();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         let pins = Pins { out_base: 0, set_base: 0, in_base: 0, side_base: 8, ..Pins::default() };
         h.configure(0, &program, SmSetup { clkdiv: 1, pins });
         let (mut sck, mut rises, mut cmd, mut out) = (false, 0usize, 0u32, 0xFu8);
         let mem = memory.clone();
         h.set_external(move |chip, _| {
-            let (s, cs) = (out_pin(chip, 0), out_pin(chip, 1));
+            let (s, cs) = (chip.output(0), chip.output(1));
             if cs {
                 rises = 0;
                 cmd = 0;
@@ -1305,7 +1085,7 @@ fn qspi_flash_read() -> TestResult {
             sck = s;
             chip.uio_in = (chip.uio_in & !15) | out;
         });
-        let bus = capture(&mut h, vec![output(0), pad(0), pad(1), pad(2), pad(3), output(1)]);
+        let bus = h.capture(vec![Probe::output(0), Probe::pad(0), Probe::pad(1), Probe::pad(2), Probe::pad(3), Probe::output(1)]);
         h.enable(1);
         let mut words = Vec::new();
         for (address, count) in [(0x100u32, 3u32), (0x3FE, 1)] {
@@ -1338,12 +1118,6 @@ fn qspi_flash_read() -> TestResult {
     })
 }
 
-/// Level of open-drain line `n` (GPIO 0 to 7) as the device models leave
-/// it on `uio_in`.
-fn line(n: u8) -> Probe {
-    Box::new(move |chip| chip.uio_in >> n & 1 == 1)
-}
-
 #[test]
 fn ps2_host_to_device() -> TestResult {
     use programs::ps2;
@@ -1356,7 +1130,7 @@ fn ps2_host_to_device() -> TestResult {
     // DATA low), the bytes on the rising edges of CLK, their parity, the
     // stop bit and the ACK.
     let program = ps2::host_tx();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         let pins = Pins { set_base: 0, out_base: 0, in_base: 0, ..Pins::default() };
         h.configure(0, &program, SmSetup { clkdiv: 3, pins });
@@ -1390,7 +1164,7 @@ fn ps2_host_to_device() -> TestResult {
             let clk = !(host_clk || dev_clk_low);
             chip.uio_in = (chip.uio_in & !3) | u8::from(data) | u8::from(clk) << 1;
         });
-        let bus = capture(&mut h, vec![line(1), line(0)]);
+        let bus = h.capture(vec![Probe::line(1), Probe::line(0)]);
         h.enable(1);
         for b in [0xEDu8, 0x02, 0xF4] {
             h.write(Reg::txf(0), ps2::command(b));

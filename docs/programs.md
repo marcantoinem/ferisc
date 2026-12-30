@@ -284,7 +284,7 @@ also check the timing. The tests compare the decoders' annotations (bytes,
 fields, ACKs, CRC and parity verdicts, warnings) with what was sent, or for
 a receiver with what the program returned. `tests/sigrok.rs` holds the tests
 written for sigrok; many tests of `tests/protocols/` also decode their pins
-(the helpers `capture` and `sigrok` in `tests/protocols/common.rs`).
+(`Harness::capture` and `Sigrok` of `crates/ferisc-harness`).
 
 **Read by sigrok: 78 of the 108 programs.** 13 more are read by other outside judges, and 15 measuring or reading programs are checked against outside measurements of their pins (both below): 106 in all.
 

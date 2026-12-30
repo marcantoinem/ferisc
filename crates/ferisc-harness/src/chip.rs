@@ -30,4 +30,33 @@ impl Chip<'_> {
             config
         })
     }
+
+    /// Output GPIO `8 + n`, `uo_out[n]`.
+    pub fn output(&self, n: u8) -> bool {
+        self.uo_out >> n & 1 == 1
+    }
+
+    /// Input GPIO `8 + n`, `ui_in[3 + n]`, as the chip sees it.
+    pub fn input(&self, n: u8) -> bool {
+        self.ui_in >> (3 + n) & 1 == 1
+    }
+
+    /// Bidirectional GPIO `n` as the chip sees it: what the device models
+    /// put on `uio_in` is the level of the line.
+    pub fn line(&self, n: u8) -> bool {
+        self.uio_in >> n & 1 == 1
+    }
+
+    /// Bidirectional GPIO `n` as seen on the pad: the chip's level when it
+    /// drives it, else what the device models put on `uio_in`.
+    pub fn pad(&self, n: u8) -> bool {
+        let level = self.uio_out & self.uio_oe | self.uio_in & !self.uio_oe;
+        level >> n & 1 == 1
+    }
+
+    /// Sets input GPIO `8 + n`.
+    pub fn drive(&mut self, n: u8, level: bool) {
+        let bit = 3 + n;
+        self.ui_in = self.ui_in & !(1 << bit) | u8::from(level) << bit;
+    }
 }

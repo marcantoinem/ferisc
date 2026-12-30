@@ -1,19 +1,7 @@
 //! Links that use the line coder (10BASE-T has its own file, `tests/ethernet.rs`): the programs of this family in
 //! [docs/programs.md](../../docs/programs.md), on the whole chip.
 
-use crate::common::*;
-
-/// Bits of a classical CAN base data frame from start of frame to the end
-/// of the data field.
-fn can_frame(id: u16, data: &[u8]) -> Vec<bool> {
-    let control = data.len() as u32; // RTR, IDE, r0, DLC
-    [
-        BitOrder::MsbFirst.to_word_bits(u32::from(id), 12),
-        BitOrder::MsbFirst.to_word_bits(control, 7),
-        BitOrder::MsbFirst.to_bits(data),
-    ]
-    .concat()
-}
+use crate::bench::*;
 
 fn pack_msb(bits: &[bool]) -> Vec<u32> {
     bits.chunks(32)
@@ -165,7 +153,7 @@ fn usb_packet(h: &mut Harness<'_>, sm: u8, len: usize) -> Vec<u8> {
     let mut words: Vec<u32> = Vec::new();
     let n = loop {
         // The count word comes after (bits + extra) / 32 + 1 data words.
-        let word = receive(h, sm);
+        let word = h.receive(sm);
         if words.len() >= (bits + 1) / 32 + 1 && words.len() == (word as usize) / 32 + 1 {
             assert!((bits + 1..=bits + 3).contains(&(word as usize)), "{word} bits for {len} bytes");
             break word as usize;
@@ -232,9 +220,9 @@ fn can_frames_loop_back_with_acknowledge() -> TestResult {
     let mut bus = can_bus(chip);
 
     let frames = [
-        can_frame(0x123, &[0xDE, 0xAD, 0xBE, 0xEF, 0x00, 0x00, 0xFF, 0xFF]),
-        can_frame(0x7FF, &[]),
-        can_frame(0x000, &[0x00, 0x1F]),
+        CanFrame { id: 0x123, data: vec![0xDE, 0xAD, 0xBE, 0xEF, 0x00, 0x00, 0xFF, 0xFF] }.to_bits(),
+        CanFrame { id: 0x7FF, data: vec![] }.to_bits(),
+        CanFrame { id: 0x000, data: vec![0x00, 0x1F] }.to_bits(),
     ];
     let mut from = 0;
     for (number, frame) in frames.iter().enumerate() {
@@ -288,7 +276,7 @@ fn can_receiver_rejects_a_corrupted_frame() -> TestResult {
     let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
     let mut bus = can_bus(chip);
 
-    let frame = can_frame(0x2A5, &[0x11, 0x22, 0x33]);
+    let frame = CanFrame { id: 0x2A5, data: vec![0x11, 0x22, 0x33] }.to_bits();
     let stream = [
         frame.clone(),
         BitOrder::MsbFirst.to_word_bits(Crc::CAN.remainder(&frame), 15),
@@ -333,7 +321,7 @@ fn can_receiver_rejects_a_corrupted_frame() -> TestResult {
 
     // The node recovers: the next frame goes through.
     *bus.glitch.borrow_mut() = None;
-    let frame = can_frame(0x055, &[0x99]);
+    let frame = CanFrame { id: 0x055, data: vec![0x99] }.to_bits();
     let stream = [
         frame.clone(),
         BitOrder::MsbFirst.to_word_bits(Crc::CAN.remainder(&frame), 15),
@@ -353,8 +341,7 @@ fn hdlc_frames() -> TestResult {
     let program = programs::hdlc::tx();
     let samples = Rc::new(RefCell::new(Vec::new()));
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
-    let mut h = Harness::new(chip);
+    let mut h = Harness::from_runtime(&runtime)?;
     // 25 clocks per step, 4 steps per bit: 500 kbit/s, slow enough for the
     // host to queue the payload while the opening flag goes out.
     let period = 100;
@@ -421,7 +408,7 @@ fn usb_low_speed_loopback() -> TestResult {
     use ferisc::programs::usb;
     use ferisc_harness::UsbPacket;
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let mut h = new_chip(&runtime)?;
+    let mut h = Harness::from_runtime(&runtime)?;
     // The transmitter on SM0 drives D- GPIO 8 and D+ GPIO 9 (outputs only,
     // so always on); the pads loop back to the inputs GPIO 8 and 9, where
     // the receiver (SM1) and the transmitter's end of packet detector
@@ -467,15 +454,15 @@ fn usb_low_speed_loopback() -> TestResult {
     for packet in &packets {
         let from = samples.borrow().len();
         for word in usb::frame(packet) {
-            queue(&mut h, 0, word);
+            h.queue(0, word);
         }
         // The receiver's words: the packet, then one or two bits of the end
         // of packet.
         let bits = 8 * packet.len();
         let mut words: Vec<u32> = (0..(bits + 2) / 32 + 1)
-            .map(|_| receive(&mut h, 1))
+            .map(|_| h.receive(1))
             .collect();
-        let n = receive(&mut h, 1) as usize;
+        let n = h.receive(1) as usize;
         assert!(n == bits + 1 || n == bits + 2, "{packet:02x?}: {n} bits");
         words.push(n as u32);
         assert_eq!(&usb::packet(&words), packet, "received");
@@ -518,7 +505,7 @@ fn usb_device_control_read(bit_steps: u8, clkdiv: u16) -> TestResult {
     use ferisc::programs::usb;
     use ferisc_harness::UsbHost;
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let mut h = new_chip(&runtime)?;
+    let mut h = Harness::from_runtime(&runtime)?;
     let (rx, link) = (usb::rx(bit_steps, 2), usb::half_duplex(bit_steps, if bit_steps > 5 { 3 } else { 1 }, 2));
     h.load_into(0b0100, &rx);
     h.load_into(0b1000, &link);
@@ -614,7 +601,7 @@ fn usb_device_control_read(bit_steps: u8, clkdiv: u16) -> TestResult {
 fn mil1553_transmitter_follows_the_standard() -> TestResult {
     use ferisc::programs::mil1553;
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let mut h = new_chip(&runtime)?;
+    let mut h = Harness::from_runtime(&runtime)?;
     let tx = mil1553::tx(10);
     h.load_into(0b0001, &tx);
     h.configure(
@@ -692,7 +679,7 @@ fn mil1553_transmitter_follows_the_standard() -> TestResult {
 fn mil1553_receiver_on_a_generated_bus() -> TestResult {
     use ferisc::programs::mil1553;
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let mut h = new_chip(&runtime)?;
+    let mut h = Harness::from_runtime(&runtime)?;
     let rx = mil1553::rx(10);
     h.load_into(0b0010, &rx);
     h.configure(
@@ -758,7 +745,7 @@ fn mil1553_receiver_on_a_generated_bus() -> TestResult {
     h.enable(0b0010);
     let mut got = Vec::new();
     for _ in 0..6 {
-        got.push(mil1553::decode(receive(&mut h, 1)));
+        got.push(mil1553::decode(h.receive(1)));
     }
     let ok = |command, data| mil1553::Word {
         command,
@@ -783,7 +770,7 @@ fn mil1553_receiver_on_a_generated_bus() -> TestResult {
 fn mil1553_dual_redundant_buses() -> TestResult {
     use ferisc::programs::mil1553;
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let mut h = new_chip(&runtime)?;
+    let mut h = Harness::from_runtime(&runtime)?;
     let (tx, rx) = (mil1553::tx(10), mil1553::rx(10));
     h.load_into(0b0101, &tx);
     h.load_into(0b1010, &rx);
@@ -839,7 +826,7 @@ fn mil1553_dual_redundant_buses() -> TestResult {
     h.write_burst(Reg::txf(2), &words(&on_b));
     for (sm, message) in [(1u8, &on_a[..]), (3, &on_b[..])] {
         let got: Vec<_> = (0..message.len())
-            .map(|_| mil1553::decode(receive(&mut h, sm)))
+            .map(|_| mil1553::decode(h.receive(sm)))
             .collect();
         let expected: Vec<_> = message
             .iter()
@@ -861,7 +848,7 @@ fn manchester_stream() -> TestResult {
     // TX on SM0 and RX on SM1, half bits of 8 steps, the TX 3 % slow.
     let (tx, rx) = (manchester::tx(8), manchester::rx(8));
     let data = [0x5555_5555u32, 0xD391_A5C3, 0x0000_0000, 0xFFFF_FFFF, 0x1234_5678];
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &tx);
         h.load_into(0b10, &rx);
         h.configure(0, &tx, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, ..Pins::default() } });
@@ -869,8 +856,8 @@ fn manchester_stream() -> TestResult {
         // The transmitter 3 % slow: 2.0625 clocks a step.
         h.set_clkdiv(0, 1, 16);
         h.set_external(|chip, _| {
-            let level = out_pin(chip, 0);
-            drive(chip, 0, level);
+            let level = chip.output(0);
+            chip.drive(0, level);
         });
         for &w in &data[..4] {
             h.write(Reg::txf(0), w);
@@ -909,29 +896,29 @@ fn usb_pd_messages() -> TestResult {
     // Preambles to push the last bits out of the receiver.
     words.extend(bmc::encode(&[false; 64]));
     let (tx, rx) = (spdif::tx(), bmc::rx(8));
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &tx);
         h.load_into(0b10, &rx);
         // Half bits of 8 clocks: 3.75 Mbit/s instead of 300 kbit/s.
         let pins = Pins { out_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
         h.configure(0, &tx, SmSetup { clkdiv: 7, pins });
         h.configure(1, &rx, SmSetup { clkdiv: 0, pins });
-        loopback(&mut h);
-        let line = record(&mut h, |chip| out_pin(chip, 0));
-        let cc = capture(&mut h, vec![input(0)]);
-        feed(&mut h, 0, &words[..8], |_| {});
+        h.loop_back();
+        let line = h.record(|chip| chip.output(0));
+        let cc = h.capture(vec![Probe::input(0)]);
+        h.feed(0, &words[..8], |_| {});
         h.enable(0b11);
         let mut got = Vec::new();
-        feed(&mut h, 0, &words[8..], |h| drain(h, 1, &mut got));
+        h.feed(0, &words[8..], |h| h.drain(1, &mut got));
         for _ in 0..10 {
             h.ticks(200);
-            drain(&mut h, 1, &mut got);
+            h.drain(1, &mut got);
         }
         // sigrok closes a packet after 1 ms of idle (4,800 samples).
         h.ticks(5000);
         // The CC line the receiver saw, at 4.8 Msamples/s: 300 kbit/s for
         // sigrok. The trailing preambles have no start of packet.
-        let got_sigrok = sigrok("bmc_rx", &cc.borrow(), 4_800_000, "usb_power_delivery:cc1=0:fulltext=yes", "usb_power_delivery=text:warning");
+        let got_sigrok = Sigrok::decode("bmc_rx", &cc.borrow(), 4_800_000, "usb_power_delivery:cc1=0:fulltext=yes", "usb_power_delivery=text:warning");
         let packets: Vec<&str> = got_sigrok.iter().take(4).map(|l| l.split_once("): ").map_or(l.as_str(), |x| x.1)).collect();
         assert_eq!(
             packets,
@@ -966,7 +953,7 @@ fn flexray_frames_at_10_mbit() -> TestResult {
     // while TxEN is low, and keeps it high (idle) otherwise.
     let (tx, rx) = (flexray::tx(6, 8), flexray::rx(6));
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let mut h = new_chip(&runtime)?;
+    let mut h = Harness::from_runtime(&runtime)?;
     h.load_into(0b01, &tx);
     h.load_into(0b10, &rx);
     h.configure(0, &tx, SmSetup { clkdiv: 0, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
@@ -986,10 +973,10 @@ fn flexray_frames_at_10_mbit() -> TestResult {
         if flip.1.is_some_and(|at| (at..at + 6).contains(&cycle)) {
             level = !level;
         }
-        drive(chip, 0, level);
+        chip.drive(0, level);
     });
-    let line = record(&mut h, |chip| chip.uo_out & 0b10 != 0 || chip.uo_out & 1 == 1);
-    let rxd = capture(&mut h, vec![input(0)]);
+    let line = h.record(|chip| chip.uo_out & 0b10 != 0 || chip.uo_out & 1 == 1);
+    let rxd = h.capture(vec![Probe::input(0)]);
     h.write(Reg::txf(1), flexray::CHANNEL_A);
     h.set_quad(true);
     h.enable(0b11);
@@ -1015,10 +1002,10 @@ fn flexray_frames_at_10_mbit() -> TestResult {
         let crc = flexray::frame_crc(flexray::CHANNEL_A, &bytes);
         let mut expected = bytes.clone();
         expected.extend(&crc.to_be_bytes()[1..]);
-        let first = receive(&mut h, 1);
+        let first = h.receive(1);
         let mut got = vec![first];
         while got.len() < flexray::words_of(first) {
-            got.push(receive(&mut h, 1));
+            got.push(h.receive(1));
         }
         if index == 2 {
             assert_eq!(flexray::decode(&got), None, "frame CRC error found");
@@ -1044,7 +1031,7 @@ fn flexray_frames_at_10_mbit() -> TestResult {
     h.ticks(300);
     // sigrok reads the RxD the receiver saw: both CRCs good on the first
     // two frames, the frame CRC bad on the third.
-    let got = sigrok("flexray_rx", &rxd.borrow(), 60_000_000, "flexray:channel=0:channel_type=A:bitrate=10000000", "flexray=fields:warnings");
+    let got = Sigrok::decode("flexray_rx", &rxd.borrow(), 60_000_000, "flexray:channel=0:channel_type=A:bitrate=10000000", "flexray=fields:warnings");
     let verdicts: Vec<String> = got
         .iter()
         .filter(|l| l.starts_with("Frame ID") || l.contains("CRC"))
@@ -1070,7 +1057,7 @@ fn can_fd_frames_with_both_crcs() -> TestResult {
     let rx = can_fd::rx(20, 0);
     let (c17, c21) = (can_fd::checker(20, false, 0), can_fd::checker(20, true, 0));
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let mut h = new_chip(&runtime)?;
+    let mut h = Harness::from_runtime(&runtime)?;
     h.load_into(0b0001, &tx);
     h.load_into(0b0010, &rx);
     h.load_into(0b0100, &c17);
@@ -1086,9 +1073,9 @@ fn can_fd_frames_with_both_crcs() -> TestResult {
     h.exec(1, can_fd::rx_start(&rx));
     h.set_external(|chip, _| {
         let bus = chip.uo_out & 0b111 == 0b111;
-        drive(chip, 0, bus);
+        chip.drive(0, bus);
     });
-    let line = record(&mut h, |chip| chip.uo_out & 0b111 == 0b111);
+    let line = h.record(|chip| chip.uo_out & 0b111 == 0b111);
     h.ticks(20);
     h.enable(0b1111);
     h.ticks(12 * BIT); // the receiver waits for an idle bus
@@ -1125,7 +1112,7 @@ fn can_fd_frames_with_both_crcs() -> TestResult {
             words[1 + n / 32] ^= 1 << (31 - n % 32);
         }
         let from = line.borrow().len();
-        feed(&mut h, 0, &words, |h| drain(h, &mut fifos));
+        h.feed(0, &words, |h| drain(h, &mut fifos));
         let rx_len = 2 + data.len() / 4;
         let mut waited = 0;
         while fifos[0].is_empty() || fifos[1].len() < rx_len || fifos[2].len() < 2 || fifos[3].len() < 2 {
@@ -1188,21 +1175,21 @@ fn em4100_rfid_tags() -> TestResult {
     // A tag emulated by manchester::tx (SM0, 2 % slow) and the reader's
     // manchester::rx (SM1): half bits of 8 steps.
     let (tx, rx) = (manchester::tx(8), manchester::rx(8));
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &tx);
         h.load_into(0b10, &rx);
         h.configure(0, &tx, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, ..Pins::default() } });
         h.configure(1, &rx, SmSetup { clkdiv: 1, pins: Pins { in_base: 8, jmp_pin: 8, ..Pins::default() } });
         h.set_clkdiv(0, 1, 10);
         h.set_external(|chip, _| {
-            let level = out_pin(chip, 0);
-            drive(chip, 0, level);
+            let level = chip.output(0);
+            chip.drive(0, level);
         });
-        let line = capture(&mut h, vec![output(0)]);
+        let line = h.capture(vec![Probe::output(0)]);
         h.enable(0b11);
         let mut got = Vec::new();
         let words = [em4100::words(0x01, 0x0012_3456, 3), em4100::words(0xA5, 0xDEAD_BEEF, 3)].concat();
-        feed(&mut h, 0, &words, |h| {
+        h.feed(0, &words, |h| {
             while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
                 got.push(h.read(Reg::rxf(1)));
             }
@@ -1221,7 +1208,7 @@ fn em4100_rfid_tags() -> TestResult {
         assert!(tags.contains(&(0x01, 0x0012_3456)) && tags.contains(&(0xA5, 0xDEAD_BEEF)));
         // sigrok's EM4100 decoder: 64 coil periods of 125 kHz a bit (32
         // clocks here).
-        let got = sigrok("em4100", &line.borrow(), 62_500, "em4100:data=0:polarity=active-low", "em4100=tag:rowparity-err:colparity-err");
+        let got = Sigrok::decode("em4100", &line.borrow(), 62_500, "em4100:data=0:polarity=active-low", "em4100=tag:rowparity-err:colparity-err");
         let (a, b) = ("Tag: 0100123456", "Tag: A5DEADBEEF");
         assert_eq!(got[..5], [a, a, a, b, b], "{got:?}");
         // manchester::rx against sigrok on the same line: one list of tags
@@ -1252,25 +1239,25 @@ fn qi_power_receiver_packets() -> TestResult {
     }
     words.extend(bmc::encode(&[false; 64]));
     let (tx, rx) = (spdif::tx(), bmc::rx(8));
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &tx);
         h.load_into(0b10, &rx);
         let pins = Pins { out_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
         h.configure(0, &tx, SmSetup { clkdiv: 7, pins });
         h.configure(1, &rx, SmSetup { clkdiv: 0, pins });
-        loopback(&mut h);
-        let line = capture(&mut h, vec![output(0)]);
+        h.loop_back();
+        let line = h.capture(vec![Probe::output(0)]);
         h.set_quad(true);
         h.enable(0b11);
         let mut got = Vec::new();
-        feed(&mut h, 0, &words, |h| drain(h, 1, &mut got));
+        h.feed(0, &words, |h| h.drain(1, &mut got));
         for _ in 0..20 {
             h.ticks(500);
-            drain(&mut h, 1, &mut got);
+            h.drain(1, &mut got);
         }
         assert_eq!(qi::decode(&bmc::bits(&got)), packets.to_vec());
         // sigrok's Qi decoder: 2 kbit/s, a half bit of 8 clocks.
-        let got = sigrok("qi", &line.borrow(), 32_000, "qi:qi=0", "qi=packet-data:packet-checksum-ok:packet-checksum-err");
+        let got = Sigrok::decode("qi", &line.borrow(), 32_000, "qi:qi=0", "qi=packet-data:packet-checksum-ok:packet-checksum-err");
         assert_eq!(got, ["Signal Strength: 128", "Checksum OK", "Control Error: -3", "Checksum OK", "Received Power: 64", "Checksum OK"]);
     })
 }

@@ -16,7 +16,7 @@
 //! independent check of those formulas.
 
 use ferisc::programs::*;
-use ferisc::timing::{Contract, Timing, Violation};
+use ferisc::timing::{Contract, Timing};
 use std::collections::BTreeSet;
 
 #[track_caller]
@@ -367,88 +367,6 @@ fn fixed_contracts() {
     }
 }
 
-mod broken {
-    use ferisc::prelude::*;
-
-    /// `uart::tx` with its data bits one step too long.
-    #[program(out_count = 1, set_count = 1)]
-    pub fn uart_tx_late() {
-        loop {
-            pull();
-            set(pins, 0).delay(6);
-            x = 7;
-            for _ in 0..=x {
-                shift_out(pins, 1).delay(7);
-            }
-            set(pins, 1).delay(6);
-        }
-    }
-
-    /// `uart::tx` with its data bits one step too long, through a value the
-    /// macro cannot follow (`black_box`): checked when built.
-    #[program(out_count = 1, set_count = 1, timing(steps = [steps_per_bit]))]
-    pub fn uart_tx_late_by(steps_per_bit: u8) {
-        let late = std::hint::black_box(steps_per_bit);
-        loop {
-            pull();
-            set(pins, 0).delay(steps_per_bit - 1);
-            x = 7;
-            for _ in 0..=x {
-                shift_out(pins, 1).delay(late);
-            }
-            set(pins, 1).delay(steps_per_bit - 1);
-        }
-    }
-
-    /// A bit whose two branches differ by a step.
-    #[program(out_count = 1, set_count = 1)]
-    pub fn uneven_branches() {
-        loop {
-            shift_out(x, 1);
-            if x == 0 {
-                set(pins, 0).delay(3);
-            } else {
-                set(pins, 1).delay(4);
-            }
-        }
-    }
-}
-
-#[test]
-fn late_edges_are_caught() {
-    let t = Timing::from_program(&broken::uart_tx_late());
-    assert_eq!(t.intervals, [8, 9].into(), "the data bits are 9 steps, the start and stop bits 8");
-    let t = Timing::from_program(&broken::uneven_branches());
-    assert!(t.intervals.len() > 1, "{:?}", t.intervals);
-}
-
-/// The loader refuses a program whose timing breaks its contract, and says
-/// where: a data bit one step late, a branch one step longer than its
-/// twin, a delay loop where the protocol has none.
-#[test]
-fn late_programs_are_refused() {
-    let uart = Contract::new(&[8]);
-    uart.certify(&uart::tx(8)).expect("uart::tx(8) keeps 8 steps a bit");
-    let refusal = uart.certify(&broken::uart_tx_late()).expect_err("a late data bit");
-    assert!(matches!(refusal.violations[..], [Violation::Interval { steps: 9, .. }]), "{refusal}");
-    assert!(refusal.to_string().contains("9 steps apart"), "{refusal}");
-
-    // Its bits are 6 steps on one branch, 8 on the other.
-    let refusal = Contract::new(&[6]).certify(&broken::uneven_branches()).expect_err("uneven branches");
-    assert!(matches!(refusal.violations[..], [Violation::Interval { steps: 8, .. }]), "{refusal}");
-
-    // A busy wait counted by Y: refused unless the protocol has gaps set by data.
-    let sda = sda2506::writer(4, 2);
-    let contract = Contract::new(&[1, 2, 4, 22]);
-    let refusal = contract.certify(&sda).expect_err("a data-set gap");
-    assert!(matches!(refusal.violations[..], [Violation::DataDependent { .. }]), "{refusal}");
-    contract.data_dependent().certify(&sda).expect("with data-set gaps");
-
-    // A jump table is refused without the waiver.
-    let refusal = Contract::new(&[]).certify(&quadrature::counter()).expect_err("computed jump");
-    assert!(refusal.violations.iter().any(|v| matches!(v, Violation::ComputedJump { .. })), "{refusal}");
-}
-
 /// Every program declares its contract in `#[program(timing(..))]`, and
 /// the macro checks it while the crate compiles, for the parameter values
 /// it sweeps (the values its `assert!`s name, at most 1,024 sets): a late
@@ -613,12 +531,4 @@ fn listeners() {
     for program in [listen::relay(0), listen::changes(), listen::uart(8, 0), listen::i2c(1, 0), listen::spi(true, 1, 2), listen::spi_frames(true), listen::onewire(), listen::can(0)] {
         assert_eq!((program.config.out_count, program.config.set_count, program.side_count), (0, 0, 0), "{program}");
     }
-}
-
-/// A program built with values the macro did not sweep is still checked
-/// against its contract, when it is built.
-#[test]
-#[should_panic(expected = "breaks its timing contract")]
-fn late_programs_are_refused_when_built() {
-    let _ = broken::uart_tx_late_by(8);
 }

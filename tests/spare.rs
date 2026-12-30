@@ -356,14 +356,6 @@ fn ethernet_frame_goes_on() -> TestResult {
     )
 }
 
-/// Levels of uo[0] while the harness runs.
-fn record(h: &mut Harness<'_>) -> Rc<RefCell<Vec<bool>>> {
-    let line = Rc::new(RefCell::new(Vec::new()));
-    let sink = line.clone();
-    h.set_monitor(move |chip, _| sink.borrow_mut().push(chip.uo_out & 1 == 1));
-    line
-}
-
 /// Reads bytes with `data_bits` bits and one stop bit, `bit` clocks per bit,
 /// every edge checked against the ideal clock of its frame.
 fn uart_read(line: &[bool], bit: usize, data_bits: usize) -> Vec<u32> {
@@ -397,7 +389,7 @@ fn a_hung_copy_is_found_and_retired() -> TestResult {
     let program = programs::uart::tx(16);
     let mut pair = Pair::new(MAIN, SPARE).fed_by(3);
     pair.load(&mut h, &program, 1, TX, &[instr!(set(pins, 1))]);
-    let line = record(&mut h);
+    let line = h.record(|chip| chip.output(0));
     pair.start(&mut h);
     let text: Vec<u32> = (0..60u32).map(|i| i * 37 & 0xFF).collect();
     pair.put(&mut h, &text[..20])?;
@@ -435,7 +427,7 @@ fn a_retired_copy_comes_back() -> TestResult {
             pair = pair.fed_by(sm);
         }
         pair.load(&mut h, &program, clkdiv, TX, &[instr!(set(pins, 1))]);
-        let line = record(&mut h);
+        let line = h.record(|chip| chip.output(0));
         pair.start(&mut h);
         let mut sent = Vec::new();
         for round in 0..6u32 {
@@ -475,7 +467,7 @@ fn the_program_changes_without_a_pause() -> TestResult {
     let (old, new) = (programs::uart::tx(8), programs::uart::tx_frame(16, 9, 1));
     let mut pair = Pair::new(MAIN, SPARE);
     pair.load(&mut h, &old, 3, TX, &[instr!(set(pins, 1))]);
-    let line = record(&mut h);
+    let line = h.record(|chip| chip.output(0));
     pair.start(&mut h);
     pair.put(&mut h, &[0xA5, 0x3C, 0x0F])?;
     // Everything but the change itself happens while the old one sends.

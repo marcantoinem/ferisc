@@ -3,19 +3,12 @@
 
 use ferisc::config::{Coder, Pins};
 use ferisc::{Program, code};
-use ferisc_harness::{BitOrder, Chip, Crc, Harness, LineCode, ManchesterCode, Reg, SmSetup, StuffRule};
+use ferisc_harness::{BitOrder, Crc, Harness, LineCode, ManchesterCode, Reg, SmSetup, StuffRule};
 use marlin::spade::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
-
-fn with_chip(f: impl FnOnce(Harness<'_>)) -> TestResult {
-    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
-    f(Harness::new(chip));
-    Ok(())
-}
 
 /// CRC-15 of CAN, top-aligned in the 16-bit register.
 const CAN_POLY: u16 = 0x4599 << 1;
@@ -76,7 +69,7 @@ fn ends_with_stuff(code: LineCode, bits: &[bool], idle: bool) -> bool {
 
 #[test]
 fn codectrl_register() -> TestResult {
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         assert_eq!(h.read(Reg::codectrl(0)), 0, "the coder is off after reset");
         h.write(Reg::codectrl(2), 0xFFFF_FFFF);
         assert_eq!(h.read(Reg::codectrl(2)), 0x0000_3FFF);
@@ -88,7 +81,7 @@ fn codectrl_register() -> TestResult {
 
 #[test]
 fn crcpoly_register() -> TestResult {
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         for sm in 0..4 {
             assert_eq!(h.read(Reg::crcpoly(sm)), Crc::ETHERNET.poly, "IEEE 802.3 after reset");
         }
@@ -147,8 +140,7 @@ fn run_can_tx(
     let program = can_tx_program(bit_steps);
     let samples = Rc::new(RefCell::new(Vec::new()));
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
-    let mut h = Harness::new(chip);
+    let mut h = Harness::from_runtime(&runtime)?;
     h.load(&program);
     h.configure(
         0,
@@ -314,8 +306,7 @@ fn usb_tx_nrzi_stuffing_and_crc() -> TestResult {
     for (number, payload) in payloads.iter().enumerate() {
         let samples = Rc::new(RefCell::new(Vec::new()));
         let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-        let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
-        let mut h = Harness::new(chip);
+        let mut h = Harness::from_runtime(&runtime)?;
         // 3 clocks per step, 11 steps per bit: 33 clocks, 1.5 Mbit/s at 50 MHz.
         h.load(&program);
         h.configure(
@@ -422,8 +413,7 @@ fn run_rx_at(
         loop {}
     };
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
-    let mut h = Harness::new(chip);
+    let mut h = Harness::from_runtime(&runtime)?;
     // RX on GPIO 8 = ui_in[3]; 2 clocks per step, 5 steps per bit.
     h.load(&program);
     h.configure(
@@ -633,8 +623,7 @@ fn manchester_tx() -> TestResult {
         let program = manchester_tx_program();
         let samples = Rc::new(RefCell::new(Vec::new()));
         let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-        let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
-        let mut h = Harness::new(chip);
+        let mut h = Harness::from_runtime(&runtime)?;
         h.load(&program);
         h.configure(
             0,

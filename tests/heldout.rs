@@ -4,90 +4,21 @@
 
 use ferisc::config::Pins;
 use ferisc::{instr, programs};
-use ferisc_harness::{Chip, Harness, Reg, SmSetup};
-use marlin::spade::prelude::*;
-use std::cell::RefCell;
-use std::path::Path;
-use std::process::Command;
-use std::rc::Rc;
+use ferisc_harness::{Harness, Probe, Reg, Sigrok, SmSetup};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
-
-fn with_chip(f: impl FnOnce(Harness<'_>)) -> TestResult {
-    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
-    f(Harness::new(chip));
-    Ok(())
-}
-
-fn out_pin(chip: &Chip<'_>, n: u8) -> bool {
-    chip.uo_out >> n & 1 == 1
-}
-
-/// Queues `words` on TX FIFO `sm`, waiting while it is full; `idle` runs
-/// after each word and on every wait.
-fn feed(h: &mut Harness<'_>, sm: u8, words: &[u32], mut idle: impl FnMut(&mut Harness<'_>)) {
-    for &w in words {
-        while h.read(Reg::FSTAT) >> (16 + sm) & 1 == 1 {
-            h.ticks(20);
-            idle(h);
-        }
-        h.write(Reg::txf(sm), w);
-        idle(h);
-    }
-}
-
-type Probe = Box<dyn Fn(&Chip<'_>) -> bool>;
-
-/// Output GPIO `8 + n`.
-fn output(n: u8) -> Probe {
-    Box::new(move |chip| out_pin(chip, n))
-}
-
-/// Records `probes` (sigrok channels 0 up) after every rising edge.
-fn capture(h: &mut Harness<'_>, probes: Vec<Probe>) -> Rc<RefCell<Vec<u8>>> {
-    let samples = Rc::new(RefCell::new(Vec::new()));
-    let sink = samples.clone();
-    h.set_monitor(move |chip, _| {
-        let byte = probes.iter().enumerate().fold(0u8, |b, (i, p)| b | u8::from(p(chip)) << i);
-        sink.borrow_mut().push(byte);
-    });
-    samples
-}
-
-/// Runs `sigrok-cli` on a capture with the decoder stack `decoders` and
-/// returns the text of the annotations `annotations` selects, in order.
-fn sigrok(name: &str, samples: &[u8], samplerate: u64, decoders: &str, annotations: &str) -> Vec<String> {
-    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("sigrok");
-    std::fs::create_dir_all(&dir).expect("capture directory");
-    let file = dir.join(format!("{name}.bin"));
-    std::fs::write(&file, samples).expect("capture file");
-    let input = format!("binary:numchannels=8:samplerate={samplerate}");
-    let out = Command::new("sigrok-cli")
-        .args(["-I", &input, "-i"])
-        .arg(&file)
-        .args(["-P", decoders, "-A", annotations])
-        .output()
-        .expect("sigrok-cli: run the tests in `nix develop .#sim`");
-    assert!(out.status.success(), "sigrok-cli: {}", String::from_utf8_lossy(&out.stderr));
-    let text = String::from_utf8(out.stdout).expect("UTF-8 annotations");
-    if std::env::var_os("SIGROK_SHOW").is_some() {
-        println!("{name}:\n{text}");
-    }
-    text.lines().map(|l| l.split_once(": ").map_or(l, |x| x.1).to_string()).collect()
-}
 
 #[test]
 fn sdq() -> TestResult {
     use programs::sdq;
     let bytes = [0xCCu8, 0x33, 0x00, 0xFF, 0xA5, 0x5A];
     let program = sdq::tx(24);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         // One clock a step, 24 a bit: 98,425 bit/s is 2,362,200 samples/s.
         h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
         h.exec(0, instr!(set(pins, 1)));
-        let line = capture(&mut h, vec![output(0)]);
+        let line = h.capture(vec![Probe::output(0)]);
         h.enable(1);
         h.ticks(100);
         for i in sdq::break_instructions() {
@@ -99,7 +30,7 @@ fn sdq() -> TestResult {
             h.write(Reg::txf(0), u32::from(b));
         }
         h.ticks(bytes.len() * 8 * 24 + 200);
-        let got = sigrok("sdq", &line.borrow(), 2_362_200, "sdq:sdq=0", "sdq=byte:break");
+        let got = Sigrok::decode("sdq", &line.borrow(), 2_362_200, "sdq:sdq=0", "sdq=byte:break");
         let mut expected = vec!["Break".to_string()];
         expected.extend(bytes.iter().map(|b| format!("Byte: 0x{b:02x}")));
         assert_eq!(got, expected);
@@ -111,21 +42,21 @@ fn caliper() -> TestResult {
     use programs::caliper;
     let readings = [(1234, false), (-567, false), (0, false), (32000, false), (2500, true)];
     let program = caliper::tx(16, 16);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         // One clock a step, 32 a bit: a 93.75 kHz clock at 3 Msamples/s.
         let pins = Pins { side_base: 8, out_base: 9, ..Pins::default() };
         h.configure(0, &program, SmSetup { clkdiv: 0, pins });
         h.enable(1);
         h.ticks(100);
-        let lines = capture(&mut h, vec![output(0), output(1)]);
+        let lines = h.capture(vec![Probe::output(0), Probe::output(1)]);
         h.ticks(4000);
         for &(v, inch) in &readings {
             h.write(Reg::txf(0), caliper::reading(v, inch));
             // A reading, then more than the 1 ms packet timeout.
             h.ticks(24 * 32 + 4000);
         }
-        let got = sigrok("caliper", &lines.borrow(), 3_000_000, "caliper:clk=0:data=1:timeout_ms=1", "caliper=measurement:warning");
+        let got = Sigrok::decode("caliper", &lines.borrow(), 3_000_000, "caliper:clk=0:data=1:timeout_ms=1", "caliper=measurement:warning");
         // The decoder prints Python floats; no warning.
         assert_eq!(got, ["12.34mm", "-5.67mm", "0.0mm", "320.0mm", "1.25in"]);
     })
@@ -138,14 +69,14 @@ fn graycode() -> TestResult {
     // (`graycode::words` takes the positions modulo 16).
     let positions: Vec<u32> = (0..=32).chain((16..32).rev()).collect();
     let program = parallel::out(4, 32);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 7, pins: Pins { out_base: 8, ..Pins::default() } });
-        let lines = capture(&mut h, (0..4).map(output).collect());
-        feed(&mut h, 0, &graycode::words(4, &positions), |_| {});
+        let lines = h.capture((0..4).map(Probe::output).collect());
+        h.feed(0, &graycode::words(4, &positions), |_| {});
         h.enable(1);
         h.ticks(positions.len() * 8 * 32 + 1000);
-        let got = sigrok("graycode", &lines.borrow(), 1_000_000, "graycode:d0=0:d1=1:d2=2:d3=3:edges=16", "graycode=count:turn");
+        let got = Sigrok::decode("graycode", &lines.borrow(), 1_000_000, "graycode:d0=0:d1=1:d2=2:d3=3:edges=16", "graycode=count:turn");
         // The decoder counts every step (a position is annotated when it
         // ends, so the last one is not) and numbers the full turns forward.
         let (turns, counts): (Vec<String>, Vec<String>) = got.into_iter().partition(|t| t.starts_with('+'));
@@ -160,18 +91,18 @@ fn pjdl() -> TestResult {
     use programs::pjdl;
     let frames: [&[u8]; 2] = [&[0x2A, 0x05, 0x48, 0x69, 0x00], &[0x01, 0xFF, 0x80]];
     let program = pjdl::tx();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         // 4 clocks a step: a step is 4 us at 1 Msample/s.
         h.configure(0, &program, SmSetup { clkdiv: 3, pins: Pins { out_base: 8, set_base: 8, ..Pins::default() } });
-        let line = capture(&mut h, vec![output(0)]);
+        let line = h.capture(vec![Probe::output(0)]);
         h.enable(1);
         h.ticks(2000);
         for f in frames {
-            feed(&mut h, 0, &pjdl::frame(f), |_| {});
+            h.feed(0, &pjdl::frame(f), |_| {});
             h.ticks(20_000);
         }
-        let got = sigrok("pjdl", &line.borrow(), 1_000_000, "pjdl:data=0", "pjdl=frame_bytes:sync_loss:bit_short");
+        let got = Sigrok::decode("pjdl", &line.borrow(), 1_000_000, "pjdl:data=0", "pjdl=frame_bytes:sync_loss:bit_short");
         let expected: Vec<String> =
             frames.iter().map(|f| f.iter().fold("INIT".to_string(), |t, b| format!("{t} {b:02x}"))).collect();
         assert_eq!(got, expected);
@@ -186,18 +117,18 @@ fn avr_pdi() -> TestResult {
     bytes.extend([pdi::stcs(1), 0x59]);
     bytes.extend(pdi::sts(0x0100_01CA, 0x43));
     let program = pdi::programmer(4);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         let pins = Pins { side_base: 8, out_base: 9, ..Pins::default() };
         h.configure(0, &program, SmSetup { clkdiv: 0, pins });
         h.enable(1);
         h.ticks(200);
-        let lines = capture(&mut h, vec![output(0), output(1)]);
+        let lines = h.capture(vec![Probe::output(0), Probe::output(1)]);
         h.ticks(200);
         let words: Vec<u32> = bytes.iter().map(|&b| pdi::frame(b)).collect();
-        feed(&mut h, 0, &words, |_| {});
+        h.feed(0, &words, |_| {});
         h.ticks(12 * 8 * 8 + 400);
-        let got = sigrok("avr_pdi", &lines.borrow(), 8_000_000, "avr_pdi:reset=0:data=1", "avr_pdi=cmd-data:parity-err:stop-err");
+        let got = Sigrok::decode("avr_pdi", &lines.borrow(), 8_000_000, "avr_pdi:reset=0:data=1", "avr_pdi=cmd-data:parity-err:stop-err");
         // STCS to register 1 is the reset register: 0x59 holds the target in reset.
         assert_eq!(got, ["KEY 0x1289ab45cdd888ff", "STCS reset 0x59", "STS 0x010001ca 0x43"]);
     })
@@ -208,19 +139,19 @@ fn sda2506() -> TestResult {
     use programs::sda2506;
     let program = sda2506::writer(4, 2);
     let commands = [sda2506::write(0x12, 0xA5), sda2506::write(0x7F, 0x00), sda2506::erase(0x40)];
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         let pins = Pins { side_base: 8, out_base: 9, set_base: 10, ..Pins::default() };
         h.configure(0, &program, SmSetup { clkdiv: 0, pins });
         h.enable(1);
         h.ticks(100);
-        let lines = capture(&mut h, vec![output(0), output(1), output(2)]);
+        let lines = h.capture(vec![Probe::output(0), Probe::output(1), Probe::output(2)]);
         h.ticks(100);
         for &c in &commands {
             h.write(Reg::txf(0), c);
         }
         h.ticks(3 * (18 * 8 + 32 * 3 + 20) + 200);
-        let got = sigrok("sda2506", &lines.borrow(), 8_000_000, "sda2506:clk=0:d=1:ce=2", "sda2506=cmd:warning");
+        let got = Sigrok::decode("sda2506", &lines.borrow(), 8_000_000, "sda2506:clk=0:d=1:ce=2", "sda2506=cmd:warning");
         assert_eq!(got, ["Write to 12: A5", "Write to 7F: 00", "Erase: 40"]);
     })
 }
@@ -231,17 +162,17 @@ fn field(name: &str, bursts: &[u32], decoder: &str, annotations: &str) -> Vec<St
     use programs::rfid;
     let program = rfid::field(4);
     let mut got = Vec::new();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { set_base: 8, ..Pins::default() } });
-        let line = capture(&mut h, vec![output(0)]);
+        let line = h.capture(vec![Probe::output(0)]);
         // The field is on (3.2 ms, longer than the decoders' 300 field
         // clocks of write mode exit) before the first command.
         h.write(Reg::txf(0), rfid::burst(400, 1));
         h.enable(1);
-        feed(&mut h, 0, bursts, |_| {});
+        h.feed(0, bursts, |_| {});
         h.ticks(30_000);
-        got = sigrok(name, &line.borrow(), 1_000_000, decoder, annotations);
+        got = Sigrok::decode(name, &line.borrow(), 1_000_000, decoder, annotations);
     })
     .expect("chip");
     got

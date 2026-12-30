@@ -14,7 +14,7 @@
 //! GPIO 8 and up are `uo_out` bits 0 and up as outputs and `ui_in` bits 3
 //! and up as inputs; GPIO 0 to 7 are `uio`.
 
-mod common;
+mod bench;
 
 mod audio;
 mod buses;

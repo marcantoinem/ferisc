@@ -1,53 +1,7 @@
 //! Debug probes: the programs of this family in
 //! [docs/programs.md](../../docs/programs.md), on the whole chip.
 
-use crate::common::*;
-
-/// The 16 states of a JTAG TAP controller (IEEE 1149.1).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Tap {
-    Reset,
-    Idle,
-    SelectDr,
-    CaptureDr,
-    ShiftDr,
-    Exit1Dr,
-    PauseDr,
-    Exit2Dr,
-    UpdateDr,
-    SelectIr,
-    CaptureIr,
-    ShiftIr,
-    Exit1Ir,
-    PauseIr,
-    Exit2Ir,
-    UpdateIr,
-}
-
-impl Tap {
-    fn next(self, tms: bool) -> Tap {
-        use Tap::*;
-        match (self, tms) {
-            (Reset, true) => Reset,
-            (Reset, false) | (Idle, false) | (UpdateDr, false) | (UpdateIr, false) => Idle,
-            (Idle, true) | (UpdateDr, true) | (UpdateIr, true) => SelectDr,
-            (SelectDr, false) => CaptureDr,
-            (SelectDr, true) => SelectIr,
-            (CaptureDr, false) | (ShiftDr, false) | (Exit2Dr, false) => ShiftDr,
-            (CaptureDr, true) | (ShiftDr, true) => Exit1Dr,
-            (Exit1Dr, false) | (PauseDr, false) => PauseDr,
-            (Exit1Dr, true) | (Exit2Dr, true) => UpdateDr,
-            (PauseDr, true) => Exit2Dr,
-            (SelectIr, false) => CaptureIr,
-            (SelectIr, true) => Reset,
-            (CaptureIr, false) | (ShiftIr, false) | (Exit2Ir, false) => ShiftIr,
-            (CaptureIr, true) | (ShiftIr, true) => Exit1Ir,
-            (Exit1Ir, false) | (PauseIr, false) => PauseIr,
-            (Exit1Ir, true) | (Exit2Ir, true) => UpdateIr,
-            (PauseIr, true) => Exit2Ir,
-        }
-    }
-}
+use crate::bench::*;
 
 #[test]
 fn jtag_idcode_and_user_register() -> TestResult {
@@ -56,12 +10,12 @@ fn jtag_idcode_and_user_register() -> TestResult {
     const IR_IDCODE: u32 = 0b1110;
     const IR_USER: u32 = 0b1000;
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let mut h = new_chip(&runtime)?;
+    let mut h = Harness::from_runtime(&runtime)?;
 
     // A device with a 4-bit IR, IDCODE, BYPASS and an 8-bit user register.
     // TDI GPIO 8, TMS 9, TCK 10, TDO input GPIO 11.
     let (mut state, mut ir, mut dr, mut instruction, mut user) =
-        (Tap::Reset, 0u32, 0u32, IR_IDCODE, 0x5Cu32);
+        (TapState::Reset, 0u32, 0u32, IR_IDCODE, 0x5Cu32);
     let (mut tck, mut tdo) = (false, true);
     h.set_external(move |chip, _| {
         let (tdi, tms, clock) = (
@@ -76,29 +30,29 @@ fn jtag_idcode_and_user_register() -> TestResult {
         };
         if clock && !tck {
             match state {
-                Tap::CaptureDr => {
+                TapState::CaptureDr => {
                     dr = match instruction {
                         IR_IDCODE => IDCODE,
                         IR_USER => user,
                         _ => 0,
                     }
                 }
-                Tap::ShiftDr => dr = dr >> 1 | u32::from(tdi) << (dr_len - 1),
-                Tap::CaptureIr => ir = 0b0001,
-                Tap::ShiftIr => ir = ir >> 1 | u32::from(tdi) << 3,
+                TapState::ShiftDr => dr = dr >> 1 | u32::from(tdi) << (dr_len - 1),
+                TapState::CaptureIr => ir = 0b0001,
+                TapState::ShiftIr => ir = ir >> 1 | u32::from(tdi) << 3,
                 _ => {}
             }
             state = state.next(tms);
             match state {
-                Tap::Reset => instruction = IR_IDCODE,
-                Tap::UpdateIr => instruction = ir,
-                Tap::UpdateDr if instruction == IR_USER => user = dr,
+                TapState::Reset => instruction = IR_IDCODE,
+                TapState::UpdateIr => instruction = ir,
+                TapState::UpdateDr if instruction == IR_USER => user = dr,
                 _ => {}
             }
         } else if !clock && tck {
             tdo = match state {
-                Tap::ShiftDr => dr & 1 == 1,
-                Tap::ShiftIr => ir & 1 == 1,
+                TapState::ShiftDr => dr & 1 == 1,
+                TapState::ShiftIr => ir & 1 == 1,
                 _ => true,
             };
         }
@@ -124,9 +78,9 @@ fn jtag_idcode_and_user_register() -> TestResult {
     h.enable(1);
     let scan = |h: &mut Harness<'_>, pairs: &[(bool, bool)]| {
         for word in jtag::pack(pairs) {
-            queue(h, 0, word);
+            h.queue(0, word);
         }
-        let words: Vec<u32> = (0..pairs.len() / 32 + 1).map(|_| receive(h, 0)).collect();
+        let words: Vec<u32> = (0..pairs.len() / 32 + 1).map(|_| h.receive(0)).collect();
         jtag::unpack(&words, pairs.len())
     };
     let tms = |bits: &[u8]| bits.iter().map(|&b| (b == 1, false)).collect::<Vec<_>>();
@@ -179,7 +133,7 @@ fn swd_dp_reads_and_writes() -> TestResult {
     use ferisc::programs::swd;
     const IDCODE: u32 = 0x2BA0_1477;
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let mut h = new_chip(&runtime)?;
+    let mut h = Harness::from_runtime(&runtime)?;
 
     // A SW-DP on SWDIO = GPIO 0 (pulled up), SWCLK = GPIO 8.
     #[derive(Debug, Clone, Copy)]
@@ -305,17 +259,17 @@ fn swd_dp_reads_and_writes() -> TestResult {
         },
     );
     h.exec(1, instr!(set(pins, 0)));
-    // SWCLK and SWDIO, also decoded by sigrok (common.rs).
-    let lines = capture(&mut h, vec![output(0), line(0)]);
+    // SWCLK and SWDIO, also decoded by sigrok (bench.rs).
+    let lines = h.capture(vec![Probe::output(0), Probe::line(0)]);
     h.enable(0b10);
 
     let write = |h: &mut Harness<'_>, bits: u8, data: u32| {
-        queue(h, 1, swd::write(bits));
-        queue(h, 1, data);
+        h.queue(1, swd::write(bits));
+        h.queue(1, data);
     };
     let read = |h: &mut Harness<'_>, bits: u8| {
-        queue(h, 1, swd::read(bits));
-        swd::sampled(receive(h, 1), bits)
+        h.queue(1, swd::read(bits));
+        swd::sampled(h.receive(1), bits)
     };
     // Line reset, JTAG-to-SWD, line reset, idle cycles.
     write(&mut h, 32, u32::MAX);
@@ -360,7 +314,7 @@ fn swd_dp_reads_and_writes() -> TestResult {
     );
     assert_eq!(transaction(&mut h, 0x0, None), (0b001, Some(IDCODE)));
     h.ticks(100);
-    let got = sigrok("swd", &lines.borrow(), 1_000_000, "swd:swclk=0:swdio=1", "swd");
+    let got = Sigrok::decode("swd", &lines.borrow(), 1_000_000, "swd:swclk=0:swdio=1", "swd");
     // The decoder follows the line resets, the switch from JTAG, and each
     // request, acknowledge and data word (it checks the parities).
     let expected = [

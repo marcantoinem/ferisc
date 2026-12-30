@@ -1,13 +1,13 @@
 //! Sensors and converters: the programs of this family in
 //! [docs/programs.md](../../docs/programs.md), on the whole chip.
 
-use crate::common::*;
+use crate::bench::*;
 
 #[test]
 fn pulse_widths() -> TestResult {
     let program = programs::pulse::high_width();
     let widths = [7usize, 10, 11, 100, 1001];
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         let pins = Pins { in_base: 8, jmp_pin: 8, ..Pins::default() };
         h.configure(1, &program, SmSetup { clkdiv: 0, pins });
@@ -19,11 +19,11 @@ fn pulse_widths() -> TestResult {
         let start = h.cycle();
         h.set_external(move |chip, cycle| {
             let i = ((cycle - start) as usize).min(wave.len() - 1);
-            drive(chip, 0, wave[i]);
+            chip.drive(0, wave[i]);
         });
         h.enable(0b10);
         h.ticks(1500 + 50 * widths.len());
-        let got = read_words(&mut h, 1, widths.len());
+        let got = h.read_words(1, widths.len());
         for (&w, &n) in widths.iter().zip(&got) {
             let n = n as usize;
             assert!(2 * n + 2 >= w && 2 * n <= w + 1, "width {w}: {n} units");
@@ -37,21 +37,21 @@ fn ultrasonic_ranger() -> TestResult {
     // after the trigger falls.
     let program = programs::pulse::ranger(10);
     let echo = 3000u64;
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         let pins = Pins { set_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
         h.configure(2, &program, SmSetup { clkdiv: 1, pins });
-        let trigger = record(&mut h, |chip| out_pin(chip, 0));
+        let trigger = h.record(|chip| chip.output(0));
         let mut fell: Option<u64> = None;
         let mut last = false;
         h.set_external(move |chip, cycle| {
-            let t = out_pin(chip, 0);
+            let t = chip.output(0);
             if last && !t {
                 fell = Some(cycle);
             }
             last = t;
             let high = fell.is_some_and(|f| cycle >= f + 500 && cycle < f + 500 + echo);
-            drive(chip, 0, high);
+            chip.drive(0, high);
         });
         h.enable(0b100);
         h.write(Reg::txf(2), 0);
@@ -72,14 +72,14 @@ fn ssi_encoder_positions() -> TestResult {
     // monoflop time after the last bit, then high.
     let program = ssi::read(13, 3);
     let positions = [0u32, 1, 4095, 8191, 5000];
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { side_base: 8, in_base: 8, ..Pins::default() } });
         let (mut clk, mut latched, mut index, mut next) = (false, None::<u32>, 0usize, 0usize);
         let mut high_since: Option<u64> = None;
         let list = positions;
         h.set_external(move |chip, cycle| {
-            let now = out_pin(chip, 0);
+            let now = chip.output(0);
             if clk && !now && latched.is_none() {
                 latched = Some(ssi::binary_to_gray(list[next.min(list.len() - 1)]));
                 next += 1;
@@ -97,7 +97,7 @@ fn ssi_encoder_positions() -> TestResult {
                 Some(g) if index <= 13 => g >> (13 - index) & 1 == 1,
                 Some(_) => false,
             };
-            drive(chip, 0, data);
+            chip.drive(0, data);
             clk = now;
         });
         h.enable(1);
@@ -124,14 +124,14 @@ fn biss_c_encoder() -> TestResult {
         biss::frame(0x3_FFFF, 18, false, true),
         biss::frame(123_456, 18, true, false),
     ];
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { side_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() } });
         let list = frames;
         let (mut ma, mut rises, mut next) = (false, 0usize, 0usize);
         let (mut slo, mut high_since) = (true, None::<u64>);
         h.set_external(move |chip, cycle| {
-            let now = out_pin(chip, 0);
+            let now = chip.output(0);
             if now && !ma && rises < 1000 {
                 rises += 1;
                 // Rising edges: 1 nothing, 2 ack, 3-5 busy, 6 start, 7 CDS,
@@ -152,7 +152,7 @@ fn biss_c_encoder() -> TestResult {
                 slo = true;
             }
             ma = now;
-            drive(chip, 0, slo);
+            chip.drive(0, slo);
         });
         h.enable(1);
         let mut got = Vec::new();
@@ -177,16 +177,16 @@ fn sigma_delta_adc() -> TestResult {
     // input GPIO 8. Two input voltages, as fractions of the supply.
     let program = sensing::sigma_delta();
     for vin in [0.25f64, 0.7] {
-        with_chip(|mut h| {
+        Harness::with_chip(|mut h| {
             h.load(&program);
             h.configure(0, &program, SmSetup { clkdiv: 3, pins: Pins { out_base: 8, in_base: 8, ..Pins::default() } });
             let mut vc = 0.5f64;
             h.set_external(move |chip, _| {
-                let fb = if out_pin(chip, 0) { 1.0 } else { 0.0 };
+                let fb = if chip.output(0) { 1.0 } else { 0.0 };
                 // Two equal resistors into the capacitor: from the input
                 // and from the feedback output.
                 vc += 0.002 * ((vin - vc) + (fb - vc));
-                drive(chip, 0, vc > 0.5);
+                chip.drive(0, vc > 0.5);
             });
             h.enable(1);
             // A word every 384 clocks; the first ones settle the loop.
@@ -216,7 +216,7 @@ fn capacitive_touch() -> TestResult {
     let program = sensing::touch();
     let mut times = Vec::new();
     for tau in [100.0f64, 140.0] {
-        with_chip(|mut h| {
+        Harness::with_chip(|mut h| {
             h.load(&program);
             h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { set_base: 0, jmp_pin: 0, ..Pins::default() } });
             let mut v = 0.0f64;
@@ -253,7 +253,7 @@ fn keypad_scan() -> TestResult {
     // GPIO 8 to 11 with pull-ups. Keys (1, 2) and (3, 0) pressed.
     let program = sensing::keypad(4, 4, 4);
     let keys = [(1u8, 2u8), (3, 0)];
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { set_base: 0, in_base: 8, ..Pins::default() } });
         h.set_external(move |chip, _| {
@@ -283,7 +283,7 @@ fn hx711_scale() -> TestResult {
         let program = hx711::read(pulses, 2, 2);
         let counts = Rc::new(RefCell::new(Vec::new()));
         let log = counts.clone();
-        with_chip(|mut h| {
+        Harness::with_chip(|mut h| {
             h.load(&program);
             let pins = Pins { side_base: 9, in_base: 8, ..Pins::default() };
             h.configure(0, &program, SmSetup { clkdiv: 1, pins });
@@ -292,7 +292,7 @@ fn hx711_scale() -> TestResult {
             let (mut sck, mut n, mut low_for, mut next, mut ready_at) = (false, 0usize, 0u64, 0usize, 200u64);
             let mut dout = true;
             h.set_external(move |chip, t| {
-                let now = out_pin(chip, 1);
+                let now = chip.output(1);
                 if now && !sck {
                     n += 1;
                     if n <= 24 {
@@ -312,11 +312,11 @@ fn hx711_scale() -> TestResult {
                     dout = false;
                 }
                 sck = now;
-                drive(chip, 0, dout);
+                chip.drive(0, dout);
             });
             h.enable(1);
             h.ticks(2500);
-            let got: Vec<i32> = read_words(&mut h, 0, 4).into_iter().map(hx711::value).collect();
+            let got: Vec<i32> = h.read_words(0, 4).into_iter().map(hx711::value).collect();
             assert_eq!(got, values);
         })?;
         assert_eq!(*counts.borrow(), [usize::from(pulses); 4]);
@@ -337,31 +337,31 @@ fn max31855_thermocouple() -> TestResult {
     let open = 0x0001_0001;
     let words = [max31855::encode(hot), max31855::encode(cold), open];
     let program = spi::master_mode(0, 3, 3, 32);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         let pins = Pins { out_base: 8, side_base: 9, in_base: 8, ..Pins::default() };
         h.configure(0, &program, SmSetup { clkdiv: 1, pins });
         // The chip: D31 out first, the next bit on each falling SCK.
         let (mut sck, mut n) = (false, 0usize);
         h.set_external(move |chip, _| {
-            let now = out_pin(chip, 1);
+            let now = chip.output(1);
             if !now && sck {
                 n += 1;
             }
             sck = now;
             let w = words.get(n / 32).copied().unwrap_or(0);
-            drive(chip, 0, w >> (31 - n % 32) & 1 == 1);
+            chip.drive(0, w >> (31 - n % 32) & 1 == 1);
         });
-        let lines = capture(&mut h, vec![output(1), input(0)]);
+        let lines = h.capture(vec![Probe::output(1), Probe::input(0)]);
         h.enable(1);
         for _ in 0..3 {
             h.write(Reg::txf(0), 0);
         }
         h.ticks(3 * 32 * 14 + 100);
-        let got: Vec<_> = read_words(&mut h, 0, 3).into_iter().map(max31855::decode).collect();
+        let got: Vec<_> = h.read_words(0, 3).into_iter().map(max31855::decode).collect();
         assert_eq!(got, [Ok(hot), Ok(cold), Err(Fault { short_vcc: false, short_gnd: false, open: true })]);
         // The words on MISO, as sigrok's SPI decoder reads them.
-        let s = sigrok("max31855", &lines.borrow(), 1_000_000, "spi:clk=0:miso=1:wordsize=32", "spi=miso-data");
+        let s = Sigrok::decode("max31855", &lines.borrow(), 1_000_000, "spi:clk=0:miso=1:wordsize=32", "spi=miso-data");
         assert_eq!(s, words.map(|w| format!("{w:X}")));
     })
 }
@@ -371,30 +371,30 @@ fn max6675_thermocouple() -> TestResult {
     use programs::{max6675, spi};
     let words = [max6675::encode(Some(4 * 25 + 1)), max6675::encode(Some(4 * 1023)), max6675::encode(None)];
     let program = spi::master_mode(0, 3, 3, 16);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         let pins = Pins { out_base: 8, side_base: 9, in_base: 8, ..Pins::default() };
         h.configure(0, &program, SmSetup { clkdiv: 1, pins });
         // The chip: D15 out first, the next bit on each falling SCK.
         let (mut sck, mut n) = (false, 0usize);
         h.set_external(move |chip, _| {
-            let now = out_pin(chip, 1);
+            let now = chip.output(1);
             if !now && sck {
                 n += 1;
             }
             sck = now;
             let w = words.get(n / 16).copied().unwrap_or(0);
-            drive(chip, 0, w >> (15 - n % 16) & 1 == 1);
+            chip.drive(0, w >> (15 - n % 16) & 1 == 1);
         });
-        let pads = capture(&mut h, vec![output(1), input(0)]);
+        let pads = h.capture(vec![Probe::output(1), Probe::input(0)]);
         h.enable(1);
         for _ in 0..3 {
             h.write(Reg::txf(0), 0);
         }
         h.ticks(3 * 16 * 14 + 100);
-        let got = sigrok("max6675", &pads.borrow(), 60_000_000, "spi:clk=0:miso=1:wordsize=16", "spi=miso-data");
+        let got = Sigrok::decode("max6675", &pads.borrow(), 60_000_000, "spi:clk=0:miso=1:wordsize=16", "spi=miso-data");
         assert_eq!(got, ["328", "7FE0", "04"], "101 and 4092 quarter degrees, open input");
-        let got: Vec<_> = read_words(&mut h, 0, 3).into_iter().map(max6675::quarter_degrees).collect();
+        let got: Vec<_> = h.read_words(0, 3).into_iter().map(max6675::quarter_degrees).collect();
         assert_eq!(got, [Some(101), Some(4092), None], "25.25 C, 1023 C, open thermocouple");
     })
 }

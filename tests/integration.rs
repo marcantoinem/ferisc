@@ -13,13 +13,6 @@ use std::rc::Rc;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-fn with_chip(f: impl FnOnce(Harness<'_>)) -> TestResult {
-    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
-    f(Harness::new(chip));
-    Ok(())
-}
-
 /// Echo: pull a word, push it back.
 fn echo() -> Program {
     code! {
@@ -31,7 +24,7 @@ fn echo() -> Program {
 
 #[test]
 fn reset_state_and_id() -> TestResult {
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         assert_eq!(h.uio_oe(), 0, "all bidirectional pins start as inputs");
         assert_eq!(h.uio_out(), 0);
         assert_eq!(h.uo(), 0);
@@ -46,7 +39,7 @@ fn reset_state_and_id() -> TestResult {
 
 #[test]
 fn program_memory_roundtrip() -> TestResult {
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let words: Vec<u32> = (0..32u32).map(|i| (i * 0x1357 + 0x2468) & 0xFFFF).collect();
         h.write_burst(0, &words);
         assert_eq!(h.read_burst(0, 32), words);
@@ -60,7 +53,7 @@ fn program_memory_roundtrip() -> TestResult {
 
 #[test]
 fn program_memory_per_state_machine() -> TestResult {
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         assert_eq!(h.read(Reg::IMEM_PAGE), 0xF0, "page 0 of every memory");
         // Page 0 of SM0 and SM1 differ; page 5 of SM2.
         let a: Vec<u32> = (0..32u32).map(|i| 0x1000 + i).collect();
@@ -106,7 +99,7 @@ fn long_program_and_far_jumps() -> TestResult {
     };
     assert_eq!(program.len(), 102);
     assert_eq!(program.instructions[100], instr!(set(pins, 0)));
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(
             0,
@@ -134,7 +127,7 @@ fn long_program_and_far_jumps() -> TestResult {
 fn host_access_to_a_running_memory() -> TestResult {
     // An echo loop keeps working while the host reads and rewrites its memory.
     let program = echo();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup::default());
         h.enable(1);
@@ -164,7 +157,7 @@ fn exec_drives_pins() -> TestResult {
             },
         )
     };
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let (program, setup) = set_group(3, 2);
         h.configure(0, &program, setup);
         h.exec(0, instr!(set(pindirs, 0b101)));
@@ -197,7 +190,7 @@ fn x_y_loops_and_fifos() -> TestResult {
             push();
         }
     };
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup::default());
         h.enable(1);
@@ -218,7 +211,7 @@ fn fifo_order_and_capacity() -> TestResult {
     for sm in 0..4u8 {
         let depth = Chip::FIFO_WORD_COUNTS[sm as usize];
         let full_bit = 1 << (16 + sm);
-        with_chip(|mut h| {
+        Harness::with_chip(|mut h| {
             h.load(&program);
             h.configure(sm, &program, SmSetup::default());
             for w in 0..depth - 1 {
@@ -254,7 +247,7 @@ fn fifo_order_and_capacity() -> TestResult {
 #[test]
 fn fifo_stream_and_burst_reads() -> TestResult {
     let program = echo();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(2, &program, SmSetup::default());
         h.enable(0b100);
@@ -291,7 +284,7 @@ fn fifo_stream_and_burst_reads() -> TestResult {
 fn fifo_debug_flags() -> TestResult {
     let program = echo();
     let depth = Chip::FIFO_WORD_COUNTS[1];
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         assert_eq!(h.read(Reg::FDEBUG), 0);
         h.load(&program);
         h.configure(1, &program, SmSetup::default());
@@ -334,7 +327,7 @@ fn empty_read_keeps_a_word_pushed_meanwhile() -> TestResult {
         push();
         loop {}
     };
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup::default());
         h.write(Reg::txf(0), 30);
@@ -362,7 +355,7 @@ fn spi_timings() -> impl Iterator<Item = (SpiTiming, bool)> {
 #[test]
 fn host_port_at_every_sck_speed() -> TestResult {
     let program = echo();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(1, &program, SmSetup::default());
         h.enable(0b10);
@@ -414,7 +407,7 @@ fn host_port_at_every_sck_speed() -> TestResult {
 #[test]
 fn a_fifo_word_is_read_when_its_first_bit_is() -> TestResult {
     let program = echo();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup::default());
         h.enable(0b1);
@@ -462,7 +455,7 @@ fn a_fifo_word_is_read_when_its_first_bit_is() -> TestResult {
 #[test]
 fn fifo_flush_on_restart() -> TestResult {
     let program = echo();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup::default());
         for w in 0..20u32 {
@@ -523,8 +516,7 @@ fn uart_tx() -> TestResult {
     let program = programs::uart::tx(8);
     let samples = Rc::new(RefCell::new(Vec::new()));
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
-    let mut h = Harness::new(chip);
+    let mut h = Harness::from_runtime(&runtime)?;
 
     // TX on GPIO 8 (uo[0]); 2 cycles per step => 16 cycles per bit.
     h.load(&program);
@@ -565,7 +557,7 @@ fn uart_tx_at_115200_baud() -> TestResult {
     // that samples each bit at its centre.
     let program = programs::uart::tx(8);
     let samples = Rc::new(RefCell::new(Vec::new()));
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         let pins = Pins {
             out_base: 8,
@@ -612,7 +604,7 @@ fn uart_tx_at_115200_baud() -> TestResult {
 fn uart_rx() -> TestResult {
     // 8 steps per bit, framing errors on IRQ 4.
     let program = programs::uart::rx(8, 4);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         // RX on GPIO 8 = ui_in[3]; 3 cycles per step => 24 cycles per bit.
         h.load(&program);
         h.configure(
@@ -665,7 +657,7 @@ fn spi_master_loopback() -> TestResult {
     // SCK low for 3 steps and high for 2. MISO goes through the two-flop input
     // synchroniser, so the low phase is one step longer than a bare half period.
     let program = programs::spi::master(3, 2, 8);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         // MOSI on GPIO 9 (uo[1]), SCK on GPIO 10 (uo[2]), MISO on GPIO 9 (ui[4]).
         let pins = Pins {
             out_base: 9,
@@ -729,7 +721,7 @@ fn jmp_on_an_irq_flag() -> TestResult {
             }
         }
     };
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(
             2,
@@ -779,7 +771,7 @@ fn run_timed(
 ) -> Result<u32, Box<dyn std::error::Error>> {
     let high = Rc::new(RefCell::new(0u32));
     let counter = high.clone();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(program);
         let pins = Pins {
             set_base: 8,
@@ -858,7 +850,7 @@ fn wait_timeout_keeps_a_late_event() -> TestResult {
         assert_eq!(h.read(Reg::rxf(0)), 0);
     })?;
     let program = timed_wait(0);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(
             0,
@@ -919,7 +911,7 @@ fn fifo_link_between_two_machines() -> TestResult {
         0b001,
         "SHIFTCTRL[6:4]"
     );
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&first);
         h.load(&second);
         h.configure(0, &first, SmSetup::default());
@@ -997,7 +989,7 @@ fn fifo_link_both_ways() -> TestResult {
     // each adds one, so the word counts the hops.
     let from_3 = linked_increment(3);
     let from_2 = linked_increment(2);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&from_3);
         h.configure(2, &from_3, SmSetup::default());
         h.configure(3, &from_2, SmSetup::default());
@@ -1035,7 +1027,7 @@ fn fifo_link_chain_of_four() -> TestResult {
     let next: Vec<_> = (0..3u8)
         .map(|source| linked_increment(source).relocated_by_words(first.len() as u8))
         .collect();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&first);
         h.load(&next[0]);
         h.configure(0, &first, SmSetup::default());
@@ -1069,7 +1061,7 @@ fn fifo_link_one_source_two_takers() -> TestResult {
     // word, and a word moves only when both have room.
     let first = echo();
     let taker = linked_increment(0).relocated_by_words(first.len() as u8);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&first);
         h.load(&taker);
         h.configure(0, &first, SmSetup::default());
@@ -1131,7 +1123,7 @@ fn fifo_link_to_its_own_fifo() -> TestResult {
             shift_out(pins, 4);
         }
     };
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(
             1,
@@ -1178,7 +1170,7 @@ fn irq_handshake_between_machines() -> TestResult {
         irq_set(1);
         loop {}
     };
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         // The raiser goes right after the waiter in instruction memory.
         let offset = waiter.len() as u8;
         let raiser = raiser.relocated_by_words(offset);
@@ -1238,7 +1230,7 @@ fn waveform() -> TestResult {
 #[test]
 fn host_quad_mode() -> TestResult {
     let program = echo();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(3, &program, SmSetup::default());
         h.set_quad(true);
@@ -1284,7 +1276,7 @@ fn rising_edges(
 ) -> Result<Vec<u64>, Box<dyn std::error::Error>> {
     let edges = Rc::new(RefCell::new(Vec::new()));
     let log = edges.clone();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let program = square_wave();
         h.load(&program);
         let pins = Pins {
@@ -1364,7 +1356,7 @@ fn push_if_full_at_the_threshold() -> TestResult {
             push().if_full();
         }
     };
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup::default());
         h.enable(1);
@@ -1385,7 +1377,7 @@ fn restart_clears_the_registers() -> TestResult {
         coder(crc32);
         loop {}
     };
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup::default());
         let read_back = |h: &mut Harness<'_>| {

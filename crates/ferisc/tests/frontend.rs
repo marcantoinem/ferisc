@@ -602,12 +602,6 @@ fn programs_carry_their_setup() {
 }
 
 #[test]
-#[should_panic(expected = "set_count must be at most 5")]
-fn setup_values_are_checked() {
-    code! { set_count = 6; nop(); };
-}
-
-#[test]
 fn wait_timeout_option() {
     let bare = code! { wait_timeout; wait(irq(1)); };
     assert!(bare.config.wait_timeout);
@@ -626,12 +620,6 @@ fn wait_timeout_option() {
         0b11_0010,
         "flag 2, jmp_irq and wait_timeout"
     );
-}
-
-#[test]
-#[should_panic(expected = "jmp_irq must be at most 7")]
-fn jmp_irq_is_checked() {
-    code! { jmp_irq = 8; nop(); };
 }
 
 #[test]
@@ -673,39 +661,7 @@ fn relocation() {
 }
 
 #[test]
-#[should_panic(expected = "`set(pins, level)`: set value must be at most 31, got 32")]
-fn build_time_values_are_checked() {
-    let level = 32;
-    code! { set(pins, level); };
-}
-
-#[test]
-#[should_panic(expected = "this jump needs a side value")]
-fn generated_jumps_need_a_side_too() {
-    code! { side_set = 1; nop().side(0); loop { nop().side(1); if jmp_pin() { break; } } nop().side(0); };
-}
-
-#[test]
-#[should_panic(expected = "instruction memory holds 256")]
-fn programs_must_fit() {
-    code! { for _ in 0..257 { nop(); } };
-}
-
-#[test]
 fn jumps_stay_in_their_page() {
-    // A jump at word 40 back to word 0 would leave its 32-word page.
-    let mut b = ferisc::Builder::new(0);
-    let top = b.here();
-    for _ in 0..40 {
-        b.nop();
-    }
-    b.jmp(ferisc::isa::Cond::XDec, top);
-    b.nop();
-    let error = b.finish().unwrap_err();
-    assert!(
-        error.to_string().contains("leaves the 32-word page"),
-        "{error}"
-    );
     // Within page 1 the target field holds the offset in the page.
     let program = code! { for _ in 0..33 { nop(); } x = 3; while { dec(x) } {} irq_set(1); };
     assert_eq!(
@@ -753,12 +709,6 @@ fn operands_from_parameters_keep_the_compile_time_check() {
     // `set`, the jump to the test, the body and `jmp x--`.
     assert_eq!(counted_within_a_page(3, 1).len(), 23);
     assert_eq!(counted_with_a_length(20).len(), 23);
-}
-
-#[test]
-#[should_panic(expected = "leaves the 32-word page")]
-fn layouts_from_parameters_are_checked_when_built() {
-    counted_with_a_length(40);
 }
 
 #[test]
@@ -811,16 +761,4 @@ fn place_starts_a_page() {
         [Listing::from_text("jmp 5").assemble().unwrap().instructions[0]; 4],
         "{program}"
     );
-}
-
-#[test]
-#[should_panic(expected = "place(1): the code before it already takes 2 words")]
-fn place_cannot_go_back() {
-    code! { nop(); nop(); place(1); nop(); };
-}
-
-#[test]
-#[should_panic(expected = "cannot move")]
-fn computed_jumps_do_not_relocate() {
-    code! { pull(); shift_out(pc, 8); }.relocated_by_words(4);
 }

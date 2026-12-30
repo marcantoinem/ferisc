@@ -3,19 +3,11 @@
 
 use ferisc::code;
 use ferisc::config::Pins;
-use ferisc_harness::{Chip, Harness, Reg, SmSetup};
-use marlin::spade::prelude::*;
+use ferisc_harness::{Harness, Reg, SmSetup};
 use std::cell::RefCell;
 use std::rc::Rc;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
-
-fn with_chip(f: impl FnOnce(Harness<'_>)) -> TestResult {
-    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
-    f(Harness::new(chip));
-    Ok(())
-}
 
 /// Pulses its pin at each deadline the host queues: high two cycles after
 /// the clock reads the deadline (the step after the wait, then the pad
@@ -63,7 +55,7 @@ fn watch(h: &mut Harness<'_>) -> Edges {
 
 #[test]
 fn the_host_reads_the_clock() -> TestResult {
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let (c0, t0) = (h.cycle(), h.read(Reg::TIME));
         for n in [0, 1, 7, 1000, 12345] {
             let (c, before) = (h.cycle(), h.read(Reg::TIME));
@@ -78,7 +70,7 @@ fn the_host_reads_the_clock() -> TestResult {
 /// one.
 #[test]
 fn four_state_machines_meet_their_deadlines_to_the_cycle() -> TestResult {
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let program = pulse_at();
         h.load(&program);
         for sm in 0..4 {
@@ -108,7 +100,7 @@ fn four_state_machines_meet_their_deadlines_to_the_cycle() -> TestResult {
 /// machine only; the host clears the flag.
 #[test]
 fn a_missed_deadline_raises_the_late_flag() -> TestResult {
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let program = pulse_at();
         h.load(&program);
         for sm in 0..4 {
@@ -135,7 +127,7 @@ fn a_missed_deadline_raises_the_late_flag() -> TestResult {
 /// deadline: the flag says that the pulse is late.
 #[test]
 fn a_wait_stopped_over_its_deadline_is_flagged() -> TestResult {
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let program = pulse_at();
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { set_base: 8, ..Pins::default() } });
@@ -157,7 +149,7 @@ fn a_wait_stopped_over_its_deadline_is_flagged() -> TestResult {
 /// delay later (pad register, two input flops, the steps of the program).
 #[test]
 fn stamps_and_deadlines_share_one_clock() -> TestResult {
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let (out, input) = (pulse_at(), stamp());
         h.load_into(0b0011, &out);
         h.load_into(0b1100, &input);
@@ -225,7 +217,7 @@ fn run_draining(h: &mut Harness<'_>, cycles: usize, sm: u8) -> Vec<u32> {
 /// between the edges, to the cycle, down to pulses of 3 cycles.
 #[test]
 fn stamp_edges_times_every_edge_to_the_cycle() -> TestResult {
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let program = timed::stamp_edges();
         h.load_into(0b0001, &program);
         h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { in_base: 8, ..Pins::default() } });
@@ -252,7 +244,7 @@ fn stamp_edges_times_every_edge_to_the_cycle() -> TestResult {
 /// pulses given the same time on two machines rise in the same cycle.
 #[test]
 fn pulse_at_fires_at_the_time_given() -> TestResult {
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let pulse = timed::pulse_at(3);
         let stamp = timed::stamp_edges();
         h.load_into(0b0001, &pulse);
@@ -289,7 +281,7 @@ fn pulse_at_fires_at_the_time_given() -> TestResult {
 /// cycle.
 #[test]
 fn pins_at_sets_pins_on_a_schedule() -> TestResult {
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let program = timed::pins_at(2);
         h.load_into(0b0011, &program);
         h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { out_base: 8, ..Pins::default() } });
@@ -332,7 +324,7 @@ fn pins_at_sets_pins_on_a_schedule() -> TestResult {
 #[test]
 fn uart_tx_at_starts_each_byte_at_its_time() -> TestResult {
     for (clkdiv, step_hz) in [(true, 0u64), (false, uart::step_hz(1_000_000, 8))] {
-        with_chip(|mut h| {
+        Harness::with_chip(|mut h| {
             let tx = timed::uart_tx_at(8);
             let rx = uart::rx(8, 0);
             let stamp = timed::stamp_edges();

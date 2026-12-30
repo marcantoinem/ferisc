@@ -1,14 +1,14 @@
 //! Displays, LEDs and shift registers: the programs of this family in
 //! [docs/programs.md](../../docs/programs.md), on the whole chip.
 
-use crate::common::*;
+use crate::bench::*;
 
 #[test]
 fn shift_register_chains() -> TestResult {
     use programs::shift_register;
     let out = shift_register::out(16);
     let input = shift_register::input(16);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &out);
         h.load_into(0b10, &input);
         // 74HC595 x 2: SER GPIO 8, SRCLK GPIO 9, RCLK GPIO 10.
@@ -21,7 +21,7 @@ fn shift_register_chains() -> TestResult {
         let parallel = 0xBEEFu16;
         let (mut reg165, mut clk165) = (0u16, false);
         h.set_external(move |chip, _| {
-            let (ser, sc, rc) = (out_pin(chip, 0), out_pin(chip, 1), out_pin(chip, 2));
+            let (ser, sc, rc) = (chip.output(0), chip.output(1), chip.output(2));
             if sc && !srclk {
                 shift = shift << 1 | u16::from(ser);
             }
@@ -29,17 +29,17 @@ fn shift_register_chains() -> TestResult {
                 sink.borrow_mut().push(shift);
             }
             (srclk, rclk) = (sc, rc);
-            let (c, ld) = (out_pin(chip, 4), out_pin(chip, 5));
+            let (c, ld) = (chip.output(4), chip.output(5));
             if !ld {
                 reg165 = parallel;
             } else if c && !clk165 {
                 reg165 <<= 1;
             }
             clk165 = c;
-            drive(chip, 0, reg165 >> 15 & 1 == 1);
+            chip.drive(0, reg165 >> 15 & 1 == 1);
         });
         // SER, SRCLK and RCLK, then QH and the 165's CLK, for sigrok.
-        let lines = capture(&mut h, vec![output(0), output(1), output(2), crate::common::input(0), output(4)]);
+        let lines = h.capture(vec![Probe::output(0), Probe::output(1), Probe::output(2), Probe::input(0), Probe::output(4)]);
         h.enable(0b11);
         for v in [0xA5C3u32, 0x0001, 0x8000] {
             h.write(Reg::txf(0), v << 16);
@@ -49,9 +49,9 @@ fn shift_register_chains() -> TestResult {
         assert_eq!(*latched.borrow(), [0xA5C3, 0x0001, 0x8000], "74HC595 outputs");
         assert_eq!(h.read(Reg::rxf(1)), u32::from(parallel), "74HC165 inputs");
         // Both chains read as 16-bit SPI words by sigrok.
-        let a = sigrok("hc595", &lines.borrow(), 1_000_000, "spi:mosi=0:clk=1:wordsize=16", "spi=mosi-data");
+        let a = Sigrok::decode("hc595", &lines.borrow(), 1_000_000, "spi:mosi=0:clk=1:wordsize=16", "spi=mosi-data");
         assert_eq!(a, ["A5C3", "01", "8000"]);
-        let b = sigrok("hc165", &lines.borrow(), 1_000_000, "spi:miso=3:clk=4:wordsize=16", "spi=miso-data");
+        let b = Sigrok::decode("hc165", &lines.borrow(), 1_000_000, "spi:miso=3:clk=4:wordsize=16", "spi=miso-data");
         assert_eq!(b, ["BEEF"]);
     })
 }
@@ -63,15 +63,15 @@ fn hd44780_display() -> TestResult {
     let program = hd44780::write();
     let writes = Rc::new(RefCell::new(Vec::new()));
     let sink = writes.clone();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         let pins = Pins { out_base: 8, side_base: 13, ..Pins::default() };
         h.configure(0, &program, SmSetup { clkdiv: 14, pins });
         // The controller latches RS and the nibble as E falls.
         let mut e = false;
-        let lines = capture(&mut h, vec![output(5), output(0), output(1), output(2), output(3), output(4)]);
+        let lines = h.capture(vec![Probe::output(5), Probe::output(0), Probe::output(1), Probe::output(2), Probe::output(3), Probe::output(4)]);
         h.set_external(move |chip, cycle| {
-            let now = out_pin(chip, 5);
+            let now = chip.output(5);
             if e && !now {
                 sink.borrow_mut().push((cycle, chip.uo_out >> 4 & 1 == 1, chip.uo_out & 15));
             }
@@ -81,7 +81,7 @@ fn hd44780_display() -> TestResult {
         words.push(hd44780::cursor(1, 3));
         words.extend(hd44780::text("Hi!"));
         h.enable(1);
-        feed(&mut h, 0, &words, |_| {});
+        h.feed(0, &words, |_| {});
         h.ticks(60 * 3000);
         let w = writes.borrow().clone();
         let us = |a: u64, b: u64| (b - a) / 60;
@@ -104,7 +104,7 @@ fn hd44780_display() -> TestResult {
         assert!(us(w[3].0, w[5].0) >= 100);
         // sigrok's parallel bus decoder, latching D4..D7 and RS (bit 4) as
         // E falls, sees the same nibbles.
-        let got = sigrok("hd44780", &lines.borrow(), 60_000_000, "parallel:clk=0:d0=1:d1=2:d2=3:d3=4:d4=5:clock_edge=falling", "parallel=item");
+        let got = Sigrok::decode("hd44780", &lines.borrow(), 60_000_000, "parallel:clk=0:d0=1:d1=2:d2=3:d3=4:d4=5:clock_edge=falling", "parallel=item");
         let expected: Vec<String> = w.iter().map(|x| format!("{:02x}", u8::from(x.1) << 4 | x.2)).collect();
         assert_eq!(got, expected);
     })
@@ -118,7 +118,7 @@ fn apa102_and_max7219() -> TestResult {
     let leds = spi::master(2, 2, 32);
     let display = shift_register::out(16);
     let colours = [(255u8, 0u8, 0u8, 31u8), (0, 128, 255, 4)];
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &leds);
         h.load_into(0b10, &display);
         h.configure(0, &leds, SmSetup { clkdiv: 0, pins: Pins { out_base: 8, side_base: 9, ..Pins::default() } });
@@ -128,12 +128,12 @@ fn apa102_and_max7219() -> TestResult {
         let (lsink, msink) = (led_bits.clone(), latched.clone());
         let (mut ck, mut mck, mut load, mut shift) = (false, false, false, 0u16);
         h.set_external(move |chip, _| {
-            let c = out_pin(chip, 1);
+            let c = chip.output(1);
             if c && !ck {
-                lsink.borrow_mut().push(out_pin(chip, 0));
+                lsink.borrow_mut().push(chip.output(0));
             }
             ck = c;
-            let (d, m, l) = (out_pin(chip, 2), out_pin(chip, 3), out_pin(chip, 4));
+            let (d, m, l) = (chip.output(2), chip.output(3), chip.output(4));
             if m && !mck {
                 shift = shift << 1 | u16::from(d);
             }
@@ -143,13 +143,13 @@ fn apa102_and_max7219() -> TestResult {
             (mck, load) = (m, l);
         });
         // The APA102 lines and the MAX7219's DIN, CLK and LOAD, for sigrok.
-        let lines = capture(&mut h, vec![output(0), output(1), output(2), output(3), output(4)]);
+        let lines = h.capture(vec![Probe::output(0), Probe::output(1), Probe::output(2), Probe::output(3), Probe::output(4)]);
         h.enable(0b11);
         let words = apa102::frames(&colours);
         let mut setup = max7219::init(true, 8).to_vec();
         setup.extend(max7219::digits(&[1, 2, 3]));
-        feed(&mut h, 0, &words, |_| {});
-        feed(&mut h, 1, &setup, |_| {});
+        h.feed(0, &words, |_| {});
+        h.feed(1, &setup, |_| {});
         h.ticks(400);
         let bits = led_bits.borrow();
         let frames: Vec<u32> = bits.chunks(32).map(|c| c.iter().fold(0u32, |v, &b| v << 1 | u32::from(b))).collect();
@@ -159,9 +159,9 @@ fn apa102_and_max7219() -> TestResult {
         // sigrok has no APA102 decoder (its rgb_led_spi one is for 3-byte
         // LEDs): the frames as 32-bit SPI words. Its MAX7219 decoder reads
         // the registers, LOAD acting as an active-low chip select.
-        let a = sigrok("apa102", &lines.borrow(), 1_000_000, "spi:mosi=0:clk=1:wordsize=32", "spi=mosi-data");
+        let a = Sigrok::decode("apa102", &lines.borrow(), 1_000_000, "spi:mosi=0:clk=1:wordsize=32", "spi=mosi-data");
         assert_eq!(a, ["00", "FF0000FF", "E4FF8000", "00"]);
-        let b = sigrok("max7219", &lines.borrow(), 1_000_000, "spi:mosi=2:clk=3:cs=4,max72xx", "max72xx");
+        let b = Sigrok::decode("max7219", &lines.borrow(), 1_000_000, "spi:mosi=2:clk=3:cs=4,max72xx", "max72xx");
         let expected = ["Scan limit: 8", "Decode: 0b11111111", "Intensity: 8", "Shutdown: off", "Digit 1: 01", "Digit 2: 02", "Digit 3: 03"];
         assert_eq!(b, expected);
     })
@@ -174,16 +174,16 @@ fn i8080_display_bus() -> TestResult {
     let program = parallel::i8080();
     let transfers = Rc::new(RefCell::new(Vec::new()));
     let sink = transfers.clone();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 0, side_base: 9, ..Pins::default() } });
         // /WR is low from reset until the program starts: the display
         // listens once it has seen /WR high (in a system, /CS high until then).
         let (mut wr, mut armed) = (false, false);
         h.set_external(move |chip, _| {
-            let now = out_pin(chip, 1);
+            let now = chip.output(1);
             if armed && now && !wr {
-                sink.borrow_mut().push((out_pin(chip, 0), chip.uio_out));
+                sink.borrow_mut().push((chip.output(0), chip.uio_out));
             }
             armed |= now;
             wr = now;

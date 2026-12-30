@@ -19,6 +19,12 @@ impl Crc {
         poly: 0x4599,
         init: 0,
     };
+    /// CRC-8 of 1-Wire (Dallas/Maxim).
+    pub const ONE_WIRE: Crc = Crc {
+        bit_count: 8,
+        poly: 0x31,
+        init: 0,
+    };
     /// CRC-16 of USB data packets.
     pub const USB: Crc = Crc {
         bit_count: 16,
@@ -37,6 +43,12 @@ impl Crc {
         poly: 0x04C1_1DB7,
         init: 0xFFFF_FFFF,
     };
+
+    /// The byte that follows `bytes` on a 1-Wire bus.
+    pub fn one_wire(bytes: &[u8]) -> u8 {
+        let bits = super::BitOrder::LsbFirst.to_bits(bytes);
+        (Self::ONE_WIRE.remainder(&bits) as u8).reverse_bits()
+    }
 
     /// The register after `bits`.
     pub fn remainder(self, bits: &[bool]) -> u32 {
@@ -78,6 +90,11 @@ mod tests {
     fn can_sends_the_remainder() {
         let bits = BitOrder::MsbFirst.to_bits(TEXT);
         assert_eq!(Crc::CAN.remainder(&bits), 0x059E);
+    }
+
+    #[test]
+    fn one_wire_matches_the_catalogue() {
+        assert_eq!(Crc::one_wire(TEXT), 0xA1);
     }
 
     /// These CRCs are sent inverted, highest term first, which the catalogue

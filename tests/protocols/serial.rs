@@ -1,7 +1,7 @@
 //! Serial links (UART family) and fieldbuses: the programs of this family in
 //! [docs/programs.md](../../docs/programs.md), on the whole chip.
 
-use crate::common::*;
+use crate::bench::*;
 use std::collections::VecDeque;
 
 /// Decodes DMX512 packets from the line, one sample per clock, `bit`
@@ -137,7 +137,7 @@ fn dmx512_packets() -> TestResult {
     use ferisc::programs::dmx512;
     const US: usize = 60;
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let mut h = new_chip(&runtime)?;
+    let mut h = Harness::from_runtime(&runtime)?;
     let program = dmx512::tx();
     h.load(&program);
     h.configure(
@@ -154,16 +154,16 @@ fn dmx512_packets() -> TestResult {
     );
     h.exec(0, instr!(set(pins, 1)));
     h.ticks(2 * US); // the instruction runs on the next step, 1 us apart
-    let line = record(&mut h, |chip| chip.uo_out & 1 == 1);
+    let line = h.record(|chip| chip.uo_out & 1 == 1);
     h.enable(1);
     let packets: [&[u8]; 2] = [
         &[0x00, 0xFF, 0x80, 0x00, 0x01, 0x7F, 0x55, 0xAA, 0x10],
         &[0xCC, 0x01, 0x02],
     ];
     for slots in packets {
-        queue(&mut h, 0, slots.len() as u32 - 1);
+        h.queue(0, slots.len() as u32 - 1);
         for &slot in slots {
-            queue(&mut h, 0, u32::from(slot));
+            h.queue(0, u32::from(slot));
         }
     }
     h.ticks(1000 * US);
@@ -188,7 +188,7 @@ fn uart_frames_with_parity() -> TestResult {
     let tx = uart::tx_frame(8, 9, 2);
     let rx = uart::rx_frame(8, 9, 4);
     let bytes = [0x00u32, 0x01, 0x7F, 0xFF, 0xA5];
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &tx);
         h.load_into(0b10, &rx);
         let pins = Pins { out_base: 8, set_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
@@ -196,11 +196,11 @@ fn uart_frames_with_parity() -> TestResult {
         h.configure(1, &rx, SmSetup { clkdiv: 1, pins });
         h.exec(0, instr!(set(pins, 1)));
         h.set_external(|chip, _| {
-            let level = out_pin(chip, 0);
-            drive(chip, 0, level);
+            let level = chip.output(0);
+            chip.drive(0, level);
         });
-        let line = record(&mut h, |chip| out_pin(chip, 0));
-        let wire = capture(&mut h, vec![output(0)]);
+        let line = h.record(|chip| chip.output(0));
+        let wire = h.capture(vec![Probe::output(0)]);
         for b in bytes {
             h.write(Reg::txf(0), uart::with_parity(b, 8, Parity::Even));
         }
@@ -211,7 +211,7 @@ fn uart_frames_with_parity() -> TestResult {
         assert_eq!(frames, expected, "on the wire");
         // Even parity: 9 bits with an even number of ones.
         assert!(frames.iter().all(|f| f.0.count_ones() % 2 == 0));
-        let got: Vec<Option<u32>> = read_words(&mut h, 1, 5)
+        let got: Vec<Option<u32>> = h.read_words(1, 5)
             .iter()
             .map(|&w| uart::check_parity(w >> 23, 8, Parity::Even))
             .collect();
@@ -221,7 +221,7 @@ fn uart_frames_with_parity() -> TestResult {
         assert_eq!(h.read(Reg::IRQ) & 1 << 4, 0, "no framing error");
         // sigrok reads 8E2 on the same line (2 clocks a step, 8 steps a
         // bit), parity and stop bits checked, no warning.
-        let s = sigrok("uart_8e2", &wire.borrow(), 1_843_200, "uart:rx=0:baudrate=115200:parity=even:stop_bits=2", "uart=rx-data:rx-warnings");
+        let s = Sigrok::decode("uart_8e2", &wire.borrow(), 1_843_200, "uart:rx=0:baudrate=115200:parity=even:stop_bits=2", "uart=rx-data:rx-warnings");
         assert_eq!(s, bytes.map(|b| format!("{b:02X}")));
     })
 }
@@ -233,7 +233,7 @@ fn lin_frames() -> TestResult {
     // back: header of frame 0x10, then a 3-byte response.
     let tx = lin::tx(8);
     let rx = uart::rx(8, 4);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &tx);
         h.load_into(0b10, &rx);
         let pins = Pins { out_base: 8, set_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
@@ -241,21 +241,21 @@ fn lin_frames() -> TestResult {
         h.configure(1, &rx, SmSetup { clkdiv: 1, pins });
         h.exec(0, instr!(set(pins, 1)));
         h.set_external(|chip, _| {
-            let level = out_pin(chip, 0);
-            drive(chip, 0, level);
+            let level = chip.output(0);
+            chip.drive(0, level);
         });
-        let line = record(&mut h, |chip| out_pin(chip, 0));
+        let line = h.record(|chip| chip.output(0));
         let data = [0x01u8, 0x80, 0xFF];
         let words: Vec<u32> = lin::header(0x10).into_iter().chain(lin::response(0x10, &data)).collect();
         h.enable(0b11);
-        feed(&mut h, 0, &words, |_| {});
+        h.feed(0, &words, |_| {});
         h.ticks(8 * 16 * 10 + 400);
         // The break: 13 bits low, then the delimiter.
         let r = runs(&line.borrow());
         let low = r.iter().find(|x| !x.0).expect("a break");
         assert_eq!(low.1, 13 * 16, "break of 13 bits");
         assert_eq!(h.read(Reg::IRQ) >> 4 & 1, 1, "the break is a framing error");
-        let got: Vec<u8> = read_words(&mut h, 1, 6).iter().map(|w| (w >> 24) as u8).collect();
+        let got: Vec<u8> = h.read_words(1, 6).iter().map(|w| (w >> 24) as u8).collect();
         let check = lin::checksum(lin::pid(0x10), &data, true);
         assert_eq!(got, [0x55, 0x50, 0x01, 0x80, 0xFF, check]);
         // The parity bits and checksums of the specification's examples.
@@ -270,14 +270,14 @@ fn rs485_driver_enable() -> TestResult {
     use programs::rs485;
     // DI GPIO 8, DE GPIO 9; 8 steps per bit at CLKDIV 1.
     let program = rs485::tx(8, 8);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, set_base: 8, side_base: 9, ..Pins::default() } });
         h.exec(0, instr!(set(pins, 1)));
         let lines = Rc::new(RefCell::new(Vec::new()));
         let sink = lines.clone();
-        h.set_monitor(move |chip, _| sink.borrow_mut().push((out_pin(chip, 0), out_pin(chip, 1))));
-        let wire = capture(&mut h, vec![output(0), output(1)]);
+        h.set_monitor(move |chip, _| sink.borrow_mut().push((chip.output(0), chip.output(1))));
+        let wire = h.capture(vec![Probe::output(0), Probe::output(1)]);
         h.enable(1);
         // Three bytes back to back, a pause, then one byte.
         for b in [0x41u32, 0x00, 0xFF] {
@@ -293,7 +293,7 @@ fn rs485_driver_enable() -> TestResult {
         assert_eq!(frames, [(0x41, true), (0x00, true), (0xFF, true), (0x5A, true)]);
         // DI read by sigrok's UART decoder (8 steps of 2 clocks a bit, so a
         // sample rate of 16 x 115,200).
-        let got = sigrok("rs485", &wire.borrow(), 1_843_200, "uart:rx=0:baudrate=115200", "uart=rx-data");
+        let got = Sigrok::decode("rs485", &wire.borrow(), 1_843_200, "uart:rx=0:baudrate=115200", "uart=rx-data");
         assert_eq!(got, ["41", "00", "FF", "5A"]);
         // DE: two pulses, high from the first start bit to the end of the
         // last stop bit.
@@ -328,7 +328,7 @@ fn sbus_frames() -> TestResult {
     }
     channels[15] = 2047;
     let frame = sbus::encode(&channels, 0b1001);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &tx);
         h.load_into(0b10, &rx);
         let pins = Pins { out_base: 8, set_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
@@ -336,15 +336,15 @@ fn sbus_frames() -> TestResult {
         h.configure(1, &rx, SmSetup { clkdiv: 1, pins });
         h.exec(0, instr!(set(pins, 0)));
         h.set_external(|chip, _| {
-            let level = out_pin(chip, 0);
-            drive(chip, 0, level);
+            let level = chip.output(0);
+            chip.drive(0, level);
         });
-        let line = record(&mut h, |chip| out_pin(chip, 0));
-        let wire = capture(&mut h, vec![output(0)]);
+        let line = h.record(|chip| chip.output(0));
+        let wire = h.capture(vec![Probe::output(0)]);
         h.enable(0b11);
         let words: Vec<u32> = frame.iter().map(|&b| sbus::word(b)).collect();
         let mut got = Vec::new();
-        feed(&mut h, 0, &words, |h| {
+        h.feed(0, &words, |h| {
             while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
                 got.push(h.read(Reg::rxf(1)));
             }
@@ -362,7 +362,7 @@ fn sbus_frames() -> TestResult {
         assert_eq!(flags, 0b1001);
         assert_eq!(h.read(Reg::IRQ) >> 4 & 1, 0, "no framing error");
         // The receiver and sigrok's S.BUS decoder read the same line alike.
-        let s = sigrok("sbus_rx", &wire.borrow(), 2_000_000, "uart:rx=0:baudrate=100000:parity=even:stop_bits=2:invert_rx=yes,sbus_futaba", "sbus_futaba");
+        let s = Sigrok::decode("sbus_rx", &wire.borrow(), 2_000_000, "uart:rx=0:baudrate=100000:parity=even:stop_bits=2:invert_rx=yes,sbus_futaba", "sbus_futaba");
         let mut seen = vec!["0x0f".to_string()];
         seen.extend(channels.iter().map(|c| c.to_string()));
         seen.extend(["1", "0", "0", "1", "0x00"].map(String::from));
@@ -386,7 +386,7 @@ fn midi_messages() -> TestResult {
         midi::note_off(0, 60, 0).to_vec(),
     ]
     .concat();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &tx);
         h.load_into(0b10, &rx);
         let pins = Pins { out_base: 8, set_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
@@ -394,13 +394,13 @@ fn midi_messages() -> TestResult {
         h.configure(1, &rx, SmSetup { clkdiv: 1, pins });
         h.exec(0, instr!(set(pins, 1)));
         h.set_external(|chip, _| {
-            let level = out_pin(chip, 0);
-            drive(chip, 0, level);
+            let level = chip.output(0);
+            chip.drive(0, level);
         });
-        let wire = record(&mut h, |chip| out_pin(chip, 0));
+        let wire = h.record(|chip| chip.output(0));
         h.enable(0b11);
         let mut got = Vec::new();
-        feed(&mut h, 0, &messages, |h| {
+        h.feed(0, &messages, |h| {
             while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
                 got.push((h.read(Reg::rxf(1)) >> 24) as u8);
             }
@@ -435,24 +435,24 @@ fn dmx512_receiver() -> TestResult {
     use programs::dmx512;
     // Steps of 2 clocks instead of 1 us; two packets of 4 slots.
     let (tx, rx) = (dmx512::tx(), dmx512::rx());
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &tx);
         h.load_into(0b10, &rx);
         let pins = Pins { out_base: 8, set_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
         h.configure(0, &tx, SmSetup { clkdiv: 1, pins });
         h.configure(1, &rx, SmSetup { clkdiv: 1, pins });
         h.exec(0, instr!(set(pins, 1)));
-        loopback(&mut h);
-        let wire = capture(&mut h, vec![output(0)]);
+        h.loop_back();
+        let wire = h.capture(vec![Probe::output(0)]);
         h.enable(0b11);
         let packets = [[0u32, 255, 128, 1], [0x17, 0, 0x55, 0xAA]];
         let mut got = Vec::new();
         for p in &packets {
             let words: Vec<u32> = std::iter::once(3).chain(p.iter().copied()).collect();
-            feed(&mut h, 0, &words, |h| drain(h, 1, &mut got));
+            h.feed(0, &words, |h| h.drain(1, &mut got));
             for _ in 0..6 {
                 h.ticks(150);
-                drain(&mut h, 1, &mut got);
+                h.drain(1, &mut got);
             }
         }
         let expected: Vec<u32> = packets
@@ -462,7 +462,7 @@ fn dmx512_receiver() -> TestResult {
         assert_eq!(got, expected);
         // The receiver and sigrok's DMX512 decoder read the same line alike.
         let decoders = "uart:rx=0:baudrate=250000:stop_bits=2,dmx512:format=hex:show_zero=yes";
-        let s = sigrok("dmx512_rx", &wire.borrow(), 2_000_000, decoders, "dmx512=startcode:chan_data:break:error");
+        let s = Sigrok::decode("dmx512_rx", &wire.borrow(), 2_000_000, decoders, "dmx512=startcode:chan_data:break:error");
         // (It shows the slots of start code 0 only.)
         let mut seen = vec!["BREAK".to_string(), "STARTCODE 00".to_string()];
         seen.extend(packets[0][1..].iter().enumerate().map(|(i, s)| format!("CHANNEL {}: {s:02X}", i + 1)));
@@ -479,21 +479,21 @@ fn modbus_rtu_frames() -> TestResult {
     let request = modbus::read_holding_registers(1, 0, 10);
     assert_eq!(request, [0x01, 0x03, 0x00, 0x00, 0x00, 0x0A, 0xC5, 0xCD], "the specification's example");
     let response = modbus::frame(&[0x01, 0x03, 0x04, 0x02, 0x2B, 0x00, 0x64]);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &tx);
         h.load_into(0b10, &rx);
         let pins = Pins { out_base: 8, set_base: 8, in_base: 8, jmp_pin: 8, side_base: 9, ..Pins::default() };
         h.configure(0, &tx, SmSetup { clkdiv: 1, pins });
         h.configure(1, &rx, SmSetup { clkdiv: 1, pins });
         h.exec(0, instr!(set(pins, 1)));
-        loopback(&mut h);
+        h.loop_back();
         h.enable(0b11);
         let mut got = Vec::new();
         for f in [&request, &response] {
-            feed(&mut h, 0, &modbus::words(f), |h| drain(h, 1, &mut got));
+            h.feed(0, &modbus::words(f), |h| h.drain(1, &mut got));
             for _ in 0..8 {
                 h.ticks(200);
-                drain(&mut h, 1, &mut got);
+                h.drain(1, &mut got);
             }
         }
         let bytes: Vec<u8> = got
@@ -516,7 +516,7 @@ fn sdi12_measurement() -> TestResult {
     // 8 steps a bit at CLKDIV 1 (16 clocks instead of 833 us).
     let (tx, rx) = (sdi12::tx(8), sdi12::rx(8, 4));
     let commands = Rc::new(RefCell::new(Vec::new()));
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &tx);
         h.load_into(0b10, &rx);
         let pins = Pins { out_base: 0, set_base: 0, in_base: 0, jmp_pin: 0, ..Pins::default() };
@@ -524,15 +524,15 @@ fn sdi12_measurement() -> TestResult {
         h.configure(1, &rx, SmSetup { clkdiv: 1, pins });
         h.exec(0, instr!(set(pins, 0)));
         h.set_external(sdi12_sensor(16, "00011\r\n", commands.clone()));
-        let wire = capture(&mut h, vec![line(0)]);
+        let wire = h.capture(vec![Probe::line(0)]);
         h.enable(0b11);
         h.write(Reg::txf(0), sdi12::BREAK);
         h.ticks(20 * 16);
         let mut got = Vec::new();
-        feed(&mut h, 0, &sdi12::command("0M!"), |h| drain(h, 1, &mut got));
+        h.feed(0, &sdi12::command("0M!"), |h| h.drain(1, &mut got));
         for _ in 0..12 {
             h.ticks(160);
-            drain(&mut h, 1, &mut got);
+            h.drain(1, &mut got);
         }
         assert_eq!(*commands.borrow(), ["0M!"]);
         let text: String = got.iter().map(|&w| sdi12::decode(w).expect("parity") as char).collect();
@@ -541,7 +541,7 @@ fn sdi12_measurement() -> TestResult {
         assert_eq!(h.read(Reg::IRQ) >> 4 & 1, 1, "the break is a framing error");
         // The line as sigrok reads SDI-12 (1200 baud 7E1, inverted): the
         // break, then the command and the answer, parity checked.
-        let got = sigrok("sdi12", &wire.borrow(), 19_200, "uart:rx=0:baudrate=1200:data_bits=7:parity=even:invert_rx=yes", "uart=rx-data:rx-break:rx-warnings");
+        let got = Sigrok::decode("sdi12", &wire.borrow(), 19_200, "uart:rx=0:baudrate=1200:data_bits=7:parity=even:invert_rx=yes", "uart=rx-data:rx-break:rx-warnings");
         let mut expected: Vec<String> = ["00", "Frame error", "Break condition"].map(String::from).to_vec();
         expected.extend(b"0M!00011\r\n".iter().map(|b| format!("{b:02X}")));
         assert_eq!(got, expected);
@@ -561,7 +561,7 @@ fn crsf_rc_channels() -> TestResult {
     let frame = crsf::rc_channels(&channels);
     assert_eq!(frame.len(), 26);
     let (tx, rx) = (uart::tx(8), uart::rx(8, 4));
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &tx);
         h.load_into(0b10, &rx);
         let pins = Pins { out_base: 8, set_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
@@ -574,16 +574,16 @@ fn crsf_rc_channels() -> TestResult {
             h.set_clkdiv(sm, 16, 0xDB);
         }
         h.exec(0, instr!(set(pins, 1)));
-        loopback(&mut h);
-        let line = record(&mut h, |chip| out_pin(chip, 0));
-        let wire = capture(&mut h, vec![output(0)]);
+        h.loop_back();
+        let line = h.record(|chip| chip.output(0));
+        let wire = h.capture(vec![Probe::output(0)]);
         h.enable(0b11);
         let mut got = Vec::new();
         let words: Vec<u32> = frame.iter().map(|&b| u32::from(b)).collect();
-        feed(&mut h, 0, &words, |h| drain(h, 1, &mut got));
+        h.feed(0, &words, |h| h.drain(1, &mut got));
         for _ in 0..40 {
             h.ticks(400);
-            drain(&mut h, 1, &mut got);
+            h.drain(1, &mut got);
         }
         let bytes: Vec<u8> = got.iter().map(|&w| (w >> 24) as u8).collect();
         assert_eq!(bytes, frame);
@@ -610,7 +610,7 @@ fn crsf_rc_channels() -> TestResult {
         assert!((per_bit - 142.857).abs() < 0.2, "{per_bit} clocks a bit");
         // At the real rate: sigrok reads the frame at exactly 420,000 baud
         // from samples at 60 MHz (the fractional divider), with no warning.
-        let s = sigrok("crsf", &wire.borrow(), 60_000_000, "uart:rx=0:baudrate=420000", "uart=rx-data:rx-warnings");
+        let s = Sigrok::decode("crsf", &wire.borrow(), 60_000_000, "uart:rx=0:baudrate=420000", "uart=rx-data:rx-warnings");
         assert_eq!(s, frame.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>());
     })
 }
@@ -774,7 +774,7 @@ fn iso7816_t0_command_with_error_signalling() -> TestResult {
     // byte once.
     let card = Rc::new(RefCell::new(Card::new(vec![(5, vec![0xA4]), (7, vec![0x90, 0x00])], vec![5], vec![0])));
     let model = card.clone();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &reader);
         h.load_into(0b10, &clk);
         h.configure(0, &reader, SmSetup { clkdiv: 30, pins: Pins { out_base: 0, set_base: 0, in_base: 0, jmp_pin: 0, ..Pins::default() } });
@@ -790,21 +790,21 @@ fn iso7816_t0_command_with_error_signalling() -> TestResult {
         h.enable(0b11);
         let etu = 744;
         for b in [0x00, 0xA4, 0x04, 0x00, 0x02] {
-            queue(&mut h, 0, iso7816::send(b));
+            h.queue(0, iso7816::send(b));
         }
         // The procedure byte: first with its parity error, then again.
         h.write(Reg::txf(0), iso7816::RECEIVE);
         h.write(Reg::txf(0), iso7816::RECEIVE);
-        assert_eq!(iso7816::received(receive(&mut h, 0)), Err(iso7816::ParityError(0xA4)));
-        assert_eq!(iso7816::received(receive(&mut h, 0)), Ok(0xA4));
+        assert_eq!(iso7816::received(h.receive(0)), Err(iso7816::ParityError(0xA4)));
+        assert_eq!(iso7816::received(h.receive(0)), Ok(0xA4));
         // 16 etu after the card's character, the data, then the status.
         h.ticks(6 * etu);
         for b in [0x3F, 0x00] {
-            queue(&mut h, 0, iso7816::send(b));
+            h.queue(0, iso7816::send(b));
         }
-        queue(&mut h, 0, iso7816::RECEIVE);
-        queue(&mut h, 0, iso7816::RECEIVE);
-        let (sw1, sw2) = (receive(&mut h, 0), receive(&mut h, 0));
+        h.queue(0, iso7816::RECEIVE);
+        h.queue(0, iso7816::RECEIVE);
+        let (sw1, sw2) = (h.receive(0), h.receive(0));
         assert_eq!((iso7816::received(sw1), iso7816::received(sw2)), (Ok(0x90), Ok(0x00)), "{sw1:08x} {sw2:08x}");
         let card = card.borrow();
         assert_eq!(
@@ -825,18 +825,18 @@ fn arinc_429_words() -> TestResult {
     // and 9 inputs) are sampled 4 times a bit by parallel::capture.
     let (tx, capture) = (arinc429::tx(30), parallel::capture(2, 15, None));
     let words = [arinc429::word(0o203, 0, 0x2_3456, 3), arinc429::word(0o310, 2, 0x7_FFFF, 0), arinc429::word(0o001, 1, 0, 1)];
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &tx);
         h.load_into(0b10, &capture);
         h.configure(0, &tx, SmSetup { clkdiv: 9, pins: Pins { set_base: 8, ..Pins::default() } });
         h.configure(1, &capture, SmSetup { clkdiv: 9, pins: Pins { in_base: 8, ..Pins::default() } });
         h.exec(0, instr!(set(pins, 0)));
-        let lines = record(&mut h, |chip| chip.uo_out & 3 != 0);
+        let lines = h.record(|chip| chip.uo_out & 3 != 0);
         h.set_external(|chip, _| {
-            let (a, b) = (out_pin(chip, 0), out_pin(chip, 1));
+            let (a, b) = (chip.output(0), chip.output(1));
             assert!(!(a && b), "HI-A and HI-B at once");
-            drive(chip, 0, a);
-            drive(chip, 1, b);
+            chip.drive(0, a);
+            chip.drive(1, b);
         });
         for &w in &words {
             h.write(Reg::txf(0), w);
@@ -879,16 +879,16 @@ fn uart_wire(h: &mut Harness<'_>, frames: &[u32], bits: u8, stop_bits: u8, step_
     h.configure_at(0, &tx, step_hz, pins);
     h.configure_at(1, &rx, step_hz, pins);
     h.exec(0, instr!(set(pins, 1)));
-    loopback(h);
+    h.loop_back();
     let before = h.replace_monitor(None);
-    let line = capture(h, vec![output(0)]);
+    let line = h.capture(vec![Probe::output(0)]);
     h.enable(0b11);
     let mut got = Vec::new();
-    feed(h, 0, frames, |h| drain(h, 1, &mut got));
+    h.feed(0, frames, |h| h.drain(1, &mut got));
     let frame_clocks = (60_000_000 / step_hz) as usize * 8 * (usize::from(bits) + 3);
     for _ in 0..10 {
         h.ticks(frame_clocks);
-        drain(h, 1, &mut got);
+        h.drain(1, &mut got);
     }
     let error = h.read(Reg::IRQ) >> 4 & 1 == 1;
     h.enable(0);
@@ -904,7 +904,7 @@ fn uart_link(h: &mut Harness<'_>, frames: &[u32], bits: u8, stop_bits: u8, step_
     let baud = step_hz / 8;
     let format = if bits == 9 { "data_bits=8:parity=even".to_string() } else { format!("data_bits={bits}") };
     let decoder = format!("uart:rx=0:baudrate={baud}:{format}:stop_bits={stop_bits}");
-    let decoded = sigrok(&format!("uart_link_{baud}_{bits}"), &line, 60_000_000, &decoder, "uart=rx-data:rx-warnings");
+    let decoded = Sigrok::decode(&format!("uart_link_{baud}_{bits}"), &line, 60_000_000, &decoder, "uart=rx-data:rx-warnings");
     let mask = if bits == 9 { 0xFF } else { (1u32 << bits) - 1 };
     let expected: Vec<String> = frames.iter().map(|f| format!("{:02X}", f & mask)).collect();
     assert_eq!(decoded, expected, "sigrok's uart at {baud} baud");
@@ -934,7 +934,7 @@ fn nmea_0183_sentences() -> TestResult {
     // The usual reference sentence and its checksum.
     let gga = "GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,";
     assert_eq!(nmea::sentence(gga), format!("${gga}*47\r\n"));
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let text = [nmea::sentence(gga), nmea::sentence("GPRMC,225446,A,4916.45,N,12311.12,W,000.5,054.7,191194,020.3,E")].concat();
         let got = uart_bytes(&mut h, text.as_bytes(), 4800);
         let got = String::from_utf8(got).expect("ASCII");
@@ -953,7 +953,7 @@ fn j1708_messages() -> TestResult {
     // Engine (MID 128): road speed (PID 84) 55 mph in 0.5 mph units.
     let message = j1708::message(128, &[84, 110]);
     assert_eq!(message.iter().fold(0u8, |s, &b| s.wrapping_add(b)), 0);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let got = uart_bytes(&mut h, &message, 9600);
         assert_eq!(j1708::parse(&got), Some((128, &[84u8, 110][..])));
         let mut bad = got.clone();
@@ -970,7 +970,7 @@ fn io_link_m_sequences() -> TestResult {
     let request = iolink::master(true, iolink::PAGE, 2, None);
     let answer = iolink::device(Some(0x1E), false, true);
     assert!(iolink::check(&request) && iolink::check(&answer));
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let (got, error) = uart_link(&mut h, &iolink::frames(&request), 9, 1, 38_400 * 8);
         assert!(!error);
         let got: Vec<u8> = got.iter().map(|&f| uart::check_parity(f, 8, uart::Parity::Even).expect("parity") as u8).collect();
@@ -997,7 +997,7 @@ fn swo_itm_trace() -> TestResult {
     }
     stream.extend(itm::stimulus(5, 0xDEAD_BEEF, 4));
     stream.extend(itm::stimulus(31, 0x1234, 2));
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let frames: Vec<u32> = stream.iter().map(|&b| u32::from(b)).collect();
         let (got, error, line) = uart_wire(&mut h, &frames, 8, 1, 16_000_000);
         assert!(!error);
@@ -1005,7 +1005,7 @@ fn swo_itm_trace() -> TestResult {
         assert_eq!(got, stream);
         // sigrok's ITM decoder on its UART decoder (it prints the text of
         // port 0 only after 16 idle byte times, so not here).
-        let trace = sigrok("swo_itm", &line, 60_000_000, "uart:rx=0:baudrate=2000000,arm_itm", "arm_itm=software");
+        let trace = Sigrok::decode("swo_itm", &line, 60_000_000, "uart:rx=0:baudrate=2000000,arm_itm", "arm_itm=software");
         assert_eq!(trace, ["5: 0xdeadbeef", "31: 0x1234"]);
         assert_eq!(itm::decode(&got), [(0, 0x68, 1), (0, 0x69, 1), (0, 0x0A, 1), (5, 0xDEAD_BEEF, 4), (31, 0x1234, 2)]);
     })
@@ -1020,7 +1020,7 @@ fn dynamixel_protocol_2_packets() -> TestResult {
     let params = [116, 0, 0xFF, 0xFF, 0xFD, 0x00];
     let write = dynamixel::packet(1, dynamixel::WRITE, &params);
     assert_eq!(write.len(), 10 + params.len() + 1, "one stuffing byte");
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let got = uart_bytes(&mut h, &write, 1_000_000);
         assert_eq!(dynamixel::parse(&got), Some((1, dynamixel::WRITE, params.to_vec())));
         let status = dynamixel::packet(1, dynamixel::STATUS, &[0x00, 0x06, 0x04, 0x26]);
@@ -1037,7 +1037,7 @@ fn flysky_ibus_frames() -> TestResult {
     channels[3] = 2000;
     let frame = ibus::frame(&channels);
     assert_eq!(frame.len(), 32);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let got = uart_bytes(&mut h, &frame, 115_200);
         assert_eq!(ibus::channels(&got), Some(channels));
         let mut bad = got.clone();
@@ -1054,16 +1054,16 @@ fn k_line_fast_init_and_messages() -> TestResult {
     let start = kline::message(true, kline::ECU, kline::TESTER, &[kline::START_COMMUNICATION]);
     assert_eq!(start, [0xC1, 0x33, 0xF1, 0x81, 0x66], "StartCommunication as in ISO 14230-2");
     let reply = kline::message(false, kline::TESTER, 0x10, &[kline::START_COMMUNICATION_OK, 0xEF, 0x8F]);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &tx);
         h.load_into(0b10, &rx);
         let pins = Pins { out_base: 8, set_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
         h.configure_at(0, &tx, 10_400 * 8, pins);
         h.configure_at(1, &rx, 10_400 * 8, pins);
         h.exec(0, instr!(set(pins, 1)));
-        let line = record(&mut h, |chip| out_pin(chip, 0));
-        let wire = capture(&mut h, vec![output(0)]);
-        loopback(&mut h);
+        let line = h.record(|chip| chip.output(0));
+        let wire = h.capture(vec![Probe::output(0)]);
+        h.loop_back();
         // Fast init: 25 ms low, 25 ms high (1.5 million clocks each); the
         // receiver starts after it.
         h.exec(0, instr!(set(pins, 0)));
@@ -1073,10 +1073,10 @@ fn k_line_fast_init_and_messages() -> TestResult {
         h.enable(0b11);
         let mut got = Vec::new();
         let words: Vec<u32> = [start.clone(), reply.clone()].concat().iter().map(|&b| u32::from(b)).collect();
-        feed(&mut h, 0, &words, |h| drain(h, 1, &mut got));
+        h.feed(0, &words, |h| h.drain(1, &mut got));
         for _ in 0..120 {
             h.ticks(5000);
-            drain(&mut h, 1, &mut got);
+            h.drain(1, &mut got);
         }
         let bytes: Vec<u8> = got.iter().map(|&w| (w >> 24) as u8).collect();
         assert_eq!(kline::parse(&bytes), Some((kline::ECU, kline::TESTER, &[kline::START_COMMUNICATION][..])));
@@ -1085,7 +1085,7 @@ fn k_line_fast_init_and_messages() -> TestResult {
         let r = runs(&line.borrow());
         assert!(r.iter().any(|&(level, n)| !level && (1_500_000..1_502_000).contains(&n)), "fast init low: 25 ms");
         // sigrok's uart reads the bytes after the wake-up pattern.
-        let got = sigrok("k_line", &wire.borrow(), 60_000_000, "uart:rx=0:baudrate=10400", "uart=rx-data");
+        let got = Sigrok::decode("k_line", &wire.borrow(), 60_000_000, "uart:rx=0:baudrate=10400", "uart=rx-data");
         let expected: Vec<String> = [start, reply].concat().iter().map(|b| format!("{b:02X}")).collect();
         assert_eq!(got, expected);
     })
@@ -1096,7 +1096,7 @@ fn profibus_dp_telegrams() -> TestResult {
     use programs::profibus;
     // A master (address 2) sends output data to slave 5 at 19.2 kbit/s 8E1.
     let telegram = profibus::sd2(5, 2, 0x5D, &[0x11, 0x22]);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let got = uart_bytes_8e1(&mut h, &telegram, 19_200);
         assert_eq!(profibus::parse_sd2(&got), Some((5, 2, 0x5D, &[0x11u8, 0x22][..])));
         let mut bad = got.clone();
@@ -1112,7 +1112,7 @@ fn m_bus_meter_reading() -> TestResult {
     let request = mbus::short(mbus::REQ_UD2, 1);
     assert_eq!(request, [0x10, 0x5B, 0x01, 0x5C, 0x16]);
     let answer = mbus::long(mbus::RSP_UD, 1, 0x72, &[0x78, 0x56, 0x34, 0x12, 0x0C, 0x13, 0x27, 0x04, 0x85, 0x02]);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         let got = uart_bytes_8e1(&mut h, &request, 2400);
         assert_eq!(mbus::parse(&got), Some(Frame::Short { c: mbus::REQ_UD2, address: 1 }));
         let got = uart_bytes_8e1(&mut h, &answer, 2400);
@@ -1152,24 +1152,24 @@ fn dmx_rdm_get_device_info() -> TestResult {
         ..request.clone()
     };
     let (tx, rx) = (dmx512::tx(), dmx512::rx());
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load_into(0b01, &tx);
         h.load_into(0b10, &rx);
         let pins = Pins { out_base: 8, set_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
         h.configure(0, &tx, SmSetup { clkdiv: 1, pins });
         h.configure(1, &rx, SmSetup { clkdiv: 1, pins });
         h.exec(0, instr!(set(pins, 1)));
-        loopback(&mut h);
-        let wire = capture(&mut h, vec![output(0)]);
+        h.loop_back();
+        let wire = h.capture(vec![Probe::output(0)]);
         h.enable(0b11);
         for packet in [&request, &response] {
             let bytes = rdm::encode(packet);
             let mut got = Vec::new();
             let words: Vec<u32> = std::iter::once(bytes.len() as u32 - 1).chain(bytes.iter().map(|&b| u32::from(b))).collect();
-            feed(&mut h, 0, &words, |h| drain(h, 1, &mut got));
+            h.feed(0, &words, |h| h.drain(1, &mut got));
             for _ in 0..10 {
                 h.ticks(200);
-                drain(&mut h, 1, &mut got);
+                h.drain(1, &mut got);
             }
             assert_eq!(got[0], dmx512::BREAK);
             let received: Vec<u8> = got[1..].iter().map(|&w| (w >> 24) as u8).collect();
@@ -1177,9 +1177,9 @@ fn dmx_rdm_get_device_info() -> TestResult {
         }
         // sigrok: a break, start code 0xCC, then the bytes of each packet.
         let decoders = "uart:rx=0:baudrate=250000:stop_bits=2,dmx512:format=hex:show_zero=yes";
-        let got = sigrok("dmx_rdm", &wire.borrow(), 2_000_000, decoders, "dmx512=startcode:break");
+        let got = Sigrok::decode("dmx_rdm", &wire.borrow(), 2_000_000, decoders, "dmx512=startcode:break");
         assert_eq!(got, ["BREAK", "STARTCODE CC", "BREAK", "STARTCODE CC"]);
-        let got = sigrok("dmx_rdm_bytes", &wire.borrow(), 2_000_000, "uart:rx=0:baudrate=250000:stop_bits=2", "uart=rx-data");
+        let got = Sigrok::decode("dmx_rdm_bytes", &wire.borrow(), 2_000_000, "uart:rx=0:baudrate=250000:stop_bits=2", "uart=rx-data");
         // (A break reads as a 00 byte.)
         let expected: Vec<String> = [&request, &response].iter().flat_map(|p| [vec![0], rdm::encode(p)].concat()).map(|b| format!("{b:02X}")).collect();
         assert_eq!(got, expected);

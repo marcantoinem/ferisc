@@ -5,101 +5,11 @@
 
 use ferisc::config::Pins;
 use ferisc::{instr, programs};
-use ferisc_harness::{Chip, Harness, Reg, SmSetup};
-use marlin::spade::prelude::*;
+use ferisc_harness::{Chip, Crc, Harness, Probe, Reg, Sigrok, SmSetup, TapState};
 use std::cell::RefCell;
-use std::path::Path;
-use std::process::Command;
 use std::rc::Rc;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
-
-fn with_chip(f: impl FnOnce(Harness<'_>)) -> TestResult {
-    let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
-    f(Harness::new(chip));
-    Ok(())
-}
-
-fn out_pin(chip: &Chip<'_>, n: u8) -> bool {
-    chip.uo_out >> n & 1 == 1
-}
-
-/// Queues `words` on TX FIFO `sm`, waiting while it is full; `idle` runs
-/// after each word and on every wait.
-fn feed(h: &mut Harness<'_>, sm: u8, words: &[u32], mut idle: impl FnMut(&mut Harness<'_>)) {
-    for &w in words {
-        while h.read(Reg::FSTAT) >> (16 + sm) & 1 == 1 {
-            h.ticks(20);
-            idle(h);
-        }
-        h.write(Reg::txf(sm), w);
-        idle(h);
-    }
-}
-
-/// Moves every word of RX FIFO `sm` into `into`.
-fn drain(h: &mut Harness<'_>, sm: u8, into: &mut Vec<u32>) {
-    while h.read(Reg::FSTAT) >> (8 + sm) & 1 == 0 {
-        into.push(h.read(Reg::rxf(sm)));
-    }
-}
-
-type Probe = Box<dyn Fn(&Chip<'_>) -> bool>;
-
-/// Output GPIO `8 + n`.
-fn output(n: u8) -> Probe {
-    Box::new(move |chip| out_pin(chip, n))
-}
-
-/// Bidirectional GPIO `n` (0 to 7) as seen on the pad: the chip's level
-/// when it drives it, else what the device models put on `uio_in`.
-fn pad(n: u8) -> Probe {
-    Box::new(move |chip| {
-        if chip.uio_oe >> n & 1 == 1 {
-            chip.uio_out >> n & 1 == 1
-        } else {
-            chip.uio_in >> n & 1 == 1
-        }
-    })
-}
-
-/// Records `probes` (sigrok channels 0 up, at most 16) after every rising
-/// edge.
-fn capture(h: &mut Harness<'_>, probes: Vec<Probe>) -> Rc<RefCell<Vec<u16>>> {
-    let samples = Rc::new(RefCell::new(Vec::new()));
-    let sink = samples.clone();
-    h.set_monitor(move |chip, _| {
-        let word = probes.iter().enumerate().fold(0u16, |b, (i, p)| b | u16::from(p(chip)) << i);
-        sink.borrow_mut().push(word);
-    });
-    samples
-}
-
-/// Runs `sigrok-cli` on a capture with the decoder stack `decoders` and
-/// returns the text of the annotations `annotations` selects, in order.
-fn sigrok(name: &str, samples: &[u16], samplerate: u64, decoders: &str, annotations: &str) -> Vec<String> {
-    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("sigrok");
-    std::fs::create_dir_all(&dir).expect("capture directory");
-    let file = dir.join(format!("{name}.bin"));
-    let bytes: Vec<u8> = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
-    std::fs::write(&file, bytes).expect("capture file");
-    let input = format!("binary:numchannels=16:samplerate={samplerate}");
-    let out = Command::new("sigrok-cli")
-        .args(["-I", &input, "-i"])
-        .arg(&file)
-        .args(["-P", decoders, "-A", annotations])
-        .output()
-        .expect("sigrok-cli: run the tests in `nix develop .#sim`");
-    assert!(out.status.success(), "sigrok-cli: {}", String::from_utf8_lossy(&out.stderr));
-    let err = String::from_utf8_lossy(&out.stderr);
-    assert!(!err.contains("Traceback"), "the decoder failed: {err}");
-    let text = String::from_utf8(out.stdout).expect("UTF-8 annotations");
-    if std::env::var_os("SIGROK_SHOW").is_some() {
-        println!("{name}:\n{text}");
-    }
-    text.lines().map(|l| l.split_once(": ").map_or(l, |x| x.1).to_string()).collect()
-}
 
 /// 7. Z80 bus cycles: `z80::bus` plays the CPU, a memory and an I/O port
 /// answer the reads; sigrok's `z80` decoder disassembles the bus.
@@ -111,7 +21,7 @@ fn z80() -> TestResult {
     let cycles = [Fetch, MemRead, Fetch, MemRead, IoWrite(0x42), Fetch, MemRead, MemRead, MemWrite(0x42), Fetch, MemRead, IoRead, Fetch, Fetch, Fetch];
     let program = z80::bus(4);
     let writes = Rc::new(RefCell::new(Vec::new()));
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 0, set_base: 8, in_base: 0, ..Pins::default() } });
         h.exec(0, instr!(set(pins, 31)));
@@ -119,7 +29,7 @@ fn z80() -> TestResult {
         // an I/O port that reads 5Ah; both drive D0 to D7 while /RD is low.
         let (mut next, mut rd, mut wr, log) = (0usize, true, true, writes.clone());
         h.set_external(move |chip, _| {
-            let (m_rd, m_wr, mreq, iorq) = (out_pin(chip, 1), out_pin(chip, 2), out_pin(chip, 3), out_pin(chip, 4));
+            let (m_rd, m_wr, mreq, iorq) = (chip.output(1), chip.output(2), chip.output(3), chip.output(4));
             if rd && !m_rd && !mreq {
                 next += 1;
             }
@@ -131,18 +41,18 @@ fn z80() -> TestResult {
             rd = m_rd;
             wr = m_wr;
         });
-        let mut probes: Vec<Probe> = (0..8).map(pad).collect();
-        probes.extend((0..5).map(output));
-        let bus = capture(&mut h, probes);
+        let mut probes: Vec<Probe> = (0..8).map(Probe::pad).collect();
+        probes.extend((0..5).map(Probe::output));
+        let bus = h.capture(probes);
         h.enable(1);
         let mut got = Vec::new();
-        feed(&mut h, 0, &cycles.map(z80::cycle), |h| drain(h, 0, &mut got));
+        h.feed(0, &cycles.map(z80::cycle), |h| h.drain(0, &mut got));
         h.ticks(200);
-        drain(&mut h, 0, &mut got);
+        h.drain(0, &mut got);
         assert_eq!(got.len(), cycles.len());
         assert_eq!(got[11], 0x5A, "IN read the port");
         assert_eq!(*writes.borrow(), [(false, 0x42), (true, 0x42)], "an I/O write, then a memory write");
-        let text = sigrok("z80", &bus.borrow(), 1_000_000, "z80:d0=0:d1=1:d2=2:d3=3:d4=4:d5=5:d6=6:d7=7:m1=8:rd=9:wr=10:mreq=11:iorq=12", "z80");
+        let text = Sigrok::decode("z80", &bus.borrow(), 1_000_000, "z80:d0=0:d1=1:d2=2:d3=3:d4=4:d5=5:d6=6:d7=7:m1=8:rd=9:wr=10:mreq=11:iorq=12", "z80");
         // The bytes of every cycle, and each instruction with the operand it
         // read or wrote.
         let expected = [
@@ -179,22 +89,22 @@ fn sipi() -> TestResult {
     }
     let words = parallel::pack(1, &bits.iter().map(|&b| u32::from(b)).collect::<Vec<_>>());
     let program = parallel::out(1, 4);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 3, pins: Pins { out_base: 8, ..Pins::default() } });
-        let line = capture(&mut h, vec![output(0)]);
+        let line = h.capture(vec![Probe::output(0)]);
         for &w in &words[..8] {
             h.write(Reg::txf(0), w);
         }
         h.enable(1);
-        feed(&mut h, 0, &words[8..], |_| {});
+        h.feed(0, &words[8..], |_| {});
         h.ticks(16 * 32 * 9);
         // The line: one bit every 16 clocks, every bit as built.
         let samples = line.borrow();
         let start = samples.iter().position(|&s| s & 1 == 1).expect("the first sync bit") - 32 * 16;
         let played: Vec<bool> = (0..bits.len()).map(|i| samples[start + 16 * i + 8] & 1 == 1).collect();
         assert_eq!(played, bits);
-        let got = sigrok("sipi", &samples, 1_000_000, "lfast:data=0,sipi", "sipi");
+        let got = Sigrok::decode("sipi", &samples, 1_000_000, "lfast:data=0,sipi", "sipi");
         let hex = |v: u32| v.to_be_bytes().map(|b| format!("{b:02X}")).to_vec();
         let mut expected: Vec<String> = Vec::new();
         let mut add = |tag: &str, name: &str, ch: &str, address: Option<u32>, data: Option<u32>, crc_ok: bool| {
@@ -218,17 +128,6 @@ fn sipi() -> TestResult {
     })
 }
 
-/// Sets input GPIO `8 + n` (`ui_in` bit `3 + n`).
-fn drive(chip: &mut Chip<'_>, n: u8, level: bool) {
-    let bit = 1 << (3 + n);
-    chip.ui_in = if level { chip.ui_in | bit } else { chip.ui_in & !bit };
-}
-
-/// Input GPIO `8 + n`, as the chip sees it.
-fn input(n: u8) -> Probe {
-    Box::new(move |chip| chip.ui_in >> (3 + n) & 1 == 1)
-}
-
 /// An ATmega328P in programming mode on SPI mode 0 (MOSI GPIO 8, SCK GPIO
 /// 9, MISO input GPIO 8): each byte echoes the byte before it, the fourth
 /// byte of a read command is the answer. The flash page buffer and the
@@ -240,9 +139,9 @@ fn atmega328p() -> impl FnMut(&mut Chip<'_>, u64) {
     let mut page = std::collections::HashMap::<(u8, bool), u8>::new();
     let eeprom = |a: u16| (a as u8).wrapping_mul(13) ^ 0x5A;
     move |chip, _| {
-        let now = out_pin(chip, 1);
+        let now = chip.output(1);
         if now && !sck {
-            rx = rx << 1 | u8::from(out_pin(chip, 0));
+            rx = rx << 1 | u8::from(chip.output(0));
             bit += 1;
             if bit % 8 == 0 {
                 let k = (bit / 8 - 1) % 4;
@@ -283,7 +182,7 @@ fn atmega328p() -> impl FnMut(&mut Chip<'_>, u64) {
             };
         }
         let out_bit = tx >> (7 - bit % 8) & 1 == 1;
-        drive(chip, 0, out_bit);
+        chip.drive(0, out_bit);
         sck = now;
     }
 }
@@ -312,17 +211,17 @@ fn avr_isp() -> TestResult {
         isp::read_eeprom(0x10),
     ];
     let program = spi::master(4, 4, 32);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, side_base: 9, in_base: 8, ..Pins::default() } });
         h.set_external(atmega328p());
-        let lines = capture(&mut h, vec![output(0), output(1), input(0)]);
+        let lines = h.capture(vec![Probe::output(0), Probe::output(1), Probe::input(0)]);
         h.enable(1);
         let mut got = Vec::new();
-        feed(&mut h, 0, &commands, |h| drain(h, 0, &mut got));
+        h.feed(0, &commands, |h| h.drain(0, &mut got));
         while got.len() < commands.len() {
             h.ticks(512);
-            drain(&mut h, 0, &mut got);
+            h.drain(0, &mut got);
         }
         assert!(isp::in_sync(got[0]), "programming enable echoed: {:08x}", got[0]);
         let answers: Vec<u8> = got.iter().map(|&w| isp::reply(w)).collect();
@@ -331,7 +230,7 @@ fn avr_isp() -> TestResult {
         // Every command, no "unexpected bytes in reply" warning (the decoder
         // checks the echoes). The decoder shows the page address of
         // Write Page as `cmd[2] << 5`: 0x40 there is 0x800.
-        let text = sigrok("avr_isp", &lines.borrow(), 1_000_000, "spi:mosi=0:clk=1:miso=2,avr_isp", "avr_isp");
+        let text = Sigrok::decode("avr_isp", &lines.borrow(), 1_000_000, "spi:mosi=0:clk=1:miso=2,avr_isp", "avr_isp");
         let eeprom = format!("Read EEPROM Memory: [0x010]: 0x{:02x}", answers[14]);
         let expected = [
             "Programming enable",
@@ -363,7 +262,7 @@ fn eeprom_93c46(memory: Rc<RefCell<[u16; 64]>>) -> impl FnMut(&mut Chip<'_>, u64
     let (mut sk, mut cs, mut bits, mut command, mut dout) = (false, false, 0usize, 0u32, true);
     let (mut head, mut enabled) = (0u32, false);
     move |chip, _| {
-        let (now, select) = (out_pin(chip, 1), out_pin(chip, 2));
+        let (now, select) = (chip.output(1), chip.output(2));
         if select && !cs {
             bits = 0;
             command = 0;
@@ -381,7 +280,7 @@ fn eeprom_93c46(memory: Rc<RefCell<[u16; 64]>>) -> impl FnMut(&mut Chip<'_>, u64
             }
         }
         if select && now && !sk {
-            let di = out_pin(chip, 0);
+            let di = chip.output(0);
             if bits > 0 || di {
                 bits += 1;
                 command = command << 1 | u32::from(di);
@@ -399,7 +298,7 @@ fn eeprom_93c46(memory: Rc<RefCell<[u16; 64]>>) -> impl FnMut(&mut Chip<'_>, u64
         }
         sk = now;
         cs = select;
-        drive(chip, 0, dout || !select);
+        chip.drive(0, dout || !select);
     }
 }
 
@@ -425,21 +324,21 @@ fn eeprom93xx() -> TestResult {
     let memory = Rc::new(RefCell::new(std::array::from_fn::<u16, 64, _>(|i| (i as u16).wrapping_mul(0x9E37))));
     let before7 = memory.borrow()[7];
     let program = mw::master(4);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, side_base: 9, in_base: 8, ..Pins::default() } });
         h.set_external(eeprom_93c46(memory.clone()));
-        let lines = capture(&mut h, vec![output(2), output(1), output(0), input(0)]);
+        let lines = h.capture(vec![Probe::output(2), Probe::output(1), Probe::output(0), Probe::input(0)]);
         h.enable(1);
         let mut got = Vec::new();
-        feed(&mut h, 0, &frames, |h| drain(h, 0, &mut got));
+        h.feed(0, &frames, |h| h.drain(0, &mut got));
         while got.len() < frames.len() {
             h.ticks(400);
-            drain(&mut h, 0, &mut got);
+            h.drain(0, &mut got);
         }
         let read = |w: u32| w as u16;
         assert_eq!([read(got[3]), read(got[4]), read(got[6]), read(got[9])], [0xBEEF, 0x1234, 0xFFFF, before7]);
-        let text = sigrok("eeprom93xx", &lines.borrow(), 1_000_000, "microwire:cs=0:sk=1:si=2:so=3,eeprom93xx:addresssize=6:wordsize=16", "eeprom93xx");
+        let text = Sigrok::decode("eeprom93xx", &lines.borrow(), 1_000_000, "microwire:cs=0:sk=1:si=2:so=3,eeprom93xx:addresssize=6:wordsize=16", "eeprom93xx");
         let op = |name: &str, address: u16, data: Option<u16>| {
             let mut v = vec![name.to_string(), format!("Address: 0x{address:04x}")];
             v.extend(data.map(|d| format!("Data: 0x{d:04x}")));
@@ -467,7 +366,7 @@ fn x2444(store: Rc<RefCell<([u16; 16], [u16; 16])>>) -> impl FnMut(&mut Chip<'_>
     let (mut sk, mut cs, mut bits, mut shift, mut dout) = (false, false, 0usize, 0u32, true);
     let (mut instruction, mut latch, mut out) = (0u8, false, 0u16);
     move |chip, _| {
-        let (now, select) = (out_pin(chip, 1), out_pin(chip, 2));
+        let (now, select) = (chip.output(1), chip.output(2));
         if select && !cs {
             bits = 0;
             shift = 0;
@@ -490,7 +389,7 @@ fn x2444(store: Rc<RefCell<([u16; 16], [u16; 16])>>) -> impl FnMut(&mut Chip<'_>
         }
         if select && now && !sk {
             bits += 1;
-            shift = shift << 1 | u32::from(out_pin(chip, 0));
+            shift = shift << 1 | u32::from(chip.output(0));
             if bits == 8 {
                 instruction = shift as u8;
                 out = store.borrow().0[usize::from(instruction >> 3 & 15)];
@@ -502,7 +401,7 @@ fn x2444(store: Rc<RefCell<([u16; 16], [u16; 16])>>) -> impl FnMut(&mut Chip<'_>
         }
         sk = now;
         cs = select;
-        drive(chip, 0, dout || !select);
+        chip.drive(0, dout || !select);
     }
 }
 
@@ -529,21 +428,21 @@ fn x2444m() -> TestResult {
     ];
     let store = Rc::new(RefCell::new(([0u16; 16], [0xFFFFu16; 16])));
     let program = microwire::master(4);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, side_base: 9, in_base: 8, ..Pins::default() } });
         h.set_external(x2444(store.clone()));
-        let lines = capture(&mut h, vec![output(2), output(1), output(0), input(0)]);
+        let lines = h.capture(vec![Probe::output(2), Probe::output(1), Probe::output(0), Probe::input(0)]);
         h.enable(1);
         let mut got = Vec::new();
-        feed(&mut h, 0, &frames, |h| drain(h, 0, &mut got));
+        h.feed(0, &frames, |h| h.drain(0, &mut got));
         while got.len() < frames.len() {
             h.ticks(400);
-            drain(&mut h, 0, &mut got);
+            h.drain(0, &mut got);
         }
         let read = |w: u32| w as u16;
         assert_eq!([read(got[4]), read(got[7]), read(got[9]), read(got[10])], [0xCAFE, 0x0000, 0xCAFE, 0x0102], "store and recall");
-        let text = sigrok("x2444m", &lines.borrow(), 1_000_000, "spi:cs=0:clk=1:mosi=2:miso=3:cs_polarity=active-high,x2444m", "x2444m");
+        let text = Sigrok::decode("x2444m", &lines.borrow(), 1_000_000, "spi:cs=0:clk=1:mosi=2:miso=3:cs_polarity=active-high,x2444m", "x2444m");
         assert_eq!(
             text,
             [
@@ -555,52 +454,6 @@ fn x2444m() -> TestResult {
     })
 }
 
-/// The 16 states of a JTAG TAP controller (IEEE 1149.1).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Tap {
-    Reset,
-    Idle,
-    SelectDr,
-    CaptureDr,
-    ShiftDr,
-    Exit1Dr,
-    PauseDr,
-    Exit2Dr,
-    UpdateDr,
-    SelectIr,
-    CaptureIr,
-    ShiftIr,
-    Exit1Ir,
-    PauseIr,
-    Exit2Ir,
-    UpdateIr,
-}
-
-impl Tap {
-    fn next(self, tms: bool) -> Tap {
-        use Tap::*;
-        match (self, tms) {
-            (Reset, true) => Reset,
-            (Reset, false) | (Idle, false) | (UpdateDr, false) | (UpdateIr, false) => Idle,
-            (Idle, true) | (UpdateDr, true) | (UpdateIr, true) => SelectDr,
-            (SelectDr, false) => CaptureDr,
-            (SelectDr, true) => SelectIr,
-            (CaptureDr, false) | (ShiftDr, false) | (Exit2Dr, false) => ShiftDr,
-            (CaptureDr, true) | (ShiftDr, true) => Exit1Dr,
-            (Exit1Dr, false) | (PauseDr, false) => PauseDr,
-            (Exit1Dr, true) | (Exit2Dr, true) => UpdateDr,
-            (PauseDr, true) => Exit2Dr,
-            (SelectIr, false) => CaptureIr,
-            (SelectIr, true) => Reset,
-            (CaptureIr, false) | (ShiftIr, false) | (Exit2Ir, false) => ShiftIr,
-            (CaptureIr, true) | (ShiftIr, true) => Exit1Ir,
-            (Exit1Ir, false) | (PauseIr, false) => PauseIr,
-            (Exit1Ir, true) | (Exit2Ir, true) => UpdateIr,
-            (PauseIr, true) => Exit2Ir,
-        }
-    }
-}
-
 /// An STM32F103 JTAG chain: TDI enters the boundary-scan TAP (5-bit IR,
 /// IDCODE 0x06410041 after reset, else BYPASS), whose TDO feeds the
 /// Cortex-M3 TAP (ADIv5 JTAG-DP, 4-bit IR, IDCODE 0x3BA00477) that drives
@@ -610,12 +463,12 @@ impl Tap {
 /// TMS 9, TCK 10, TDO input GPIO 11 (changes as TCK falls).
 fn stm32f103() -> impl FnMut(&mut Chip<'_>, u64) {
     use programs::jtag::arm_dp::*;
-    let (mut state, mut tck, mut tdo) = (Tap::Reset, false, true);
+    let (mut state, mut tck, mut tdo) = (TapState::Reset, false, true);
     let (mut m3_ir, mut bs_ir, mut shift, mut len) = (IDCODE, 0b00001u64, 0u64, 0usize);
     let (mut ctrl, mut select, mut csw, mut tar, mut pending) = (0u32, 0u32, 0u32, 0u32, 0u32);
     let mut memory = std::collections::HashMap::<u32, u32>::new();
     move |chip, _| {
-        let (tdi, tms, clock) = (out_pin(chip, 0), out_pin(chip, 1), out_pin(chip, 2));
+        let (tdi, tms, clock) = (chip.output(0), chip.output(1), chip.output(2));
         let m3_len = match m3_ir {
             IDCODE => 32,
             DPACC | APACC | ABORT => 35,
@@ -623,8 +476,8 @@ fn stm32f103() -> impl FnMut(&mut Chip<'_>, u64) {
         };
         if clock && !tck {
             match state {
-                Tap::CaptureIr => (shift, len) = (0b00001 << 4 | 0b0001, 9),
-                Tap::CaptureDr => {
+                TapState::CaptureIr => (shift, len) = (0b00001 << 4 | 0b0001, 9),
+                TapState::CaptureDr => {
                     let m3 = match m3_ir {
                         IDCODE => 0x3BA0_0477,
                         DPACC | APACC => u64::from(pending) << 3 | OK,
@@ -633,14 +486,14 @@ fn stm32f103() -> impl FnMut(&mut Chip<'_>, u64) {
                     let bs = if bs_ir == 0b00001 { (0x0641_0041u64, 32) } else { (0, 1) };
                     (shift, len) = (bs.0 << m3_len | m3, m3_len + bs.1);
                 }
-                Tap::ShiftIr | Tap::ShiftDr => shift = shift >> 1 | u64::from(tdi) << (len - 1),
+                TapState::ShiftIr | TapState::ShiftDr => shift = shift >> 1 | u64::from(tdi) << (len - 1),
                 _ => {}
             }
             state = state.next(tms);
             match state {
-                Tap::Reset => (m3_ir, bs_ir) = (IDCODE, 0b00001),
-                Tap::UpdateIr => (m3_ir, bs_ir) = (shift & 0xF, shift >> 4 & 0x1F),
-                Tap::UpdateDr if m3_ir == DPACC || m3_ir == APACC => {
+                TapState::Reset => (m3_ir, bs_ir) = (IDCODE, 0b00001),
+                TapState::UpdateIr => (m3_ir, bs_ir) = (shift & 0xF, shift >> 4 & 0x1F),
+                TapState::UpdateDr if m3_ir == DPACC || m3_ir == APACC => {
                     let bits = shift & ((1 << 35) - 1);
                     let (data, a, read) = ((bits >> 3) as u32, (bits >> 1 & 3) as u8, bits & 1 == 1);
                     if m3_ir == DPACC {
@@ -671,12 +524,12 @@ fn stm32f103() -> impl FnMut(&mut Chip<'_>, u64) {
             }
         } else if !clock && tck {
             tdo = match state {
-                Tap::ShiftDr | Tap::ShiftIr => shift & 1 == 1,
+                TapState::ShiftDr | TapState::ShiftIr => shift & 1 == 1,
                 _ => true,
             };
         }
         tck = clock;
-        drive(chip, 3, tdo);
+        chip.drive(3, tdo);
     }
 }
 
@@ -709,19 +562,19 @@ fn jtag_stm32() -> TestResult {
         [jtag::scan(true, 0x1FF, 9), jtag::scan(false, 0b01, 2)].concat(),
     ];
     let program = jtag::probe(2, 2);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, side_base: 10, in_base: 11, ..Pins::default() } });
         h.set_external(stm32f103());
-        let lines = capture(&mut h, vec![output(0), output(1), output(2), input(3)]);
+        let lines = h.capture(vec![Probe::output(0), Probe::output(1), Probe::output(2), Probe::input(3)]);
         h.enable(1);
         let mut tdo = Vec::new();
         for pairs in &scans {
             let mut words = Vec::new();
-            feed(&mut h, 0, &jtag::pack(pairs), |h| drain(h, 0, &mut words));
+            h.feed(0, &jtag::pack(pairs), |h| h.drain(0, &mut words));
             while words.len() < pairs.len() / 32 + 1 {
                 h.ticks(64);
-                drain(&mut h, 0, &mut words);
+                h.drain(0, &mut words);
             }
             tdo.push(jtag::unpack(&words, pairs.len()));
         }
@@ -731,7 +584,7 @@ fn jtag_stm32() -> TestResult {
         let value = bits.iter().rev().fold(0u64, |v, &b| v << 1 | u64::from(b));
         assert_eq!(result(value), (OK, 0xCAFE_F00D));
 
-        let text = sigrok(
+        let text = Sigrok::decode(
             "jtag_stm32",
             &lines.borrow(),
             8_000_000,
@@ -896,7 +749,7 @@ fn eeprom24xx() -> TestResult {
     const R: u8 = W | 1;
     let memory = Rc::new(RefCell::new([0xFFu8; 256]));
     let controller = i2c::controller(4);
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.load(&controller);
         let bus = Pins { set_base: 0, out_base: 0, in_base: 0, jmp_pin: 0, ..Pins::default() };
         // 5 clocks a step, about 100 a bit: 100 kHz at 10 Msamples/s.
@@ -904,15 +757,15 @@ fn eeprom24xx() -> TestResult {
         h.exec(0, instr!(set(pins, 0)));
         h.exec(0, instr!(set(pindirs, 0)));
         h.set_external(m24c02(memory.clone(), 4000));
-        let lines = capture(&mut h, vec![Box::new(|c: &Chip<'_>| c.uio_in & 1 == 1), Box::new(|c: &Chip<'_>| c.uio_in & 2 != 0)]);
+        let lines = h.capture(vec![Probe::new(|c: &Chip<'_>| c.uio_in & 1 == 1), Probe::new(|c: &Chip<'_>| c.uio_in & 2 != 0)]);
         h.enable(1);
         // Runs the controller words; returns what came back, one per byte.
         let run = |h: &mut Harness<'_>, words: &[u32]| {
             let mut got = Vec::new();
-            feed(h, 0, words, |h| drain(h, 0, &mut got));
+            h.feed(0, words, |h| h.drain(0, &mut got));
             while got.len() < words.len() {
                 h.ticks(200);
-                drain(h, 0, &mut got);
+                h.drain(0, &mut got);
             }
             got
         };
@@ -954,7 +807,7 @@ fn eeprom24xx() -> TestResult {
         // answered one, which the controller ends with STOP, as aborted. It
         // also warns that the page write crossed into the next page: the
         // chip wraps inside the page instead, as the asserts above check.
-        let text = sigrok("eeprom24xx", &lines.borrow(), 10_000_000, "i2c:sda=0:scl=1,eeprom24xx:chip=st_m24c02", "eeprom24xx=ops:warnings");
+        let text = Sigrok::decode("eeprom24xx", &lines.borrow(), 10_000_000, "i2c:sda=0:scl=1,eeprom24xx:chip=st_m24c02", "eeprom24xx=ops:warnings");
         let mut expected = vec!["Byte write (addr=10, 1 byte): 5A"];
         let polling = |n: usize| [vec!["Warning: No reply from slave!"; n], vec!["Warning: Slave replied, but master aborted!"]].concat();
         expected.extend(polling(polls[0]));
@@ -966,17 +819,6 @@ fn eeprom24xx() -> TestResult {
             "Current address read: FF",
         ]);
         assert_eq!(text, expected);
-    })
-}
-
-/// CRC-8 of 1-Wire (polynomial 0x31 reflected).
-fn crc8_maxim(bytes: &[u8]) -> u8 {
-    bytes.iter().fold(0u8, |mut crc, &b| {
-        crc ^= b;
-        for _ in 0..8 {
-            crc = if crc & 1 == 1 { crc >> 1 ^ 0x8C } else { crc >> 1 };
-        }
-        crc
     })
 }
 
@@ -1056,7 +898,7 @@ fn ds28ea00_model(rom: [u8; 8], us: u64, convert_slots: u32) -> impl FnMut(&mut 
                         (Phase::Function, 0x44) => Phase::Convert(convert_slots),
                         (Phase::Function, 0xBE) => {
                             let mut bytes = scratchpad.to_vec();
-                            bytes.push(crc8_maxim(&scratchpad));
+                            bytes.push(Crc::one_wire(&scratchpad));
                             queue(&mut tx, &bytes);
                             Phase::Idle
                         }
@@ -1089,15 +931,15 @@ fn ds28ea00() -> TestResult {
     // 2 clocks a step instead of 1 us: 2 Msamples/s.
     const US: u64 = 2;
     let mut rom = [0x42, 0x1D, 0x7A, 0x52, 0x00, 0x00, 0x00, 0];
-    rom[7] = crc8_maxim(&rom[..7]);
+    rom[7] = Crc::one_wire(&rom[..7]);
     let program = onewire::controller();
-    with_chip(|mut h| {
+    Harness::with_chip(|mut h| {
         h.set_external(ds28ea00_model(rom, US, 12));
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { set_base: 4, out_base: 4, in_base: 4, ..Pins::default() } });
         h.exec(0, instr!(set(pins, 0)));
         h.exec(0, instr!(set(pindirs, 0)));
-        let line = capture(&mut h, vec![Box::new(|chip: &Chip<'_>| chip.uio_in >> 4 & 1 == 1)]);
+        let line = h.capture(vec![Probe::new(|chip: &Chip<'_>| chip.uio_in >> 4 & 1 == 1)]);
         h.enable(1);
         let read = |n: usize| vec![onewire::byte(0xFF); n];
         let matched = || [vec![onewire::reset(), onewire::byte(0x55)], rom.iter().map(|&b| onewire::byte(b)).collect()].concat();
@@ -1114,10 +956,10 @@ fn ds28ea00() -> TestResult {
         let mut replies = Vec::new();
         for words in &transactions {
             let mut got = Vec::new();
-            feed(&mut h, 0, words, |h| drain(h, 0, &mut got));
+            h.feed(0, words, |h| h.drain(0, &mut got));
             while got.len() < words.len() {
                 h.ticks(2000);
-                drain(&mut h, 0, &mut got);
+                h.drain(0, &mut got);
             }
             replies.push(got.iter().map(|&w| w as u8).collect::<Vec<_>>());
         }
@@ -1127,11 +969,11 @@ fn ds28ea00() -> TestResult {
         assert_eq!(replies[1][11..], [0x00, 0xF0, 0xFF], "conversion: 12 busy slots, then done");
         let scratchpad = [0x91, 0x01, 0x4B, 0x46, 0x1F, 0xFF, 0x0C, 0x10];
         assert_eq!(replies[3][11..19], scratchpad);
-        assert_eq!(replies[3][19], crc8_maxim(&scratchpad), "scratchpad CRC");
+        assert_eq!(replies[3][19], Crc::one_wire(&scratchpad), "scratchpad CRC");
         assert_eq!(replies[4][11], 0xFF, "external supply");
         assert_eq!(replies[5][3], 0xFF, "Skip ROM");
 
-        let text = sigrok("ds28ea00", &line.borrow(), 2_000_000, "onewire_link:owr=0,onewire_network,ds28ea00", "ds28ea00");
+        let text = Sigrok::decode("ds28ea00", &line.borrow(), 2_000_000, "onewire_link:owr=0,onewire_network,ds28ea00", "ds28ea00");
         let code = u64::from_le_bytes(rom);
         let selected = || vec!["Reset/presence: true".to_string(), format!("ROM: 0x{code:016x}")];
         let function = |c: &str| format!("Function command: {c}");

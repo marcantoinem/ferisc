@@ -3,11 +3,15 @@
 use super::imem_burst::ImemBurst;
 use super::lane_width::LaneWidth;
 use super::spi_driver::SpiDriver;
-use super::{External, Monitor, Reg, SmSetup, SpiTiming};
+use super::{External, Monitor, Probe, Reg, SmSetup, SpiTiming};
 use crate::Chip;
 use ferisc::Program;
 use ferisc::config::Pins;
 use ferisc::timing::{Contract, Refusal};
+use marlin::spade::prelude::*;
+use std::cell::RefCell;
+use std::error::Error;
+use std::rc::Rc;
 
 /// A simulated chip on its board: the host that drives its SPI port, and
 /// whatever a test connects to its other pads.
@@ -46,6 +50,16 @@ impl<'a> Harness<'a> {
             spi: SpiDriver::new(chip),
             host_cfg: 0,
         }
+    }
+
+    /// A new chip, compiled if the RTL changed, taken through reset.
+    ///
+    /// # Errors
+    ///
+    /// When the RTL does not build.
+    pub fn from_runtime(runtime: &'a SpadeRuntime) -> Result<Self, Box<dyn Error>> {
+        let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
+        Ok(Self::new(chip))
     }
 
     pub fn chip(&self) -> &Chip<'a> {
@@ -97,6 +111,41 @@ impl<'a> Harness<'a> {
     /// Changes or removes the monitor. Returns the one there was.
     pub fn replace_monitor(&mut self, monitor: Option<Monitor<'a>>) -> Option<Monitor<'a>> {
         self.spi.clocker_mut().replace_monitor(monitor)
+    }
+
+    /// Records a level after every rising edge from now on, in place of the
+    /// monitor there was.
+    pub fn record(&mut self, level: impl Fn(&Chip<'a>) -> bool + 'a) -> Rc<RefCell<Vec<bool>>> {
+        let samples = Rc::new(RefCell::new(Vec::new()));
+        let sink = samples.clone();
+        self.set_monitor(move |chip, _| sink.borrow_mut().push(level(chip)));
+        samples
+    }
+
+    /// Records `probes` after every rising edge from now on, the first one
+    /// in bit 0 of each sample, next to the monitor there was.
+    ///
+    /// # Assumptions
+    ///
+    /// There are at most 16 probes.
+    pub fn capture(&mut self, probes: Vec<Probe<'a>>) -> Rc<RefCell<Vec<u16>>> {
+        let samples = Rc::new(RefCell::new(Vec::new()));
+        let sink = samples.clone();
+        let mut previous = self.replace_monitor(None);
+        self.set_monitor(move |chip, cycle| {
+            if let Some(monitor) = previous.as_mut() {
+                monitor(chip, cycle);
+            }
+            let bits = probes.iter().rev();
+            let sample = bits.fold(0, |word, probe| word << 1 | u16::from(probe.level(chip)));
+            sink.borrow_mut().push(sample);
+        });
+        samples
+    }
+
+    /// Loops output GPIO 8 back to input GPIO 8.
+    pub fn loop_back(&mut self) {
+        self.set_external(|chip, _| chip.drive(0, chip.output(0)));
     }
 
     /// One system clock cycle.
@@ -157,6 +206,58 @@ impl<'a> Harness<'a> {
     /// Reads `count` words in one transaction.
     pub fn read_burst(&mut self, reg: impl Into<Reg>, count: usize) -> Vec<u32> {
         self.transaction(false, reg.into(), &vec![0; count])
+    }
+
+    /// Queues `words` on TX FIFO `sm`, waiting while it is full. `idle` runs
+    /// after each word and on every wait, to drain an RX FIFO for example.
+    pub fn feed(&mut self, sm: u8, words: &[u32], mut idle: impl FnMut(&mut Self)) {
+        for &word in words {
+            while self.is_tx_full(sm) {
+                self.ticks(20);
+                idle(self);
+            }
+            self.write(Reg::txf(sm), word);
+            idle(self);
+        }
+    }
+
+    /// Queues one word on TX FIFO `sm`, waiting while it is full.
+    pub fn queue(&mut self, sm: u8, word: u32) {
+        while self.is_tx_full(sm) {
+            self.ticks(200);
+        }
+        self.write(Reg::txf(sm), word);
+    }
+
+    /// Moves every word of RX FIFO `sm` into `into`.
+    pub fn drain(&mut self, sm: u8, into: &mut Vec<u32>) {
+        while !self.is_rx_empty(sm) {
+            into.push(self.read(Reg::rxf(sm)));
+        }
+    }
+
+    /// Reads a word of RX FIFO `sm`, waiting while it is empty.
+    ///
+    /// # Assumptions
+    ///
+    /// The state machine pushes a word within 50 million cycles.
+    ///
+    /// # Panics
+    ///
+    /// When no word comes.
+    pub fn receive(&mut self, sm: u8) -> u32 {
+        let mut polls = 0;
+        while self.is_rx_empty(sm) {
+            self.ticks(500);
+            polls += 1;
+            assert!(polls < 100_000, "nothing came from SM{sm}");
+        }
+        self.read(Reg::rxf(sm))
+    }
+
+    /// Reads `count` words of RX FIFO `sm`, one transaction each.
+    pub fn read_words(&mut self, sm: u8, count: usize) -> Vec<u32> {
+        (0..count).map(|_| self.read(Reg::rxf(sm))).collect()
     }
 
     /// Loads a program at its origin in every state machine's memory.
@@ -237,6 +338,27 @@ impl<'a> Harness<'a> {
 }
 
 impl Harness<'_> {
+    /// Runs `body` on a new chip.
+    ///
+    /// # Errors
+    ///
+    /// As [`from_runtime`](Self::from_runtime).
+    pub fn with_chip(body: impl FnOnce(Harness<'_>)) -> Result<(), Box<dyn Error>> {
+        let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
+        body(Harness::from_runtime(&runtime)?);
+        Ok(())
+    }
+}
+
+impl Harness<'_> {
+    fn is_tx_full(&mut self, sm: u8) -> bool {
+        self.read(Reg::FSTAT) >> (16 + sm) & 1 == 1
+    }
+
+    fn is_rx_empty(&mut self, sm: u8) -> bool {
+        self.read(Reg::FSTAT) >> (8 + sm) & 1 == 1
+    }
+
     /// One transaction: the command then `words`. Returns the words read.
     fn transaction(&mut self, write: bool, reg: Reg, words: &[u32]) -> Vec<u32> {
         self.spi.drive_command(write, reg);
