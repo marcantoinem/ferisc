@@ -259,9 +259,11 @@ cycles, and the device models other than sigrok were written by us.
 ## Physical design
 
 The signed-off numbers are in [physical-design.md](physical-design.md): die
-1,724 x 711 µm, 64 % utilisation, four SRAM macros along the bottom edge,
-setup clean at every corner (+1.32 ns flop to flop at the slow corner), hold
-+0.149 ns at the fast corner, IR drop 1.04 mV worst, precheck passed. The
+1,724 x 711 µm, 62 % utilisation, four SRAM macros along the bottom edge,
+setup clean at every corner (+1.36 ns worst at the slow corner), hold
++0.254 ns at the fast corner, IR drop 0.50 mV worst, precheck passed. It
+signs off under LibreLane 3.1.0.dev4 (the CI) and under 3.1.0 (the
+action's default since 23 December). The
 layout is built by Tiny Tapeout's own GitHub action on CI; about 120 full
 LibreLane runs on a local server explored the settings first.
 
