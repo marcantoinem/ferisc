@@ -190,3 +190,42 @@ async def fifos_and_errors(dut):
         assert tuple(chip.read_burst(0, 3)) == echo.words
 
     await run()
+
+
+@cocotb.test()
+async def spare_copy(dut):
+    """spare.Pair without a feeder, and what it refuses."""
+    import ferisc
+    import programs
+    import spare
+
+    board_modules(dut)
+    received = []
+
+    async def listen():
+        await RisingEdge(dut.uart)
+        await uart_receiver(dut.uart, 1_000_000, received)
+
+    cocotb.start_soon(listen())
+
+    @bridge
+    def run():
+        chip = ferisc.connect()
+        pair = spare.Pair(chip, 1, 2)
+        pair.load(programs.uart_tx, 8_000_000, out=8, set=8, run=[ferisc.SET_PINS_1])
+        pair.start()
+        pair.put(b"first message")
+        pair.retire(1)
+        pair.rejoin()
+        assert pair.in_step()
+        pair.put(b"again")
+        pair.retire(2)
+        try:
+            pair.retire(1)
+            raise AssertionError("the last copy was stopped")
+        except ValueError:
+            pass
+        pair.wait_idle()
+
+    await run()
+    assert bytes(received) == b"first messageagain"

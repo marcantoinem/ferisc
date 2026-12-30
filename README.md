@@ -88,7 +88,7 @@ machines the program takes and what it is tested against.
 | [Writing programs in Rust](docs/frontend.md) | [Host interface and registers](docs/host-interface.md) | [Design decisions](docs/decisions.md) |
 | [On the demo board](docs/demo-board.md): the RP2350 host | [Tiny Tapeout datasheet](docs/info.md) | [Physical design](docs/physical-design.md) |
 | [Protocol programs](docs/programs.md) | [Line coder](docs/line-coder.md) | [Verification](docs/verification.md) |
-| | | [Competition write-up](docs/writeup.md) · [Use of AI](docs/ai-statement.md) |
+| [A spare copy of a program](docs/spare-copy.md): one stops, the pins go on | | [Competition write-up](docs/writeup.md) · [Use of AI](docs/ai-statement.md) |
 
 ## Quick start
 
@@ -128,6 +128,7 @@ the formal equivalence of a routed netlist, `RUN_DIR=<hardening run>` its SDF si
 | `crates/ferisc-core`, `crates/ferisc-macros` | Instruction set and configuration types; the frontend's macros |
 | `host/` | MicroPython driver and first test for the RP2350 of the demo board |
 | `src/harness.rs` | The host as a test harness: SPI transactions on the simulated chip |
+| `src/spare.rs` | A spare copy of a program on a second state machine ([spare-copy.md](docs/spare-copy.md)) |
 | `tests/` | Whole-chip tests (`tests/protocols/` has one module per protocol family) |
 | `formal/` | SymbiYosys proofs and the mutation testing results |
 | `test/`, `test/host/`, `test/lockstep/` | cocotb test (RTL and gate level), test of `host/`, lockstep comparisons |
