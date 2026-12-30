@@ -9,142 +9,56 @@
 //! frontend when it cannot); POST /api/build takes {source, call, clkdiv,
 //! pins} and answers like the in-page build. See web/README.md.
 
-mod builder;
+mod builds;
+mod cli;
+mod http;
 
-use axum::extract::{DefaultBodyLimit, State};
-use axum::http::StatusCode;
-use axum::response::{IntoResponse, Json};
-use axum::routing::{get, post};
-use axum::Router;
-use builder::{Builder, Config, Request, Sandbox};
-use serde_json::{Value, json};
-use std::path::PathBuf;
-use std::sync::Arc;
-use std::time::Duration;
-use tokio::sync::OnceCell;
-use tower_http::services::ServeDir;
+use builds::{Config, Sandbox};
+use cli::{Options, SandboxSelector};
+use http::Server;
+use std::process::ExitCode;
 
-struct App {
-    builder: OnceCell<Result<Builder, String>>,
-    sandbox: Sandbox,
-}
+const USAGE: &str = "\
+usage: ferisc-web-server [--listen ADDR:PORT] [--dist DIR] [--data DIR] [--repo DIR] \
+[--workers N] [--sandbox auto|bwrap|none] [--build-timeout S] [--run-timeout S]";
 
-fn usage() -> ! {
-    eprintln!(
-        "usage: ferisc-web-server [--listen ADDR:PORT] [--dist DIR] [--data DIR] [--repo DIR] \
-         [--workers N] [--sandbox auto|bwrap|none] [--build-timeout S] [--run-timeout S]"
-    );
-    std::process::exit(2)
-}
+/// What a command line that does not read exits with.
+const USAGE_EXIT_CODE: u8 = 2;
 
 #[tokio::main]
-async fn main() {
-    let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut listen = "127.0.0.1:8080".to_string();
-    let mut dist = None;
-    let mut data = None;
-    let mut repo = repo.canonicalize().unwrap_or(repo);
-    let mut workers = 2;
-    let mut sandbox = "auto".to_string();
-    let (mut build_timeout, mut run_timeout) = (120, 10);
-    let mut args = std::env::args().skip(1);
-    while let Some(arg) = args.next() {
-        let mut value = || args.next().unwrap_or_else(|| usage());
-        match arg.as_str() {
-            "--listen" => listen = value(),
-            "--dist" => dist = Some(PathBuf::from(value())),
-            "--data" => data = Some(PathBuf::from(value())),
-            "--repo" => repo = PathBuf::from(value()),
-            "--workers" => workers = value().parse().unwrap_or_else(|_| usage()),
-            "--sandbox" => sandbox = value(),
-            "--build-timeout" => build_timeout = value().parse().unwrap_or_else(|_| usage()),
-            "--run-timeout" => run_timeout = value().parse().unwrap_or_else(|_| usage()),
-            _ => usage(),
+async fn main() -> ExitCode {
+    let Some(options) = Options::from_arguments(std::env::args().skip(1)) else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(USAGE_EXIT_CODE);
+    };
+    let served = match SandboxSelector::new(options.sandbox).select() {
+        Ok(sandbox) => serve(options, sandbox).await,
+        Err(error) => Err(error),
+    };
+    match served {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("ferisc-web-server: {error}");
+            ExitCode::FAILURE
         }
     }
-    let has_bwrap = std::process::Command::new("bwrap")
-        .args(["--ro-bind", "/", "/", "--unshare-all", "--die-with-parent", "true"])
-        .status()
-        .is_ok_and(|s| s.success());
-    let sandbox = match sandbox.as_str() {
-        "none" => Sandbox::None,
-        "bwrap" if has_bwrap => Sandbox::Bwrap,
-        "bwrap" => {
-            eprintln!("ferisc-web-server: bwrap (bubblewrap) does not work here");
-            std::process::exit(1)
-        }
-        "auto" if has_bwrap => Sandbox::Bwrap,
-        "auto" => {
-            eprintln!(
-                "ferisc-web-server: WARNING no bubblewrap sandbox: programs build and run as this \
-                 user. Keep the server private, or install bubblewrap."
-            );
-            Sandbox::None
-        }
-        _ => usage(),
-    };
+}
+
+/// Serves until the process is stopped.
+async fn serve(options: Options, sandbox: Sandbox) -> Result<(), String> {
+    std::fs::create_dir_all(&options.data).expect("data directory");
     let config = Config {
-        data: data.unwrap_or_else(|| repo.join("web/server/data")),
-        repo: repo.clone(),
-        workers: workers.max(1),
+        repo: options.repo,
+        data: options
+            .data
+            .canonicalize()
+            .expect("the data directory was just made"),
+        worker_count: options.worker_count,
         sandbox,
-        build_timeout: Duration::from_secs(build_timeout),
-        run_timeout: Duration::from_secs(run_timeout),
+        build_timeout: options.build_timeout,
+        run_timeout: options.run_timeout,
     };
-    let dist = dist.unwrap_or_else(|| repo.join("web/dist"));
-    std::fs::create_dir_all(&config.data).expect("data directory");
-    let config = Config { data: config.data.canonicalize().unwrap(), ..config };
-
-    let app = Arc::new(App { builder: OnceCell::new(), sandbox });
-    // Setup (vendoring on the first start) and warm-up in the background:
-    // the page builds in the browser until /api/info says ready.
-    {
-        let app = app.clone();
-        tokio::spawn(async move {
-            let builder = app
-                .builder
-                .get_or_init(|| async move {
-                    let builder = Builder::new(config).await?;
-                    builder.warm().await?;
-                    Ok(builder)
-                })
-                .await;
-            match builder {
-                Ok(b) => eprintln!("ferisc-web-server: builds with {}", b.version()),
-                Err(e) => eprintln!("ferisc-web-server: cannot build Rust programs: {e}"),
-            }
-        });
-    }
-
-    let router = Router::new()
-        .route("/api/info", get(info))
-        .route("/api/build", post(build))
-        .layer(DefaultBodyLimit::max(builder::MAX_SOURCE + 64 * 1024))
-        .fallback_service(ServeDir::new(&dist))
-        .with_state(app);
-    let listener = tokio::net::TcpListener::bind(&listen).await.unwrap_or_else(|e| {
-        eprintln!("ferisc-web-server: cannot listen on {listen}: {e}");
-        std::process::exit(1)
-    });
-    eprintln!("ferisc-web-server: http://{listen}/ (page from {})", dist.display());
-    axum::serve(listener, router).await.unwrap();
-}
-
-async fn info(State(app): State<Arc<App>>) -> Json<Value> {
-    let sandbox = match app.sandbox {
-        Sandbox::Bwrap => "bwrap",
-        Sandbox::None => "none",
-    };
-    Json(match app.builder.get() {
-        None => json!({ "cargo": false, "state": "warming", "sandbox": sandbox }),
-        Some(Ok(b)) => json!({ "cargo": true, "state": "ready", "rustc": b.version(), "sandbox": sandbox }),
-        Some(Err(e)) => json!({ "cargo": false, "state": "failed", "error": e, "sandbox": sandbox }),
-    })
-}
-
-async fn build(State(app): State<Arc<App>>, Json(request): Json<Request>) -> impl IntoResponse {
-    match app.builder.get() {
-        Some(Ok(b)) => (StatusCode::OK, Json(b.build(&request).await)),
-        _ => (StatusCode::SERVICE_UNAVAILABLE, Json(builder::failure(0, 0, "the build server is not ready"))),
-    }
+    Server::new(config, options.dist)
+        .serve(&options.listen)
+        .await
 }

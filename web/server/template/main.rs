@@ -1,5 +1,5 @@
 // Written by ferisc-web-server: builds the program the page asked for and
-// prints it as the page takes it (ferisc_web::built). The page's
+// prints it as the page takes it (ferisc_web::BuildAnswer). The page's
 // source is src/program.rs, unchanged, with `__ferisc_build` appended.
 pub use ::ferisc::*;
 
@@ -15,5 +15,5 @@ fn main() {
         jmp_pin: a[5] as u8,
     };
     let program = program::__ferisc_build();
-    print!("{}", ::ferisc_web::built(&program, a[0] as u16, pins));
+    print!("{}", ::ferisc_web::BuildAnswer::from_program(&program, a[0] as u16, pins));
 }

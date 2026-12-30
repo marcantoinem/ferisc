@@ -17,9 +17,9 @@ code as it is typed.
   instruction register and stall of each state machine, the IRQ flags,
   `FSTAT`) for the debugger. The program memory uses the behavioural model
   of `ferisc_imem`, as the Rust tests do.
-- **The host is the board's host.** `core/src/host.rs` loads programs and
+- **The host is the board's host.** `core/src/host/` loads programs and
   talks to the chip only through the SPI protocol of
-  `docs/host-interface.md`, a port of `src/harness.rs`, at SCK = clk / 8.
+  `docs/host-interface.md`, a port of `crates/ferisc-harness`, at SCK = clk / 8.
   Its transactions show on the host rows of the waveforms (Signals).
 - **The logic is Rust.** `core/` is one crate compiled to
   `wasm32-unknown-unknown`: the assembler, the SPI host, the board, the
@@ -90,7 +90,7 @@ auto|bwrap|none`, `--build-timeout S` (120), `--run-timeout S` (10).
   a small crate (`server/template/`), with the call appended. `cargo build
   --offline` builds it; running it builds the program (the `#[program]`
   function and its `assert!`s run then) and prints the answer the page
-  takes (`ferisc_web::built`). Errors come back by line
+  takes (`ferisc_web::BuildAnswer`). Errors come back by line
   of the source: rustc's messages, and panics where they happened.
 - **Running code that visitors send.** With bubblewrap (`bwrap`, packaged
   by every Linux distribution) both steps run in a sandbox: the system read
@@ -125,13 +125,13 @@ WantedBy=multi-user.target
 | Path | What |
 |---|---|
 | `sim/` | The chip: `sim_top.sv` (probes), `sim.cpp` (C API, trace, board pads) |
-| `core/` | The logic, Rust to wasm: `host.rs` (SPI), `board.rs` (load and set up, console), `test.rs` (the test bench: stimulus, run, checks), `decode.rs` (protocol decoders), `devices.rs` (board devices that send), `models.rs` (board devices that answer: an I2C EEPROM), `timing.rs` (timing rules), `contract.rs` (the loader's timing contract, a program made late), `examples.rs` (with their experiments), `words.rs`; `lib.rs` is the one entry the page calls, with a JSON request |
+| `core/` | The logic, Rust to wasm, one folder of `src/` per subject: `host/` (SPI), `chip/` (the chip's C API), `board/` (load and set up, console), `bench/` (the test bench: stimulus, run, checks), `trace/` (trace rows), `decoder/` (protocol decoders) and `coding/` (line codes), `device/` (board devices that send, and those that answer: an I2C EEPROM), `rules/` (timing rules), `contract/` (the loader's timing contract, a program made late), `answer/` (what a build answers), `catalog/`, `examples/` (with their experiments), `words/`; `simulator.rs` is the one entry the page calls, with a JSON request |
 | `app/ferisc.js` | Loads the two wasm modules and wires the chip into the core: `Chip` (clock, probes, trace) and `Core` (`call(op, args)`), also used in Node |
 | `app/main.js` | What the views share, the build and the test when something changes, the clock |
 | `app/ui/` | One view per part of the page: `program.js`, `test.js` (stimulus, checks, verdict), `scope.js` (rows, decoders) with the canvas `waves.js`, `chip.js` with `die.js` (the floorplan lit by the simulation), `host.js` (console, pads); `editor.js`; `welcome.js` (Start here); `tour.js` (the guided tour); `fields.js` (inputs of a decoder or device) |
 | `app/lib/` | No DOM: the edited state and its storage (`state.js`), trace rows (`signals.js`), highlighting (`highlight.js`), text and times (`format.js`), the build server's side (`remote.js`), rustc's errors (`diagnostics.js`), VCD files (`vcd.js`), share links (`share.js`) |
 | `serve.mjs` | Static server, `--dev` serves `app/` over `dist/` |
-| `server/` | Self-hosted server: the page and Rust builds with cargo (`src/builder.rs`), worker crate in `template/` |
+| `server/` | Self-hosted server: the page and Rust builds with cargo (`src/builds/`), worker crate in `template/` |
 | `test/` | The tests below |
 
 Where a change goes: what the simulator does (a decoder, a device, a
@@ -243,10 +243,10 @@ of which needs code in the simulator:
   pad to the receiver on another; the host's TX words go in, and the check
   is the words of the RX FIFO. No decoder is involved.
 - **A device that answers**: a model on the board that watches the pads
-  every cycle and drives them back within 4 cycles (`core/src/models.rs`).
+  every cycle and drives them back within 4 cycles (`core/src/device/`).
   There is one, an I2C EEPROM (24C02): it acknowledges its address, stores
   what is written and sends what is read; the *device memory* check is its
-  content after the run. A new one is a `Model` in Rust: no JavaScript.
+  content after the run. A new one is a `Responder` in Rust: no JavaScript.
 - **VCD**: the button on the waveforms saves the rows shown as a VCD file,
   for PulseView and its sigrok decoders (a second opinion on a frame) or
   GTKWave.

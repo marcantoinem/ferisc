@@ -48,7 +48,7 @@ test("every example builds, runs and passes its checks", () => {
 
 test("the host reads the chip's id over SPI", () => {
   run("blink");
-  assert.equal(consoleLine("read id"), "0x26 → 0x4652000b  (1179779084)");
+  assert.equal(consoleLine("read id"), "0x26 → 0x4652000c  (1179779084)");
   assert.equal(consoleLine("read crcpoly1"), "0x51 → 0x04c11db7  (79764919)", "the reset value: CRC-32 of IEEE 802.3");
 });
 

@@ -4,7 +4,7 @@
 // comes from the RTL.
 //
 // The page drives the host SPI pins itself (web/app/ferisc.js, a port of
-// src/harness.rs) and lets this file resolve the GPIO pads around the chip:
+// crates/ferisc-harness) and lets this file resolve the GPIO pads around the chip:
 // a pad the chip does not drive reads a level, another GPIO's output, an
 // open-drain bus or a square wave, set per pad from the page.
 
@@ -230,7 +230,7 @@ void sim_init(uint32_t trace_cycles) {
     top->rst_n = 0;
     drive_inputs();
     top->eval();
-    // Same reset as src/harness.rs: 3 cycles in reset, 2 after.
+    // Same reset as crates/ferisc-harness: 3 cycles in reset, 2 after.
     for (int i = 0; i < 6; i++) half_tick();
     top->rst_n = 1;
     for (int i = 0; i < 4; i++) half_tick();

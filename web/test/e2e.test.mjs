@@ -352,7 +352,7 @@ test("the console talks to the chip over SPI", { skip }, async () => {
   await pick("uart");
   await page.click("[data-tab=host]");
   await cmd("read id");
-  assert.match(await consoleText(), /0x26 → 0x4652000b/);
+  assert.match(await consoleText(), /0x26 → 0x4652000c/);
   await cmd("clear");
   await cmd("tx 0 'ok'");
   await cmd("run 20000");

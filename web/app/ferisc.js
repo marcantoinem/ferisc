@@ -64,7 +64,7 @@ export class Chip {
   }
 }
 
-/** The core: `call(op, args)` answers as web/core/src/lib.rs documents. */
+/** The core: `call(op, args)` answers as web/core/src/simulator.rs documents. */
 export class Core {
   constructor(instance) {
     this.x = instance.exports;
@@ -82,7 +82,7 @@ export class Core {
   }
 }
 
-/** The chip's C API as the imports of the core (web/core/src/chip.rs). */
+/** The chip's C API as the imports of the core (web/core/src/chip/wasm_chip_driver.rs). */
 function chipImports(m, memory) {
   return {
     reset: (traceCycles) => m._sim_init(traceCycles),

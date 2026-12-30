@@ -1,6 +1,6 @@
 // The test: what the chip gets from reset (run length, the host's TX
 // words, a board device) and what to expect of it, with the verdict of the
-// last run above the waveforms. The core runs it (web/core/src/test.rs).
+// last run above the waveforms. The core runs it (web/core/src/bench/).
 import { esc, formatTime } from "../lib/format.js";
 import { setupOf, txText, setTxText, checkTitle, checkChoices, setPath, switchLang } from "../lib/state.js";
 import { fields, readField } from "./fields.js";

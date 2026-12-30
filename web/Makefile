@@ -49,7 +49,7 @@ $(DIST)/chip.js: $(OBJ)/Vferisc_sim_top.h sim/sim.cpp sim/wasm_stubs.cpp
 		-sENVIRONMENT=web,worker,node -sEXPORTED_FUNCTIONS=$(EXPORTS) \
 		-sEXPORTED_RUNTIME_METHODS=HEAPU32,HEAPU8 -o $@
 
-$(DIST)/ferisc_web.wasm: $(wildcard core/src/*.rs) core/Cargo.toml $(shell find $(ROOT)/crates -path "*/src/*.rs")
+$(DIST)/ferisc_web.wasm: $(shell find core/src -name "*.rs") core/Cargo.toml $(shell find $(ROOT)/crates -path "*/src/*.rs")
 	mkdir -p $(DIST)
 	cd core && $(CARGO) build --release --target wasm32-unknown-unknown
 	cp core/target/wasm32-unknown-unknown/release/ferisc_web.wasm $@
