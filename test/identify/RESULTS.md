@@ -54,6 +54,17 @@ as wrong, as the rules say.
 before the second START. With that, number 195 and the 27 other I2C buses of
 the draw are right. This does not change the score above.
 
+## Found after the draw
+
+40 of 40 was partly luck: only three PWM signals were drawn. The small draw
+of `make identify-test` (`ci-0`, number 16) then had one that was taken for
+a UART, because its widths passed for a start bit and a stop bit.
+`identify.py` now refuses a line that falls at equal intervals. With that,
+22 more PWM signals out of 22 are refused and 15 more UARTs out of 15 are
+identified (`python3 draw.py fix1 180 200 4 Pwm`, then `Uart`). A UART that
+sends nothing but one falling edge per byte, with no pause of varying
+length, is now refused too.
+
 ## What it does not show
 
 The buses are simulated, by generators that we wrote. sigrok reads the eight

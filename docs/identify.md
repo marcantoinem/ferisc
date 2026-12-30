@@ -69,7 +69,8 @@ were pushed before the seed existed
 Right means the protocol, every pin, the rate, the format and all the data
 received. The one miss is an I2C bus whose first byte was marked wrongly,
 because listening began in the middle of a transaction; this was corrected
-after the draw. The search takes 0.05 to 0.1 s of bus time in general, 0.4 s
+after the draw. Another draw later showed a PWM signal taken for a UART;
+that is corrected too. The search takes 0.05 to 0.1 s of bus time in general, 0.4 s
 for PS/2 and 0.7 s for NEC.
 
 ## Limits

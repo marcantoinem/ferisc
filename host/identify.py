@@ -379,6 +379,19 @@ def _uart_read(edges, end, period, bits, first):
     return frames, errors
 
 
+def _even(runs):
+    """Whether the line falls at equal intervals: a PWM signal, whose widths
+    can pass for the bits of a UART."""
+    if runs and runs[0][0]:
+        runs = runs[1:]
+    gaps = sorted(low[1] + high[1] for low, high in zip(runs[::2], runs[1::2]))
+    if not gaps:
+        return False
+    middle = gaps[len(gaps) // 2]
+    near = sum(1 for n in gaps if abs(n - middle) <= 8 + middle // 100)
+    return near >= 0.9 * len(gaps)
+
+
 def guess_line(runs, clk_hz):
     """Guesses for a single line, [(score, protocol, bit time, bits)]."""
     guesses = []
@@ -407,7 +420,7 @@ def guess_line(runs, clk_hz):
         highs = [n / period for level, n in runs if level]
         if longest < 5 + slack and not any(5 + slack < n < 10 for n in highs):
             guesses.append((0.9, "CAN", period, None))
-        if longest < 10 + slack:
+        if longest < 10 + slack and not _even(runs):
             for bits in (8, 9):
                 frames, errors = uart_errors(runs, period, bits)
                 if frames and errors <= frames // 10:
