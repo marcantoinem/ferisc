@@ -112,6 +112,16 @@ protocols without new hardware: open drain through pin directions, words
 that carry their own framing flags, half duplex on one state machine,
 several state machines on one bus signalling through IRQ flags.
 
+**A bus nobody described.** Reprogramming also works on a live unknown
+bus. The chip first runs recorders on the eight `uio` pins; the host
+guesses the protocol, the pins and the rate from what they saw, loads the
+listener of that protocol, and accepts it only if the CRC, the parity or
+the acknowledges of the live traffic agree. On a sealed random draw, 199 of 200
+buses of eight protocols were identified, with their pins, rate and data,
+and 40 of 40 signals of other kinds were refused
+([how it works](identify.md)). All of this is software written after the
+RTL freeze, and simulated only.
+
 ## Architecture in brief
 
 ```
