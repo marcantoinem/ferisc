@@ -90,7 +90,19 @@ Stalls until the condition holds.
 | 0 | `gpio` | input GPIO `index` (absolute) equals polarity |
 | 1 | `pin` | input GPIO `(in_base + index) mod 16` equals polarity |
 | 2 | `irq` | IRQ flag `index` equals polarity; `wait 1 irq` clears the flag when it completes |
-| 3 | reserved | never holds |
+| 3 | `time` | the shared clock has reached the deadline in Y (polarity 1, index 0) |
+
+`wait 1 time 0` holds once `time - Y`, taken modulo 2^32 as a signed
+number, is 0 or more: a deadline can be up to 2^31 cycles ahead (35 s at
+60 MHz), and the clock may wrap. With `CLKDIV` 0 the wait completes in the
+cycle where the clock equals Y; with a divider, on the first step from then
+on. The next instruction runs one step later, and its pin write reaches the
+pad one clock after that. If it completes a step or more after the deadline (with
+`CLKDIV` 0: in any cycle but the deadline's own), it sets the late flag
+`FDEBUG[4 + n]`, whatever the cause: the program came late, the host used
+the program memory or stopped the state machine. A wait that `wait_timeout`
+ends does not set it before the deadline. Polarity 0 waits while the deadline
+has passed and has no use; the assembler refuses it.
 
 With `wait_timeout` (`EXECCTRL[21]`), X bounds every `wait`. Each step the
 condition does not hold, X counts down by one; once X is 0 the wait
@@ -151,7 +163,9 @@ Sources: 0 `pins`, 1 `x`, 2 `y`, 3 `null`, 4 `crc` (see the line coder),
 5 `status` (all ones when the TX FIFO is empty, else zeros), 6 `isr`,
 7 `osr`.
 
-Operations: 0 none, 1 `~` (invert), 2 `::` (bit reverse), 3 reserved (none).
+Operations: 0 none, 1 `~` (invert), 2 `::` (bit reverse), 3 none. Operation 3
+with source 3 reads the shared clock (`mov y, time`): the system clock cycles
+since reset, modulo 2^32, whatever the clock divider.
 
 Destinations: 0 `pins` (OUT group), 1 `x`, 2 `y`, 3 `crc` (see the line
 coder), 5 `pc`, 6 `isr` (and `isr_count = 0`), 7 `osr` (and
@@ -202,11 +216,11 @@ page boundary.
 | 0 | always | GPIO (absolute) | pins | pins | pins | pins | pins |
 | 1 | `X == 0` | IN pin | X | X | X | X | X |
 | 2 | `X-- != 0` | IRQ flag | Y | Y | Y | Y | Y |
-| 3 | `Y == 0` | reserved | zeros | discard | zeros | CRC | none |
+| 3 | `Y == 0` | shared clock reached Y | zeros | discard | zeros (`time` with operation 3) | CRC | none |
 | 4 | `Y-- != 0` | | zeros | pindirs | CRC | discard | pindirs |
 | 5 | `X != Y` | | zeros | PC | TX empty | PC | none |
 | 6 | pin / IRQ | | ISR | ISR | ISR | ISR | none |
 | 7 | `OSR` not empty | | OSR | discard | OSR | OSR | none |
 
 `mov` operations (`[4:3]`): 0 none, 1 invert (`~`), 2 bit reverse (`::`),
-3 reserved (none).
+3 none, except with source 3, which then reads the shared clock.

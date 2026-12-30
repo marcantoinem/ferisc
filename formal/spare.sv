@@ -14,7 +14,7 @@
 module spare_formal (
     input wire clk,
     input wire [166:0] cfg,
-    input wire [93:0] i_any,
+    input wire [125:0] i_any,
     input wire stop
 );
     wire [16:0] a_div_counter, b_div_counter;
@@ -40,9 +40,10 @@ module spare_formal (
     always @(posedge clk) stopped <= stopped || stop;
     wire off = stopped || stop;
     (* anyseq *) wire [93:0] other;
-    wire [93:0] i_main = off ? {1'b0, other[92:75], 1'b0, other[73:0]} : i_any;
+    // The shared clock goes on for both.
+    wire [125:0] i_main = off ? {i_any[125:94], 1'b0, other[92:75], 1'b0, other[73:0]} : i_any;
 
-    wire [133:0] o_a, o_b;
+    wire [134:0] o_a, o_b;
     (* keep *) \ferisc::sm::sm main (.clk_i(clk), .rst_i(1'b0), .cfg_i(cfg), .i_i(i_main), .output__(o_a));
     (* keep *) \ferisc::sm::sm spare (.clk_i(clk), .rst_i(1'b0), .cfg_i(cfg), .i_i(i_any), .output__(o_b));
 

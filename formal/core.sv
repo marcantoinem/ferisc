@@ -37,25 +37,25 @@ module core_formal (
 
     // ------------------------------------------------------------ probes
     wire [31:0] p0_clkdiv, p0_execctrl, p0_shiftctrl, p0_pinctrl, p0_codectrl, p0_crcpoly;
-    wire [133:0] p0_sm;
+    wire [134:0] p0_sm;
     wire [33:0] p0_tx, p0_rx;
     wire [32:0] p0_tx_push;
     wire [16:0] p0_exec;
     wire p0_rx_pop, p0_enable, p0_restart;
     wire [31:0] p1_clkdiv, p1_execctrl, p1_shiftctrl, p1_pinctrl, p1_codectrl, p1_crcpoly;
-    wire [133:0] p1_sm;
+    wire [134:0] p1_sm;
     wire [33:0] p1_tx, p1_rx;
     wire [32:0] p1_tx_push;
     wire [16:0] p1_exec;
     wire p1_rx_pop, p1_enable, p1_restart;
     wire [31:0] p2_clkdiv, p2_execctrl, p2_shiftctrl, p2_pinctrl, p2_codectrl, p2_crcpoly;
-    wire [133:0] p2_sm;
+    wire [134:0] p2_sm;
     wire [33:0] p2_tx, p2_rx;
     wire [32:0] p2_tx_push;
     wire [16:0] p2_exec;
     wire p2_rx_pop, p2_enable, p2_restart;
     wire [31:0] p3_clkdiv, p3_execctrl, p3_shiftctrl, p3_pinctrl, p3_codectrl, p3_crcpoly;
-    wire [133:0] p3_sm;
+    wire [134:0] p3_sm;
     wire [33:0] p3_tx, p3_rx;
     wire [32:0] p3_tx_push;
     wire [16:0] p3_exec;
@@ -66,7 +66,7 @@ module core_formal (
     wire [127:0] a_pinctrl = {p3_pinctrl, p2_pinctrl, p1_pinctrl, p0_pinctrl};
     wire [127:0] a_codectrl = {p3_codectrl, p2_codectrl, p1_codectrl, p0_codectrl};
     wire [127:0] a_crcpoly = {p3_crcpoly, p2_crcpoly, p1_crcpoly, p0_crcpoly};
-    wire [535:0] a_sm = {p3_sm, p2_sm, p1_sm, p0_sm};
+    wire [539:0] a_sm = {p3_sm, p2_sm, p1_sm, p0_sm};
     wire [135:0] a_tx = {p3_tx, p2_tx, p1_tx, p0_tx};
     wire [135:0] a_rx = {p3_rx, p2_rx, p1_rx, p0_rx};
     wire [131:0] a_tx_push = {p3_tx_push, p2_tx_push, p1_tx_push, p0_tx_push};
@@ -78,7 +78,7 @@ module core_formal (
     wire [7:0] c_irq, c_imem_page;
     wire [3:0] c_enable;
     wire [15:0] c_pad_out, c_pad_dir;
-    wire [31:0] c_fdebug, c_host_cfg, c_rd_data;
+    wire [31:0] c_time, c_fdebug, c_host_cfg, c_rd_data;
     wire c_read_empty, c_hold0, c_hold1, c_hold2, c_hold3;
     wire [1:0] c_link_turn, c_rd_sel;
     wire [15:0] c_q0, c_q1, c_q2, c_q3;
@@ -100,18 +100,18 @@ module core_formal (
     endfunction
 
     // Fields of the cut state machines and FIFOs.
-    function automatic [7:0] sm_pc(input [133:0] s); sm_pc = s[133:126]; endfunction
-    function automatic [15:0] sm_out_mask(input [133:0] s); sm_out_mask = s[117:102]; endfunction
-    function automatic [15:0] sm_out_val(input [133:0] s); sm_out_val = s[101:86]; endfunction
-    function automatic [15:0] sm_dir_mask(input [133:0] s); sm_dir_mask = s[85:70]; endfunction
-    function automatic [15:0] sm_dir_val(input [133:0] s); sm_dir_val = s[69:54]; endfunction
-    function automatic [7:0] sm_irq_set(input [133:0] s); sm_irq_set = s[19:12]; endfunction
-    function automatic [7:0] sm_irq_clr(input [133:0] s); sm_irq_clr = s[11:4]; endfunction
+    function automatic [7:0] sm_pc(input [134:0] s); sm_pc = s[133:126]; endfunction
+    function automatic [15:0] sm_out_mask(input [134:0] s); sm_out_mask = s[117:102]; endfunction
+    function automatic [15:0] sm_out_val(input [134:0] s); sm_out_val = s[101:86]; endfunction
+    function automatic [15:0] sm_dir_mask(input [134:0] s); sm_dir_mask = s[85:70]; endfunction
+    function automatic [15:0] sm_dir_val(input [134:0] s); sm_dir_val = s[69:54]; endfunction
+    function automatic [7:0] sm_irq_set(input [134:0] s); sm_irq_set = s[19:12]; endfunction
+    function automatic [7:0] sm_irq_clr(input [134:0] s); sm_irq_clr = s[11:4]; endfunction
     function automatic [31:0] f_head(input [33:0] f); f_head = f[33:2]; endfunction
 
     // Fields of slot k (no part-select of a part-select in Verilog).
-    `define SMB(k, b) a_sm[134*(k) + (b)]
-    `define SMF(k, lo, w) a_sm[134*(k) + (lo) +: (w)]
+    `define SMB(k, b) a_sm[135*(k) + (b)]
+    `define SMF(k, lo, w) a_sm[135*(k) + (lo) +: (w)]
     `define TXB(k, b) a_tx[34*(k) + (b)]
     `define RXB(k, b) a_rx[34*(k) + (b)]
     `define RXH(k) a_rx[34*(k) + 2 +: 32]
@@ -147,10 +147,11 @@ module core_formal (
             7'h22: rd_expect = {24'd0, c_irq};
             7'h24: rd_expect = {c_pad_dir, c_pad_out};
             7'h25: rd_expect = {16'd0, in_vec};
-            7'h26: rd_expect = 32'h4652000B;
+            7'h26: rd_expect = 32'h4652000C;
             7'h27: rd_expect = c_fdebug;
             7'h4C: rd_expect = {24'd0, c_imem_page};
             7'h4D: rd_expect = c_host_cfg;
+            7'h4E: rd_expect = c_time;
             default: ;
         endcase
         for (k = 0; k < 4; k = k + 1) begin
@@ -195,6 +196,7 @@ module core_formal (
         fdebug_set = 0;
         for (k = 0; k < 4; k = k + 1) begin
             fdebug_set[k] = h_done && c_read_empty && h_da == 7'h2C + k;
+            fdebug_set[4 + k] = `SMB(k, 134);
             fdebug_set[8 + k] = `SMB(k, 1);
             fdebug_set[16 + k] = w_at(7'h28 + k) && `TXB(k, 0);
             fdebug_set[24 + k] = `SMB(k, 0);
@@ -235,10 +237,10 @@ module core_formal (
                 assert((`REG(codectrl, k2) & ~32'h00003FFF) == 0);
             end
             assert((c_host_cfg & ~32'd1) == 0);
-            assert(c_fdebug[7:4] == 0 && c_fdebug[15:12] == 0 && c_fdebug[23:20] == 0 && c_fdebug[31:28] == 0);
+            assert(c_fdebug[15:12] == 0 && c_fdebug[23:20] == 0 && c_fdebug[31:28] == 0);
             // Reset values.
             if (after_reset) begin
-                assert(c_enable == 0 && c_irq == 0 && c_pad_out == 0 && c_pad_dir == 0 && c_fdebug == 0);
+                assert(c_enable == 0 && c_irq == 0 && c_pad_out == 0 && c_pad_dir == 0 && c_fdebug == 0 && c_time == 0);
                 assert(c_imem_page == 8'hF0 && c_host_cfg == 0 && a_hold == 4'hF);
                 for (k2 = 0; k2 < 4; k2 = k2 + 1) begin
                     assert(`REG(clkdiv, k2) == 0 && `REG(execctrl, k2) == 32'h1F00 && `REG(shiftctrl, k2) == 32'hC);
@@ -254,7 +256,7 @@ module core_formal (
     reg [7:0] e_irq, e_imem_page;
     reg [3:0] e_enable, e_hold, e_exec_valid;
     reg [15:0] e_pad_out, e_pad_dir;
-    reg [31:0] e_fdebug, e_host_cfg;
+    reg [31:0] e_time, e_fdebug, e_host_cfg;
     reg e_read_empty;
     reg [1:0] e_link_turn, e_rd_sel;
     reg [127:0] e_clkdiv, e_execctrl, e_shiftctrl, e_pinctrl, e_codectrl, e_crcpoly;
@@ -273,6 +275,7 @@ module core_formal (
         e_fdebug <= (c_fdebug & ~(w_at(7'h27) ? h_wd : 32'd0)) | fdebug_set;
         e_imem_page <= w_at(7'h4C) ? h_wd[7:0] : c_imem_page;
         e_host_cfg <= w_at(7'h4D) ? (h_wd & 32'd1) : c_host_cfg;
+        e_time <= c_time + 32'd1;
         e_read_empty <= h_load ? read_empty_next : c_read_empty;
         e_link_turn <= c_link_turn + 2'd1;
         e_hold <= use_mem;
@@ -304,6 +307,7 @@ module core_formal (
             assert(c_fdebug == e_fdebug);
             assert(c_imem_page == e_imem_page);
             assert(c_host_cfg == e_host_cfg);
+            assert(c_time == e_time);
             assert(c_read_empty == e_read_empty);
             assert(c_link_turn == e_link_turn);
             assert(a_hold == e_hold);

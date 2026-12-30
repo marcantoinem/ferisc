@@ -44,6 +44,7 @@ connect -set p0_enable dut.slot_0.enable
 connect -set p0_restart dut.slot_0.restart
 connect -set p0_exec dut.slot_0.exec_pending
 connect -set p0_cfg dut.slot_0.sm_0.cfg
+connect -set c_time dut.time
 connect -set p0_i dut.slot_0.sm_0.i
 connect -set p1_clkdiv dut.slot_1.clkdiv
 connect -set p1_execctrl dut.slot_1.execctrl

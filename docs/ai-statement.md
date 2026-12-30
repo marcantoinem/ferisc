@@ -55,7 +55,7 @@ from there with Claude, between 2 and 30 December 2026.
 | --- | --- | --- |
 | Architecture | proposed and wrote the extensions: line coder, SCK-clocked host port, latch FIFOs with parity banks, FIFO link, fractional divider, wait timeout | chose them, and their order (FIFO link, then 8 words everywhere, then the faster host port) |
 | Protocols | wrote the programs and their device models; wrote the held-out programs of both rounds after each draw | chose the protocol lists and asked for the held-out round |
-| Verification | wrote the tests, the sigrok harness, the timing contracts, the 17 proofs and their reference models, the mutation script, the lockstep and equivalence flows | asked for each layer and for the independent judges |
+| Verification | wrote the tests, the sigrok harness, the timing contracts, the 18 proofs and their reference models, the mutation script, the lockstep and equivalence flows | asked for each layer and for the independent judges |
 | Layout | ran and analysed the flows, proposed every setting and SDC constraint, measured each before keeping it | ran the server and runners; decided when a candidate was final |
 | Documentation | wrote `docs/`, the datasheet and this write-up | reviewed and edited them |
 

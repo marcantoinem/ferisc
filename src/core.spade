@@ -17,10 +17,11 @@ fn addr_padout() -> uint<7> { 36u7 }
 fn addr_padin() -> uint<7> { 37u7 }
 fn addr_id() -> uint<7> { 38u7 }
 fn addr_fdebug() -> uint<7> { 39u7 }
-fn id_value() -> uint<32> { 1179779083u32 } // 0x4652000B
+fn id_value() -> uint<32> { 1179779084u32 } // 0x4652000C
 fn addr_imem_page() -> uint<7> { 76u7 }
 fn reset_imem_page() -> uint<8> { 240u8 } // page 0, all state machines
 fn addr_host_cfg() -> uint<7> { 77u7 }
+fn addr_time() -> uint<7> { 78u7 }
 
 fn reset_execctrl() -> uint<32> { 7936u32 } // wrap_top = 31
 fn reset_shiftctrl() -> uint<32> { 12u32 } // both shift directions right
@@ -130,6 +131,7 @@ entity slot<#uint D, #uint AW>(
     hold: bool,
     in_vec: uint<16>,
     irq: uint<8>,
+    time: uint<32>,
     rd_addr: uint<7>,
 ) -> SlotOutputs {
     let n7: uint<7> = zext(n);
@@ -176,6 +178,7 @@ entity slot<#uint D, #uint AW>(
 
     let cfg = decode_config(clkdiv, execctrl, shiftctrl, pinctrl, codectrl, crcpoly);
     let sm_out = inst sm(clk, rst, cfg, SmInputs$(
+        time,
         enable,
         restart,
         fetched,
@@ -341,6 +344,9 @@ pub entity ferisc_core(
     reg(clk) rd_sel: uint<2> = if imem_rd_addr.is_some() { rd_sm } else { rd_sel };
     let imem_rd_data: uint<16> = match rd_sel { 0 => q0, 1 => q1, 2 => q2, _ => q3 };
 
+    // The shared clock: every system clock cycle since reset, modulo 2^32.
+    reg(clk) time: uint<32> reset(rst: 0u32) = time +. 1u32;
+
     let ctrl_write = wr_addr == Some(addr_ctrl());
     let restart: uint<4> = if ctrl_write { trunc(wr_data >> 4u32) } else { 0u4 };
     reg(clk) enable: uint<4> reset(rst: 0u4) =
@@ -371,16 +377,16 @@ pub entity ferisc_core(
     let bus = match write { Some((_, d)) => d, None => link_word };
     let s0 = inst slot::<8, 3>(clk, 8u4, rst, 0u2, wr_addr, bus, rx_pop(l0, popped == Some(44u7)),
         tx_link_take(s0, l0, l1, l2, l3),
-        bit4(enable, 0u32), bit4(restart, 0u32), q0, hold0, in_vec, irq, host.addr);
+        bit4(enable, 0u32), bit4(restart, 0u32), q0, hold0, in_vec, irq, time, host.addr);
     let s1 = inst slot::<8, 3>(clk, 8u4, rst, 1u2, wr_addr, bus, rx_pop(l1, popped == Some(45u7)),
         tx_link_take(s1, l0, l1, l2, l3),
-        bit4(enable, 1u32), bit4(restart, 1u32), q1, hold1, in_vec, irq, host.addr);
+        bit4(enable, 1u32), bit4(restart, 1u32), q1, hold1, in_vec, irq, time, host.addr);
     let s2 = inst slot::<8, 3>(clk, 8u4, rst, 2u2, wr_addr, bus, rx_pop(l2, popped == Some(46u7)),
         tx_link_take(s2, l0, l1, l2, l3),
-        bit4(enable, 2u32), bit4(restart, 2u32), q2, hold2, in_vec, irq, host.addr);
+        bit4(enable, 2u32), bit4(restart, 2u32), q2, hold2, in_vec, irq, time, host.addr);
     let s3 = inst slot::<8, 3>(clk, 8u4, rst, 3u2, wr_addr, bus, rx_pop(l3, popped == Some(47u7)),
         tx_link_take(s3, l0, l1, l2, l3),
-        bit4(enable, 3u32), bit4(restart, 3u32), q3, hold3, in_vec, irq, host.addr);
+        bit4(enable, 3u32), bit4(restart, 3u32), q3, hold3, in_vec, irq, time, host.addr);
 
     // IRQ flags: sets win over clears in the same cycle.
     let host_clr: uint<8> = if wr_addr == Some(addr_irq()) { trunc(wr_data) } else { 0u8 };
@@ -412,13 +418,14 @@ pub entity ferisc_core(
         || (a == 46u7 && s2.rx.empty) || (a == 47u7 && s3.rx.empty);
     reg(clk) read_empty: bool reset(rst: false) = if host.load { rx_empty_at_a } else { read_empty };
 
-    // FDEBUG: sticky FIFO events, write 1 to clear; events win over clears.
+    // FDEBUG: sticky FIFO events and late deadlines, write 1 to clear; events win over clears.
     let (under, read_at): (bool, uint<7>) = match host.read_done {
         Some(r) => (read_empty, r),
         None => (false, 0u7),
     };
     let fdebug_set =
-        bit_at(under && read_at == 44u7, 0u32) | bit_at(under && read_at == 45u7, 1u32)
+        bit_at(s0.sm.late, 4u32) | bit_at(s1.sm.late, 5u32) | bit_at(s2.sm.late, 6u32) | bit_at(s3.sm.late, 7u32)
+        | bit_at(under && read_at == 44u7, 0u32) | bit_at(under && read_at == 45u7, 1u32)
         | bit_at(under && read_at == 46u7, 2u32) | bit_at(under && read_at == 47u7, 3u32)
         | bit_at(s0.sm.rx_stall, 8u32) | bit_at(s1.sm.rx_stall, 9u32) | bit_at(s2.sm.rx_stall, 10u32) | bit_at(s3.sm.rx_stall, 11u32)
         | bit_at(wr_addr == Some(40u7) && s0.tx.full, 16u32) | bit_at(wr_addr == Some(41u7) && s1.tx.full, 17u32)
@@ -451,6 +458,8 @@ pub entity ferisc_core(
         zext(imem_page)
     } else if a == addr_host_cfg() {
         host_cfg
+    } else if a == addr_time() {
+        time
     } else {
         // Registers of the state machines; each slot answers for its own.
         s0.rd | s1.rd | s2.rd | s3.rd

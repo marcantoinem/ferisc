@@ -100,8 +100,8 @@ listed read 0 and ignore writes. Per-state-machine registers repeat for
 | `0x23` | `IRQ_FORCE` | W | Set IRQ flags |
 | `0x24` | `PADOUT` | R | GPIO outputs and directions as driven |
 | `0x25` | `PADIN` | R | GPIO inputs after the synchroniser |
-| `0x26` | `ID` | R | `0x4652000B` |
-| `0x27` | `FDEBUG` | RW1C | Sticky FIFO underflow/overflow/stall flags |
+| `0x26` | `ID` | R | `0x4652000C` |
+| `0x27` | `FDEBUG` | RW1C | Sticky FIFO underflow/overflow/stall and late flags |
 | `0x28 + n` | `TXF[n]` | W | Push a word to the TX FIFO of SM n |
 | `0x2C + n` | `RXF[n]` | R | Pop a word from the RX FIFO of SM n |
 | `0x30 + 4n` | `CLKDIV[n]` | RW | Clock divider |
@@ -113,6 +113,7 @@ listed read 0 and ignore writes. Per-state-machine registers repeat for
 | `0x48 + n` | `CODECTRL[n]` | RW | Line coder |
 | `0x4C` | `IMEM_PAGE` | RW | Program memory page and write mask |
 | `0x4D` | `HOST_CFG` | RW | Quad mode |
+| `0x4E` | `TIME` | R | The shared clock: system clock cycles since reset, modulo 2^32, when the read takes the word |
 | `0x50 + n` | `CRCPOLY[n]` | RW | CRC polynomial of the line coder |
 
 RW1C: write 1 to a bit to clear it. The Rust crate names every address in
@@ -162,6 +163,7 @@ bursts came too early or too late.
 | Bits | Set when |
 | --- | --- |
 | `[3:0]` | The host clocked out a read of an empty RX FIFO of SM n (the 0 it got is not data) |
+| `[7:4]` | A `wait 1 time` of SM n completed a step or more after its deadline ([isa.md](isa.md#wait-polarity-source-index)) |
 | `[11:8]` | SM n stalled on a full RX FIFO, or dropped a word (`push noblock`) |
 | `[19:16]` | The host wrote to a full TX FIFO of SM n (the word is lost) |
 | `[27:24]` | SM n stalled on an empty TX FIFO |
@@ -331,7 +333,7 @@ byte for byte. It loads the 6-word UART transmitter of
 
 | Step | Command byte | Words | Meaning |
 | --- | --- | --- | --- |
-| 1 | `0x26` (read `ID`) | one word read | Expect `0x4652000B` |
+| 1 | `0x26` (read `ID`) | one word read | Expect `0x4652000C` |
 | 2 | `0x80` (write `INSTR[0]`) | `0x80A0 0xE600 0xE027 0x6601 0x0043 0xE601` | The program, in one burst |
 | 3 | `0xB0` (write `CLKDIV[0]`) | `0x001B0040 0x00000500 0x0000000C 0x00003018` | `CLKDIV`, `EXECCTRL`, `SHIFTCTRL`, `PINCTRL` of SM0 |
 | 4 | `0xC4` (write `EXEC[0]`) | `0xE001` | `set pins, 1`: the idle level |

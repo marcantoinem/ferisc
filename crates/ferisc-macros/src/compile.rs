@@ -14,7 +14,7 @@ use syn::{
 };
 
 const REGISTERS: &[&str] = &[
-    "x", "y", "pins", "pindirs", "pc", "null", "crc", "status", "isr", "osr",
+    "x", "y", "pins", "pindirs", "pc", "null", "crc", "status", "time", "isr", "osr",
 ];
 
 pub fn is_register(ident: &Ident) -> bool {
@@ -207,7 +207,7 @@ const SET_DESTS: &[&str] = &["pins", "x", "y", "pindirs"];
 const OUT_DESTS: &[&str] = &["pins", "x", "y", "null", "pindirs", "pc", "isr"];
 const IN_SOURCES: &[&str] = &["pins", "x", "y", "null", "isr", "osr"];
 const MOV_DESTS: &[&str] = &["pins", "x", "y", "crc", "pc", "isr", "osr"];
-const MOV_SOURCES: &[&str] = &["pins", "x", "y", "null", "crc", "status", "isr", "osr"];
+const MOV_SOURCES: &[&str] = &["pins", "x", "y", "null", "crc", "status", "time", "isr", "osr"];
 
 /// Side-set, delay and `push`/`pull` options of one statement.
 #[derive(Default)]
@@ -489,6 +489,7 @@ pub const BUILTINS: &[&str] = &[
     "pin",
     "gpio",
     "irq",
+    "deadline",
     "dec",
     "jmp_pin",
     "osr_empty",
@@ -1299,9 +1300,10 @@ impl Compiler {
     }
 }
 
-/// `wait` argument: `pin(n)`, `gpio(n)` or `irq(n)`, optionally `!`-negated or compared to a level.
+/// `wait` argument: `pin(n)`, `gpio(n)` or `irq(n)`, optionally `!`-negated or compared to a level,
+/// or `deadline()`.
 fn wait_condition(expr: &Expr) -> syn::Result<(TokenStream, TokenStream, TokenStream)> {
-    let usage = "expected `pin(n)`, `gpio(n)` or `irq(n)`, alone, negated with `!`, or compared with `== level`";
+    let usage = "expected `pin(n)`, `gpio(n)` or `irq(n)`, alone, negated with `!`, or compared with `== level`, or `deadline()`";
     let source = |expr: &Expr| -> syn::Result<(TokenStream, TokenStream)> {
         let mut inner = expr;
         while let Expr::Paren(paren) = inner {
@@ -1327,6 +1329,9 @@ fn wait_condition(expr: &Expr) -> syn::Result<(TokenStream, TokenStream, TokenSt
         inner = &paren.expr;
     }
     match inner {
+        Expr::Call(call) if call_name(call).as_deref() == Some("deadline") && call.args.is_empty() => {
+            Ok((quote!(1u8), quote!(::ferisc::isa::WaitSource::Time), quote!(0u8)))
+        }
         Expr::Unary(unary) if matches!(unary.op, UnOp::Not(_)) => {
             let (source, index) = source(&unary.expr)?;
             Ok((quote!(0u8), source, index))

@@ -18,7 +18,7 @@
 module clkdiv_formal (
     input wire clk,
     input wire [166:0] cfg_any,
-    input wire [93:0] i_any
+    input wire [125:0] i_any
 );
     // One cycle of reset, then neither a restart nor a hold, and the same
     // divider all along (the other fields of the configuration and the
@@ -32,7 +32,7 @@ module clkdiv_formal (
     // SmInputs, first field in the top bits: enable, restart, fetched, hold.
     always @* assume(!i_any[92] && !i_any[75]);
 
-    wire [133:0] out;
+    wire [134:0] out;
     (* keep *) \ferisc::sm::sm dut (.clk_i(clk), .rst_i(rst), .cfg_i(cfg_any), .i_i(i_any), .output__(out));
 
     // Probes (`connect -set` in clkdiv.sby).

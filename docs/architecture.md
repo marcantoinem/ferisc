@@ -58,7 +58,8 @@ Each state machine has:
 | Pin groups | OUT, SET, SIDE, IN over 16 GPIOs | [Pins](#pins) |
 | Line coder | stuffing, NRZI, Manchester, CRC up to 32 bits, resync | [line-coder.md](line-coder.md) |
 
-Shared by all four: eight IRQ flags (also readable and writable by the
+Shared by all four: a 32-bit clock that counts system clock cycles (`mov
+y, time` stamps an event, `wait 1 time` acts at a set time), eight IRQ flags (also readable and writable by the
 host), the host port, and the pin merge.
 
 ## Clocks and reset
@@ -174,7 +175,8 @@ translates line by line. What differs:
 | Clock divider | 16.8 fractional | 16.8 fractional |
 | Pins | 30 GPIOs, one bidirectional vector | 16 GPIOs, separate input and output vectors (the Tiny Tapeout pads) |
 | Side-set | optional per instruction (enable bit) | every instruction of a program with side-set |
-| `wait` | GPIO, pin, IRQ | GPIO, pin, IRQ, and an optional timeout counted in X (`wait_timeout`) |
+| Shared clock | none | 32 bits: timestamps, deadlines, late flags |
+| `wait` | GPIO, pin, IRQ | GPIO, pin, IRQ, the shared clock, and an optional timeout counted in X (`wait_timeout`) |
 | `jmp pin` | a pin | a pin, or an IRQ flag that a taken jump clears (`jmp_irq`) |
 | `irq` | set, clear, wait for clear, relative index | set and clear |
 | `mov` status | FIFO level, configurable | TX FIFO empty |

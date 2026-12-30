@@ -29,25 +29,26 @@ module slot_formal (
     // ------------------------------------------------------------ probes
     wire [31:0] p0_clkdiv, p0_execctrl, p0_shiftctrl, p0_pinctrl, p0_codectrl, p0_crcpoly;
     wire [166:0] p0_cfg;
-    wire [93:0] p0_i;
+    wire [31:0] c_time;
+    wire [125:0] p0_i;
     wire [33:0] p0_tx, p0_rx;
     wire [16:0] p0_exec;
     wire p0_enable, p0_restart;
     wire [31:0] p1_clkdiv, p1_execctrl, p1_shiftctrl, p1_pinctrl, p1_codectrl, p1_crcpoly;
     wire [166:0] p1_cfg;
-    wire [93:0] p1_i;
+    wire [125:0] p1_i;
     wire [33:0] p1_tx, p1_rx;
     wire [16:0] p1_exec;
     wire p1_enable, p1_restart;
     wire [31:0] p2_clkdiv, p2_execctrl, p2_shiftctrl, p2_pinctrl, p2_codectrl, p2_crcpoly;
     wire [166:0] p2_cfg;
-    wire [93:0] p2_i;
+    wire [125:0] p2_i;
     wire [33:0] p2_tx, p2_rx;
     wire [16:0] p2_exec;
     wire p2_enable, p2_restart;
     wire [31:0] p3_clkdiv, p3_execctrl, p3_shiftctrl, p3_pinctrl, p3_codectrl, p3_crcpoly;
     wire [166:0] p3_cfg;
-    wire [93:0] p3_i;
+    wire [125:0] p3_i;
     wire [33:0] p3_tx, p3_rx;
     wire [16:0] p3_exec;
     wire p3_enable, p3_restart;
@@ -108,9 +109,9 @@ module slot_formal (
         };
     endfunction
     // SmInputs (packed as the design packs it).
-    function automatic [93:0] inputs_of(input enable, input restart, input [15:0] fetched,
+    function automatic [125:0] inputs_of(input enable, input restart, input [15:0] fetched,
             input hold, input [16:0] exec, input [7:0] irq, input [33:0] tx, input [33:0] rx);
-        inputs_of = {enable, restart, fetched, hold, exec, in_vec, irq,
+        inputs_of = {c_time, enable, restart, fetched, hold, exec, in_vec, irq,
                      tx[33:2], tx[1], rx[0]};
     endfunction
 

@@ -59,12 +59,12 @@ module imem_formal (
     wire [67:0] c_host;
     wire [7:0] c_imem_page;
     wire [31:0] c_rd_data;
-    wire [133:0] p0_sm, p1_sm, p2_sm, p3_sm;
+    wire [134:0] p0_sm, p1_sm, p2_sm, p3_sm;
     wire [15:0] c_q0, c_q1, c_q2, c_q3;
     wire c_hold0, c_hold1, c_hold2, c_hold3;
     wire [7:0] m0_watch, m1_watch, m2_watch, m3_watch;
     wire [15:0] m0_word, m1_word, m2_word, m3_word;
-    wire [535:0] a_sm = {p3_sm, p2_sm, p1_sm, p0_sm};
+    wire [539:0] a_sm = {p3_sm, p2_sm, p1_sm, p0_sm};
     wire [63:0] a_q = {c_q3, c_q2, c_q1, c_q0};
     wire [3:0] a_hold = {c_hold3, c_hold2, c_hold1, c_hold0};
     wire [31:0] a_watch = {m3_watch, m2_watch, m1_watch, m0_watch};
@@ -119,7 +119,7 @@ module imem_formal (
                 t_word[16*k +: 16] <= h_wd[15:0];
             end
             fetch_was[k] <= !init && !used[k] && t_valid[k]
-                && a_sm[134*k + 118 +: 8] == a_watch[8*k +: 8];
+                && a_sm[135*k + 118 +: 8] == a_watch[8*k +: 8];
             used_was[k] <= !init && used[k];
             if (!init && host_rd && rd_sm == k && t_valid[k] && rd_at == a_watch[8*k +: 8])
                 rd_was <= 1;

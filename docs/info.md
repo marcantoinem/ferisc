@@ -189,8 +189,8 @@ then, and a word that was fetched but never clocked stays in its FIFO.
 | 0x23 | `IRQ_FORCE` | W | Write 1 to set IRQ flags |
 | 0x24 | `PADOUT` | R | `[15:0]` GPIO outputs, `[31:16]` directions |
 | 0x25 | `PADIN` | R | `[15:0]` GPIO inputs |
-| 0x26 | `ID` | R | `0x4652000B` |
-| 0x27 | `FDEBUG` | RW | Sticky, write 1 to clear: `[3:0]` host read an empty RX FIFO, `[11:8]` SM stalled on a full RX FIFO or dropped a word, `[19:16]` host wrote a full TX FIFO, `[27:24]` SM stalled on an empty TX FIFO |
+| 0x26 | `ID` | R | `0x4652000C` |
+| 0x27 | `FDEBUG` | RW | Sticky, write 1 to clear: `[3:0]` host read an empty RX FIFO, `[7:4]` a `wait 1 time` of the SM completed a step or more after its deadline, `[11:8]` SM stalled on a full RX FIFO or dropped a word, `[19:16]` host wrote a full TX FIFO, `[27:24]` SM stalled on an empty TX FIFO |
 | 0x28 + n | `TXF[n]` | W | Push to the TX FIFO of SM n |
 | 0x2C + n | `RXF[n]` | R | Pop from the RX FIFO of SM n (0 when empty) |
 | 0x30 + 4n | `CLKDIV[n]` | RW | `[15:0]` clock divider (whole cycles - 1), `[23:16]` fraction in 1/256 cycle: one step every `[15:0] + 1 + [23:16] / 256` cycles on average |
@@ -202,6 +202,7 @@ then, and a word that was fetched but never clocked stays in its FIFO.
 | 0x48 + n | `CODECTRL[n]` | RW | `[0]` tx_code, `[1]` rx_code, `[2]` nrzi, `[3]` stuff_ones, `[6:4]` stuff_len, `[7]` resync, `[12:8]` bit_steps, `[13]` manchester |
 | 0x4C | `IMEM_PAGE` | RW | `[2:0]` page seen at `INSTR`, `[7:4]` memories that `INSTR` writes. Reset `0xF0` |
 | 0x4D | `HOST_CFG` | RW | `[0]` quad mode |
+| 0x4E | `TIME` | R | Shared clock: system clock cycles since reset, modulo 2^32 |
 | 0x50 + n | `CRCPOLY[n]` | RW | Polynomial of the CRC, of any width up to 32 bits, top-aligned, without its leading term: `0x80050000` for CRC-16 `0x8005`. Reset `0x04C11DB7` (CRC-32 of IEEE 802.3) |
 
 After reset every state machine is disabled with `CLKDIV = 0`,
@@ -217,7 +218,7 @@ After reset every state machine is disabled with `CLKDIV = 0`,
    `host/` in the repository has a MicroPython driver; its `demo.main()`
    does the steps below and a UART loopback.
 3. Read `ID`: send `0x26` and a dummy byte, then clock 32 bits. MISO
-   returns `0x4652000B`.
+   returns `0x4652000C`.
 4. Load a 115,200 baud UART transmitter on SM0, with TX on GPIO 8
    (`uo[0]`):
    - write `0x80`, then the 6 instructions `0x80A0 0xE600 0xE027 0x6601

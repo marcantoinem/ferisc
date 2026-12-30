@@ -30,6 +30,8 @@ pub mod reg {
     /// FIFO, `[11:8]` RX stall or drop, `[19:16]` host write to a full TX
     /// FIFO, `[27:24]` TX stall.
     pub const FDEBUG: u8 = 0x27;
+    /// The shared clock.
+    pub const TIME: u8 = 0x4E;
     pub const fn txf(sm: u8) -> u8 {
         0x28 + sm
     }
@@ -66,7 +68,7 @@ pub mod reg {
     pub const HOST_CFG: u8 = 0x4D;
 }
 
-pub const ID_VALUE: u32 = 0x4652_000B;
+pub const ID_VALUE: u32 = 0x4652_000C;
 
 /// System clock of the chip on the Tiny Tapeout board.
 pub const CLOCK_HZ: u64 = 60_000_000;

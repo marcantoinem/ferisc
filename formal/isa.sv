@@ -22,7 +22,7 @@
 module isa_formal (
     input wire clk,
     input wire [166:0] cfg,
-    input wire [93:0] i_any
+    input wire [125:0] i_any
 );
     reg init = 1'b1;
     always @(posedge clk) init <= 1'b0;
@@ -62,6 +62,7 @@ module isa_formal (
     wire [31:0] i_tx_head = i_any[33:2];
     wire i_tx_empty = i_any[1];
     wire i_rx_full = i_any[0];
+    wire [31:0] i_time = i_any[125:94];
 
     // Thresholds 1 to 32; any clock divider, any hold. The line coder may
     // be on, but the line operations it takes over (`out pins` with
@@ -77,7 +78,7 @@ module isa_formal (
     end
 
     // ------------------------------------------------------------ the design
-    wire [133:0] out;
+    wire [134:0] out;
     (* keep *) \ferisc::sm::sm dut (.clk_i(clk), .rst_i(init), .cfg_i(cfg), .i_i(i_any), .output__(out));
     wire [7:0] o_pc = out[133:126];
     wire [7:0] o_fetch_addr = out[125:118];
@@ -93,6 +94,7 @@ module isa_formal (
     wire o_forced_done = out[3];
     wire o_rx_stall = out[1];
     wire o_tx_stall = out[0];
+    wire o_late = out[134];
 
     // Registers of the design (`connect -set` in isa.sby).
     wire [31:0] p_x, p_y, p_isr, p_osr, p_crc;
@@ -164,7 +166,8 @@ module isa_formal (
         2'd0: wait_cond = i_in_vec[lo5[3:0]] == instr[7];
         2'd1: wait_cond = i_in_vec[(c_in_base + lo5[3:0]) & 4'hF] == instr[7];
         2'd2: wait_cond = i_irq[lo5[2:0]] == instr[7];
-        default: wait_cond = 0;
+        // the shared clock against the deadline in Y, modulo 2^32
+        default: wait_cond = ($signed(i_time - p_y) >= 0) == instr[7];
     endcase
     wire wait_gives_up = c_wait_timeout && p_x == 0;
 
@@ -212,7 +215,7 @@ module isa_formal (
         3'd5: mov_src = i_tx_empty ? 32'hFFFF_FFFF : 32'd0;
         3'd6: mov_src = p_isr;
         3'd7: mov_src = p_osr;
-        default: mov_src = 0;
+        default: mov_src = instr[4:3] == 2'd3 ? i_time : 32'd0;
     endcase
     wire [31:0] mov_val = instr[4:3] == 2'd1 ? ~mov_src : instr[4:3] == 2'd2 ? rev32(mov_src) : mov_src;
 
@@ -335,6 +338,11 @@ module isa_formal (
         // empty TX FIFO.
         assert(o_rx_stall == (issue && ((op == 3'd2 && in_stall) || (op == 3'd4 && !is_pull && push_go && i_rx_full))));
         assert(o_tx_stall == (issue && ((op == 3'd3 && out_stall) || (op == 3'd4 && is_pull && pull_go && instr[5] && i_tx_empty))));
+        // FDEBUG: a wait for the clock that completes a step or more after
+        // its deadline (a step takes clkdiv + 1 cycles, or one more with a
+        // fraction).
+        assert(o_late == (issue && op == 3'd1 && instr[7:5] == 3'b111 && $signed(i_time - p_y) >= 0
+                          && (i_time - p_y) >= cfg[166:151] + 32'd1 + (cfg[150:143] != 0)));
     end
 
     // The expected registers after this step, compared at the next cycle.
@@ -384,5 +392,7 @@ module isa_formal (
         cover(!init && complete && op == 3'd2 && in_push);
         cover(!init && issue && op == 3'd1 && c_wait_timeout && !wait_cond && p_x == 1);
         cover(!init && complete && op == 3'd0 && arg == 3'd6 && c_jmp_irq && jmp_taken);
+        cover(!init && complete && op == 3'd1 && instr[7:5] == 3'b111 && i_time == p_y);
+        cover(!init && o_late);
     end
 endmodule

@@ -218,7 +218,7 @@ does not refuse a program (the RTL is frozen). Details in
 
 ## Formal proofs
 
-`make formal` runs seventeen SymbiYosys proofs on the generated
+`make formal` runs eighteen SymbiYosys proofs on the generated
 `src/ferisc.sv`, the same Verilog that is hardened, against reference models
 written separately in `formal/` (about four minutes, with no warning left in
 the logs). Together they cover every block of the chip, each against the

@@ -25,8 +25,7 @@ connect -set p_crc dut.crc
 connect -set p_delay dut.delay
 connect -set p_pace dut.pace
 connect -set p_run dut.run
-# Spade names the `level` register level_n1 (a binding of the same name).
-connect -set p_level dut.level_n1
+connect -set p_level dut.level
 connect -set p_half dut.half
 connect -set p_complete dut.complete
 connect -set p_div_counter dut.div_counter

@@ -31,7 +31,7 @@ transmitter to a receiver over `uio[0]` (the pad reads back what the chip
 drives), and sends it once more on `uo[0]` at 115,200 baud:
 
 ```text
-ferisc found, ID 0x4652000B
+ferisc found, ID 0x4652000C
 SPI link: 0 wrong bits
 UART loopback on uio[0]: sent b'ferisc', received b'ferisc'
 UART with a spare copy, one stopped in the middle: whole

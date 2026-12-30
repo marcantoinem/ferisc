@@ -27,7 +27,7 @@ proc
 # would be optimised away.
 setattr -set keep 1 w:tx_push w:rx_pop w:restart w:enable w:exec_pending w:sm_out w:tx w:rx
 setattr -set keep 1 w:clkdiv w:execctrl w:shiftctrl w:pinctrl w:codectrl w:crcpoly
-setattr -set keep 1 w:host w:irq w:pad_out w:pad_dir w:fdebug w:read_empty w:imem_page w:host_cfg
+setattr -set keep 1 w:host w:irq w:pad_out w:pad_dir w:fdebug w:time w:read_empty w:imem_page w:host_cfg
 setattr -set keep 1 w:link_turn w:rd_data w:rd_sel w:hold0 w:hold1 w:hold2 w:hold3 w:q0 w:q1 w:q2 w:q3
 setattr -set keep 1 core_formal/w:p?_* core_formal/w:c_*
 cutpoint t:\ferisc::sm::sm t:\ferisc::fifo::fifo_held* t:\ferisc::host::host_spi t:\ferisc::ram::imem
@@ -96,6 +96,7 @@ connect -set c_enable dut.enable
 connect -set c_pad_out dut.pad_out
 connect -set c_pad_dir dut.pad_dir
 connect -set c_fdebug dut.fdebug
+connect -set c_time dut.time
 connect -set c_read_empty dut.read_empty
 connect -set c_imem_page dut.imem_page
 connect -set c_host_cfg dut.host_cfg

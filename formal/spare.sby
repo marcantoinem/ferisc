@@ -19,7 +19,6 @@ logger -nowarn "Wire spare_formal..[ab]_[a-z_]+( .[0-9]+.)? is used but has no d
 prep -top spare_formal
 flatten
 cd spare_formal
-# Spade names the `level` register level_n1 (a binding of the same name).
 connect -set a_div_counter main.div_counter
 connect -set a_div_frac main.div_frac
 connect -set a_pc main.pc
@@ -32,7 +31,7 @@ connect -set a_isr_count main.isr_count
 connect -set a_delay main.delay
 connect -set a_crc main.crc
 connect -set a_run main.run
-connect -set a_level main.level_n1
+connect -set a_level main.level
 connect -set a_pace main.pace
 connect -set a_half main.half
 connect -set a_last main.last
@@ -48,7 +47,7 @@ connect -set b_isr_count spare.isr_count
 connect -set b_delay spare.delay
 connect -set b_crc spare.crc
 connect -set b_run spare.run
-connect -set b_level spare.level_n1
+connect -set b_level spare.level
 connect -set b_pace spare.pace
 connect -set b_half spare.half
 connect -set b_last spare.last

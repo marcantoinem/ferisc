@@ -428,7 +428,7 @@ fn parse_op(body: &str, here: usize, labels: &HashMap<String, u8>) -> Result<Op,
             }
         }
         "wait" => {
-            // wait <polarity> <gpio|pin|irq> <index>
+            // wait <polarity> <gpio|pin|irq> <index>, or wait 1 time 0
             let words: Vec<&str> = rest.split_whitespace().collect();
             let [polarity, source, index] = words.as_slice() else {
                 return Err("wait takes polarity, source and index".into());
@@ -549,6 +549,8 @@ mod tests {
         assert_eq!(one("jmp 3"), 0x0003);
         assert_eq!(one("jmp x-- 5"), 0b000_00000_010_00101);
         assert_eq!(one("wait 1 pin 2"), 0b001_00000_1_01_00010);
+        assert_eq!(one("wait 1 time 0"), 0b001_00000_1_11_00000);
+        assert_eq!(one("mov y, time"), 0b101_00000_010_11_011);
         assert_eq!(one("in pins, 8"), 0b010_00000_000_01000);
         assert_eq!(one("out x, 32"), 0b011_00000_001_00000);
         assert_eq!(one("pull"), 0b100_00000_1010_0000);

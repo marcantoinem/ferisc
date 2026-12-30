@@ -65,6 +65,8 @@ codes!(
         Gpio = 0 => "gpio",
         Pin = 1 => "pin",
         Irq = 2 => "irq",
+        // The shared clock has reached the deadline in Y.
+        Time = 3 => "time",
     }
 );
 
@@ -126,6 +128,9 @@ codes!(
         Status = 5 => "status",
         Isr = 6 => "isr",
         Osr = 7 => "osr",
+        // The shared clock: source 3 with operation 3, so it takes no
+        // other operation.
+        Time = 27 => "time",
     }
 );
 
@@ -213,7 +218,14 @@ impl Op {
                 source,
                 index,
             } => {
-                let limit = if source == WaitSource::Irq { 7 } else { 15 };
+                let limit = match source {
+                    WaitSource::Irq => 7,
+                    WaitSource::Time => 0,
+                    _ => 15,
+                };
+                if source == WaitSource::Time && !polarity {
+                    return Err("a wait for the clock waits for the deadline to be reached (polarity 1)".into());
+                }
                 (
                     1,
                     u16::from(polarity) << 7 | source.code() << 5 | max(index, limit, "index")?,
@@ -224,6 +236,9 @@ impl Op {
             Op::Push { if_full, block } => (4, u16::from(if_full) << 6 | u16::from(block) << 5),
             Op::Pull { if_empty, block } => {
                 (4, 1 << 7 | u16::from(if_empty) << 6 | u16::from(block) << 5)
+            }
+            Op::Mov { op, source: MovSource::Time, .. } if op != MovOp::None => {
+                return Err("the clock takes no `mov` operation".into());
             }
             Op::Mov { dest, op, source } => (5, dest.code() << 5 | op.code() << 3 | source.code()),
             Op::Irq { clear, index } => (6, u16::from(clear) << 6 | max(index, 7, "irq index")?),
@@ -245,6 +260,9 @@ impl Op {
             },
             1 => {
                 let source = WaitSource::from_code(high & 3)?;
+                if source == WaitSource::Time && (low != 0 || args >> 7 == 0) {
+                    return None;
+                }
                 Op::Wait {
                     polarity: args >> 7 == 1,
                     source,
@@ -266,6 +284,11 @@ impl Op {
             4 => Op::Pull {
                 if_empty: args >> 6 & 1 == 1,
                 block: args >> 5 & 1 == 1,
+            },
+            5 if args & 31 == MovSource::Time.code() => Op::Mov {
+                dest: MovDest::from_code(high)?,
+                op: MovOp::None,
+                source: MovSource::Time,
             },
             5 => Op::Mov {
                 dest: MovDest::from_code(high)?,

@@ -107,6 +107,7 @@ To write the body, think in terms of the state machine's registers:
 | [`null`](crate::builtins::null) | zero / nowhere | | `isr = null`, `shift_in(null, n)`, `shift_out(null, n)` |
 | [`crc`](crate::builtins::crc) | line coder CRC | `crc = null` (seed), coded bits | `osr = crc`, `x = crc` |
 | [`status`](crate::builtins::status) | all ones while the TX FIFO is empty | | `y = status` |
+| [`time`](crate::builtins::time) | the clock shared by the four state machines, in system clock cycles | | `isr = time` (a timestamp), `y = time` (a base for a deadline) |
 
 Data flows one way: host → TX FIFO → `OSR` → pins (or `X`, `Y`, ...), and
 pins → `ISR` → RX FIFO → host. Every instruction takes one step, plus its
@@ -118,7 +119,7 @@ examples of all of the above.
 
 ## Instructions
 
-`x`, `y`, `pins`, `pindirs`, `pc`, `isr`, `osr`, `null`, `crc` and `status` are the
+`x`, `y`, `pins`, `pindirs`, `pc`, `isr`, `osr`, `null`, `crc`, `status` and `time` are the
 registers. They cannot be used as names for anything else.
 
 | Rust | Instruction | Reads | Writes |
@@ -135,6 +136,7 @@ registers. They cannot be used as names for anything else.
 | `pull().noblock();` `push().noblock();` | do not stall | | |
 | `wait(pin(0) == 0);` | `wait 0 pin 0`; also `gpio(n)` and `irq(n)` | IN pin, GPIO, IRQ flag | clears a waited IRQ flag |
 | `wait(irq(1));` `wait(!pin(2));` | wait for 1, wait for 0 | | |
+| `wait(deadline());` | `wait 1 time 0` | the shared clock and `Y` | the late flag `FDEBUG[4 + sm]` if it completes a step or more after `Y` |
 | `irq_set(4);` `irq_clear(4);` | `irq 4`, `irq clear 4` | | IRQ flag |
 | `nop();` | `mov y, y` | | |
 | `place(32);` | no instruction: the next one goes at address 32 (see "Placing code") | | |

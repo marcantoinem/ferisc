@@ -61,6 +61,8 @@ pub struct SmConfig {
 }
 
 pub struct SmInputs {
+    // System clock cycles since reset, shared by the four state machines.
+    time: uint<32>,
     enable: bool,
     restart: bool,
     // Instruction stored at the current PC.
@@ -78,6 +80,8 @@ pub struct SmInputs {
 }
 
 pub struct SmOutputs {
+    // A `wait 1 time` completed a step or more after its deadline.
+    late: bool,
     pc: uint<8>,
     // Address of the instruction for the next cycle.
     fetch_addr: uint<8>,
@@ -225,16 +229,23 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     let wait_index4: uint<4> = trunc(lo5);
     let wait_index3: uint<3> = trunc(lo5);
     let wait_src: uint<2> = trunc(instr >> 5u16);
+    // `wait 1 time`: until the shared clock reaches the deadline in Y. The
+    // difference is signed, so a deadline is ahead for up to 2^31 cycles and
+    // the clock may wrap. It comes from the registers alone.
+    let since_deadline = i.time -. y;
+    let time_reached = (since_deadline >> 31u32) == 0u32;
     let wait_level = match wait_src {
-        0 => Some(bit16(i.in_vec, wait_index4)),
-        1 => Some(bit16(rotr16(i.in_vec, cfg.in_base), wait_index4)),
-        2 => Some(bit8(i.irq, wait_index3)),
-        _ => None,
+        0 => bit16(i.in_vec, wait_index4),
+        1 => bit16(rotr16(i.in_vec, cfg.in_base), wait_index4),
+        2 => bit8(i.irq, wait_index3),
+        _ => time_reached,
     };
-    let wait_ok = match wait_level {
-        Some(level) => level == bit7,
-        None => false,
-    };
+    let wait_ok = wait_level == bit7;
+    // The wait completes a whole step or more after the deadline (with
+    // CLKDIV 0: in any cycle but the deadline's own), whatever the cause.
+    let step_slack: uint<17> = zext(cfg.clkdiv) + (if cfg.clkfrac == 0u8 { 0u16 } else { 1u16 });
+    let late = issue && op == 1u3 && wait_src == 3u2 && bit7
+        && time_reached && since_deadline > zext(step_slack);
     // With `wait_timeout`, X bounds the wait: each step without the
     // condition counts X down, and the wait ends without it once X is 0, so
     // `jmp !x` after it tells a timeout. The test of X comes from the
@@ -302,6 +313,8 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
     let crc_view: uint<32> = if cfg.out_right { reverse32(crc) } else { crc };
     let mov_src_sel: uint<3> = trunc(instr);
     let mov_op: uint<2> = trunc(instr >> 3u16);
+    // Operation 3 with source 3 (`null`) reads the shared clock.
+    let mov_null = if mov_op == 3u2 { i.time } else { 0u32 };
     let mov_raw = match mov_src_sel {
         0 => in_pins,
         1 => x,
@@ -310,7 +323,7 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
         5 => status,
         6 => isr,
         7 => osr,
-        _ => 0u32,
+        _ => mov_null,
     };
     let mov_val = match mov_op {
         1 => ~mov_raw,
@@ -580,6 +593,7 @@ pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
         };
 
     SmOutputs$(
+        late,
         pc,
         fetch_addr,
         out_mask,

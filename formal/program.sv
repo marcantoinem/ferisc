@@ -24,7 +24,7 @@
 module program_formal (
     input wire clk,
     input wire [166:0] cfg,
-    input wire [93:0] i_any
+    input wire [125:0] i_any
 );
 `include "program.vh"
     // A reset of two cycles, as the chip gets (the proofs assume at least
@@ -50,7 +50,7 @@ module program_formal (
     wire i_hold = i_any[75];
     wire i_forced = i_any[74];
 
-    wire [133:0] out;
+    wire [134:0] out;
     (* keep *) \ferisc::sm::sm dut (.clk_i(clk), .rst_i(init), .cfg_i(cfg), .i_i(i_any), .output__(out));
     wire [7:0] o_pc = out[133:126];
     wire [7:0] o_fetch_addr = out[125:118];

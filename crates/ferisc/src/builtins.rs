@@ -17,7 +17,7 @@
 //! | [`shift_in(source, n)`](shift_in) | `source` | `ISR`, `isr_count`, RX FIFO with autopush |
 //! | [`pull()`](pull) | TX FIFO (or `X` without block) | `OSR`, `osr_count` |
 //! | [`push()`](push) | `ISR` | RX FIFO, `ISR`, `isr_count` |
-//! | [`wait(..)`](wait) | IN pins, a GPIO or an IRQ flag | clears the IRQ flag it waited for |
+//! | [`wait(..)`](wait) | IN pins, a GPIO, an IRQ flag or the shared clock and `Y` | clears the IRQ flag it waited for |
 //! | [`irq_set(n)`](irq_set), [`irq_clear(n)`](irq_clear) | | IRQ flag `n` |
 //! | [`nop()`](nop) | | |
 //! | [`dec(x)`](dec) | `X` or `Y` | `X` or `Y` (decremented) |
@@ -289,7 +289,7 @@ pub fn place(address: impl Value) -> Step {
 /// | [`crc`] | the line coder's CRC register |
 ///
 /// Sources: [`x`], [`y`], [`isr`], [`osr`], [`pins`] (IN pins), [`null`]
-/// (zero), [`crc`], [`status`]. An assignment of a build-time value, `x = 7`,
+/// (zero), [`crc`], [`status`], [`time`]. An assignment of a build-time value, `x = 7`,
 /// is a `set` instead, and only `x` and `y` take one.
 ///
 /// This item is only documentation: write the assignment.
@@ -318,6 +318,20 @@ pub fn gpio(index: impl Value) -> WaitOn {
 /// IRQ flag `flag` (0 to 7). For [`wait`]: `wait(irq(2))` waits for the flag
 /// and clears it. To set or clear a flag, see [`irq_set`] and [`irq_clear`].
 pub fn irq(flag: impl Value) -> WaitOn {
+    unreachable!("{OUTSIDE}")
+}
+
+/// The shared clock has reached the deadline in [`y`]. For [`wait`]:
+/// `wait(deadline())`, without `!` or a level.
+///
+/// With `CLKDIV` 0 the wait completes in the very cycle where [`time`]
+/// equals `Y` (with a divider, on the first step from then on). A deadline
+/// can be up to 2^31 cycles ahead (35 s at 60 MHz). If the wait
+/// completes a step or more after it, for any reason (the program came late,
+/// the host stopped the state machine or used its memory), the late flag of
+/// the state machine is set, `FDEBUG[4 + sm]`. The option
+/// [`wait_timeout`](options::wait_timeout) applies to this wait too.
+pub fn deadline() -> WaitOn {
     unreachable!("{OUTSIDE}")
 }
 
@@ -403,6 +417,11 @@ pub const crc: Register = Register(());
 /// Status, as a `mov` source: all ones while the TX FIFO is empty, zero
 /// otherwise. `y = status; if y == 0 { .. }` tests for queued data.
 pub const status: Register = Register(());
+
+/// The clock shared by the four state machines, as a `mov` source: system
+/// clock cycles since reset, modulo 2^32, whatever `CLKDIV`. `isr = time`
+/// stamps an event; `y = time` is a base for a deadline. No `!` or `reverse`.
+pub const time: Register = Register(());
 
 /// The options of `#[program(...)]`, or statements at the start of
 /// `code!`. They set [`Program::side_count`](crate::Program::side_count)

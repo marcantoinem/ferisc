@@ -19,7 +19,7 @@ from machine import Pin
 
 PROJECT = "tt_um_marcantoinem_ferisc"
 CLOCK_HZ = 60_000_000
-ID_VALUE = 0x4652000B
+ID_VALUE = 0x4652000C
 FIFO_DEPTH = 8
 
 # Registers. Those of state machine n are at + n, or at + 4 * n for CLKDIV

@@ -26,7 +26,7 @@
 module coder_formal (
     input wire clk,
     input wire [166:0] cfg,
-    input wire [93:0] i_any
+    input wire [125:0] i_any
 );
     reg init = 1'b1;
     always @(posedge clk) init <= 1'b0;
@@ -69,7 +69,7 @@ module coder_formal (
         assume(c_pull_thresh >= 1 && c_pull_thresh <= 32);
     end
 
-    wire [133:0] out;
+    wire [134:0] out;
     (* keep *) \ferisc::sm::sm dut (.clk_i(clk), .rst_i(init), .cfg_i(cfg), .i_i(i_any), .output__(out));
     wire [15:0] o_out_mask = out[117:102];
     wire [15:0] o_out_val = out[101:86];

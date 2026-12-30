@@ -13,12 +13,12 @@
 `endif
 
 
-module \std::cdc::sync2[2185]  (
+module \std::cdc::sync2[2192]  (
         input clk_i,
         input input_i,
         output output__
     );
-    `COCOTB_CODE( std::cdc::sync2[2185] )
+    `COCOTB_CODE( std::cdc::sync2[2192] )
     logic \clk ;
     assign \clk  = clk_i;
     logic \input ;
@@ -51,7 +51,7 @@ module \std::cdc::sync2_bool  (
     logic _e_542;
     (* src = "<compiler dir>/stdlib/cdc.spade:31,14" *)
     
-    \std::cdc::sync2[2185]  \sync2_0 (.clk_i(\clk ), .input_i(\input ), .output__(_e_542));
+    \std::cdc::sync2[2192]  \sync2_0 (.clk_i(\clk ), .input_i(\input ), .output__(_e_542));
     assign output__ = _e_542;
 endmodule
 
@@ -85,29 +85,29 @@ module \std::io::rising_edge  (
     (* src = "<compiler dir>/stdlib/io.spade:12,14" *)
     reg \old_value ;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_8704;
+    logic _e_8836;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_8703;
+    logic _e_8835;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
     logic _e_1068;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_8712;
+    logic _e_8844;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_8713;
+    logic _e_8845;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_8711;
+    logic _e_8843;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_1066;
     always @(posedge \clk ) begin
         \old_value  <= \value ;
     end
-    assign _e_8704 = {\old_value };
-    assign _e_8703 = ~_e_8704;
-    assign _e_1068 = _e_8703;
-    assign _e_8712 = {\value };
-    assign _e_8713 = {_e_1068};
-    assign _e_8711 = _e_8712 & _e_8713;
-    assign _e_1066 = _e_8711;
+    assign _e_8836 = {\old_value };
+    assign _e_8835 = ~_e_8836;
+    assign _e_1068 = _e_8835;
+    assign _e_8844 = {\value };
+    assign _e_8845 = {_e_1068};
+    assign _e_8843 = _e_8844 & _e_8845;
+    assign _e_1066 = _e_8843;
     assign output__ = _e_1066;
 endmodule
 
@@ -125,30 +125,30 @@ module \std::io::falling_edge  (
     (* src = "<compiler dir>/stdlib/io.spade:27,14" *)
     reg \old_value ;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_8722;
+    logic _e_8854;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_8721;
+    logic _e_8853;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
     logic _e_1075;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_8730;
+    logic _e_8862;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_8731;
+    logic _e_8863;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_8729;
+    logic _e_8861;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_8728;
+    logic _e_8860;
     always @(posedge \clk ) begin
         \old_value  <= \value ;
     end
-    assign _e_8722 = {\value };
-    assign _e_8721 = ~_e_8722;
-    assign _e_1075 = _e_8721;
-    assign _e_8730 = {_e_1075};
-    assign _e_8731 = {\old_value };
-    assign _e_8729 = _e_8730 & _e_8731;
-    assign _e_8728 = _e_8729;
-    assign output__ = _e_8728;
+    assign _e_8854 = {\value };
+    assign _e_8853 = ~_e_8854;
+    assign _e_1075 = _e_8853;
+    assign _e_8862 = {_e_1075};
+    assign _e_8863 = {\old_value };
+    assign _e_8861 = _e_8862 & _e_8863;
+    assign _e_8860 = _e_8861;
+    assign output__ = _e_8860;
 endmodule
 
 
@@ -171,11 +171,11 @@ module tt_um_marcantoinem_ferisc (
     assign uio_oe = \uio_oe_mut ;
     localparam[0:0] _e_1766 = 1;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_8740;
+    logic _e_8872;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_8739;
+    logic _e_8871;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_8738;
+    logic _e_8870;
     (* src = "src/main.spade:24,14" *)
     reg \rst ;
     localparam[7:0] _e_1772 = 3;
@@ -194,7 +194,7 @@ module tt_um_marcantoinem_ferisc (
     logic[7:0] \lhs ;
     logic[7:0] \rhs ;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[7:0] _e_8749;
+    logic[7:0] _e_8881;
     logic[7:0] _e_1784;
     localparam[7:0] _e_1787 = 1;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
@@ -203,8 +203,8 @@ module tt_um_marcantoinem_ferisc (
     logic[7:0] lhs_n1;
     logic[7:0] rhs_n1;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[7:0] _e_8759;
-    logic[7:0] _e_1790;
+    logic[7:0] _e_8891;
+    logic[7:0] _e_8890;
     localparam[7:0] _e_1793 = 2;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
     logic \csn ;
@@ -252,20 +252,20 @@ module tt_um_marcantoinem_ferisc (
     (* src = "src/main.spade:46,18" *)
     logic[7:0] _e_1846;
     logic \_unused ;
-    assign _e_8740 = {\rst_n };
-    assign _e_8739 = ~_e_8740;
-    assign _e_8738 = _e_8739;
+    assign _e_8872 = {\rst_n };
+    assign _e_8871 = ~_e_8872;
+    assign _e_8870 = _e_8871;
     initial begin
         \rst  = 'b1;
     end
     always @(posedge \clk ) begin
-        \rst  <= _e_8738;
+        \rst  <= _e_8870;
     end
     assign _e_1770 = \ui_in  >> _e_1772;
     assign \general_in  = _e_1770[4:0];
     (* src = "src/main.spade:29,39" *)
     
-    \std::num::impl#32::concat[2186]  \concat_0 (.self_i(\general_in ), .other_i(\uio_in ), .output__(_e_1777));
+    \std::num::impl#32::concat[2193]  \concat_0 (.self_i(\general_in ), .other_i(\uio_in ), .output__(_e_1777));
     assign _e_1776 = {3'b0, _e_1777};
     always @(posedge \clk ) begin
         \in_meta  <= _e_1776;
@@ -275,14 +275,14 @@ module tt_um_marcantoinem_ferisc (
     end
     assign \lhs  = \ui_in ;
     assign \rhs  = _e_1786;
-    assign _e_8749 = \lhs  & \rhs ;
-    assign _e_1784 = _e_8749;
+    assign _e_8881 = \lhs  & \rhs ;
+    assign _e_1784 = _e_8881;
     assign \sck  = _e_1784 == _e_1787;
     assign lhs_n1 = \ui_in ;
     assign rhs_n1 = _e_1792;
-    assign _e_8759 = lhs_n1 & rhs_n1;
-    assign _e_1790 = _e_8759;
-    assign \csn  = _e_1790 == _e_1793;
+    assign _e_8891 = lhs_n1 & rhs_n1;
+    assign _e_8890 = _e_8891;
+    assign \csn  = _e_8890 == _e_1793;
     assign _e_1796 = \ui_in  >> _e_1798;
     assign \host_din  = _e_1796[3:0];
     (* src = "src/main.spade:36,16" *)
@@ -298,13 +298,13 @@ module tt_um_marcantoinem_ferisc (
     assign _e_1824 = \pads [0];
     (* src = "src/main.spade:42,42" *)
     
-    \std::num::impl#32::concat[2189]  \concat_1 (.self_i(\lanes_out ), .other_i(\gpio_lo ), .output__(_e_1827));
+    \std::num::impl#32::concat[2196]  \concat_1 (.self_i(\lanes_out ), .other_i(\gpio_lo ), .output__(_e_1827));
     assign \uo_low  = _e_1824 ? _e_1827 : \gpio_hi ;
     assign _e_1834 = \pads [4:1];
     assign \miso  = _e_1834[0:0];
     (* src = "src/main.spade:44,18" *)
     
-    \std::num::impl#32::concat[2190]  \concat_2 (.self_i(\miso ), .other_i(\uo_low ), .output__(_e_1838));
+    \std::num::impl#32::concat[2197]  \concat_2 (.self_i(\miso ), .other_i(\uo_low ), .output__(_e_1838));
     assign \uo_out_mut  = _e_1838;
     assign _e_1843 = \pads [36:21];
     assign _e_1842 = _e_1843[7:0];
@@ -329,21 +329,21 @@ module \ferisc::host::is_fifo_addr  (
     logic _e_1853;
     localparam[6:0] _e_1858 = 48;
     (* src = "<compiler dir>/core/ops.spade:454,9" *)
-    logic _e_8768;
+    logic _e_8900;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_8772;
+    logic _e_8904;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_8773;
+    logic _e_8905;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_8771;
+    logic _e_8903;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_1852;
     assign _e_1853 = \addr  >= _e_1855;
-    assign _e_8768 = \addr  < _e_1858;
-    assign _e_8772 = {_e_1853};
-    assign _e_8773 = {_e_8768};
-    assign _e_8771 = _e_8772 & _e_8773;
-    assign _e_1852 = _e_8771;
+    assign _e_8900 = \addr  < _e_1858;
+    assign _e_8904 = {_e_1853};
+    assign _e_8905 = {_e_8900};
+    assign _e_8903 = _e_8904 & _e_8905;
+    assign _e_1852 = _e_8903;
     assign output__ = _e_1852;
 endmodule
 
@@ -427,63 +427,63 @@ module \ferisc::host::host_spi  (
     logic[31:0] \rd_data ;
     assign \rd_data  = rd_data_i;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[3:0] _e_8784;
+    logic[3:0] _e_8916;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[3:0] _e_8785_mut;
+    logic[3:0] _e_8917_mut;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[3:0] _e_8783;
+    logic[3:0] _e_8915;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[3:0] _e_8783_mut;
+    logic[3:0] _e_8915_mut;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
     logic[3:0] \dout_mut ;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic _e_8790;
+    logic _e_8922;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic _e_8791_mut;
+    logic _e_8923_mut;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic _e_8789;
+    logic _e_8921;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic _e_8789_mut;
+    logic _e_8921_mut;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
     logic \cmd_t_mut ;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic _e_8796;
+    logic _e_8928;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic _e_8797_mut;
+    logic _e_8929_mut;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic _e_8795;
+    logic _e_8927;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic _e_8795_mut;
+    logic _e_8927_mut;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
     logic \wr_t_mut ;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic _e_8802;
+    logic _e_8934;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic _e_8803_mut;
+    logic _e_8935_mut;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic _e_8801;
+    logic _e_8933;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic _e_8801_mut;
+    logic _e_8933_mut;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
     logic \take_t_mut ;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[7:0] _e_8808;
+    logic[7:0] _e_8940;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[7:0] _e_8809_mut;
+    logic[7:0] _e_8941_mut;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[7:0] _e_8807;
+    logic[7:0] _e_8939;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[7:0] _e_8807_mut;
+    logic[7:0] _e_8939_mut;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
     logic[7:0] \cmd_w_mut ;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[31:0] _e_8814;
+    logic[31:0] _e_8946;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[31:0] _e_8815_mut;
+    logic[31:0] _e_8947_mut;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[31:0] _e_8813;
+    logic[31:0] _e_8945;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[31:0] _e_8813_mut;
+    logic[31:0] _e_8945_mut;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
     logic[31:0] \wr_data_w_mut ;
     (* src = "src/host.spade:90,29" *)
@@ -519,13 +519,13 @@ module \ferisc::host::host_spi  (
     logic[6:0] \next_addr ;
     localparam[6:0] _e_1951 = 0;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_8822;
+    logic _e_8954;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_8823;
+    logic _e_8955;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_8821;
+    logic _e_8953;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_1957;
+    logic _e_8952;
     (* src = "src/host.spade:102,40" *)
     logic[6:0] _e_1956;
     (* src = "src/host.spade:102,9" *)
@@ -533,26 +533,26 @@ module \ferisc::host::host_spi  (
     (* src = "src/host.spade:101,14" *)
     reg[6:0] \addr ;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_8832;
+    logic _e_8964;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_8831;
+    logic _e_8963;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_1966;
+    logic _e_8962;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_8840;
+    logic _e_8972;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_8841;
+    logic _e_8973;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_8839;
+    logic _e_8971;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic \read_first ;
     localparam[0:0] _e_1972 = 0;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_8850;
+    logic _e_8982;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_8851;
+    logic _e_8983;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_8849;
+    logic _e_8981;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
     logic _e_1973;
     (* src = "src/host.spade:107,14" *)
@@ -591,35 +591,35 @@ module \ferisc::host::host_spi  (
     (* src = "src/host.spade:110,5" *)
     logic[67:0] _e_1986;
     
-    assign _e_8784 = _e_8785_mut;
-    assign _e_8783 = {_e_8784};
-    assign {_e_8785_mut} = _e_8783_mut;
-    assign _e_8783_mut[3:0] = \dout_mut ;
+    assign _e_8916 = _e_8917_mut;
+    assign _e_8915 = {_e_8916};
+    assign {_e_8917_mut} = _e_8915_mut;
+    assign _e_8915_mut[3:0] = \dout_mut ;
     
-    assign _e_8790 = _e_8791_mut;
-    assign _e_8789 = {_e_8790};
-    assign {_e_8791_mut} = _e_8789_mut;
-    assign _e_8789_mut = \cmd_t_mut ;
+    assign _e_8922 = _e_8923_mut;
+    assign _e_8921 = {_e_8922};
+    assign {_e_8923_mut} = _e_8921_mut;
+    assign _e_8921_mut = \cmd_t_mut ;
     
-    assign _e_8796 = _e_8797_mut;
-    assign _e_8795 = {_e_8796};
-    assign {_e_8797_mut} = _e_8795_mut;
-    assign _e_8795_mut = \wr_t_mut ;
+    assign _e_8928 = _e_8929_mut;
+    assign _e_8927 = {_e_8928};
+    assign {_e_8929_mut} = _e_8927_mut;
+    assign _e_8927_mut = \wr_t_mut ;
     
-    assign _e_8802 = _e_8803_mut;
-    assign _e_8801 = {_e_8802};
-    assign {_e_8803_mut} = _e_8801_mut;
-    assign _e_8801_mut = \take_t_mut ;
+    assign _e_8934 = _e_8935_mut;
+    assign _e_8933 = {_e_8934};
+    assign {_e_8935_mut} = _e_8933_mut;
+    assign _e_8933_mut = \take_t_mut ;
     
-    assign _e_8808 = _e_8809_mut;
-    assign _e_8807 = {_e_8808};
-    assign {_e_8809_mut} = _e_8807_mut;
-    assign _e_8807_mut[7:0] = \cmd_w_mut ;
+    assign _e_8940 = _e_8941_mut;
+    assign _e_8939 = {_e_8940};
+    assign {_e_8941_mut} = _e_8939_mut;
+    assign _e_8939_mut[7:0] = \cmd_w_mut ;
     
-    assign _e_8814 = _e_8815_mut;
-    assign _e_8813 = {_e_8814};
-    assign {_e_8815_mut} = _e_8813_mut;
-    assign _e_8813_mut[31:0] = \wr_data_w_mut ;
+    assign _e_8946 = _e_8947_mut;
+    assign _e_8945 = {_e_8946};
+    assign {_e_8947_mut} = _e_8945_mut;
+    assign _e_8945_mut[31:0] = \wr_data_w_mut ;
     (* src = "src/host.spade:87,13" *)
     
     ferisc_spi_front \ferisc_spi_front_0 (.sck(\sck ), .csn(\csn ), .rst(\rst ), .din(\din ), .quad(\quad ), .rd_data(\rd_hold ), .dout(\dout_mut ), .cmd_t(\cmd_t_mut ), .wr_t(\wr_t_mut ), .take_t(\take_t_mut ), .cmd(\cmd_w_mut ), .wr_data(\wr_data_w_mut ));
@@ -645,13 +645,13 @@ module \ferisc::host::host_spi  (
     \ferisc::host::is_fifo_addr  \is_fifo_addr_0 (.addr_i(\addr ), .output__(_e_1939));
     (* src = "src/host.spade:100,59" *)
     
-    \core::ops::impl#79::wrapping_add[2197]  \wrapping_add_0 (.self_i(\addr ), .rhs_i(_e_1946), .output__(_e_1944));
+    \core::ops::impl#79::wrapping_add[2204]  \wrapping_add_0 (.self_i(\addr ), .rhs_i(_e_1946), .output__(_e_1944));
     assign \next_addr  = _e_1939 ? \addr  : _e_1944;
-    assign _e_8822 = {\written };
-    assign _e_8823 = {\taken };
-    assign _e_8821 = _e_8822 | _e_8823;
-    assign _e_1957 = _e_8821;
-    assign _e_1956 = _e_1957 ? \next_addr  : \addr ;
+    assign _e_8954 = {\written };
+    assign _e_8955 = {\taken };
+    assign _e_8953 = _e_8954 | _e_8955;
+    assign _e_8952 = _e_8953;
+    assign _e_1956 = _e_8952 ? \next_addr  : \addr ;
     assign _e_1952 = \commanded  ? \cmd_addr  : _e_1956;
     always @(posedge \clk ) begin
         if (\rst ) begin
@@ -661,17 +661,17 @@ module \ferisc::host::host_spi  (
             \addr  <= _e_1952;
         end
     end
-    assign _e_8832 = {\cmd_write };
-    assign _e_8831 = ~_e_8832;
-    assign _e_1966 = _e_8831;
-    assign _e_8840 = {\commanded };
-    assign _e_8841 = {_e_1966};
-    assign _e_8839 = _e_8840 & _e_8841;
-    assign \read_first  = _e_8839;
-    assign _e_8850 = {\read_first };
-    assign _e_8851 = {\taken };
-    assign _e_8849 = _e_8850 | _e_8851;
-    assign _e_1973 = _e_8849;
+    assign _e_8964 = {\cmd_write };
+    assign _e_8963 = ~_e_8964;
+    assign _e_8962 = _e_8963;
+    assign _e_8972 = {\commanded };
+    assign _e_8973 = {_e_8962};
+    assign _e_8971 = _e_8972 & _e_8973;
+    assign \read_first  = _e_8971;
+    assign _e_8982 = {\read_first };
+    assign _e_8983 = {\taken };
+    assign _e_8981 = _e_8982 | _e_8983;
+    assign _e_1973 = _e_8981;
     always @(posedge \clk ) begin
         if (\rst ) begin
             \load  <= _e_1972;
@@ -707,7 +707,7 @@ module \ferisc::host::host_spi  (
 endmodule
 
 
-module \ferisc::fifo::fifo_held[2256]  (
+module \ferisc::fifo::fifo_held[2265]  (
         input clk_i,
         input rst_i,
         input[3:0] depth_i,
@@ -716,7 +716,7 @@ module \ferisc::fifo::fifo_held[2256]  (
         input pop_i,
         output[33:0] output__
     );
-    `COCOTB_CODE( ferisc::fifo::fifo_held[2256] )
+    `COCOTB_CODE( ferisc::fifo::fifo_held[2265] )
     logic \clk ;
     assign \clk  = clk_i;
     logic \rst ;
@@ -738,31 +738,31 @@ module \ferisc::fifo::fifo_held[2256]  (
     logic \full ;
     (* src = "src/fifo.spade:35,9" *)
     logic[31:0] \_ ;
-    logic _e_6802;
-    localparam[0:0] _e_6803 = 1;
-    logic _e_6804;
+    logic _e_6886;
+    localparam[0:0] _e_6887 = 1;
+    logic _e_6888;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_8864;
+    logic _e_8996;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_8863;
+    logic _e_8995;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
     logic _e_2036;
-    logic _e_6806;
+    logic _e_6890;
     localparam[0:0] _e_2039 = 0;
     (* src = "src/fifo.spade:34,19" *)
     logic \do_push ;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_8872;
+    logic _e_9004;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_8871;
+    logic _e_9003;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
     logic _e_2043;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_8880;
+    logic _e_9012;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_8881;
+    logic _e_9013;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_8879;
+    logic _e_9011;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic \do_pop ;
     (* src = "src/fifo.spade:40,29" *)
@@ -778,28 +778,28 @@ module \ferisc::fifo::fifo_held[2256]  (
     (* src = "src/fifo.spade:45,19" *)
     logic[3:0] \wr_next ;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_8890;
+    logic _e_9022;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_8889;
+    logic _e_9021;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_8888;
+    logic _e_9020;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_8898;
+    logic _e_9030;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_8899;
+    logic _e_9031;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_8897;
+    logic _e_9029;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_2067;
     localparam[3:0] _e_2075 = 1;
     logic[3:0] \lhs ;
     logic[3:0] \rhs ;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[3:0] _e_8909;
+    logic[3:0] _e_9041;
     logic[3:0] _e_2073;
     localparam[3:0] _e_2076 = 1;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_8914;
+    logic _e_9046;
     localparam[31:0] _e_2079 = 32'd0;
     (* src = "src/fifo.spade:47,66" *)
     logic[31:0] _e_2077;
@@ -825,58 +825,58 @@ module \ferisc::fifo::fifo_held[2256]  (
     logic[33:0] _e_2106;
     (* src = "src/fifo.spade:30,17" *)
     
-    \core::ops::impl#81::wrapping_sub[2264]  \wrapping_sub_0 (.self_i(\wr_ptr ), .rhs_i(\rd_ptr ), .output__(\count ));
+    \core::ops::impl#81::wrapping_sub[2273]  \wrapping_sub_0 (.self_i(\wr_ptr ), .rhs_i(\rd_ptr ), .output__(\count ));
     assign \empty  = \count  == _e_2026;
     assign \full  = \count  == \depth ;
     assign \_  = \push [31:0];
-    assign _e_6802 = \push [32] == 1'd1;
-    assign _e_6804 = _e_6802 && _e_6803;
-    assign _e_8864 = {\full };
-    assign _e_8863 = ~_e_8864;
-    assign _e_2036 = _e_8863;
-    assign _e_6806 = \push [32] == 1'd0;
+    assign _e_6886 = \push [32] == 1'd1;
+    assign _e_6888 = _e_6886 && _e_6887;
+    assign _e_8996 = {\full };
+    assign _e_8995 = ~_e_8996;
+    assign _e_2036 = _e_8995;
+    assign _e_6890 = \push [32] == 1'd0;
     always_comb begin
-        priority casez ({_e_6804, _e_6806})
+        priority casez ({_e_6888, _e_6890})
             2'b1?: \do_push  = _e_2036;
             2'b01: \do_push  = _e_2039;
             2'b?: \do_push  = 1'dx;
         endcase
     end
-    assign _e_8872 = {\empty };
-    assign _e_8871 = ~_e_8872;
-    assign _e_2043 = _e_8871;
-    assign _e_8880 = {\pop };
-    assign _e_8881 = {_e_2043};
-    assign _e_8879 = _e_8880 & _e_8881;
-    assign \do_pop  = _e_8879;
+    assign _e_9004 = {\empty };
+    assign _e_9003 = ~_e_9004;
+    assign _e_2043 = _e_9003;
+    assign _e_9012 = {\pop };
+    assign _e_9013 = {_e_2043};
+    assign _e_9011 = _e_9012 & _e_9013;
+    assign \do_pop  = _e_9011;
     assign \wr_addr  = \wr_ptr [2:0];
     assign \rd_addr  = \rd_ptr [2:0];
     (* src = "src/fifo.spade:45,54" *)
     
-    \core::ops::impl#79::wrapping_add[2265]  \wrapping_add_0 (.self_i(\wr_ptr ), .rhs_i(_e_2061), .output__(_e_2059));
+    \core::ops::impl#79::wrapping_add[2274]  \wrapping_add_0 (.self_i(\wr_ptr ), .rhs_i(_e_2061), .output__(_e_2059));
     assign _e_2056 = \do_push  ? _e_2059 : \wr_ptr ;
     assign \wr_next  = \flush  ? _e_2055 : _e_2056;
-    assign _e_8890 = {\flush };
-    assign _e_8889 = ~_e_8890;
-    assign _e_8888 = _e_8889;
-    assign _e_8898 = {\do_push };
-    assign _e_8899 = {_e_8888};
-    assign _e_8897 = _e_8898 & _e_8899;
-    assign _e_2067 = _e_8897;
+    assign _e_9022 = {\flush };
+    assign _e_9021 = ~_e_9022;
+    assign _e_9020 = _e_9021;
+    assign _e_9030 = {\do_push };
+    assign _e_9031 = {_e_9020};
+    assign _e_9029 = _e_9030 & _e_9031;
+    assign _e_2067 = _e_9029;
     assign \lhs  = \wr_next ;
     assign \rhs  = _e_2075;
-    assign _e_8909 = \lhs  & \rhs ;
-    assign _e_2073 = _e_8909;
-    assign _e_8914 = _e_2073 == _e_2076;
+    assign _e_9041 = \lhs  & \rhs ;
+    assign _e_2073 = _e_9041;
+    assign _e_9046 = _e_2073 == _e_2076;
     (* src = "src/fifo.spade:47,66" *)
     
-    \std::option::impl#40::unwrap_or[2266]  \unwrap_or_0 (.self_i(\push ), .default_i(_e_2079), .output__(_e_2077));
+    \std::option::impl#40::unwrap_or[2275]  \unwrap_or_0 (.self_i(\push ), .default_i(_e_2079), .output__(_e_2077));
     (* src = "src/fifo.spade:46,30" *)
     
-    \ferisc::ram::latch_ram[2267]  \latch_ram_0 (.clk_i(\clk ), .we_i(_e_2067), .addr_i(\wr_addr ), .odd_next_i(_e_8914), .data_i(_e_2077), .output__(\mem ));
+    \ferisc::ram::latch_ram[2276]  \latch_ram_0 (.clk_i(\clk ), .we_i(_e_2067), .addr_i(\wr_addr ), .odd_next_i(_e_9046), .data_i(_e_2077), .output__(\mem ));
     (* src = "src/fifo.spade:50,16" *)
     
-    \ferisc::ram::read_port[2268]  \read_port_0 (.words_i(\mem ), .addr_i(\rd_addr ), .output__(\head ));
+    \ferisc::ram::read_port[2277]  \read_port_0 (.words_i(\mem ), .addr_i(\rd_addr ), .output__(\head ));
     always @(posedge \clk ) begin
         if (\rst ) begin
             \wr_ptr  <= _e_2088;
@@ -887,7 +887,7 @@ module \ferisc::fifo::fifo_held[2256]  (
     end
     (* src = "src/fifo.spade:54,43" *)
     
-    \core::ops::impl#79::wrapping_add[2265]  \wrapping_add_1 (.self_i(\rd_ptr ), .rhs_i(_e_2103), .output__(_e_2101));
+    \core::ops::impl#79::wrapping_add[2274]  \wrapping_add_1 (.self_i(\rd_ptr ), .rhs_i(_e_2103), .output__(_e_2101));
     assign _e_2098 = \do_pop  ? _e_2101 : \rd_ptr ;
     assign _e_2094 = \flush  ? _e_2097 : _e_2098;
     always @(posedge \clk ) begin
@@ -979,73 +979,73 @@ module \ferisc::bits::count_mask32  (
     (* src = "src/bits.spade:17,14" *)
     logic[4:0] _e_2161;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[159:0] _e_8924;
+    logic[159:0] _e_9056;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[79:0] \l ;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[79:0] \r ;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[79:0] _e_8976;
+    logic[79:0] _e_9109;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[39:0] l_n1;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[39:0] r_n1;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[39:0] _e_9050;
+    logic[39:0] _e_9181;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[19:0] l_n2;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[19:0] r_n2;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[19:0] _e_9144;
+    logic[19:0] _e_9275;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[9:0] l_n3;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[9:0] r_n3;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[9:0] _e_9258;
+    logic[9:0] _e_9391;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] l_n4;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] r_n4;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_9392;
+    logic[4:0] _e_9524;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_9391;
+    logic[4:0] _e_9523;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_9390;
+    logic _e_9522;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic \result ;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_9536;
+    logic[4:0] _e_9668;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_9535;
+    logic[4:0] _e_9667;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_9534;
+    logic _e_9666;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n1;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[1:0] result_n2;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[9:0] _e_9668;
+    logic[9:0] _e_9801;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] l_n5;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] r_n5;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_9802;
+    logic[4:0] _e_9934;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_9801;
+    logic[4:0] _e_9933;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_9800;
+    logic _e_9932;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n3;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_9946;
+    logic[4:0] _e_10078;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_9945;
+    logic[4:0] _e_10077;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_9944;
+    logic _e_10076;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n4;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
@@ -1053,55 +1053,55 @@ module \ferisc::bits::count_mask32  (
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[3:0] result_n6;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[19:0] _e_10064;
+    logic[19:0] _e_10196;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[9:0] l_n6;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[9:0] r_n6;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[9:0] _e_10179;
+    logic[9:0] _e_10311;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] l_n7;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] r_n7;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_10313;
+    logic[4:0] _e_10445;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_10312;
+    logic[4:0] _e_10444;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_10311;
+    logic _e_10443;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n7;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_10457;
+    logic[4:0] _e_10589;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_10456;
+    logic[4:0] _e_10588;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_10455;
+    logic _e_10587;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n8;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[1:0] result_n9;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[9:0] _e_10589;
+    logic[9:0] _e_10721;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] l_n8;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] r_n8;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_10723;
+    logic[4:0] _e_10855;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_10722;
+    logic[4:0] _e_10854;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_10721;
+    logic _e_10853;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n10;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_10867;
+    logic[4:0] _e_10999;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_10866;
+    logic[4:0] _e_10998;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_10865;
+    logic _e_10997;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n11;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
@@ -1111,61 +1111,61 @@ module \ferisc::bits::count_mask32  (
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[7:0] result_n14;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[39:0] _e_10971;
+    logic[39:0] _e_11104;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[19:0] l_n9;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[19:0] r_n9;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[19:0] _e_11065;
+    logic[19:0] _e_11198;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[9:0] l_n10;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[9:0] r_n10;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[9:0] _e_11181;
+    logic[9:0] _e_11312;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] l_n11;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] r_n11;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_11314;
+    logic[4:0] _e_11446;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_11313;
+    logic[4:0] _e_11445;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_11312;
+    logic _e_11444;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n15;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_11458;
+    logic[4:0] _e_11590;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_11457;
+    logic[4:0] _e_11589;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_11456;
+    logic _e_11588;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n16;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[1:0] result_n17;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[9:0] _e_11590;
+    logic[9:0] _e_11722;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] l_n12;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] r_n12;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_11724;
+    logic[4:0] _e_11856;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_11723;
+    logic[4:0] _e_11855;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_11722;
+    logic _e_11854;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n18;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_11868;
+    logic[4:0] _e_12000;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_11867;
+    logic[4:0] _e_11999;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_11866;
+    logic _e_11998;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n19;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
@@ -1173,55 +1173,55 @@ module \ferisc::bits::count_mask32  (
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[3:0] result_n21;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[19:0] _e_11986;
+    logic[19:0] _e_12118;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[9:0] l_n13;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[9:0] r_n13;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[9:0] _e_12102;
+    logic[9:0] _e_12234;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] l_n14;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] r_n14;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_12235;
+    logic[4:0] _e_12367;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_12234;
+    logic[4:0] _e_12366;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_12233;
+    logic _e_12365;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n22;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_12379;
+    logic[4:0] _e_12511;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_12378;
+    logic[4:0] _e_12510;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_12377;
+    logic _e_12509;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n23;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[1:0] result_n24;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[9:0] _e_12512;
+    logic[9:0] _e_12643;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] l_n15;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] r_n15;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_12645;
+    logic[4:0] _e_12777;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_12644;
+    logic[4:0] _e_12776;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_12643;
+    logic _e_12775;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n25;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_12789;
+    logic[4:0] _e_12921;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_12788;
+    logic[4:0] _e_12920;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_12787;
+    logic _e_12919;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n26;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
@@ -1233,67 +1233,67 @@ module \ferisc::bits::count_mask32  (
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[15:0] result_n30;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[79:0] _e_12880;
+    logic[79:0] _e_13012;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[39:0] l_n16;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[39:0] r_n16;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[39:0] _e_12953;
+    logic[39:0] _e_13084;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[19:0] l_n17;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[19:0] r_n17;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[19:0] _e_13047;
+    logic[19:0] _e_13178;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[9:0] l_n18;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[9:0] r_n18;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[9:0] _e_13161;
+    logic[9:0] _e_13293;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] l_n19;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] r_n19;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_13295;
+    logic[4:0] _e_13427;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_13294;
+    logic[4:0] _e_13426;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_13293;
+    logic _e_13425;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n31;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_13439;
+    logic[4:0] _e_13571;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_13438;
+    logic[4:0] _e_13570;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_13437;
+    logic _e_13569;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n32;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[1:0] result_n33;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[9:0] _e_13572;
+    logic[9:0] _e_13704;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] l_n20;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] r_n20;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_13705;
+    logic[4:0] _e_13837;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_13704;
+    logic[4:0] _e_13836;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_13703;
+    logic _e_13835;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n34;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_13849;
+    logic[4:0] _e_13981;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_13848;
+    logic[4:0] _e_13980;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_13847;
+    logic _e_13979;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n35;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
@@ -1301,55 +1301,55 @@ module \ferisc::bits::count_mask32  (
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[3:0] result_n37;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[19:0] _e_13968;
+    logic[19:0] _e_14100;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[9:0] l_n21;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[9:0] r_n21;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[9:0] _e_14083;
+    logic[9:0] _e_14214;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] l_n22;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] r_n22;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_14216;
+    logic[4:0] _e_14348;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_14215;
+    logic[4:0] _e_14347;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_14214;
+    logic _e_14346;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n38;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_14360;
+    logic[4:0] _e_14492;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_14359;
+    logic[4:0] _e_14491;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_14358;
+    logic _e_14490;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n39;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[1:0] result_n40;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[9:0] _e_14492;
+    logic[9:0] _e_14625;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] l_n23;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] r_n23;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_14626;
+    logic[4:0] _e_14758;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_14625;
+    logic[4:0] _e_14757;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_14624;
+    logic _e_14756;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n41;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_14770;
+    logic[4:0] _e_14902;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_14769;
+    logic[4:0] _e_14901;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_14768;
+    logic _e_14900;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n42;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
@@ -1359,61 +1359,61 @@ module \ferisc::bits::count_mask32  (
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[7:0] result_n45;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[39:0] _e_14874;
+    logic[39:0] _e_15006;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[19:0] l_n24;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[19:0] r_n24;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[19:0] _e_14968;
+    logic[19:0] _e_15100;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[9:0] l_n25;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[9:0] r_n25;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[9:0] _e_15083;
+    logic[9:0] _e_15215;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] l_n26;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] r_n26;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_15217;
+    logic[4:0] _e_15349;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_15216;
+    logic[4:0] _e_15348;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_15215;
+    logic _e_15347;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n46;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_15361;
+    logic[4:0] _e_15493;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_15360;
+    logic[4:0] _e_15492;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_15359;
+    logic _e_15491;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n47;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[1:0] result_n48;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[9:0] _e_15493;
+    logic[9:0] _e_15625;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] l_n27;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] r_n27;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_15627;
+    logic[4:0] _e_15759;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_15626;
+    logic[4:0] _e_15758;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_15625;
+    logic _e_15757;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n49;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_15771;
+    logic[4:0] _e_15903;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_15770;
+    logic[4:0] _e_15902;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_15769;
+    logic _e_15901;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n50;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
@@ -1421,55 +1421,55 @@ module \ferisc::bits::count_mask32  (
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[3:0] result_n52;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[19:0] _e_15890;
+    logic[19:0] _e_16021;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[9:0] l_n28;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[9:0] r_n28;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[9:0] _e_16004;
+    logic[9:0] _e_16137;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] l_n29;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] r_n29;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_16138;
+    logic[4:0] _e_16270;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_16137;
+    logic[4:0] _e_16269;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_16136;
+    logic _e_16268;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n53;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_16282;
+    logic[4:0] _e_16414;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_16281;
+    logic[4:0] _e_16413;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_16280;
+    logic _e_16412;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n54;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[1:0] result_n55;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[9:0] _e_16414;
+    logic[9:0] _e_16547;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] l_n30;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[4:0] r_n30;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_16548;
+    logic[4:0] _e_16680;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_16547;
+    logic[4:0] _e_16679;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_16546;
+    logic _e_16678;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n56;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[4:0] _e_16692;
+    logic[4:0] _e_16824;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[4:0] _e_16691;
+    logic[4:0] _e_16823;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_16690;
+    logic _e_16822;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n57;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
@@ -1551,447 +1551,447 @@ module \ferisc::bits::count_mask32  (
     assign _e_2161 = {\field };
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2269]  \split_at_0 (.self_i(_e_2128), .output__(_e_8924));
-    assign \l  = _e_8924[159:80];
-    assign \r  = _e_8924[79:0];
+    \std::array::impl#0::split_at[2278]  \split_at_0 (.self_i(_e_2128), .output__(_e_9056));
+    assign \l  = _e_9056[159:80];
+    assign \r  = _e_9056[79:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2283]  \split_at_1 (.self_i(\l ), .output__(_e_8976));
-    assign l_n1 = _e_8976[79:40];
-    assign r_n1 = _e_8976[39:0];
+    \std::array::impl#0::split_at[2292]  \split_at_1 (.self_i(\l ), .output__(_e_9109));
+    assign l_n1 = _e_9109[79:40];
+    assign r_n1 = _e_9109[39:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2298]  \split_at_2 (.self_i(l_n1), .output__(_e_9050));
-    assign l_n2 = _e_9050[39:20];
-    assign r_n2 = _e_9050[19:0];
+    \std::array::impl#0::split_at[2307]  \split_at_2 (.self_i(l_n1), .output__(_e_9181));
+    assign l_n2 = _e_9181[39:20];
+    assign r_n2 = _e_9181[19:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2307]  \split_at_3 (.self_i(l_n2), .output__(_e_9144));
-    assign l_n3 = _e_9144[19:10];
-    assign r_n3 = _e_9144[9:0];
+    \std::array::impl#0::split_at[2316]  \split_at_3 (.self_i(l_n2), .output__(_e_9275));
+    assign l_n3 = _e_9275[19:10];
+    assign r_n3 = _e_9275[9:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2315]  \split_at_4 (.self_i(l_n3), .output__(_e_9258));
-    assign l_n4 = _e_9258[9:5];
-    assign r_n4 = _e_9258[4:0];
-    assign _e_9392 = l_n4;
-    assign _e_9391 = {_e_9392};
+    \std::array::impl#0::split_at[2324]  \split_at_4 (.self_i(l_n3), .output__(_e_9391));
+    assign l_n4 = _e_9391[9:5];
+    assign r_n4 = _e_9391[4:0];
+    assign _e_9524 = l_n4;
+    assign _e_9523 = {_e_9524};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_0 (.self_i(_e_2161), .args_i(_e_9391), .output__(_e_9390));
-    assign \result  = {_e_9390};
-    assign _e_9536 = r_n4;
-    assign _e_9535 = {_e_9536};
+    \ferisc::bits::impl#44::call[2330]  \call_0 (.self_i(_e_2161), .args_i(_e_9523), .output__(_e_9522));
+    assign \result  = {_e_9522};
+    assign _e_9668 = r_n4;
+    assign _e_9667 = {_e_9668};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_1 (.self_i(_e_2161), .args_i(_e_9535), .output__(_e_9534));
-    assign result_n1 = {_e_9534};
+    \ferisc::bits::impl#44::call[2330]  \call_1 (.self_i(_e_2161), .args_i(_e_9667), .output__(_e_9666));
+    assign result_n1 = {_e_9666};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_0 (.self_i(\result ), .other_i(result_n1), .output__(result_n2));
+    \std::array::impl#0::concat[2306]  \concat_0 (.self_i(\result ), .other_i(result_n1), .output__(result_n2));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2315]  \split_at_5 (.self_i(r_n3), .output__(_e_9668));
-    assign l_n5 = _e_9668[9:5];
-    assign r_n5 = _e_9668[4:0];
-    assign _e_9802 = l_n5;
-    assign _e_9801 = {_e_9802};
+    \std::array::impl#0::split_at[2324]  \split_at_5 (.self_i(r_n3), .output__(_e_9801));
+    assign l_n5 = _e_9801[9:5];
+    assign r_n5 = _e_9801[4:0];
+    assign _e_9934 = l_n5;
+    assign _e_9933 = {_e_9934};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_2 (.self_i(_e_2161), .args_i(_e_9801), .output__(_e_9800));
-    assign result_n3 = {_e_9800};
-    assign _e_9946 = r_n5;
-    assign _e_9945 = {_e_9946};
+    \ferisc::bits::impl#44::call[2330]  \call_2 (.self_i(_e_2161), .args_i(_e_9933), .output__(_e_9932));
+    assign result_n3 = {_e_9932};
+    assign _e_10078 = r_n5;
+    assign _e_10077 = {_e_10078};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_3 (.self_i(_e_2161), .args_i(_e_9945), .output__(_e_9944));
-    assign result_n4 = {_e_9944};
+    \ferisc::bits::impl#44::call[2330]  \call_3 (.self_i(_e_2161), .args_i(_e_10077), .output__(_e_10076));
+    assign result_n4 = {_e_10076};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_1 (.self_i(result_n3), .other_i(result_n4), .output__(result_n5));
+    \std::array::impl#0::concat[2306]  \concat_1 (.self_i(result_n3), .other_i(result_n4), .output__(result_n5));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_2 (.self_i(result_n2), .other_i(result_n5), .output__(result_n6));
+    \std::array::impl#0::concat[2298]  \concat_2 (.self_i(result_n2), .other_i(result_n5), .output__(result_n6));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2307]  \split_at_6 (.self_i(r_n2), .output__(_e_10064));
-    assign l_n6 = _e_10064[19:10];
-    assign r_n6 = _e_10064[9:0];
+    \std::array::impl#0::split_at[2316]  \split_at_6 (.self_i(r_n2), .output__(_e_10196));
+    assign l_n6 = _e_10196[19:10];
+    assign r_n6 = _e_10196[9:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2315]  \split_at_7 (.self_i(l_n6), .output__(_e_10179));
-    assign l_n7 = _e_10179[9:5];
-    assign r_n7 = _e_10179[4:0];
-    assign _e_10313 = l_n7;
-    assign _e_10312 = {_e_10313};
+    \std::array::impl#0::split_at[2324]  \split_at_7 (.self_i(l_n6), .output__(_e_10311));
+    assign l_n7 = _e_10311[9:5];
+    assign r_n7 = _e_10311[4:0];
+    assign _e_10445 = l_n7;
+    assign _e_10444 = {_e_10445};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_4 (.self_i(_e_2161), .args_i(_e_10312), .output__(_e_10311));
-    assign result_n7 = {_e_10311};
-    assign _e_10457 = r_n7;
-    assign _e_10456 = {_e_10457};
+    \ferisc::bits::impl#44::call[2330]  \call_4 (.self_i(_e_2161), .args_i(_e_10444), .output__(_e_10443));
+    assign result_n7 = {_e_10443};
+    assign _e_10589 = r_n7;
+    assign _e_10588 = {_e_10589};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_5 (.self_i(_e_2161), .args_i(_e_10456), .output__(_e_10455));
-    assign result_n8 = {_e_10455};
+    \ferisc::bits::impl#44::call[2330]  \call_5 (.self_i(_e_2161), .args_i(_e_10588), .output__(_e_10587));
+    assign result_n8 = {_e_10587};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_3 (.self_i(result_n7), .other_i(result_n8), .output__(result_n9));
+    \std::array::impl#0::concat[2306]  \concat_3 (.self_i(result_n7), .other_i(result_n8), .output__(result_n9));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2315]  \split_at_8 (.self_i(r_n6), .output__(_e_10589));
-    assign l_n8 = _e_10589[9:5];
-    assign r_n8 = _e_10589[4:0];
-    assign _e_10723 = l_n8;
-    assign _e_10722 = {_e_10723};
+    \std::array::impl#0::split_at[2324]  \split_at_8 (.self_i(r_n6), .output__(_e_10721));
+    assign l_n8 = _e_10721[9:5];
+    assign r_n8 = _e_10721[4:0];
+    assign _e_10855 = l_n8;
+    assign _e_10854 = {_e_10855};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_6 (.self_i(_e_2161), .args_i(_e_10722), .output__(_e_10721));
-    assign result_n10 = {_e_10721};
-    assign _e_10867 = r_n8;
-    assign _e_10866 = {_e_10867};
+    \ferisc::bits::impl#44::call[2330]  \call_6 (.self_i(_e_2161), .args_i(_e_10854), .output__(_e_10853));
+    assign result_n10 = {_e_10853};
+    assign _e_10999 = r_n8;
+    assign _e_10998 = {_e_10999};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_7 (.self_i(_e_2161), .args_i(_e_10866), .output__(_e_10865));
-    assign result_n11 = {_e_10865};
+    \ferisc::bits::impl#44::call[2330]  \call_7 (.self_i(_e_2161), .args_i(_e_10998), .output__(_e_10997));
+    assign result_n11 = {_e_10997};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_4 (.self_i(result_n10), .other_i(result_n11), .output__(result_n12));
+    \std::array::impl#0::concat[2306]  \concat_4 (.self_i(result_n10), .other_i(result_n11), .output__(result_n12));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_5 (.self_i(result_n9), .other_i(result_n12), .output__(result_n13));
+    \std::array::impl#0::concat[2298]  \concat_5 (.self_i(result_n9), .other_i(result_n12), .output__(result_n13));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2279]  \concat_6 (.self_i(result_n6), .other_i(result_n13), .output__(result_n14));
+    \std::array::impl#0::concat[2288]  \concat_6 (.self_i(result_n6), .other_i(result_n13), .output__(result_n14));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2298]  \split_at_9 (.self_i(r_n1), .output__(_e_10971));
-    assign l_n9 = _e_10971[39:20];
-    assign r_n9 = _e_10971[19:0];
+    \std::array::impl#0::split_at[2307]  \split_at_9 (.self_i(r_n1), .output__(_e_11104));
+    assign l_n9 = _e_11104[39:20];
+    assign r_n9 = _e_11104[19:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2307]  \split_at_10 (.self_i(l_n9), .output__(_e_11065));
-    assign l_n10 = _e_11065[19:10];
-    assign r_n10 = _e_11065[9:0];
+    \std::array::impl#0::split_at[2316]  \split_at_10 (.self_i(l_n9), .output__(_e_11198));
+    assign l_n10 = _e_11198[19:10];
+    assign r_n10 = _e_11198[9:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2315]  \split_at_11 (.self_i(l_n10), .output__(_e_11181));
-    assign l_n11 = _e_11181[9:5];
-    assign r_n11 = _e_11181[4:0];
-    assign _e_11314 = l_n11;
-    assign _e_11313 = {_e_11314};
+    \std::array::impl#0::split_at[2324]  \split_at_11 (.self_i(l_n10), .output__(_e_11312));
+    assign l_n11 = _e_11312[9:5];
+    assign r_n11 = _e_11312[4:0];
+    assign _e_11446 = l_n11;
+    assign _e_11445 = {_e_11446};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_8 (.self_i(_e_2161), .args_i(_e_11313), .output__(_e_11312));
-    assign result_n15 = {_e_11312};
-    assign _e_11458 = r_n11;
-    assign _e_11457 = {_e_11458};
+    \ferisc::bits::impl#44::call[2330]  \call_8 (.self_i(_e_2161), .args_i(_e_11445), .output__(_e_11444));
+    assign result_n15 = {_e_11444};
+    assign _e_11590 = r_n11;
+    assign _e_11589 = {_e_11590};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_9 (.self_i(_e_2161), .args_i(_e_11457), .output__(_e_11456));
-    assign result_n16 = {_e_11456};
+    \ferisc::bits::impl#44::call[2330]  \call_9 (.self_i(_e_2161), .args_i(_e_11589), .output__(_e_11588));
+    assign result_n16 = {_e_11588};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_7 (.self_i(result_n15), .other_i(result_n16), .output__(result_n17));
+    \std::array::impl#0::concat[2306]  \concat_7 (.self_i(result_n15), .other_i(result_n16), .output__(result_n17));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2315]  \split_at_12 (.self_i(r_n10), .output__(_e_11590));
-    assign l_n12 = _e_11590[9:5];
-    assign r_n12 = _e_11590[4:0];
-    assign _e_11724 = l_n12;
-    assign _e_11723 = {_e_11724};
+    \std::array::impl#0::split_at[2324]  \split_at_12 (.self_i(r_n10), .output__(_e_11722));
+    assign l_n12 = _e_11722[9:5];
+    assign r_n12 = _e_11722[4:0];
+    assign _e_11856 = l_n12;
+    assign _e_11855 = {_e_11856};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_10 (.self_i(_e_2161), .args_i(_e_11723), .output__(_e_11722));
-    assign result_n18 = {_e_11722};
-    assign _e_11868 = r_n12;
-    assign _e_11867 = {_e_11868};
+    \ferisc::bits::impl#44::call[2330]  \call_10 (.self_i(_e_2161), .args_i(_e_11855), .output__(_e_11854));
+    assign result_n18 = {_e_11854};
+    assign _e_12000 = r_n12;
+    assign _e_11999 = {_e_12000};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_11 (.self_i(_e_2161), .args_i(_e_11867), .output__(_e_11866));
-    assign result_n19 = {_e_11866};
+    \ferisc::bits::impl#44::call[2330]  \call_11 (.self_i(_e_2161), .args_i(_e_11999), .output__(_e_11998));
+    assign result_n19 = {_e_11998};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_8 (.self_i(result_n18), .other_i(result_n19), .output__(result_n20));
+    \std::array::impl#0::concat[2306]  \concat_8 (.self_i(result_n18), .other_i(result_n19), .output__(result_n20));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_9 (.self_i(result_n17), .other_i(result_n20), .output__(result_n21));
+    \std::array::impl#0::concat[2298]  \concat_9 (.self_i(result_n17), .other_i(result_n20), .output__(result_n21));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2307]  \split_at_13 (.self_i(r_n9), .output__(_e_11986));
-    assign l_n13 = _e_11986[19:10];
-    assign r_n13 = _e_11986[9:0];
+    \std::array::impl#0::split_at[2316]  \split_at_13 (.self_i(r_n9), .output__(_e_12118));
+    assign l_n13 = _e_12118[19:10];
+    assign r_n13 = _e_12118[9:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2315]  \split_at_14 (.self_i(l_n13), .output__(_e_12102));
-    assign l_n14 = _e_12102[9:5];
-    assign r_n14 = _e_12102[4:0];
-    assign _e_12235 = l_n14;
-    assign _e_12234 = {_e_12235};
+    \std::array::impl#0::split_at[2324]  \split_at_14 (.self_i(l_n13), .output__(_e_12234));
+    assign l_n14 = _e_12234[9:5];
+    assign r_n14 = _e_12234[4:0];
+    assign _e_12367 = l_n14;
+    assign _e_12366 = {_e_12367};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_12 (.self_i(_e_2161), .args_i(_e_12234), .output__(_e_12233));
-    assign result_n22 = {_e_12233};
-    assign _e_12379 = r_n14;
-    assign _e_12378 = {_e_12379};
+    \ferisc::bits::impl#44::call[2330]  \call_12 (.self_i(_e_2161), .args_i(_e_12366), .output__(_e_12365));
+    assign result_n22 = {_e_12365};
+    assign _e_12511 = r_n14;
+    assign _e_12510 = {_e_12511};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_13 (.self_i(_e_2161), .args_i(_e_12378), .output__(_e_12377));
-    assign result_n23 = {_e_12377};
+    \ferisc::bits::impl#44::call[2330]  \call_13 (.self_i(_e_2161), .args_i(_e_12510), .output__(_e_12509));
+    assign result_n23 = {_e_12509};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_10 (.self_i(result_n22), .other_i(result_n23), .output__(result_n24));
+    \std::array::impl#0::concat[2306]  \concat_10 (.self_i(result_n22), .other_i(result_n23), .output__(result_n24));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2315]  \split_at_15 (.self_i(r_n13), .output__(_e_12512));
-    assign l_n15 = _e_12512[9:5];
-    assign r_n15 = _e_12512[4:0];
-    assign _e_12645 = l_n15;
-    assign _e_12644 = {_e_12645};
+    \std::array::impl#0::split_at[2324]  \split_at_15 (.self_i(r_n13), .output__(_e_12643));
+    assign l_n15 = _e_12643[9:5];
+    assign r_n15 = _e_12643[4:0];
+    assign _e_12777 = l_n15;
+    assign _e_12776 = {_e_12777};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_14 (.self_i(_e_2161), .args_i(_e_12644), .output__(_e_12643));
-    assign result_n25 = {_e_12643};
-    assign _e_12789 = r_n15;
-    assign _e_12788 = {_e_12789};
+    \ferisc::bits::impl#44::call[2330]  \call_14 (.self_i(_e_2161), .args_i(_e_12776), .output__(_e_12775));
+    assign result_n25 = {_e_12775};
+    assign _e_12921 = r_n15;
+    assign _e_12920 = {_e_12921};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_15 (.self_i(_e_2161), .args_i(_e_12788), .output__(_e_12787));
-    assign result_n26 = {_e_12787};
+    \ferisc::bits::impl#44::call[2330]  \call_15 (.self_i(_e_2161), .args_i(_e_12920), .output__(_e_12919));
+    assign result_n26 = {_e_12919};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_11 (.self_i(result_n25), .other_i(result_n26), .output__(result_n27));
+    \std::array::impl#0::concat[2306]  \concat_11 (.self_i(result_n25), .other_i(result_n26), .output__(result_n27));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_12 (.self_i(result_n24), .other_i(result_n27), .output__(result_n28));
+    \std::array::impl#0::concat[2298]  \concat_12 (.self_i(result_n24), .other_i(result_n27), .output__(result_n28));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2279]  \concat_13 (.self_i(result_n21), .other_i(result_n28), .output__(result_n29));
+    \std::array::impl#0::concat[2288]  \concat_13 (.self_i(result_n21), .other_i(result_n28), .output__(result_n29));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2263]  \concat_14 (.self_i(result_n14), .other_i(result_n29), .output__(result_n30));
+    \std::array::impl#0::concat[2272]  \concat_14 (.self_i(result_n14), .other_i(result_n29), .output__(result_n30));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2283]  \split_at_16 (.self_i(\r ), .output__(_e_12880));
-    assign l_n16 = _e_12880[79:40];
-    assign r_n16 = _e_12880[39:0];
+    \std::array::impl#0::split_at[2292]  \split_at_16 (.self_i(\r ), .output__(_e_13012));
+    assign l_n16 = _e_13012[79:40];
+    assign r_n16 = _e_13012[39:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2298]  \split_at_17 (.self_i(l_n16), .output__(_e_12953));
-    assign l_n17 = _e_12953[39:20];
-    assign r_n17 = _e_12953[19:0];
+    \std::array::impl#0::split_at[2307]  \split_at_17 (.self_i(l_n16), .output__(_e_13084));
+    assign l_n17 = _e_13084[39:20];
+    assign r_n17 = _e_13084[19:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2307]  \split_at_18 (.self_i(l_n17), .output__(_e_13047));
-    assign l_n18 = _e_13047[19:10];
-    assign r_n18 = _e_13047[9:0];
+    \std::array::impl#0::split_at[2316]  \split_at_18 (.self_i(l_n17), .output__(_e_13178));
+    assign l_n18 = _e_13178[19:10];
+    assign r_n18 = _e_13178[9:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2315]  \split_at_19 (.self_i(l_n18), .output__(_e_13161));
-    assign l_n19 = _e_13161[9:5];
-    assign r_n19 = _e_13161[4:0];
-    assign _e_13295 = l_n19;
-    assign _e_13294 = {_e_13295};
+    \std::array::impl#0::split_at[2324]  \split_at_19 (.self_i(l_n18), .output__(_e_13293));
+    assign l_n19 = _e_13293[9:5];
+    assign r_n19 = _e_13293[4:0];
+    assign _e_13427 = l_n19;
+    assign _e_13426 = {_e_13427};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_16 (.self_i(_e_2161), .args_i(_e_13294), .output__(_e_13293));
-    assign result_n31 = {_e_13293};
-    assign _e_13439 = r_n19;
-    assign _e_13438 = {_e_13439};
+    \ferisc::bits::impl#44::call[2330]  \call_16 (.self_i(_e_2161), .args_i(_e_13426), .output__(_e_13425));
+    assign result_n31 = {_e_13425};
+    assign _e_13571 = r_n19;
+    assign _e_13570 = {_e_13571};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_17 (.self_i(_e_2161), .args_i(_e_13438), .output__(_e_13437));
-    assign result_n32 = {_e_13437};
+    \ferisc::bits::impl#44::call[2330]  \call_17 (.self_i(_e_2161), .args_i(_e_13570), .output__(_e_13569));
+    assign result_n32 = {_e_13569};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_15 (.self_i(result_n31), .other_i(result_n32), .output__(result_n33));
+    \std::array::impl#0::concat[2306]  \concat_15 (.self_i(result_n31), .other_i(result_n32), .output__(result_n33));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2315]  \split_at_20 (.self_i(r_n18), .output__(_e_13572));
-    assign l_n20 = _e_13572[9:5];
-    assign r_n20 = _e_13572[4:0];
-    assign _e_13705 = l_n20;
-    assign _e_13704 = {_e_13705};
+    \std::array::impl#0::split_at[2324]  \split_at_20 (.self_i(r_n18), .output__(_e_13704));
+    assign l_n20 = _e_13704[9:5];
+    assign r_n20 = _e_13704[4:0];
+    assign _e_13837 = l_n20;
+    assign _e_13836 = {_e_13837};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_18 (.self_i(_e_2161), .args_i(_e_13704), .output__(_e_13703));
-    assign result_n34 = {_e_13703};
-    assign _e_13849 = r_n20;
-    assign _e_13848 = {_e_13849};
+    \ferisc::bits::impl#44::call[2330]  \call_18 (.self_i(_e_2161), .args_i(_e_13836), .output__(_e_13835));
+    assign result_n34 = {_e_13835};
+    assign _e_13981 = r_n20;
+    assign _e_13980 = {_e_13981};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_19 (.self_i(_e_2161), .args_i(_e_13848), .output__(_e_13847));
-    assign result_n35 = {_e_13847};
+    \ferisc::bits::impl#44::call[2330]  \call_19 (.self_i(_e_2161), .args_i(_e_13980), .output__(_e_13979));
+    assign result_n35 = {_e_13979};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_16 (.self_i(result_n34), .other_i(result_n35), .output__(result_n36));
+    \std::array::impl#0::concat[2306]  \concat_16 (.self_i(result_n34), .other_i(result_n35), .output__(result_n36));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_17 (.self_i(result_n33), .other_i(result_n36), .output__(result_n37));
+    \std::array::impl#0::concat[2298]  \concat_17 (.self_i(result_n33), .other_i(result_n36), .output__(result_n37));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2307]  \split_at_21 (.self_i(r_n17), .output__(_e_13968));
-    assign l_n21 = _e_13968[19:10];
-    assign r_n21 = _e_13968[9:0];
+    \std::array::impl#0::split_at[2316]  \split_at_21 (.self_i(r_n17), .output__(_e_14100));
+    assign l_n21 = _e_14100[19:10];
+    assign r_n21 = _e_14100[9:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2315]  \split_at_22 (.self_i(l_n21), .output__(_e_14083));
-    assign l_n22 = _e_14083[9:5];
-    assign r_n22 = _e_14083[4:0];
-    assign _e_14216 = l_n22;
-    assign _e_14215 = {_e_14216};
+    \std::array::impl#0::split_at[2324]  \split_at_22 (.self_i(l_n21), .output__(_e_14214));
+    assign l_n22 = _e_14214[9:5];
+    assign r_n22 = _e_14214[4:0];
+    assign _e_14348 = l_n22;
+    assign _e_14347 = {_e_14348};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_20 (.self_i(_e_2161), .args_i(_e_14215), .output__(_e_14214));
-    assign result_n38 = {_e_14214};
-    assign _e_14360 = r_n22;
-    assign _e_14359 = {_e_14360};
+    \ferisc::bits::impl#44::call[2330]  \call_20 (.self_i(_e_2161), .args_i(_e_14347), .output__(_e_14346));
+    assign result_n38 = {_e_14346};
+    assign _e_14492 = r_n22;
+    assign _e_14491 = {_e_14492};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_21 (.self_i(_e_2161), .args_i(_e_14359), .output__(_e_14358));
-    assign result_n39 = {_e_14358};
+    \ferisc::bits::impl#44::call[2330]  \call_21 (.self_i(_e_2161), .args_i(_e_14491), .output__(_e_14490));
+    assign result_n39 = {_e_14490};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_18 (.self_i(result_n38), .other_i(result_n39), .output__(result_n40));
+    \std::array::impl#0::concat[2306]  \concat_18 (.self_i(result_n38), .other_i(result_n39), .output__(result_n40));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2315]  \split_at_23 (.self_i(r_n21), .output__(_e_14492));
-    assign l_n23 = _e_14492[9:5];
-    assign r_n23 = _e_14492[4:0];
-    assign _e_14626 = l_n23;
-    assign _e_14625 = {_e_14626};
+    \std::array::impl#0::split_at[2324]  \split_at_23 (.self_i(r_n21), .output__(_e_14625));
+    assign l_n23 = _e_14625[9:5];
+    assign r_n23 = _e_14625[4:0];
+    assign _e_14758 = l_n23;
+    assign _e_14757 = {_e_14758};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_22 (.self_i(_e_2161), .args_i(_e_14625), .output__(_e_14624));
-    assign result_n41 = {_e_14624};
-    assign _e_14770 = r_n23;
-    assign _e_14769 = {_e_14770};
+    \ferisc::bits::impl#44::call[2330]  \call_22 (.self_i(_e_2161), .args_i(_e_14757), .output__(_e_14756));
+    assign result_n41 = {_e_14756};
+    assign _e_14902 = r_n23;
+    assign _e_14901 = {_e_14902};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_23 (.self_i(_e_2161), .args_i(_e_14769), .output__(_e_14768));
-    assign result_n42 = {_e_14768};
+    \ferisc::bits::impl#44::call[2330]  \call_23 (.self_i(_e_2161), .args_i(_e_14901), .output__(_e_14900));
+    assign result_n42 = {_e_14900};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_19 (.self_i(result_n41), .other_i(result_n42), .output__(result_n43));
+    \std::array::impl#0::concat[2306]  \concat_19 (.self_i(result_n41), .other_i(result_n42), .output__(result_n43));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_20 (.self_i(result_n40), .other_i(result_n43), .output__(result_n44));
+    \std::array::impl#0::concat[2298]  \concat_20 (.self_i(result_n40), .other_i(result_n43), .output__(result_n44));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2279]  \concat_21 (.self_i(result_n37), .other_i(result_n44), .output__(result_n45));
+    \std::array::impl#0::concat[2288]  \concat_21 (.self_i(result_n37), .other_i(result_n44), .output__(result_n45));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2298]  \split_at_24 (.self_i(r_n16), .output__(_e_14874));
-    assign l_n24 = _e_14874[39:20];
-    assign r_n24 = _e_14874[19:0];
+    \std::array::impl#0::split_at[2307]  \split_at_24 (.self_i(r_n16), .output__(_e_15006));
+    assign l_n24 = _e_15006[39:20];
+    assign r_n24 = _e_15006[19:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2307]  \split_at_25 (.self_i(l_n24), .output__(_e_14968));
-    assign l_n25 = _e_14968[19:10];
-    assign r_n25 = _e_14968[9:0];
+    \std::array::impl#0::split_at[2316]  \split_at_25 (.self_i(l_n24), .output__(_e_15100));
+    assign l_n25 = _e_15100[19:10];
+    assign r_n25 = _e_15100[9:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2315]  \split_at_26 (.self_i(l_n25), .output__(_e_15083));
-    assign l_n26 = _e_15083[9:5];
-    assign r_n26 = _e_15083[4:0];
-    assign _e_15217 = l_n26;
-    assign _e_15216 = {_e_15217};
+    \std::array::impl#0::split_at[2324]  \split_at_26 (.self_i(l_n25), .output__(_e_15215));
+    assign l_n26 = _e_15215[9:5];
+    assign r_n26 = _e_15215[4:0];
+    assign _e_15349 = l_n26;
+    assign _e_15348 = {_e_15349};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_24 (.self_i(_e_2161), .args_i(_e_15216), .output__(_e_15215));
-    assign result_n46 = {_e_15215};
-    assign _e_15361 = r_n26;
-    assign _e_15360 = {_e_15361};
+    \ferisc::bits::impl#44::call[2330]  \call_24 (.self_i(_e_2161), .args_i(_e_15348), .output__(_e_15347));
+    assign result_n46 = {_e_15347};
+    assign _e_15493 = r_n26;
+    assign _e_15492 = {_e_15493};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_25 (.self_i(_e_2161), .args_i(_e_15360), .output__(_e_15359));
-    assign result_n47 = {_e_15359};
+    \ferisc::bits::impl#44::call[2330]  \call_25 (.self_i(_e_2161), .args_i(_e_15492), .output__(_e_15491));
+    assign result_n47 = {_e_15491};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_22 (.self_i(result_n46), .other_i(result_n47), .output__(result_n48));
+    \std::array::impl#0::concat[2306]  \concat_22 (.self_i(result_n46), .other_i(result_n47), .output__(result_n48));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2315]  \split_at_27 (.self_i(r_n25), .output__(_e_15493));
-    assign l_n27 = _e_15493[9:5];
-    assign r_n27 = _e_15493[4:0];
-    assign _e_15627 = l_n27;
-    assign _e_15626 = {_e_15627};
+    \std::array::impl#0::split_at[2324]  \split_at_27 (.self_i(r_n25), .output__(_e_15625));
+    assign l_n27 = _e_15625[9:5];
+    assign r_n27 = _e_15625[4:0];
+    assign _e_15759 = l_n27;
+    assign _e_15758 = {_e_15759};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_26 (.self_i(_e_2161), .args_i(_e_15626), .output__(_e_15625));
-    assign result_n49 = {_e_15625};
-    assign _e_15771 = r_n27;
-    assign _e_15770 = {_e_15771};
+    \ferisc::bits::impl#44::call[2330]  \call_26 (.self_i(_e_2161), .args_i(_e_15758), .output__(_e_15757));
+    assign result_n49 = {_e_15757};
+    assign _e_15903 = r_n27;
+    assign _e_15902 = {_e_15903};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_27 (.self_i(_e_2161), .args_i(_e_15770), .output__(_e_15769));
-    assign result_n50 = {_e_15769};
+    \ferisc::bits::impl#44::call[2330]  \call_27 (.self_i(_e_2161), .args_i(_e_15902), .output__(_e_15901));
+    assign result_n50 = {_e_15901};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_23 (.self_i(result_n49), .other_i(result_n50), .output__(result_n51));
+    \std::array::impl#0::concat[2306]  \concat_23 (.self_i(result_n49), .other_i(result_n50), .output__(result_n51));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_24 (.self_i(result_n48), .other_i(result_n51), .output__(result_n52));
+    \std::array::impl#0::concat[2298]  \concat_24 (.self_i(result_n48), .other_i(result_n51), .output__(result_n52));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2307]  \split_at_28 (.self_i(r_n24), .output__(_e_15890));
-    assign l_n28 = _e_15890[19:10];
-    assign r_n28 = _e_15890[9:0];
+    \std::array::impl#0::split_at[2316]  \split_at_28 (.self_i(r_n24), .output__(_e_16021));
+    assign l_n28 = _e_16021[19:10];
+    assign r_n28 = _e_16021[9:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2315]  \split_at_29 (.self_i(l_n28), .output__(_e_16004));
-    assign l_n29 = _e_16004[9:5];
-    assign r_n29 = _e_16004[4:0];
-    assign _e_16138 = l_n29;
-    assign _e_16137 = {_e_16138};
+    \std::array::impl#0::split_at[2324]  \split_at_29 (.self_i(l_n28), .output__(_e_16137));
+    assign l_n29 = _e_16137[9:5];
+    assign r_n29 = _e_16137[4:0];
+    assign _e_16270 = l_n29;
+    assign _e_16269 = {_e_16270};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_28 (.self_i(_e_2161), .args_i(_e_16137), .output__(_e_16136));
-    assign result_n53 = {_e_16136};
-    assign _e_16282 = r_n29;
-    assign _e_16281 = {_e_16282};
+    \ferisc::bits::impl#44::call[2330]  \call_28 (.self_i(_e_2161), .args_i(_e_16269), .output__(_e_16268));
+    assign result_n53 = {_e_16268};
+    assign _e_16414 = r_n29;
+    assign _e_16413 = {_e_16414};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_29 (.self_i(_e_2161), .args_i(_e_16281), .output__(_e_16280));
-    assign result_n54 = {_e_16280};
+    \ferisc::bits::impl#44::call[2330]  \call_29 (.self_i(_e_2161), .args_i(_e_16413), .output__(_e_16412));
+    assign result_n54 = {_e_16412};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_25 (.self_i(result_n53), .other_i(result_n54), .output__(result_n55));
+    \std::array::impl#0::concat[2306]  \concat_25 (.self_i(result_n53), .other_i(result_n54), .output__(result_n55));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2315]  \split_at_30 (.self_i(r_n28), .output__(_e_16414));
-    assign l_n30 = _e_16414[9:5];
-    assign r_n30 = _e_16414[4:0];
-    assign _e_16548 = l_n30;
-    assign _e_16547 = {_e_16548};
+    \std::array::impl#0::split_at[2324]  \split_at_30 (.self_i(r_n28), .output__(_e_16547));
+    assign l_n30 = _e_16547[9:5];
+    assign r_n30 = _e_16547[4:0];
+    assign _e_16680 = l_n30;
+    assign _e_16679 = {_e_16680};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_30 (.self_i(_e_2161), .args_i(_e_16547), .output__(_e_16546));
-    assign result_n56 = {_e_16546};
-    assign _e_16692 = r_n30;
-    assign _e_16691 = {_e_16692};
+    \ferisc::bits::impl#44::call[2330]  \call_30 (.self_i(_e_2161), .args_i(_e_16679), .output__(_e_16678));
+    assign result_n56 = {_e_16678};
+    assign _e_16824 = r_n30;
+    assign _e_16823 = {_e_16824};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#44::call[2321]  \call_31 (.self_i(_e_2161), .args_i(_e_16691), .output__(_e_16690));
-    assign result_n57 = {_e_16690};
+    \ferisc::bits::impl#44::call[2330]  \call_31 (.self_i(_e_2161), .args_i(_e_16823), .output__(_e_16822));
+    assign result_n57 = {_e_16822};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_26 (.self_i(result_n56), .other_i(result_n57), .output__(result_n58));
+    \std::array::impl#0::concat[2306]  \concat_26 (.self_i(result_n56), .other_i(result_n57), .output__(result_n58));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_27 (.self_i(result_n55), .other_i(result_n58), .output__(result_n59));
+    \std::array::impl#0::concat[2298]  \concat_27 (.self_i(result_n55), .other_i(result_n58), .output__(result_n59));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2279]  \concat_28 (.self_i(result_n52), .other_i(result_n59), .output__(result_n60));
+    \std::array::impl#0::concat[2288]  \concat_28 (.self_i(result_n52), .other_i(result_n59), .output__(result_n60));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2263]  \concat_29 (.self_i(result_n45), .other_i(result_n60), .output__(result_n61));
+    \std::array::impl#0::concat[2272]  \concat_29 (.self_i(result_n45), .other_i(result_n60), .output__(result_n61));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2260]  \concat_30 (.self_i(result_n30), .other_i(result_n61), .output__(result_n62));
+    \std::array::impl#0::concat[2269]  \concat_30 (.self_i(result_n30), .other_i(result_n61), .output__(result_n62));
     (* src = "src/bits.spade:15,5" *)
     
-    \std::conv::impl#9::as_uint[2200]  \as_uint_0 (.self_i(result_n62), .output__(_e_2126));
+    \std::conv::impl#9::as_uint[2207]  \as_uint_0 (.self_i(result_n62), .output__(_e_2126));
     assign result_n63 = result_n62;
     assign result_n64 = result_n30;
     assign result_n65 = result_n14;
@@ -2068,7 +2068,7 @@ module \ferisc::bits::low_mask16  (
     assign \n  = n_i;
     localparam[4:0] _e_2177 = 16;
     (* src = "<compiler dir>/core/ops.spade:469,9" *)
-    logic _e_16744;
+    logic _e_16876;
     localparam[15:0] _e_2179 = 65535;
     localparam[16:0] _e_2184 = 1;
     logic[16:0] _e_2185;
@@ -2081,12 +2081,12 @@ module \ferisc::bits::low_mask16  (
     logic[15:0] _e_2181;
     (* src = "src/bits.spade:23,5" *)
     logic[15:0] _e_2174;
-    assign _e_16744 = \n  >= _e_2177;
+    assign _e_16876 = \n  >= _e_2177;
     assign _e_2185 = {12'b0, \n };
     assign _e_2183 = _e_2184 << _e_2185;
     assign _e_2182 = _e_2183 - _e_2187;
     assign _e_2181 = _e_2182[15:0];
-    assign _e_2174 = _e_16744 ? _e_2179 : _e_2181;
+    assign _e_2174 = _e_16876 ? _e_2179 : _e_2181;
     assign output__ = _e_2174;
 endmodule
 
@@ -2113,7 +2113,7 @@ module \ferisc::bits::rotl16  (
     logic[15:0] _e_2193;
     (* src = "src/bits.spade:32,29" *)
     
-    \std::num::impl#32::concat[2202]  \concat_0 (.self_i(\v ), .other_i(\v ), .output__(\doubled ));
+    \std::num::impl#32::concat[2209]  \concat_0 (.self_i(\v ), .other_i(\v ), .output__(\doubled ));
     assign _e_2197 = {28'b0, \s };
     assign _e_2195 = \doubled  << _e_2197;
     assign _e_2194 = _e_2195 >> _e_2199;
@@ -2141,7 +2141,7 @@ module \ferisc::bits::rotr16  (
     logic[15:0] _e_2205;
     (* src = "src/bits.spade:38,29" *)
     
-    \std::num::impl#32::concat[2202]  \concat_0 (.self_i(\v ), .other_i(\v ), .output__(\doubled ));
+    \std::num::impl#32::concat[2209]  \concat_0 (.self_i(\v ), .other_i(\v ), .output__(\doubled ));
     assign _e_2208 = {28'b0, \s };
     assign _e_2206 = \doubled  >> _e_2208;
     assign _e_2205 = _e_2206[15:0];
@@ -2165,18 +2165,18 @@ module \ferisc::bits::bit5  (
     logic[4:0] \lhs ;
     logic[4:0] \rhs ;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[4:0] _e_16749;
-    logic[4:0] _e_2212;
+    logic[4:0] _e_16881;
+    logic[4:0] _e_16880;
     localparam[4:0] _e_2217 = 1;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_16754;
+    logic _e_2211;
     assign _e_2213 = \s  >> \i ;
     assign \lhs  = _e_2213;
     assign \rhs  = _e_2216;
-    assign _e_16749 = \lhs  & \rhs ;
-    assign _e_2212 = _e_16749;
-    assign _e_16754 = _e_2212 == _e_2217;
-    assign output__ = _e_16754;
+    assign _e_16881 = \lhs  & \rhs ;
+    assign _e_16880 = _e_16881;
+    assign _e_2211 = _e_16880 == _e_2217;
+    assign output__ = _e_2211;
 endmodule
 
 
@@ -2202,7 +2202,7 @@ module \ferisc::bits::rotr32  (
     logic[31:0] \lhs ;
     logic[31:0] \rhs ;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_16759;
+    logic[31:0] _e_16891;
     logic[31:0] _e_2224;
     (* src = "src/bits.spade:51,13" *)
     logic[31:0] \a ;
@@ -2218,8 +2218,8 @@ module \ferisc::bits::rotr32  (
     logic[31:0] lhs_n1;
     logic[31:0] rhs_n1;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_16767;
-    logic[31:0] _e_16766;
+    logic[31:0] _e_16899;
+    logic[31:0] _e_2239;
     (* src = "src/bits.spade:52,13" *)
     logic[31:0] \b ;
     localparam[4:0] _e_2252 = 2;
@@ -2234,7 +2234,7 @@ module \ferisc::bits::rotr32  (
     logic[31:0] lhs_n2;
     logic[31:0] rhs_n2;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_16775;
+    logic[31:0] _e_16907;
     logic[31:0] _e_2254;
     (* src = "src/bits.spade:53,13" *)
     logic[31:0] \c ;
@@ -2250,8 +2250,8 @@ module \ferisc::bits::rotr32  (
     logic[31:0] lhs_n3;
     logic[31:0] rhs_n3;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_16783;
-    logic[31:0] _e_16782;
+    logic[31:0] _e_16915;
+    logic[31:0] _e_16914;
     (* src = "src/bits.spade:54,13" *)
     logic[31:0] \d ;
     localparam[4:0] _e_2282 = 4;
@@ -2266,8 +2266,8 @@ module \ferisc::bits::rotr32  (
     logic[31:0] lhs_n4;
     logic[31:0] rhs_n4;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_16791;
-    logic[31:0] _e_16790;
+    logic[31:0] _e_16923;
+    logic[31:0] _e_2284;
     (* src = "src/bits.spade:55,5" *)
     logic[31:0] _e_2279;
     (* src = "src/bits.spade:51,16" *)
@@ -2277,8 +2277,8 @@ module \ferisc::bits::rotr32  (
     assign _e_2228 = \v  << _e_2230;
     assign \lhs  = _e_2225;
     assign \rhs  = _e_2228;
-    assign _e_16759 = \lhs  | \rhs ;
-    assign _e_2224 = _e_16759;
+    assign _e_16891 = \lhs  | \rhs ;
+    assign _e_2224 = _e_16891;
     assign \a  = _e_2220 ? _e_2224 : \v ;
     (* src = "src/bits.spade:52,16" *)
     
@@ -2287,9 +2287,9 @@ module \ferisc::bits::rotr32  (
     assign _e_2243 = \a  << _e_2245;
     assign lhs_n1 = _e_2240;
     assign rhs_n1 = _e_2243;
-    assign _e_16767 = lhs_n1 | rhs_n1;
-    assign _e_16766 = _e_16767;
-    assign \b  = _e_2235 ? _e_16766 : \a ;
+    assign _e_16899 = lhs_n1 | rhs_n1;
+    assign _e_2239 = _e_16899;
+    assign \b  = _e_2235 ? _e_2239 : \a ;
     (* src = "src/bits.spade:53,16" *)
     
     \ferisc::bits::bit5  \bit5_2 (.s_i(\s ), .i_i(_e_2252), .output__(_e_2250));
@@ -2297,8 +2297,8 @@ module \ferisc::bits::rotr32  (
     assign _e_2258 = \b  << _e_2260;
     assign lhs_n2 = _e_2255;
     assign rhs_n2 = _e_2258;
-    assign _e_16775 = lhs_n2 | rhs_n2;
-    assign _e_2254 = _e_16775;
+    assign _e_16907 = lhs_n2 | rhs_n2;
+    assign _e_2254 = _e_16907;
     assign \c  = _e_2250 ? _e_2254 : \b ;
     (* src = "src/bits.spade:54,16" *)
     
@@ -2307,9 +2307,9 @@ module \ferisc::bits::rotr32  (
     assign _e_2273 = \c  << _e_2275;
     assign lhs_n3 = _e_2270;
     assign rhs_n3 = _e_2273;
-    assign _e_16783 = lhs_n3 | rhs_n3;
-    assign _e_16782 = _e_16783;
-    assign \d  = _e_2265 ? _e_16782 : \c ;
+    assign _e_16915 = lhs_n3 | rhs_n3;
+    assign _e_16914 = _e_16915;
+    assign \d  = _e_2265 ? _e_16914 : \c ;
     (* src = "src/bits.spade:55,8" *)
     
     \ferisc::bits::bit5  \bit5_4 (.s_i(\s ), .i_i(_e_2282), .output__(_e_2280));
@@ -2317,9 +2317,9 @@ module \ferisc::bits::rotr32  (
     assign _e_2288 = \d  << _e_2290;
     assign lhs_n4 = _e_2285;
     assign rhs_n4 = _e_2288;
-    assign _e_16791 = lhs_n4 | rhs_n4;
-    assign _e_16790 = _e_16791;
-    assign _e_2279 = _e_2280 ? _e_16790 : \d ;
+    assign _e_16923 = lhs_n4 | rhs_n4;
+    assign _e_2284 = _e_16923;
+    assign _e_2279 = _e_2280 ? _e_2284 : \d ;
     assign output__ = _e_2279;
 endmodule
 
@@ -2346,7 +2346,7 @@ module \ferisc::bits::rotl32  (
     logic[31:0] \lhs ;
     logic[31:0] \rhs ;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_16799;
+    logic[31:0] _e_16931;
     logic[31:0] _e_2299;
     (* src = "src/bits.spade:60,13" *)
     logic[31:0] \a ;
@@ -2362,8 +2362,8 @@ module \ferisc::bits::rotl32  (
     logic[31:0] lhs_n1;
     logic[31:0] rhs_n1;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_16807;
-    logic[31:0] _e_16806;
+    logic[31:0] _e_16939;
+    logic[31:0] _e_16938;
     (* src = "src/bits.spade:61,13" *)
     logic[31:0] \b ;
     localparam[4:0] _e_2327 = 2;
@@ -2378,8 +2378,8 @@ module \ferisc::bits::rotl32  (
     logic[31:0] lhs_n2;
     logic[31:0] rhs_n2;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_16815;
-    logic[31:0] _e_16814;
+    logic[31:0] _e_16947;
+    logic[31:0] _e_2329;
     (* src = "src/bits.spade:62,13" *)
     logic[31:0] \c ;
     localparam[4:0] _e_2342 = 3;
@@ -2394,8 +2394,8 @@ module \ferisc::bits::rotl32  (
     logic[31:0] lhs_n3;
     logic[31:0] rhs_n3;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_16823;
-    logic[31:0] _e_2344;
+    logic[31:0] _e_16955;
+    logic[31:0] _e_16954;
     (* src = "src/bits.spade:63,13" *)
     logic[31:0] \d ;
     localparam[4:0] _e_2357 = 4;
@@ -2410,7 +2410,7 @@ module \ferisc::bits::rotl32  (
     logic[31:0] lhs_n4;
     logic[31:0] rhs_n4;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_16831;
+    logic[31:0] _e_16963;
     logic[31:0] _e_2359;
     (* src = "src/bits.spade:64,5" *)
     logic[31:0] _e_2354;
@@ -2421,8 +2421,8 @@ module \ferisc::bits::rotl32  (
     assign _e_2303 = \v  >> _e_2305;
     assign \lhs  = _e_2300;
     assign \rhs  = _e_2303;
-    assign _e_16799 = \lhs  | \rhs ;
-    assign _e_2299 = _e_16799;
+    assign _e_16931 = \lhs  | \rhs ;
+    assign _e_2299 = _e_16931;
     assign \a  = _e_2295 ? _e_2299 : \v ;
     (* src = "src/bits.spade:61,16" *)
     
@@ -2431,9 +2431,9 @@ module \ferisc::bits::rotl32  (
     assign _e_2318 = \a  >> _e_2320;
     assign lhs_n1 = _e_2315;
     assign rhs_n1 = _e_2318;
-    assign _e_16807 = lhs_n1 | rhs_n1;
-    assign _e_16806 = _e_16807;
-    assign \b  = _e_2310 ? _e_16806 : \a ;
+    assign _e_16939 = lhs_n1 | rhs_n1;
+    assign _e_16938 = _e_16939;
+    assign \b  = _e_2310 ? _e_16938 : \a ;
     (* src = "src/bits.spade:62,16" *)
     
     \ferisc::bits::bit5  \bit5_2 (.s_i(\s ), .i_i(_e_2327), .output__(_e_2325));
@@ -2441,9 +2441,9 @@ module \ferisc::bits::rotl32  (
     assign _e_2333 = \b  >> _e_2335;
     assign lhs_n2 = _e_2330;
     assign rhs_n2 = _e_2333;
-    assign _e_16815 = lhs_n2 | rhs_n2;
-    assign _e_16814 = _e_16815;
-    assign \c  = _e_2325 ? _e_16814 : \b ;
+    assign _e_16947 = lhs_n2 | rhs_n2;
+    assign _e_2329 = _e_16947;
+    assign \c  = _e_2325 ? _e_2329 : \b ;
     (* src = "src/bits.spade:63,16" *)
     
     \ferisc::bits::bit5  \bit5_3 (.s_i(\s ), .i_i(_e_2342), .output__(_e_2340));
@@ -2451,9 +2451,9 @@ module \ferisc::bits::rotl32  (
     assign _e_2348 = \c  >> _e_2350;
     assign lhs_n3 = _e_2345;
     assign rhs_n3 = _e_2348;
-    assign _e_16823 = lhs_n3 | rhs_n3;
-    assign _e_2344 = _e_16823;
-    assign \d  = _e_2340 ? _e_2344 : \c ;
+    assign _e_16955 = lhs_n3 | rhs_n3;
+    assign _e_16954 = _e_16955;
+    assign \d  = _e_2340 ? _e_16954 : \c ;
     (* src = "src/bits.spade:64,8" *)
     
     \ferisc::bits::bit5  \bit5_4 (.s_i(\s ), .i_i(_e_2357), .output__(_e_2355));
@@ -2461,8 +2461,8 @@ module \ferisc::bits::rotl32  (
     assign _e_2363 = \d  >> _e_2365;
     assign lhs_n4 = _e_2360;
     assign rhs_n4 = _e_2363;
-    assign _e_16831 = lhs_n4 | rhs_n4;
-    assign _e_2359 = _e_16831;
+    assign _e_16963 = lhs_n4 | rhs_n4;
+    assign _e_2359 = _e_16963;
     assign _e_2354 = _e_2355 ? _e_2359 : \d ;
     assign output__ = _e_2354;
 endmodule
@@ -2499,67 +2499,67 @@ module \ferisc::bits::group_mask  (
     (* src = "src/bits.spade:73,14" *)
     logic[8:0] _e_2388;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[63:0] _e_16842;
+    logic[63:0] _e_16974;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[31:0] \l ;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[31:0] \r ;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[31:0] _e_16895;
+    logic[31:0] _e_17026;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[15:0] l_n1;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[15:0] r_n1;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[15:0] _e_16967;
+    logic[15:0] _e_17100;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[7:0] l_n2;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[7:0] r_n2;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[7:0] _e_17061;
+    logic[7:0] _e_17194;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[3:0] l_n3;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[3:0] r_n3;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[3:0] _e_17174;
+    logic[3:0] _e_17306;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[3:0] _e_17173;
+    logic[3:0] _e_17305;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_17172;
+    logic _e_17304;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic \result ;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[3:0] _e_17297;
+    logic[3:0] _e_17429;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[3:0] _e_17296;
+    logic[3:0] _e_17428;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_17295;
+    logic _e_17427;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n1;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[1:0] result_n2;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[7:0] _e_17408;
+    logic[7:0] _e_17540;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[3:0] l_n4;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[3:0] r_n4;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[3:0] _e_17521;
+    logic[3:0] _e_17653;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[3:0] _e_17520;
+    logic[3:0] _e_17652;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_17519;
+    logic _e_17651;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n3;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[3:0] _e_17644;
+    logic[3:0] _e_17776;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[3:0] _e_17643;
+    logic[3:0] _e_17775;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_17642;
+    logic _e_17774;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n4;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
@@ -2567,55 +2567,55 @@ module \ferisc::bits::group_mask  (
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[3:0] result_n6;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[15:0] _e_17741;
+    logic[15:0] _e_17874;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[7:0] l_n5;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[7:0] r_n5;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[7:0] _e_17835;
+    logic[7:0] _e_17968;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[3:0] l_n6;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[3:0] r_n6;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[3:0] _e_17948;
+    logic[3:0] _e_18080;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[3:0] _e_17947;
+    logic[3:0] _e_18079;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_17946;
+    logic _e_18078;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n7;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[3:0] _e_18071;
+    logic[3:0] _e_18203;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[3:0] _e_18070;
+    logic[3:0] _e_18202;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_18069;
+    logic _e_18201;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n8;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[1:0] result_n9;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[7:0] _e_18183;
+    logic[7:0] _e_18315;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[3:0] l_n7;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[3:0] r_n7;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[3:0] _e_18295;
+    logic[3:0] _e_18427;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[3:0] _e_18294;
+    logic[3:0] _e_18426;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_18293;
+    logic _e_18425;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n10;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[3:0] _e_18418;
+    logic[3:0] _e_18550;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[3:0] _e_18417;
+    logic[3:0] _e_18549;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_18416;
+    logic _e_18548;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n11;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
@@ -2625,61 +2625,61 @@ module \ferisc::bits::group_mask  (
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[7:0] result_n14;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[31:0] _e_18501;
+    logic[31:0] _e_18633;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[15:0] l_n8;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[15:0] r_n8;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[15:0] _e_18574;
+    logic[15:0] _e_18707;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[7:0] l_n9;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[7:0] r_n9;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[7:0] _e_18668;
+    logic[7:0] _e_18801;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[3:0] l_n10;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[3:0] r_n10;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[3:0] _e_18781;
+    logic[3:0] _e_18913;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[3:0] _e_18780;
+    logic[3:0] _e_18912;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_18779;
+    logic _e_18911;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n15;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[3:0] _e_18904;
+    logic[3:0] _e_19036;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[3:0] _e_18903;
+    logic[3:0] _e_19035;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_18902;
+    logic _e_19034;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n16;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[1:0] result_n17;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[7:0] _e_19016;
+    logic[7:0] _e_19148;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[3:0] l_n11;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[3:0] r_n11;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[3:0] _e_19128;
+    logic[3:0] _e_19260;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[3:0] _e_19127;
+    logic[3:0] _e_19259;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_19126;
+    logic _e_19258;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n18;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[3:0] _e_19251;
+    logic[3:0] _e_19383;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[3:0] _e_19250;
+    logic[3:0] _e_19382;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_19249;
+    logic _e_19381;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n19;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
@@ -2687,55 +2687,55 @@ module \ferisc::bits::group_mask  (
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[3:0] result_n21;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[15:0] _e_19348;
+    logic[15:0] _e_19481;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[7:0] l_n12;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[7:0] r_n12;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[7:0] _e_19442;
+    logic[7:0] _e_19575;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[3:0] l_n13;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[3:0] r_n13;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[3:0] _e_19555;
+    logic[3:0] _e_19687;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[3:0] _e_19554;
+    logic[3:0] _e_19686;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_19553;
+    logic _e_19685;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n22;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[3:0] _e_19678;
+    logic[3:0] _e_19810;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[3:0] _e_19677;
+    logic[3:0] _e_19809;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_19676;
+    logic _e_19808;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n23;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     logic[1:0] result_n24;
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
-    logic[7:0] _e_19790;
+    logic[7:0] _e_19922;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[3:0] l_n14;
     (* src = "<compiler dir>/stdlib/array.spade:239,17" *)
     logic[3:0] r_n14;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[3:0] _e_19902;
+    logic[3:0] _e_20034;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[3:0] _e_19901;
+    logic[3:0] _e_20033;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_19900;
+    logic _e_20032;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n25;
     (* src = "<compiler dir>/stdlib/array.spade:237,22" *)
-    logic[3:0] _e_20025;
+    logic[3:0] _e_20157;
     (* src = "<compiler dir>/stdlib/array.spade:237,21" *)
-    logic[3:0] _e_20024;
+    logic[3:0] _e_20156;
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
-    logic _e_20023;
+    logic _e_20155;
     (* src = "<compiler dir>/stdlib/array.spade:237,13" *)
     logic result_n26;
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
@@ -2783,223 +2783,223 @@ module \ferisc::bits::group_mask  (
     assign _e_2388 = {\base , \count };
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2271]  \split_at_0 (.self_i(_e_2371), .output__(_e_16842));
-    assign \l  = _e_16842[63:32];
-    assign \r  = _e_16842[31:0];
+    \std::array::impl#0::split_at[2280]  \split_at_0 (.self_i(_e_2371), .output__(_e_16974));
+    assign \l  = _e_16974[63:32];
+    assign \r  = _e_16974[31:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2285]  \split_at_1 (.self_i(\l ), .output__(_e_16895));
-    assign l_n1 = _e_16895[31:16];
-    assign r_n1 = _e_16895[15:0];
+    \std::array::impl#0::split_at[2294]  \split_at_1 (.self_i(\l ), .output__(_e_17026));
+    assign l_n1 = _e_17026[31:16];
+    assign r_n1 = _e_17026[15:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2300]  \split_at_2 (.self_i(l_n1), .output__(_e_16967));
-    assign l_n2 = _e_16967[15:8];
-    assign r_n2 = _e_16967[7:0];
+    \std::array::impl#0::split_at[2309]  \split_at_2 (.self_i(l_n1), .output__(_e_17100));
+    assign l_n2 = _e_17100[15:8];
+    assign r_n2 = _e_17100[7:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2309]  \split_at_3 (.self_i(l_n2), .output__(_e_17061));
-    assign l_n3 = _e_17061[7:4];
-    assign r_n3 = _e_17061[3:0];
-    assign _e_17174 = l_n3;
-    assign _e_17173 = {_e_17174};
+    \std::array::impl#0::split_at[2318]  \split_at_3 (.self_i(l_n2), .output__(_e_17194));
+    assign l_n3 = _e_17194[7:4];
+    assign r_n3 = _e_17194[3:0];
+    assign _e_17306 = l_n3;
+    assign _e_17305 = {_e_17306};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#45::call[2317]  \call_0 (.self_i(_e_2388), .args_i(_e_17173), .output__(_e_17172));
-    assign \result  = {_e_17172};
-    assign _e_17297 = r_n3;
-    assign _e_17296 = {_e_17297};
+    \ferisc::bits::impl#45::call[2326]  \call_0 (.self_i(_e_2388), .args_i(_e_17305), .output__(_e_17304));
+    assign \result  = {_e_17304};
+    assign _e_17429 = r_n3;
+    assign _e_17428 = {_e_17429};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#45::call[2317]  \call_1 (.self_i(_e_2388), .args_i(_e_17296), .output__(_e_17295));
-    assign result_n1 = {_e_17295};
+    \ferisc::bits::impl#45::call[2326]  \call_1 (.self_i(_e_2388), .args_i(_e_17428), .output__(_e_17427));
+    assign result_n1 = {_e_17427};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_0 (.self_i(\result ), .other_i(result_n1), .output__(result_n2));
+    \std::array::impl#0::concat[2306]  \concat_0 (.self_i(\result ), .other_i(result_n1), .output__(result_n2));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2309]  \split_at_4 (.self_i(r_n2), .output__(_e_17408));
-    assign l_n4 = _e_17408[7:4];
-    assign r_n4 = _e_17408[3:0];
-    assign _e_17521 = l_n4;
-    assign _e_17520 = {_e_17521};
+    \std::array::impl#0::split_at[2318]  \split_at_4 (.self_i(r_n2), .output__(_e_17540));
+    assign l_n4 = _e_17540[7:4];
+    assign r_n4 = _e_17540[3:0];
+    assign _e_17653 = l_n4;
+    assign _e_17652 = {_e_17653};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#45::call[2317]  \call_2 (.self_i(_e_2388), .args_i(_e_17520), .output__(_e_17519));
-    assign result_n3 = {_e_17519};
-    assign _e_17644 = r_n4;
-    assign _e_17643 = {_e_17644};
+    \ferisc::bits::impl#45::call[2326]  \call_2 (.self_i(_e_2388), .args_i(_e_17652), .output__(_e_17651));
+    assign result_n3 = {_e_17651};
+    assign _e_17776 = r_n4;
+    assign _e_17775 = {_e_17776};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#45::call[2317]  \call_3 (.self_i(_e_2388), .args_i(_e_17643), .output__(_e_17642));
-    assign result_n4 = {_e_17642};
+    \ferisc::bits::impl#45::call[2326]  \call_3 (.self_i(_e_2388), .args_i(_e_17775), .output__(_e_17774));
+    assign result_n4 = {_e_17774};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_1 (.self_i(result_n3), .other_i(result_n4), .output__(result_n5));
+    \std::array::impl#0::concat[2306]  \concat_1 (.self_i(result_n3), .other_i(result_n4), .output__(result_n5));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_2 (.self_i(result_n2), .other_i(result_n5), .output__(result_n6));
+    \std::array::impl#0::concat[2298]  \concat_2 (.self_i(result_n2), .other_i(result_n5), .output__(result_n6));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2300]  \split_at_5 (.self_i(r_n1), .output__(_e_17741));
-    assign l_n5 = _e_17741[15:8];
-    assign r_n5 = _e_17741[7:0];
+    \std::array::impl#0::split_at[2309]  \split_at_5 (.self_i(r_n1), .output__(_e_17874));
+    assign l_n5 = _e_17874[15:8];
+    assign r_n5 = _e_17874[7:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2309]  \split_at_6 (.self_i(l_n5), .output__(_e_17835));
-    assign l_n6 = _e_17835[7:4];
-    assign r_n6 = _e_17835[3:0];
-    assign _e_17948 = l_n6;
-    assign _e_17947 = {_e_17948};
+    \std::array::impl#0::split_at[2318]  \split_at_6 (.self_i(l_n5), .output__(_e_17968));
+    assign l_n6 = _e_17968[7:4];
+    assign r_n6 = _e_17968[3:0];
+    assign _e_18080 = l_n6;
+    assign _e_18079 = {_e_18080};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#45::call[2317]  \call_4 (.self_i(_e_2388), .args_i(_e_17947), .output__(_e_17946));
-    assign result_n7 = {_e_17946};
-    assign _e_18071 = r_n6;
-    assign _e_18070 = {_e_18071};
+    \ferisc::bits::impl#45::call[2326]  \call_4 (.self_i(_e_2388), .args_i(_e_18079), .output__(_e_18078));
+    assign result_n7 = {_e_18078};
+    assign _e_18203 = r_n6;
+    assign _e_18202 = {_e_18203};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#45::call[2317]  \call_5 (.self_i(_e_2388), .args_i(_e_18070), .output__(_e_18069));
-    assign result_n8 = {_e_18069};
+    \ferisc::bits::impl#45::call[2326]  \call_5 (.self_i(_e_2388), .args_i(_e_18202), .output__(_e_18201));
+    assign result_n8 = {_e_18201};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_3 (.self_i(result_n7), .other_i(result_n8), .output__(result_n9));
+    \std::array::impl#0::concat[2306]  \concat_3 (.self_i(result_n7), .other_i(result_n8), .output__(result_n9));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2309]  \split_at_7 (.self_i(r_n5), .output__(_e_18183));
-    assign l_n7 = _e_18183[7:4];
-    assign r_n7 = _e_18183[3:0];
-    assign _e_18295 = l_n7;
-    assign _e_18294 = {_e_18295};
+    \std::array::impl#0::split_at[2318]  \split_at_7 (.self_i(r_n5), .output__(_e_18315));
+    assign l_n7 = _e_18315[7:4];
+    assign r_n7 = _e_18315[3:0];
+    assign _e_18427 = l_n7;
+    assign _e_18426 = {_e_18427};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#45::call[2317]  \call_6 (.self_i(_e_2388), .args_i(_e_18294), .output__(_e_18293));
-    assign result_n10 = {_e_18293};
-    assign _e_18418 = r_n7;
-    assign _e_18417 = {_e_18418};
+    \ferisc::bits::impl#45::call[2326]  \call_6 (.self_i(_e_2388), .args_i(_e_18426), .output__(_e_18425));
+    assign result_n10 = {_e_18425};
+    assign _e_18550 = r_n7;
+    assign _e_18549 = {_e_18550};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#45::call[2317]  \call_7 (.self_i(_e_2388), .args_i(_e_18417), .output__(_e_18416));
-    assign result_n11 = {_e_18416};
+    \ferisc::bits::impl#45::call[2326]  \call_7 (.self_i(_e_2388), .args_i(_e_18549), .output__(_e_18548));
+    assign result_n11 = {_e_18548};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_4 (.self_i(result_n10), .other_i(result_n11), .output__(result_n12));
+    \std::array::impl#0::concat[2306]  \concat_4 (.self_i(result_n10), .other_i(result_n11), .output__(result_n12));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_5 (.self_i(result_n9), .other_i(result_n12), .output__(result_n13));
+    \std::array::impl#0::concat[2298]  \concat_5 (.self_i(result_n9), .other_i(result_n12), .output__(result_n13));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2279]  \concat_6 (.self_i(result_n6), .other_i(result_n13), .output__(result_n14));
+    \std::array::impl#0::concat[2288]  \concat_6 (.self_i(result_n6), .other_i(result_n13), .output__(result_n14));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2285]  \split_at_8 (.self_i(\r ), .output__(_e_18501));
-    assign l_n8 = _e_18501[31:16];
-    assign r_n8 = _e_18501[15:0];
+    \std::array::impl#0::split_at[2294]  \split_at_8 (.self_i(\r ), .output__(_e_18633));
+    assign l_n8 = _e_18633[31:16];
+    assign r_n8 = _e_18633[15:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2300]  \split_at_9 (.self_i(l_n8), .output__(_e_18574));
-    assign l_n9 = _e_18574[15:8];
-    assign r_n9 = _e_18574[7:0];
+    \std::array::impl#0::split_at[2309]  \split_at_9 (.self_i(l_n8), .output__(_e_18707));
+    assign l_n9 = _e_18707[15:8];
+    assign r_n9 = _e_18707[7:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2309]  \split_at_10 (.self_i(l_n9), .output__(_e_18668));
-    assign l_n10 = _e_18668[7:4];
-    assign r_n10 = _e_18668[3:0];
-    assign _e_18781 = l_n10;
-    assign _e_18780 = {_e_18781};
+    \std::array::impl#0::split_at[2318]  \split_at_10 (.self_i(l_n9), .output__(_e_18801));
+    assign l_n10 = _e_18801[7:4];
+    assign r_n10 = _e_18801[3:0];
+    assign _e_18913 = l_n10;
+    assign _e_18912 = {_e_18913};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#45::call[2317]  \call_8 (.self_i(_e_2388), .args_i(_e_18780), .output__(_e_18779));
-    assign result_n15 = {_e_18779};
-    assign _e_18904 = r_n10;
-    assign _e_18903 = {_e_18904};
+    \ferisc::bits::impl#45::call[2326]  \call_8 (.self_i(_e_2388), .args_i(_e_18912), .output__(_e_18911));
+    assign result_n15 = {_e_18911};
+    assign _e_19036 = r_n10;
+    assign _e_19035 = {_e_19036};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#45::call[2317]  \call_9 (.self_i(_e_2388), .args_i(_e_18903), .output__(_e_18902));
-    assign result_n16 = {_e_18902};
+    \ferisc::bits::impl#45::call[2326]  \call_9 (.self_i(_e_2388), .args_i(_e_19035), .output__(_e_19034));
+    assign result_n16 = {_e_19034};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_7 (.self_i(result_n15), .other_i(result_n16), .output__(result_n17));
+    \std::array::impl#0::concat[2306]  \concat_7 (.self_i(result_n15), .other_i(result_n16), .output__(result_n17));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2309]  \split_at_11 (.self_i(r_n9), .output__(_e_19016));
-    assign l_n11 = _e_19016[7:4];
-    assign r_n11 = _e_19016[3:0];
-    assign _e_19128 = l_n11;
-    assign _e_19127 = {_e_19128};
+    \std::array::impl#0::split_at[2318]  \split_at_11 (.self_i(r_n9), .output__(_e_19148));
+    assign l_n11 = _e_19148[7:4];
+    assign r_n11 = _e_19148[3:0];
+    assign _e_19260 = l_n11;
+    assign _e_19259 = {_e_19260};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#45::call[2317]  \call_10 (.self_i(_e_2388), .args_i(_e_19127), .output__(_e_19126));
-    assign result_n18 = {_e_19126};
-    assign _e_19251 = r_n11;
-    assign _e_19250 = {_e_19251};
+    \ferisc::bits::impl#45::call[2326]  \call_10 (.self_i(_e_2388), .args_i(_e_19259), .output__(_e_19258));
+    assign result_n18 = {_e_19258};
+    assign _e_19383 = r_n11;
+    assign _e_19382 = {_e_19383};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#45::call[2317]  \call_11 (.self_i(_e_2388), .args_i(_e_19250), .output__(_e_19249));
-    assign result_n19 = {_e_19249};
+    \ferisc::bits::impl#45::call[2326]  \call_11 (.self_i(_e_2388), .args_i(_e_19382), .output__(_e_19381));
+    assign result_n19 = {_e_19381};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_8 (.self_i(result_n18), .other_i(result_n19), .output__(result_n20));
+    \std::array::impl#0::concat[2306]  \concat_8 (.self_i(result_n18), .other_i(result_n19), .output__(result_n20));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_9 (.self_i(result_n17), .other_i(result_n20), .output__(result_n21));
+    \std::array::impl#0::concat[2298]  \concat_9 (.self_i(result_n17), .other_i(result_n20), .output__(result_n21));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2300]  \split_at_12 (.self_i(r_n8), .output__(_e_19348));
-    assign l_n12 = _e_19348[15:8];
-    assign r_n12 = _e_19348[7:0];
+    \std::array::impl#0::split_at[2309]  \split_at_12 (.self_i(r_n8), .output__(_e_19481));
+    assign l_n12 = _e_19481[15:8];
+    assign r_n12 = _e_19481[7:0];
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2309]  \split_at_13 (.self_i(l_n12), .output__(_e_19442));
-    assign l_n13 = _e_19442[7:4];
-    assign r_n13 = _e_19442[3:0];
-    assign _e_19555 = l_n13;
-    assign _e_19554 = {_e_19555};
+    \std::array::impl#0::split_at[2318]  \split_at_13 (.self_i(l_n12), .output__(_e_19575));
+    assign l_n13 = _e_19575[7:4];
+    assign r_n13 = _e_19575[3:0];
+    assign _e_19687 = l_n13;
+    assign _e_19686 = {_e_19687};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#45::call[2317]  \call_12 (.self_i(_e_2388), .args_i(_e_19554), .output__(_e_19553));
-    assign result_n22 = {_e_19553};
-    assign _e_19678 = r_n13;
-    assign _e_19677 = {_e_19678};
+    \ferisc::bits::impl#45::call[2326]  \call_12 (.self_i(_e_2388), .args_i(_e_19686), .output__(_e_19685));
+    assign result_n22 = {_e_19685};
+    assign _e_19810 = r_n13;
+    assign _e_19809 = {_e_19810};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#45::call[2317]  \call_13 (.self_i(_e_2388), .args_i(_e_19677), .output__(_e_19676));
-    assign result_n23 = {_e_19676};
+    \ferisc::bits::impl#45::call[2326]  \call_13 (.self_i(_e_2388), .args_i(_e_19809), .output__(_e_19808));
+    assign result_n23 = {_e_19808};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_10 (.self_i(result_n22), .other_i(result_n23), .output__(result_n24));
+    \std::array::impl#0::concat[2306]  \concat_10 (.self_i(result_n22), .other_i(result_n23), .output__(result_n24));
     (* src = "<compiler dir>/stdlib/array.spade:239,26" *)
     
-    \std::array::impl#0::split_at[2309]  \split_at_14 (.self_i(r_n12), .output__(_e_19790));
-    assign l_n14 = _e_19790[7:4];
-    assign r_n14 = _e_19790[3:0];
-    assign _e_19902 = l_n14;
-    assign _e_19901 = {_e_19902};
+    \std::array::impl#0::split_at[2318]  \split_at_14 (.self_i(r_n12), .output__(_e_19922));
+    assign l_n14 = _e_19922[7:4];
+    assign r_n14 = _e_19922[3:0];
+    assign _e_20034 = l_n14;
+    assign _e_20033 = {_e_20034};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#45::call[2317]  \call_14 (.self_i(_e_2388), .args_i(_e_19901), .output__(_e_19900));
-    assign result_n25 = {_e_19900};
-    assign _e_20025 = r_n14;
-    assign _e_20024 = {_e_20025};
+    \ferisc::bits::impl#45::call[2326]  \call_14 (.self_i(_e_2388), .args_i(_e_20033), .output__(_e_20032));
+    assign result_n25 = {_e_20032};
+    assign _e_20157 = r_n14;
+    assign _e_20156 = {_e_20157};
     (* src = "<compiler dir>/stdlib/array.spade:237,14" *)
     
-    \ferisc::bits::impl#45::call[2317]  \call_15 (.self_i(_e_2388), .args_i(_e_20024), .output__(_e_20023));
-    assign result_n26 = {_e_20023};
+    \ferisc::bits::impl#45::call[2326]  \call_15 (.self_i(_e_2388), .args_i(_e_20156), .output__(_e_20155));
+    assign result_n26 = {_e_20155};
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_11 (.self_i(result_n25), .other_i(result_n26), .output__(result_n27));
+    \std::array::impl#0::concat[2306]  \concat_11 (.self_i(result_n25), .other_i(result_n26), .output__(result_n27));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_12 (.self_i(result_n24), .other_i(result_n27), .output__(result_n28));
+    \std::array::impl#0::concat[2298]  \concat_12 (.self_i(result_n24), .other_i(result_n27), .output__(result_n28));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2279]  \concat_13 (.self_i(result_n21), .other_i(result_n28), .output__(result_n29));
+    \std::array::impl#0::concat[2288]  \concat_13 (.self_i(result_n21), .other_i(result_n28), .output__(result_n29));
     (* src = "<compiler dir>/stdlib/array.spade:240,13" *)
     
-    \std::array::impl#0::concat[2263]  \concat_14 (.self_i(result_n14), .other_i(result_n29), .output__(result_n30));
+    \std::array::impl#0::concat[2272]  \concat_14 (.self_i(result_n14), .other_i(result_n29), .output__(result_n30));
     (* src = "src/bits.spade:72,5" *)
     
-    \std::conv::impl#9::as_uint[2207]  \as_uint_0 (.self_i(result_n30), .output__(_e_2369));
+    \std::conv::impl#9::as_uint[2214]  \as_uint_0 (.self_i(result_n30), .output__(_e_2369));
     assign result_n31 = result_n30;
     assign result_n32 = result_n14;
     assign result_n33 = result_n6;
@@ -3045,31 +3045,31 @@ module \ferisc::bits::reverse32  (
     (* src = "src/bits.spade:79,5" *)
     logic[31:0] _e_2402;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[31:0] _e_20072;
+    logic[31:0] _e_20204;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[15:0] \l ;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[15:0] \r ;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[15:0] _e_20104;
+    logic[15:0] _e_20236;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[7:0] l_n1;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[7:0] r_n1;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[7:0] _e_20146;
+    logic[7:0] _e_20279;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[3:0] l_n2;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[3:0] r_n2;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[3:0] _e_20201;
+    logic[3:0] _e_20333;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] l_n3;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] r_n3;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_20268;
+    logic[1:0] _e_20400;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic \result ;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
@@ -3077,7 +3077,7 @@ module \ferisc::bits::reverse32  (
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     logic[1:0] result_n2;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_20494;
+    logic[1:0] _e_20626;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic l_n4;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
@@ -3087,13 +3087,13 @@ module \ferisc::bits::reverse32  (
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     logic[3:0] result_n5;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[3:0] _e_20713;
+    logic[3:0] _e_20844;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] l_n5;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] r_n4;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_20779;
+    logic[1:0] _e_20912;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic result_n6;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
@@ -3101,7 +3101,7 @@ module \ferisc::bits::reverse32  (
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     logic[1:0] result_n8;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_21004;
+    logic[1:0] _e_21137;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic result_n9;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
@@ -3113,19 +3113,19 @@ module \ferisc::bits::reverse32  (
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     logic[7:0] result_n13;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[7:0] _e_21218;
+    logic[7:0] _e_21349;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[3:0] l_n6;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[3:0] r_n5;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[3:0] _e_21272;
+    logic[3:0] _e_21405;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] l_n7;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] r_n6;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_21339;
+    logic[1:0] _e_21471;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic result_n14;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
@@ -3133,7 +3133,7 @@ module \ferisc::bits::reverse32  (
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     logic[1:0] result_n16;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_21565;
+    logic[1:0] _e_21696;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic l_n8;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
@@ -3143,171 +3143,171 @@ module \ferisc::bits::reverse32  (
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     logic[3:0] result_n19;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[3:0] _e_21783;
+    logic[3:0] _e_21915;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] l_n9;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] r_n7;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_21851;
+    logic[1:0] _e_21982;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic result_n20;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic r_n8;
+    logic result_n21;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[1:0] result_n21;
+    logic[1:0] result_n22;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_22075;
-    (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic result_n22;
+    logic[1:0] _e_22207;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic result_n23;
+    (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
+    logic result_n24;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[1:0] result_n24;
+    logic[1:0] result_n25;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[3:0] result_n25;
+    logic[3:0] result_n26;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[7:0] result_n26;
+    logic[7:0] result_n27;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[15:0] result_n27;
+    logic[15:0] result_n28;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[15:0] _e_22282;
+    logic[15:0] _e_22415;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[7:0] l_n10;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic[7:0] r_n9;
+    logic[7:0] r_n8;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[7:0] _e_22325;
+    logic[7:0] _e_22457;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[3:0] l_n11;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic[3:0] r_n10;
+    logic[3:0] r_n9;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[3:0] _e_22380;
+    logic[3:0] _e_22512;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] l_n12;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic[1:0] r_n11;
+    logic[1:0] r_n10;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_22447;
+    logic[1:0] _e_22580;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic l_n13;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic r_n12;
+    logic r_n11;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[1:0] result_n28;
+    logic[1:0] result_n29;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_22673;
+    logic[1:0] _e_22804;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic l_n14;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic r_n13;
+    logic r_n12;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[1:0] result_n29;
+    logic[1:0] result_n30;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[3:0] result_n30;
+    logic[3:0] result_n31;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[3:0] _e_22891;
+    logic[3:0] _e_23024;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] l_n15;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic[1:0] r_n14;
+    logic[1:0] r_n13;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_22958;
+    logic[1:0] _e_23090;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic l_n16;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic result_n31;
+    logic result_n32;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[1:0] result_n32;
+    logic[1:0] result_n33;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_23184;
+    logic[1:0] _e_23315;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic l_n17;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic r_n15;
+    logic r_n14;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[1:0] result_n33;
+    logic[1:0] result_n34;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[3:0] result_n34;
+    logic[3:0] result_n35;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[7:0] result_n35;
+    logic[7:0] result_n36;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[7:0] _e_23396;
+    logic[7:0] _e_23529;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[3:0] l_n18;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic[3:0] r_n16;
+    logic[3:0] r_n15;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[3:0] _e_23451;
+    logic[3:0] _e_23583;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] l_n19;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic[1:0] r_n17;
+    logic[1:0] r_n16;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_23518;
+    logic[1:0] _e_23650;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic l_n20;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic r_n18;
+    logic r_n17;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[1:0] result_n36;
+    logic[1:0] result_n37;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_23744;
+    logic[1:0] _e_23876;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic l_n21;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic r_n19;
+    logic r_n18;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[1:0] result_n37;
+    logic[1:0] result_n38;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[3:0] result_n38;
+    logic[3:0] result_n39;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[3:0] _e_23963;
+    logic[3:0] _e_24094;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] l_n22;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic[1:0] r_n20;
+    logic[1:0] r_n19;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_24029;
+    logic[1:0] _e_24162;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic l_n23;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic result_n39;
+    logic result_n40;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[1:0] result_n40;
+    logic[1:0] result_n41;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_24254;
+    logic[1:0] _e_24387;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic l_n24;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic r_n21;
+    logic r_n20;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[1:0] result_n41;
+    logic[1:0] result_n42;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[3:0] result_n42;
+    logic[3:0] result_n43;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[7:0] result_n43;
+    logic[7:0] result_n44;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[15:0] result_n44;
+    logic[15:0] result_n45;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[31:0] result_n45;
+    logic[31:0] result_n46;
     (* src = "src/bits.spade:79,5" *)
     logic[31:0] _e_2400;
     logic l_n25;
-    logic r_n22;
-    logic result_n46;
-    logic r_n23;
-    logic l_n26;
-    logic r_n24;
-    logic l_n27;
-    logic r_n25;
-    logic l_n28;
-    logic r_n26;
+    logic r_n21;
     logic result_n47;
-    logic r_n27;
-    logic l_n29;
+    logic r_n22;
+    logic l_n26;
+    logic r_n23;
+    logic l_n27;
+    logic r_n24;
+    logic l_n28;
+    logic r_n25;
     logic result_n48;
+    logic r_n26;
+    logic l_n29;
+    logic r_n27;
     logic l_n30;
     logic r_n28;
     logic result_n49;
@@ -3328,290 +3328,290 @@ module \ferisc::bits::reverse32  (
     logic result_n62;
     (* src = "src/bits.spade:79,5" *)
     
-    \std::conv::impl#14::as_bits[2208]  \as_bits_0 (.self_i(\v ), .output__(_e_2402));
+    \std::conv::impl#14::as_bits[2215]  \as_bits_0 (.self_i(\v ), .output__(_e_2402));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2259]  \split_at_0 (.self_i(_e_2402), .output__(_e_20072));
-    assign \l  = _e_20072[31:16];
-    assign \r  = _e_20072[15:0];
+    \std::array::impl#0::split_at[2268]  \split_at_0 (.self_i(_e_2402), .output__(_e_20204));
+    assign \l  = _e_20204[31:16];
+    assign \r  = _e_20204[15:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2261]  \split_at_1 (.self_i(\r ), .output__(_e_20104));
-    assign l_n1 = _e_20104[15:8];
-    assign r_n1 = _e_20104[7:0];
+    \std::array::impl#0::split_at[2270]  \split_at_1 (.self_i(\r ), .output__(_e_20236));
+    assign l_n1 = _e_20236[15:8];
+    assign r_n1 = _e_20236[7:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2277]  \split_at_2 (.self_i(r_n1), .output__(_e_20146));
-    assign l_n2 = _e_20146[7:4];
-    assign r_n2 = _e_20146[3:0];
+    \std::array::impl#0::split_at[2286]  \split_at_2 (.self_i(r_n1), .output__(_e_20279));
+    assign l_n2 = _e_20279[7:4];
+    assign r_n2 = _e_20279[3:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2287]  \split_at_3 (.self_i(r_n2), .output__(_e_20201));
-    assign l_n3 = _e_20201[3:2];
-    assign r_n3 = _e_20201[1:0];
+    \std::array::impl#0::split_at[2296]  \split_at_3 (.self_i(r_n2), .output__(_e_20333));
+    assign l_n3 = _e_20333[3:2];
+    assign r_n3 = _e_20333[1:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_4 (.self_i(r_n3), .output__(_e_20268));
-    assign \result  = _e_20268[1];
-    assign result_n1 = _e_20268[0];
+    \std::array::impl#0::split_at[2304]  \split_at_4 (.self_i(r_n3), .output__(_e_20400));
+    assign \result  = _e_20400[1];
+    assign result_n1 = _e_20400[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_0 (.self_i(result_n1), .other_i(\result ), .output__(result_n2));
+    \std::array::impl#0::concat[2306]  \concat_0 (.self_i(result_n1), .other_i(\result ), .output__(result_n2));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_5 (.self_i(l_n3), .output__(_e_20494));
-    assign l_n4 = _e_20494[1];
-    assign result_n3 = _e_20494[0];
+    \std::array::impl#0::split_at[2304]  \split_at_5 (.self_i(l_n3), .output__(_e_20626));
+    assign l_n4 = _e_20626[1];
+    assign result_n3 = _e_20626[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_1 (.self_i(result_n3), .other_i(l_n4), .output__(result_n4));
+    \std::array::impl#0::concat[2306]  \concat_1 (.self_i(result_n3), .other_i(l_n4), .output__(result_n4));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_2 (.self_i(result_n2), .other_i(result_n4), .output__(result_n5));
+    \std::array::impl#0::concat[2298]  \concat_2 (.self_i(result_n2), .other_i(result_n4), .output__(result_n5));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2287]  \split_at_6 (.self_i(l_n2), .output__(_e_20713));
-    assign l_n5 = _e_20713[3:2];
-    assign r_n4 = _e_20713[1:0];
+    \std::array::impl#0::split_at[2296]  \split_at_6 (.self_i(l_n2), .output__(_e_20844));
+    assign l_n5 = _e_20844[3:2];
+    assign r_n4 = _e_20844[1:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_7 (.self_i(r_n4), .output__(_e_20779));
-    assign result_n6 = _e_20779[1];
-    assign result_n7 = _e_20779[0];
+    \std::array::impl#0::split_at[2304]  \split_at_7 (.self_i(r_n4), .output__(_e_20912));
+    assign result_n6 = _e_20912[1];
+    assign result_n7 = _e_20912[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_3 (.self_i(result_n7), .other_i(result_n6), .output__(result_n8));
+    \std::array::impl#0::concat[2306]  \concat_3 (.self_i(result_n7), .other_i(result_n6), .output__(result_n8));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_8 (.self_i(l_n5), .output__(_e_21004));
-    assign result_n9 = _e_21004[1];
-    assign result_n10 = _e_21004[0];
+    \std::array::impl#0::split_at[2304]  \split_at_8 (.self_i(l_n5), .output__(_e_21137));
+    assign result_n9 = _e_21137[1];
+    assign result_n10 = _e_21137[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_4 (.self_i(result_n10), .other_i(result_n9), .output__(result_n11));
+    \std::array::impl#0::concat[2306]  \concat_4 (.self_i(result_n10), .other_i(result_n9), .output__(result_n11));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_5 (.self_i(result_n8), .other_i(result_n11), .output__(result_n12));
+    \std::array::impl#0::concat[2298]  \concat_5 (.self_i(result_n8), .other_i(result_n11), .output__(result_n12));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2279]  \concat_6 (.self_i(result_n5), .other_i(result_n12), .output__(result_n13));
+    \std::array::impl#0::concat[2288]  \concat_6 (.self_i(result_n5), .other_i(result_n12), .output__(result_n13));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2277]  \split_at_9 (.self_i(l_n1), .output__(_e_21218));
-    assign l_n6 = _e_21218[7:4];
-    assign r_n5 = _e_21218[3:0];
+    \std::array::impl#0::split_at[2286]  \split_at_9 (.self_i(l_n1), .output__(_e_21349));
+    assign l_n6 = _e_21349[7:4];
+    assign r_n5 = _e_21349[3:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2287]  \split_at_10 (.self_i(r_n5), .output__(_e_21272));
-    assign l_n7 = _e_21272[3:2];
-    assign r_n6 = _e_21272[1:0];
+    \std::array::impl#0::split_at[2296]  \split_at_10 (.self_i(r_n5), .output__(_e_21405));
+    assign l_n7 = _e_21405[3:2];
+    assign r_n6 = _e_21405[1:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_11 (.self_i(r_n6), .output__(_e_21339));
-    assign result_n14 = _e_21339[1];
-    assign result_n15 = _e_21339[0];
+    \std::array::impl#0::split_at[2304]  \split_at_11 (.self_i(r_n6), .output__(_e_21471));
+    assign result_n14 = _e_21471[1];
+    assign result_n15 = _e_21471[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_7 (.self_i(result_n15), .other_i(result_n14), .output__(result_n16));
+    \std::array::impl#0::concat[2306]  \concat_7 (.self_i(result_n15), .other_i(result_n14), .output__(result_n16));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_12 (.self_i(l_n7), .output__(_e_21565));
-    assign l_n8 = _e_21565[1];
-    assign result_n17 = _e_21565[0];
+    \std::array::impl#0::split_at[2304]  \split_at_12 (.self_i(l_n7), .output__(_e_21696));
+    assign l_n8 = _e_21696[1];
+    assign result_n17 = _e_21696[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_8 (.self_i(result_n17), .other_i(l_n8), .output__(result_n18));
+    \std::array::impl#0::concat[2306]  \concat_8 (.self_i(result_n17), .other_i(l_n8), .output__(result_n18));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_9 (.self_i(result_n16), .other_i(result_n18), .output__(result_n19));
+    \std::array::impl#0::concat[2298]  \concat_9 (.self_i(result_n16), .other_i(result_n18), .output__(result_n19));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2287]  \split_at_13 (.self_i(l_n6), .output__(_e_21783));
-    assign l_n9 = _e_21783[3:2];
-    assign r_n7 = _e_21783[1:0];
+    \std::array::impl#0::split_at[2296]  \split_at_13 (.self_i(l_n6), .output__(_e_21915));
+    assign l_n9 = _e_21915[3:2];
+    assign r_n7 = _e_21915[1:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_14 (.self_i(r_n7), .output__(_e_21851));
-    assign result_n20 = _e_21851[1];
-    assign r_n8 = _e_21851[0];
+    \std::array::impl#0::split_at[2304]  \split_at_14 (.self_i(r_n7), .output__(_e_21982));
+    assign result_n20 = _e_21982[1];
+    assign result_n21 = _e_21982[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_10 (.self_i(r_n8), .other_i(result_n20), .output__(result_n21));
+    \std::array::impl#0::concat[2306]  \concat_10 (.self_i(result_n21), .other_i(result_n20), .output__(result_n22));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_15 (.self_i(l_n9), .output__(_e_22075));
-    assign result_n22 = _e_22075[1];
-    assign result_n23 = _e_22075[0];
+    \std::array::impl#0::split_at[2304]  \split_at_15 (.self_i(l_n9), .output__(_e_22207));
+    assign result_n23 = _e_22207[1];
+    assign result_n24 = _e_22207[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_11 (.self_i(result_n23), .other_i(result_n22), .output__(result_n24));
+    \std::array::impl#0::concat[2306]  \concat_11 (.self_i(result_n24), .other_i(result_n23), .output__(result_n25));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_12 (.self_i(result_n21), .other_i(result_n24), .output__(result_n25));
+    \std::array::impl#0::concat[2298]  \concat_12 (.self_i(result_n22), .other_i(result_n25), .output__(result_n26));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2279]  \concat_13 (.self_i(result_n19), .other_i(result_n25), .output__(result_n26));
+    \std::array::impl#0::concat[2288]  \concat_13 (.self_i(result_n19), .other_i(result_n26), .output__(result_n27));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2263]  \concat_14 (.self_i(result_n13), .other_i(result_n26), .output__(result_n27));
+    \std::array::impl#0::concat[2272]  \concat_14 (.self_i(result_n13), .other_i(result_n27), .output__(result_n28));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2261]  \split_at_16 (.self_i(\l ), .output__(_e_22282));
-    assign l_n10 = _e_22282[15:8];
-    assign r_n9 = _e_22282[7:0];
+    \std::array::impl#0::split_at[2270]  \split_at_16 (.self_i(\l ), .output__(_e_22415));
+    assign l_n10 = _e_22415[15:8];
+    assign r_n8 = _e_22415[7:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2277]  \split_at_17 (.self_i(r_n9), .output__(_e_22325));
-    assign l_n11 = _e_22325[7:4];
-    assign r_n10 = _e_22325[3:0];
+    \std::array::impl#0::split_at[2286]  \split_at_17 (.self_i(r_n8), .output__(_e_22457));
+    assign l_n11 = _e_22457[7:4];
+    assign r_n9 = _e_22457[3:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2287]  \split_at_18 (.self_i(r_n10), .output__(_e_22380));
-    assign l_n12 = _e_22380[3:2];
-    assign r_n11 = _e_22380[1:0];
+    \std::array::impl#0::split_at[2296]  \split_at_18 (.self_i(r_n9), .output__(_e_22512));
+    assign l_n12 = _e_22512[3:2];
+    assign r_n10 = _e_22512[1:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_19 (.self_i(r_n11), .output__(_e_22447));
-    assign l_n13 = _e_22447[1];
-    assign r_n12 = _e_22447[0];
+    \std::array::impl#0::split_at[2304]  \split_at_19 (.self_i(r_n10), .output__(_e_22580));
+    assign l_n13 = _e_22580[1];
+    assign r_n11 = _e_22580[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_15 (.self_i(r_n12), .other_i(l_n13), .output__(result_n28));
+    \std::array::impl#0::concat[2306]  \concat_15 (.self_i(r_n11), .other_i(l_n13), .output__(result_n29));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_20 (.self_i(l_n12), .output__(_e_22673));
-    assign l_n14 = _e_22673[1];
-    assign r_n13 = _e_22673[0];
+    \std::array::impl#0::split_at[2304]  \split_at_20 (.self_i(l_n12), .output__(_e_22804));
+    assign l_n14 = _e_22804[1];
+    assign r_n12 = _e_22804[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_16 (.self_i(r_n13), .other_i(l_n14), .output__(result_n29));
+    \std::array::impl#0::concat[2306]  \concat_16 (.self_i(r_n12), .other_i(l_n14), .output__(result_n30));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_17 (.self_i(result_n28), .other_i(result_n29), .output__(result_n30));
+    \std::array::impl#0::concat[2298]  \concat_17 (.self_i(result_n29), .other_i(result_n30), .output__(result_n31));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2287]  \split_at_21 (.self_i(l_n11), .output__(_e_22891));
-    assign l_n15 = _e_22891[3:2];
-    assign r_n14 = _e_22891[1:0];
+    \std::array::impl#0::split_at[2296]  \split_at_21 (.self_i(l_n11), .output__(_e_23024));
+    assign l_n15 = _e_23024[3:2];
+    assign r_n13 = _e_23024[1:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_22 (.self_i(r_n14), .output__(_e_22958));
-    assign l_n16 = _e_22958[1];
-    assign result_n31 = _e_22958[0];
+    \std::array::impl#0::split_at[2304]  \split_at_22 (.self_i(r_n13), .output__(_e_23090));
+    assign l_n16 = _e_23090[1];
+    assign result_n32 = _e_23090[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_18 (.self_i(result_n31), .other_i(l_n16), .output__(result_n32));
+    \std::array::impl#0::concat[2306]  \concat_18 (.self_i(result_n32), .other_i(l_n16), .output__(result_n33));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_23 (.self_i(l_n15), .output__(_e_23184));
-    assign l_n17 = _e_23184[1];
-    assign r_n15 = _e_23184[0];
+    \std::array::impl#0::split_at[2304]  \split_at_23 (.self_i(l_n15), .output__(_e_23315));
+    assign l_n17 = _e_23315[1];
+    assign r_n14 = _e_23315[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_19 (.self_i(r_n15), .other_i(l_n17), .output__(result_n33));
+    \std::array::impl#0::concat[2306]  \concat_19 (.self_i(r_n14), .other_i(l_n17), .output__(result_n34));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_20 (.self_i(result_n32), .other_i(result_n33), .output__(result_n34));
+    \std::array::impl#0::concat[2298]  \concat_20 (.self_i(result_n33), .other_i(result_n34), .output__(result_n35));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2279]  \concat_21 (.self_i(result_n30), .other_i(result_n34), .output__(result_n35));
+    \std::array::impl#0::concat[2288]  \concat_21 (.self_i(result_n31), .other_i(result_n35), .output__(result_n36));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2277]  \split_at_24 (.self_i(l_n10), .output__(_e_23396));
-    assign l_n18 = _e_23396[7:4];
-    assign r_n16 = _e_23396[3:0];
+    \std::array::impl#0::split_at[2286]  \split_at_24 (.self_i(l_n10), .output__(_e_23529));
+    assign l_n18 = _e_23529[7:4];
+    assign r_n15 = _e_23529[3:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2287]  \split_at_25 (.self_i(r_n16), .output__(_e_23451));
-    assign l_n19 = _e_23451[3:2];
-    assign r_n17 = _e_23451[1:0];
+    \std::array::impl#0::split_at[2296]  \split_at_25 (.self_i(r_n15), .output__(_e_23583));
+    assign l_n19 = _e_23583[3:2];
+    assign r_n16 = _e_23583[1:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_26 (.self_i(r_n17), .output__(_e_23518));
-    assign l_n20 = _e_23518[1];
-    assign r_n18 = _e_23518[0];
+    \std::array::impl#0::split_at[2304]  \split_at_26 (.self_i(r_n16), .output__(_e_23650));
+    assign l_n20 = _e_23650[1];
+    assign r_n17 = _e_23650[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_22 (.self_i(r_n18), .other_i(l_n20), .output__(result_n36));
+    \std::array::impl#0::concat[2306]  \concat_22 (.self_i(r_n17), .other_i(l_n20), .output__(result_n37));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_27 (.self_i(l_n19), .output__(_e_23744));
-    assign l_n21 = _e_23744[1];
-    assign r_n19 = _e_23744[0];
+    \std::array::impl#0::split_at[2304]  \split_at_27 (.self_i(l_n19), .output__(_e_23876));
+    assign l_n21 = _e_23876[1];
+    assign r_n18 = _e_23876[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_23 (.self_i(r_n19), .other_i(l_n21), .output__(result_n37));
+    \std::array::impl#0::concat[2306]  \concat_23 (.self_i(r_n18), .other_i(l_n21), .output__(result_n38));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_24 (.self_i(result_n36), .other_i(result_n37), .output__(result_n38));
+    \std::array::impl#0::concat[2298]  \concat_24 (.self_i(result_n37), .other_i(result_n38), .output__(result_n39));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2287]  \split_at_28 (.self_i(l_n18), .output__(_e_23963));
-    assign l_n22 = _e_23963[3:2];
-    assign r_n20 = _e_23963[1:0];
+    \std::array::impl#0::split_at[2296]  \split_at_28 (.self_i(l_n18), .output__(_e_24094));
+    assign l_n22 = _e_24094[3:2];
+    assign r_n19 = _e_24094[1:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_29 (.self_i(r_n20), .output__(_e_24029));
-    assign l_n23 = _e_24029[1];
-    assign result_n39 = _e_24029[0];
+    \std::array::impl#0::split_at[2304]  \split_at_29 (.self_i(r_n19), .output__(_e_24162));
+    assign l_n23 = _e_24162[1];
+    assign result_n40 = _e_24162[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_25 (.self_i(result_n39), .other_i(l_n23), .output__(result_n40));
+    \std::array::impl#0::concat[2306]  \concat_25 (.self_i(result_n40), .other_i(l_n23), .output__(result_n41));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_30 (.self_i(l_n22), .output__(_e_24254));
-    assign l_n24 = _e_24254[1];
-    assign r_n21 = _e_24254[0];
+    \std::array::impl#0::split_at[2304]  \split_at_30 (.self_i(l_n22), .output__(_e_24387));
+    assign l_n24 = _e_24387[1];
+    assign r_n20 = _e_24387[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_26 (.self_i(r_n21), .other_i(l_n24), .output__(result_n41));
+    \std::array::impl#0::concat[2306]  \concat_26 (.self_i(r_n20), .other_i(l_n24), .output__(result_n42));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_27 (.self_i(result_n40), .other_i(result_n41), .output__(result_n42));
+    \std::array::impl#0::concat[2298]  \concat_27 (.self_i(result_n41), .other_i(result_n42), .output__(result_n43));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2279]  \concat_28 (.self_i(result_n38), .other_i(result_n42), .output__(result_n43));
+    \std::array::impl#0::concat[2288]  \concat_28 (.self_i(result_n39), .other_i(result_n43), .output__(result_n44));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2263]  \concat_29 (.self_i(result_n35), .other_i(result_n43), .output__(result_n44));
+    \std::array::impl#0::concat[2272]  \concat_29 (.self_i(result_n36), .other_i(result_n44), .output__(result_n45));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2260]  \concat_30 (.self_i(result_n27), .other_i(result_n44), .output__(result_n45));
+    \std::array::impl#0::concat[2269]  \concat_30 (.self_i(result_n28), .other_i(result_n45), .output__(result_n46));
     (* src = "src/bits.spade:79,5" *)
     
-    \std::conv::impl#9::as_uint[2200]  \as_uint_0 (.self_i(result_n45), .output__(_e_2400));
+    \std::conv::impl#9::as_uint[2207]  \as_uint_0 (.self_i(result_n46), .output__(_e_2400));
     assign l_n25 = \result ;
-    assign r_n22 = result_n1;
-    assign result_n46 = l_n4;
-    assign r_n23 = result_n3;
+    assign r_n21 = result_n1;
+    assign result_n47 = l_n4;
+    assign r_n22 = result_n3;
     assign l_n26 = result_n6;
-    assign r_n24 = result_n7;
+    assign r_n23 = result_n7;
     assign l_n27 = result_n9;
-    assign r_n25 = result_n10;
+    assign r_n24 = result_n10;
     assign l_n28 = result_n14;
-    assign r_n26 = result_n15;
-    assign result_n47 = l_n8;
-    assign r_n27 = result_n17;
+    assign r_n25 = result_n15;
+    assign result_n48 = l_n8;
+    assign r_n26 = result_n17;
     assign l_n29 = result_n20;
-    assign result_n48 = r_n8;
-    assign l_n30 = result_n22;
-    assign r_n28 = result_n23;
+    assign r_n27 = result_n21;
+    assign l_n30 = result_n23;
+    assign r_n28 = result_n24;
     assign result_n49 = l_n13;
-    assign result_n50 = r_n12;
+    assign result_n50 = r_n11;
     assign result_n51 = l_n14;
-    assign result_n52 = r_n13;
+    assign result_n52 = r_n12;
     assign result_n53 = l_n16;
-    assign r_n29 = result_n31;
+    assign r_n29 = result_n32;
     assign result_n54 = l_n17;
-    assign result_n55 = r_n15;
+    assign result_n55 = r_n14;
     assign result_n56 = l_n20;
-    assign result_n57 = r_n18;
+    assign result_n57 = r_n17;
     assign result_n58 = l_n21;
-    assign result_n59 = r_n19;
+    assign result_n59 = r_n18;
     assign result_n60 = l_n23;
-    assign r_n30 = result_n39;
+    assign r_n30 = result_n40;
     assign result_n61 = l_n24;
-    assign result_n62 = r_n21;
+    assign result_n62 = r_n20;
     assign output__ = _e_2400;
 endmodule
 
@@ -3626,25 +3626,25 @@ module \ferisc::bits::reverse16  (
     (* src = "src/bits.spade:84,5" *)
     logic[15:0] _e_2407;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[15:0] _e_24445;
+    logic[15:0] _e_24577;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[7:0] \l ;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[7:0] \r ;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[7:0] _e_24475;
+    logic[7:0] _e_24608;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[3:0] l_n1;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[3:0] r_n1;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[3:0] _e_24519;
+    logic[3:0] _e_24651;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] l_n2;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] r_n2;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_24574;
+    logic[1:0] _e_24706;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic l_n3;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
@@ -3652,7 +3652,7 @@ module \ferisc::bits::reverse16  (
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     logic[1:0] \result ;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_24762;
+    logic[1:0] _e_24894;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic result_n1;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
@@ -3662,13 +3662,13 @@ module \ferisc::bits::reverse16  (
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     logic[3:0] result_n3;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[3:0] _e_24945;
+    logic[3:0] _e_25078;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] l_n4;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] r_n5;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_25000;
+    logic[1:0] _e_25132;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic result_n4;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
@@ -3676,7 +3676,7 @@ module \ferisc::bits::reverse16  (
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     logic[1:0] result_n5;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_25190;
+    logic[1:0] _e_25321;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic l_n5;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
@@ -3688,19 +3688,19 @@ module \ferisc::bits::reverse16  (
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     logic[7:0] result_n8;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[7:0] _e_25366;
+    logic[7:0] _e_25499;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[3:0] l_n6;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[3:0] r_n8;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[3:0] _e_25410;
+    logic[3:0] _e_25542;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] l_n7;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] r_n9;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_25465;
+    logic[1:0] _e_25596;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic l_n8;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
@@ -3708,203 +3708,203 @@ module \ferisc::bits::reverse16  (
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     logic[1:0] result_n10;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_25654;
+    logic[1:0] _e_25786;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic l_n9;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic r_n10;
+    logic result_n11;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[1:0] result_n11;
+    logic[1:0] result_n12;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[3:0] result_n12;
+    logic[3:0] result_n13;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[3:0] _e_25836;
+    logic[3:0] _e_25969;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic[1:0] l_n10;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic[1:0] r_n11;
+    logic[1:0] r_n10;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_25891;
-    (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic result_n13;
+    logic[1:0] _e_26023;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic result_n14;
+    (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
+    logic result_n15;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[1:0] result_n15;
+    logic[1:0] result_n16;
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
-    logic[1:0] _e_26080;
+    logic[1:0] _e_26212;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
     logic l_n11;
     (* src = "<compiler dir>/stdlib/array.spade:172,17" *)
-    logic result_n16;
+    logic result_n17;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[1:0] result_n17;
+    logic[1:0] result_n18;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[3:0] result_n18;
+    logic[3:0] result_n19;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[7:0] result_n19;
+    logic[7:0] result_n20;
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
-    logic[15:0] result_n20;
+    logic[15:0] result_n21;
     (* src = "src/bits.spade:84,5" *)
     logic[15:0] _e_2405;
-    logic result_n21;
     logic result_n22;
-    logic l_n12;
     logic result_n23;
-    logic l_n13;
+    logic l_n12;
     logic result_n24;
+    logic l_n13;
     logic result_n25;
     logic result_n26;
     logic result_n27;
-    logic r_n12;
     logic result_n28;
+    logic r_n11;
     logic result_n29;
+    logic r_n12;
     logic l_n14;
     logic r_n13;
     logic result_n30;
     logic r_n14;
     (* src = "src/bits.spade:84,5" *)
     
-    \std::conv::impl#14::as_bits[2210]  \as_bits_0 (.self_i(\v ), .output__(_e_2407));
+    \std::conv::impl#14::as_bits[2217]  \as_bits_0 (.self_i(\v ), .output__(_e_2407));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2261]  \split_at_0 (.self_i(_e_2407), .output__(_e_24445));
-    assign \l  = _e_24445[15:8];
-    assign \r  = _e_24445[7:0];
+    \std::array::impl#0::split_at[2270]  \split_at_0 (.self_i(_e_2407), .output__(_e_24577));
+    assign \l  = _e_24577[15:8];
+    assign \r  = _e_24577[7:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2277]  \split_at_1 (.self_i(\r ), .output__(_e_24475));
-    assign l_n1 = _e_24475[7:4];
-    assign r_n1 = _e_24475[3:0];
+    \std::array::impl#0::split_at[2286]  \split_at_1 (.self_i(\r ), .output__(_e_24608));
+    assign l_n1 = _e_24608[7:4];
+    assign r_n1 = _e_24608[3:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2287]  \split_at_2 (.self_i(r_n1), .output__(_e_24519));
-    assign l_n2 = _e_24519[3:2];
-    assign r_n2 = _e_24519[1:0];
+    \std::array::impl#0::split_at[2296]  \split_at_2 (.self_i(r_n1), .output__(_e_24651));
+    assign l_n2 = _e_24651[3:2];
+    assign r_n2 = _e_24651[1:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_3 (.self_i(r_n2), .output__(_e_24574));
-    assign l_n3 = _e_24574[1];
-    assign r_n3 = _e_24574[0];
+    \std::array::impl#0::split_at[2304]  \split_at_3 (.self_i(r_n2), .output__(_e_24706));
+    assign l_n3 = _e_24706[1];
+    assign r_n3 = _e_24706[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_0 (.self_i(r_n3), .other_i(l_n3), .output__(\result ));
+    \std::array::impl#0::concat[2306]  \concat_0 (.self_i(r_n3), .other_i(l_n3), .output__(\result ));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_4 (.self_i(l_n2), .output__(_e_24762));
-    assign result_n1 = _e_24762[1];
-    assign r_n4 = _e_24762[0];
+    \std::array::impl#0::split_at[2304]  \split_at_4 (.self_i(l_n2), .output__(_e_24894));
+    assign result_n1 = _e_24894[1];
+    assign r_n4 = _e_24894[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_1 (.self_i(r_n4), .other_i(result_n1), .output__(result_n2));
+    \std::array::impl#0::concat[2306]  \concat_1 (.self_i(r_n4), .other_i(result_n1), .output__(result_n2));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_2 (.self_i(\result ), .other_i(result_n2), .output__(result_n3));
+    \std::array::impl#0::concat[2298]  \concat_2 (.self_i(\result ), .other_i(result_n2), .output__(result_n3));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2287]  \split_at_5 (.self_i(l_n1), .output__(_e_24945));
-    assign l_n4 = _e_24945[3:2];
-    assign r_n5 = _e_24945[1:0];
+    \std::array::impl#0::split_at[2296]  \split_at_5 (.self_i(l_n1), .output__(_e_25078));
+    assign l_n4 = _e_25078[3:2];
+    assign r_n5 = _e_25078[1:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_6 (.self_i(r_n5), .output__(_e_25000));
-    assign result_n4 = _e_25000[1];
-    assign r_n6 = _e_25000[0];
+    \std::array::impl#0::split_at[2304]  \split_at_6 (.self_i(r_n5), .output__(_e_25132));
+    assign result_n4 = _e_25132[1];
+    assign r_n6 = _e_25132[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_3 (.self_i(r_n6), .other_i(result_n4), .output__(result_n5));
+    \std::array::impl#0::concat[2306]  \concat_3 (.self_i(r_n6), .other_i(result_n4), .output__(result_n5));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_7 (.self_i(l_n4), .output__(_e_25190));
-    assign l_n5 = _e_25190[1];
-    assign r_n7 = _e_25190[0];
+    \std::array::impl#0::split_at[2304]  \split_at_7 (.self_i(l_n4), .output__(_e_25321));
+    assign l_n5 = _e_25321[1];
+    assign r_n7 = _e_25321[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_4 (.self_i(r_n7), .other_i(l_n5), .output__(result_n6));
+    \std::array::impl#0::concat[2306]  \concat_4 (.self_i(r_n7), .other_i(l_n5), .output__(result_n6));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_5 (.self_i(result_n5), .other_i(result_n6), .output__(result_n7));
+    \std::array::impl#0::concat[2298]  \concat_5 (.self_i(result_n5), .other_i(result_n6), .output__(result_n7));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2279]  \concat_6 (.self_i(result_n3), .other_i(result_n7), .output__(result_n8));
+    \std::array::impl#0::concat[2288]  \concat_6 (.self_i(result_n3), .other_i(result_n7), .output__(result_n8));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2277]  \split_at_8 (.self_i(\l ), .output__(_e_25366));
-    assign l_n6 = _e_25366[7:4];
-    assign r_n8 = _e_25366[3:0];
+    \std::array::impl#0::split_at[2286]  \split_at_8 (.self_i(\l ), .output__(_e_25499));
+    assign l_n6 = _e_25499[7:4];
+    assign r_n8 = _e_25499[3:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2287]  \split_at_9 (.self_i(r_n8), .output__(_e_25410));
-    assign l_n7 = _e_25410[3:2];
-    assign r_n9 = _e_25410[1:0];
+    \std::array::impl#0::split_at[2296]  \split_at_9 (.self_i(r_n8), .output__(_e_25542));
+    assign l_n7 = _e_25542[3:2];
+    assign r_n9 = _e_25542[1:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_10 (.self_i(r_n9), .output__(_e_25465));
-    assign l_n8 = _e_25465[1];
-    assign result_n9 = _e_25465[0];
+    \std::array::impl#0::split_at[2304]  \split_at_10 (.self_i(r_n9), .output__(_e_25596));
+    assign l_n8 = _e_25596[1];
+    assign result_n9 = _e_25596[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_7 (.self_i(result_n9), .other_i(l_n8), .output__(result_n10));
+    \std::array::impl#0::concat[2306]  \concat_7 (.self_i(result_n9), .other_i(l_n8), .output__(result_n10));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_11 (.self_i(l_n7), .output__(_e_25654));
-    assign l_n9 = _e_25654[1];
-    assign r_n10 = _e_25654[0];
+    \std::array::impl#0::split_at[2304]  \split_at_11 (.self_i(l_n7), .output__(_e_25786));
+    assign l_n9 = _e_25786[1];
+    assign result_n11 = _e_25786[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_8 (.self_i(r_n10), .other_i(l_n9), .output__(result_n11));
+    \std::array::impl#0::concat[2306]  \concat_8 (.self_i(result_n11), .other_i(l_n9), .output__(result_n12));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_9 (.self_i(result_n10), .other_i(result_n11), .output__(result_n12));
+    \std::array::impl#0::concat[2298]  \concat_9 (.self_i(result_n10), .other_i(result_n12), .output__(result_n13));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2287]  \split_at_12 (.self_i(l_n6), .output__(_e_25836));
-    assign l_n10 = _e_25836[3:2];
-    assign r_n11 = _e_25836[1:0];
+    \std::array::impl#0::split_at[2296]  \split_at_12 (.self_i(l_n6), .output__(_e_25969));
+    assign l_n10 = _e_25969[3:2];
+    assign r_n10 = _e_25969[1:0];
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_13 (.self_i(r_n11), .output__(_e_25891));
-    assign result_n13 = _e_25891[1];
-    assign result_n14 = _e_25891[0];
+    \std::array::impl#0::split_at[2304]  \split_at_13 (.self_i(r_n10), .output__(_e_26023));
+    assign result_n14 = _e_26023[1];
+    assign result_n15 = _e_26023[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_10 (.self_i(result_n14), .other_i(result_n13), .output__(result_n15));
+    \std::array::impl#0::concat[2306]  \concat_10 (.self_i(result_n15), .other_i(result_n14), .output__(result_n16));
     (* src = "<compiler dir>/stdlib/array.spade:172,26" *)
     
-    \std::array::impl#0::split_at[2295]  \split_at_14 (.self_i(l_n10), .output__(_e_26080));
-    assign l_n11 = _e_26080[1];
-    assign result_n16 = _e_26080[0];
+    \std::array::impl#0::split_at[2304]  \split_at_14 (.self_i(l_n10), .output__(_e_26212));
+    assign l_n11 = _e_26212[1];
+    assign result_n17 = _e_26212[0];
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2297]  \concat_11 (.self_i(result_n16), .other_i(l_n11), .output__(result_n17));
+    \std::array::impl#0::concat[2306]  \concat_11 (.self_i(result_n17), .other_i(l_n11), .output__(result_n18));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2289]  \concat_12 (.self_i(result_n15), .other_i(result_n17), .output__(result_n18));
+    \std::array::impl#0::concat[2298]  \concat_12 (.self_i(result_n16), .other_i(result_n18), .output__(result_n19));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2279]  \concat_13 (.self_i(result_n12), .other_i(result_n18), .output__(result_n19));
+    \std::array::impl#0::concat[2288]  \concat_13 (.self_i(result_n13), .other_i(result_n19), .output__(result_n20));
     (* src = "<compiler dir>/stdlib/array.spade:173,13" *)
     
-    \std::array::impl#0::concat[2263]  \concat_14 (.self_i(result_n8), .other_i(result_n19), .output__(result_n20));
+    \std::array::impl#0::concat[2272]  \concat_14 (.self_i(result_n8), .other_i(result_n20), .output__(result_n21));
     (* src = "src/bits.spade:84,5" *)
     
-    \std::conv::impl#9::as_uint[2207]  \as_uint_0 (.self_i(result_n20), .output__(_e_2405));
-    assign result_n21 = l_n3;
-    assign result_n22 = r_n3;
+    \std::conv::impl#9::as_uint[2214]  \as_uint_0 (.self_i(result_n21), .output__(_e_2405));
+    assign result_n22 = l_n3;
+    assign result_n23 = r_n3;
     assign l_n12 = result_n1;
-    assign result_n23 = r_n4;
+    assign result_n24 = r_n4;
     assign l_n13 = result_n4;
-    assign result_n24 = r_n6;
-    assign result_n25 = l_n5;
-    assign result_n26 = r_n7;
-    assign result_n27 = l_n8;
-    assign r_n12 = result_n9;
-    assign result_n28 = l_n9;
-    assign result_n29 = r_n10;
-    assign l_n14 = result_n13;
-    assign r_n13 = result_n14;
+    assign result_n25 = r_n6;
+    assign result_n26 = l_n5;
+    assign result_n27 = r_n7;
+    assign result_n28 = l_n8;
+    assign r_n11 = result_n9;
+    assign result_n29 = l_n9;
+    assign r_n12 = result_n11;
+    assign l_n14 = result_n14;
+    assign r_n13 = result_n15;
     assign result_n30 = l_n11;
-    assign r_n14 = result_n16;
+    assign r_n14 = result_n17;
     assign output__ = _e_2405;
 endmodule
 
@@ -3926,19 +3926,19 @@ module \ferisc::bits::bit16  (
     logic[15:0] \lhs ;
     logic[15:0] \rhs ;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[15:0] _e_26241;
-    logic[15:0] _e_2411;
+    logic[15:0] _e_26373;
+    logic[15:0] _e_26372;
     localparam[15:0] _e_2417 = 1;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_26246;
+    logic _e_26378;
     assign _e_2414 = {12'b0, \i };
     assign _e_2412 = \v  >> _e_2414;
     assign \lhs  = _e_2412;
     assign \rhs  = _e_2416;
-    assign _e_26241 = \lhs  & \rhs ;
-    assign _e_2411 = _e_26241;
-    assign _e_26246 = _e_2411 == _e_2417;
-    assign output__ = _e_26246;
+    assign _e_26373 = \lhs  & \rhs ;
+    assign _e_26372 = _e_26373;
+    assign _e_26378 = _e_26372 == _e_2417;
+    assign output__ = _e_26378;
 endmodule
 
 
@@ -3959,8 +3959,8 @@ module \ferisc::bits::bit8  (
     logic[7:0] \lhs ;
     logic[7:0] \rhs ;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[7:0] _e_26251;
-    logic[7:0] _e_26250;
+    logic[7:0] _e_26383;
+    logic[7:0] _e_26382;
     localparam[7:0] _e_2426 = 1;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
     logic _e_2419;
@@ -3968,9 +3968,9 @@ module \ferisc::bits::bit8  (
     assign _e_2421 = \v  >> _e_2423;
     assign \lhs  = _e_2421;
     assign \rhs  = _e_2425;
-    assign _e_26251 = \lhs  & \rhs ;
-    assign _e_26250 = _e_26251;
-    assign _e_2419 = _e_26250 == _e_2426;
+    assign _e_26383 = \lhs  & \rhs ;
+    assign _e_26382 = _e_26383;
+    assign _e_2419 = _e_26382 == _e_2426;
     assign output__ = _e_2419;
 endmodule
 
@@ -4006,16 +4006,16 @@ module \ferisc::bits::sat_add32  (
     logic[6:0] \sum ;
     localparam[6:0] _e_2440 = 32;
     (* src = "<compiler dir>/core/ops.spade:469,9" *)
-    logic _e_26258;
+    logic _e_2438;
     localparam[5:0] _e_2442 = 32;
     (* src = "src/bits.spade:108,9" *)
     logic[5:0] _e_2444;
     (* src = "src/bits.spade:105,5" *)
     logic[5:0] _e_2437;
     assign \sum  = \a  + \b ;
-    assign _e_26258 = \sum  >= _e_2440;
+    assign _e_2438 = \sum  >= _e_2440;
     assign _e_2444 = \sum [5:0];
-    assign _e_2437 = _e_26258 ? _e_2442 : _e_2444;
+    assign _e_2437 = _e_2438 ? _e_2442 : _e_2444;
     assign output__ = _e_2437;
 endmodule
 
@@ -4096,7 +4096,7 @@ module \ferisc::core::id_value  (
         output[31:0] output__
     );
     `COCOTB_CODE( ferisc::core::id_value )
-    localparam[31:0] _e_2463 = 32'd1179779083;
+    localparam[31:0] _e_2463 = 32'd1179779084;
     assign output__ = _e_2463;
 endmodule
 
@@ -4128,12 +4128,21 @@ module \ferisc::core::addr_host_cfg  (
 endmodule
 
 
+module \ferisc::core::addr_time  (
+        output[6:0] output__
+    );
+    `COCOTB_CODE( ferisc::core::addr_time )
+    localparam[6:0] _e_2471 = 78;
+    assign output__ = _e_2471;
+endmodule
+
+
 module \ferisc::core::reset_execctrl  (
         output[31:0] output__
     );
     `COCOTB_CODE( ferisc::core::reset_execctrl )
-    localparam[31:0] _e_2471 = 32'd7936;
-    assign output__ = _e_2471;
+    localparam[31:0] _e_2473 = 32'd7936;
+    assign output__ = _e_2473;
 endmodule
 
 
@@ -4141,8 +4150,8 @@ module \ferisc::core::reset_shiftctrl  (
         output[31:0] output__
     );
     `COCOTB_CODE( ferisc::core::reset_shiftctrl )
-    localparam[31:0] _e_2473 = 32'd12;
-    assign output__ = _e_2473;
+    localparam[31:0] _e_2475 = 32'd12;
+    assign output__ = _e_2475;
 endmodule
 
 
@@ -4153,117 +4162,117 @@ module \ferisc::core::thresh  (
     `COCOTB_CODE( ferisc::core::thresh )
     logic[4:0] \field ;
     assign \field  = field_i;
-    localparam[4:0] _e_2478 = 0;
+    localparam[4:0] _e_2480 = 0;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_2476;
-    localparam[5:0] _e_2480 = 32;
-    logic[5:0] _e_2482;
-    (* src = "src/core.spade:29,5" *)
-    logic[5:0] _e_2475;
-    assign _e_2476 = \field  == _e_2478;
-    assign _e_2482 = {1'b0, \field };
-    assign _e_2475 = _e_2476 ? _e_2480 : _e_2482;
-    assign output__ = _e_2475;
+    logic _e_26392;
+    localparam[5:0] _e_2482 = 32;
+    logic[5:0] _e_2484;
+    (* src = "src/core.spade:30,5" *)
+    logic[5:0] _e_2477;
+    assign _e_26392 = \field  == _e_2480;
+    assign _e_2484 = {1'b0, \field };
+    assign _e_2477 = _e_26392 ? _e_2482 : _e_2484;
+    assign output__ = _e_2477;
 endmodule
 
 
-module \ferisc::core::field[2255]  (
+module \ferisc::core::field[2264]  (
         input[31:0] v_i,
         input[31:0] lsb_i,
         output[1:0] output__
     );
-    `COCOTB_CODE( ferisc::core::field[2255] )
+    `COCOTB_CODE( ferisc::core::field[2264] )
     logic[31:0] \v ;
     assign \v  = v_i;
     logic[31:0] \lsb ;
     assign \lsb  = lsb_i;
-    (* src = "src/core.spade:33,11" *)
-    logic[31:0] _e_2486;
-    (* src = "src/core.spade:33,5" *)
-    logic[1:0] _e_2485;
-    assign _e_2486 = \v  >> \lsb ;
-    assign _e_2485 = _e_2486[1:0];
-    assign output__ = _e_2485;
+    (* src = "src/core.spade:34,11" *)
+    logic[31:0] _e_2488;
+    (* src = "src/core.spade:34,5" *)
+    logic[1:0] _e_2487;
+    assign _e_2488 = \v  >> \lsb ;
+    assign _e_2487 = _e_2488[1:0];
+    assign output__ = _e_2487;
 endmodule
 
 
-module \ferisc::core::field[2219]  (
+module \ferisc::core::field[2226]  (
         input[31:0] v_i,
         input[31:0] lsb_i,
         output[2:0] output__
     );
-    `COCOTB_CODE( ferisc::core::field[2219] )
+    `COCOTB_CODE( ferisc::core::field[2226] )
     logic[31:0] \v ;
     assign \v  = v_i;
     logic[31:0] \lsb ;
     assign \lsb  = lsb_i;
-    (* src = "src/core.spade:33,11" *)
-    logic[31:0] _e_2486;
-    (* src = "src/core.spade:33,5" *)
-    logic[2:0] _e_2485;
-    assign _e_2486 = \v  >> \lsb ;
-    assign _e_2485 = _e_2486[2:0];
-    assign output__ = _e_2485;
+    (* src = "src/core.spade:34,11" *)
+    logic[31:0] _e_2488;
+    (* src = "src/core.spade:34,5" *)
+    logic[2:0] _e_2487;
+    assign _e_2488 = \v  >> \lsb ;
+    assign _e_2487 = _e_2488[2:0];
+    assign output__ = _e_2487;
 endmodule
 
 
-module \ferisc::core::field[2217]  (
+module \ferisc::core::field[2224]  (
         input[31:0] v_i,
         input[31:0] lsb_i,
         output[3:0] output__
     );
-    `COCOTB_CODE( ferisc::core::field[2217] )
+    `COCOTB_CODE( ferisc::core::field[2224] )
     logic[31:0] \v ;
     assign \v  = v_i;
     logic[31:0] \lsb ;
     assign \lsb  = lsb_i;
-    (* src = "src/core.spade:33,11" *)
-    logic[31:0] _e_2486;
-    (* src = "src/core.spade:33,5" *)
-    logic[3:0] _e_2485;
-    assign _e_2486 = \v  >> \lsb ;
-    assign _e_2485 = _e_2486[3:0];
-    assign output__ = _e_2485;
+    (* src = "src/core.spade:34,11" *)
+    logic[31:0] _e_2488;
+    (* src = "src/core.spade:34,5" *)
+    logic[3:0] _e_2487;
+    assign _e_2488 = \v  >> \lsb ;
+    assign _e_2487 = _e_2488[3:0];
+    assign output__ = _e_2487;
 endmodule
 
 
-module \ferisc::core::field[2218]  (
+module \ferisc::core::field[2225]  (
         input[31:0] v_i,
         input[31:0] lsb_i,
         output[4:0] output__
     );
-    `COCOTB_CODE( ferisc::core::field[2218] )
+    `COCOTB_CODE( ferisc::core::field[2225] )
     logic[31:0] \v ;
     assign \v  = v_i;
     logic[31:0] \lsb ;
     assign \lsb  = lsb_i;
-    (* src = "src/core.spade:33,11" *)
-    logic[31:0] _e_2486;
-    (* src = "src/core.spade:33,5" *)
-    logic[4:0] _e_2485;
-    assign _e_2486 = \v  >> \lsb ;
-    assign _e_2485 = _e_2486[4:0];
-    assign output__ = _e_2485;
+    (* src = "src/core.spade:34,11" *)
+    logic[31:0] _e_2488;
+    (* src = "src/core.spade:34,5" *)
+    logic[4:0] _e_2487;
+    assign _e_2488 = \v  >> \lsb ;
+    assign _e_2487 = _e_2488[4:0];
+    assign output__ = _e_2487;
 endmodule
 
 
-module \ferisc::core::field[2216]  (
+module \ferisc::core::field[2223]  (
         input[31:0] v_i,
         input[31:0] lsb_i,
         output[7:0] output__
     );
-    `COCOTB_CODE( ferisc::core::field[2216] )
+    `COCOTB_CODE( ferisc::core::field[2223] )
     logic[31:0] \v ;
     assign \v  = v_i;
     logic[31:0] \lsb ;
     assign \lsb  = lsb_i;
-    (* src = "src/core.spade:33,11" *)
-    logic[31:0] _e_2486;
-    (* src = "src/core.spade:33,5" *)
-    logic[7:0] _e_2485;
-    assign _e_2486 = \v  >> \lsb ;
-    assign _e_2485 = _e_2486[7:0];
-    assign output__ = _e_2485;
+    (* src = "src/core.spade:34,11" *)
+    logic[31:0] _e_2488;
+    (* src = "src/core.spade:34,5" *)
+    logic[7:0] _e_2487;
+    assign _e_2488 = \v  >> \lsb ;
+    assign _e_2487 = _e_2488[7:0];
+    assign output__ = _e_2487;
 endmodule
 
 
@@ -4274,72 +4283,72 @@ module \ferisc::core::crc_mask  (
     `COCOTB_CODE( ferisc::core::crc_mask )
     logic[31:0] \poly ;
     assign \poly  = poly_i;
-    localparam[31:0] _e_2494 = 32'd1;
-    (* src = "src/core.spade:40,21" *)
-    logic[31:0] _e_2492;
+    localparam[31:0] _e_2496 = 32'd1;
+    (* src = "src/core.spade:41,21" *)
+    logic[31:0] _e_2494;
     logic[31:0] \lhs ;
     logic[31:0] \rhs ;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_26265;
+    logic[31:0] _e_26397;
     logic[31:0] \m1 ;
-    localparam[31:0] _e_2500 = 32'd2;
-    (* src = "src/core.spade:41,19" *)
-    logic[31:0] _e_2498;
+    localparam[31:0] _e_2502 = 32'd2;
+    (* src = "src/core.spade:42,19" *)
+    logic[31:0] _e_2500;
     logic[31:0] lhs_n1;
     logic[31:0] rhs_n1;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_26273;
+    logic[31:0] _e_26405;
     logic[31:0] \m2 ;
-    localparam[31:0] _e_2506 = 32'd4;
-    (* src = "src/core.spade:42,19" *)
-    logic[31:0] _e_2504;
+    localparam[31:0] _e_2508 = 32'd4;
+    (* src = "src/core.spade:43,19" *)
+    logic[31:0] _e_2506;
     logic[31:0] lhs_n2;
     logic[31:0] rhs_n2;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_26281;
+    logic[31:0] _e_26413;
     logic[31:0] \m4 ;
-    localparam[31:0] _e_2512 = 32'd8;
-    (* src = "src/core.spade:43,19" *)
-    logic[31:0] _e_2510;
+    localparam[31:0] _e_2514 = 32'd8;
+    (* src = "src/core.spade:44,19" *)
+    logic[31:0] _e_2512;
     logic[31:0] lhs_n3;
     logic[31:0] rhs_n3;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_26289;
+    logic[31:0] _e_26421;
     logic[31:0] \m8 ;
-    localparam[31:0] _e_2518 = 32'd16;
-    (* src = "src/core.spade:44,10" *)
-    logic[31:0] _e_2516;
+    localparam[31:0] _e_2520 = 32'd16;
+    (* src = "src/core.spade:45,10" *)
+    logic[31:0] _e_2518;
     logic[31:0] lhs_n4;
     logic[31:0] rhs_n4;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_26297;
-    logic[31:0] _e_26296;
-    assign _e_2492 = \poly  << _e_2494;
+    logic[31:0] _e_26429;
+    logic[31:0] _e_2516;
+    assign _e_2494 = \poly  << _e_2496;
     assign \lhs  = \poly ;
-    assign \rhs  = _e_2492;
-    assign _e_26265 = \lhs  | \rhs ;
-    assign \m1  = _e_26265;
-    assign _e_2498 = \m1  << _e_2500;
+    assign \rhs  = _e_2494;
+    assign _e_26397 = \lhs  | \rhs ;
+    assign \m1  = _e_26397;
+    assign _e_2500 = \m1  << _e_2502;
     assign lhs_n1 = \m1 ;
-    assign rhs_n1 = _e_2498;
-    assign _e_26273 = lhs_n1 | rhs_n1;
-    assign \m2  = _e_26273;
-    assign _e_2504 = \m2  << _e_2506;
+    assign rhs_n1 = _e_2500;
+    assign _e_26405 = lhs_n1 | rhs_n1;
+    assign \m2  = _e_26405;
+    assign _e_2506 = \m2  << _e_2508;
     assign lhs_n2 = \m2 ;
-    assign rhs_n2 = _e_2504;
-    assign _e_26281 = lhs_n2 | rhs_n2;
-    assign \m4  = _e_26281;
-    assign _e_2510 = \m4  << _e_2512;
+    assign rhs_n2 = _e_2506;
+    assign _e_26413 = lhs_n2 | rhs_n2;
+    assign \m4  = _e_26413;
+    assign _e_2512 = \m4  << _e_2514;
     assign lhs_n3 = \m4 ;
-    assign rhs_n3 = _e_2510;
-    assign _e_26289 = lhs_n3 | rhs_n3;
-    assign \m8  = _e_26289;
-    assign _e_2516 = \m8  << _e_2518;
+    assign rhs_n3 = _e_2512;
+    assign _e_26421 = lhs_n3 | rhs_n3;
+    assign \m8  = _e_26421;
+    assign _e_2518 = \m8  << _e_2520;
     assign lhs_n4 = \m8 ;
-    assign rhs_n4 = _e_2516;
-    assign _e_26297 = lhs_n4 | rhs_n4;
-    assign _e_26296 = _e_26297;
-    assign output__ = _e_26296;
+    assign rhs_n4 = _e_2518;
+    assign _e_26429 = lhs_n4 | rhs_n4;
+    assign _e_2516 = _e_26429;
+    assign output__ = _e_2516;
 endmodule
 
 
@@ -4353,24 +4362,24 @@ module \ferisc::core::flag  (
     assign \v  = v_i;
     logic[31:0] \b ;
     assign \b  = b_i;
-    (* src = "src/core.spade:48,6" *)
-    logic[31:0] _e_2522;
-    localparam[31:0] _e_2525 = 32'd1;
+    (* src = "src/core.spade:49,6" *)
+    logic[31:0] _e_2524;
+    localparam[31:0] _e_2527 = 32'd1;
     logic[31:0] \lhs ;
     logic[31:0] \rhs ;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_26305;
-    logic[31:0] _e_2521;
-    localparam[31:0] _e_2526 = 32'd1;
+    logic[31:0] _e_26437;
+    logic[31:0] _e_2523;
+    localparam[31:0] _e_2528 = 32'd1;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_2520;
-    assign _e_2522 = \v  >> \b ;
-    assign \lhs  = _e_2522;
-    assign \rhs  = _e_2525;
-    assign _e_26305 = \lhs  & \rhs ;
-    assign _e_2521 = _e_26305;
-    assign _e_2520 = _e_2521 == _e_2526;
-    assign output__ = _e_2520;
+    logic _e_2522;
+    assign _e_2524 = \v  >> \b ;
+    assign \lhs  = _e_2524;
+    assign \rhs  = _e_2527;
+    assign _e_26437 = \lhs  & \rhs ;
+    assign _e_2523 = _e_26437;
+    assign _e_2522 = _e_2523 == _e_2528;
+    assign output__ = _e_2522;
 endmodule
 
 
@@ -4396,194 +4405,194 @@ module \ferisc::core::decode_config  (
     assign \codectrl  = codectrl_i;
     logic[31:0] \crcpoly ;
     assign \crcpoly  = crcpoly_i;
-    (* src = "src/core.spade:60,17" *)
-    logic[15:0] _e_2529;
-    localparam[31:0] _e_2533 = 32'd16;
-    (* src = "src/core.spade:61,18" *)
-    logic[7:0] _e_2531;
-    localparam[31:0] _e_2536 = 32'd0;
-    (* src = "src/core.spade:62,22" *)
-    logic[7:0] _e_2534;
-    localparam[31:0] _e_2539 = 32'd8;
-    (* src = "src/core.spade:63,19" *)
-    logic[7:0] _e_2537;
-    localparam[31:0] _e_2542 = 32'd16;
-    (* src = "src/core.spade:64,18" *)
-    logic[3:0] _e_2540;
-    localparam[31:0] _e_2545 = 32'd20;
+    (* src = "src/core.spade:61,17" *)
+    logic[15:0] _e_2531;
+    localparam[31:0] _e_2535 = 32'd16;
+    (* src = "src/core.spade:62,18" *)
+    logic[7:0] _e_2533;
+    localparam[31:0] _e_2538 = 32'd0;
+    (* src = "src/core.spade:63,22" *)
+    logic[7:0] _e_2536;
+    localparam[31:0] _e_2541 = 32'd8;
+    (* src = "src/core.spade:64,19" *)
+    logic[7:0] _e_2539;
+    localparam[31:0] _e_2544 = 32'd16;
     (* src = "src/core.spade:65,18" *)
-    logic _e_2543;
-    localparam[31:0] _e_2548 = 32'd21;
-    (* src = "src/core.spade:66,23" *)
-    logic _e_2546;
-    localparam[31:0] _e_2551 = 32'd0;
-    (* src = "src/core.spade:67,19" *)
-    logic _e_2549;
-    localparam[31:0] _e_2554 = 32'd1;
+    logic[3:0] _e_2542;
+    localparam[31:0] _e_2547 = 32'd20;
+    (* src = "src/core.spade:66,18" *)
+    logic _e_2545;
+    localparam[31:0] _e_2550 = 32'd21;
+    (* src = "src/core.spade:67,23" *)
+    logic _e_2548;
+    localparam[31:0] _e_2553 = 32'd0;
     (* src = "src/core.spade:68,19" *)
-    logic _e_2552;
-    localparam[31:0] _e_2557 = 32'd2;
+    logic _e_2551;
+    localparam[31:0] _e_2556 = 32'd1;
     (* src = "src/core.spade:69,19" *)
-    logic _e_2555;
-    localparam[31:0] _e_2560 = 32'd3;
-    (* src = "src/core.spade:70,20" *)
-    logic _e_2558;
-    localparam[31:0] _e_2564 = 32'd8;
-    (* src = "src/core.spade:71,29" *)
-    logic[4:0] _e_2562;
-    (* src = "src/core.spade:71,22" *)
-    logic[5:0] _e_2561;
-    localparam[31:0] _e_2568 = 32'd16;
+    logic _e_2554;
+    localparam[31:0] _e_2559 = 32'd2;
+    (* src = "src/core.spade:70,19" *)
+    logic _e_2557;
+    localparam[31:0] _e_2562 = 32'd3;
+    (* src = "src/core.spade:71,20" *)
+    logic _e_2560;
+    localparam[31:0] _e_2566 = 32'd8;
     (* src = "src/core.spade:72,29" *)
-    logic[4:0] _e_2566;
+    logic[4:0] _e_2564;
     (* src = "src/core.spade:72,22" *)
-    logic[5:0] _e_2565;
-    localparam[31:0] _e_2571 = 32'd0;
-    (* src = "src/core.spade:73,19" *)
-    logic[3:0] _e_2569;
-    localparam[31:0] _e_2574 = 32'd4;
-    (* src = "src/core.spade:74,20" *)
-    logic[4:0] _e_2572;
-    localparam[31:0] _e_2577 = 32'd9;
-    (* src = "src/core.spade:75,19" *)
-    logic[3:0] _e_2575;
-    localparam[31:0] _e_2580 = 32'd13;
-    (* src = "src/core.spade:76,20" *)
-    logic[2:0] _e_2578;
-    localparam[31:0] _e_2583 = 32'd16;
+    logic[5:0] _e_2563;
+    localparam[31:0] _e_2570 = 32'd16;
+    (* src = "src/core.spade:73,29" *)
+    logic[4:0] _e_2568;
+    (* src = "src/core.spade:73,22" *)
+    logic[5:0] _e_2567;
+    localparam[31:0] _e_2573 = 32'd0;
+    (* src = "src/core.spade:74,19" *)
+    logic[3:0] _e_2571;
+    localparam[31:0] _e_2576 = 32'd4;
+    (* src = "src/core.spade:75,20" *)
+    logic[4:0] _e_2574;
+    localparam[31:0] _e_2579 = 32'd9;
+    (* src = "src/core.spade:76,19" *)
+    logic[3:0] _e_2577;
+    localparam[31:0] _e_2582 = 32'd13;
     (* src = "src/core.spade:77,20" *)
-    logic[3:0] _e_2581;
-    localparam[31:0] _e_2586 = 32'd20;
-    (* src = "src/core.spade:78,21" *)
-    logic[2:0] _e_2584;
-    localparam[31:0] _e_2589 = 32'd24;
-    (* src = "src/core.spade:79,18" *)
-    logic[3:0] _e_2587;
-    localparam[31:0] _e_2592 = 32'd0;
+    logic[2:0] _e_2580;
+    localparam[31:0] _e_2585 = 32'd16;
+    (* src = "src/core.spade:78,20" *)
+    logic[3:0] _e_2583;
+    localparam[31:0] _e_2588 = 32'd20;
+    (* src = "src/core.spade:79,21" *)
+    logic[2:0] _e_2586;
+    localparam[31:0] _e_2591 = 32'd24;
     (* src = "src/core.spade:80,18" *)
-    logic _e_2590;
-    localparam[31:0] _e_2595 = 32'd1;
+    logic[3:0] _e_2589;
+    localparam[31:0] _e_2594 = 32'd0;
     (* src = "src/core.spade:81,18" *)
-    logic _e_2593;
-    localparam[31:0] _e_2598 = 32'd2;
-    (* src = "src/core.spade:82,15" *)
-    logic _e_2596;
-    localparam[31:0] _e_2601 = 32'd3;
-    (* src = "src/core.spade:83,21" *)
-    logic _e_2599;
-    localparam[31:0] _e_2604 = 32'd7;
-    (* src = "src/core.spade:84,17" *)
-    logic _e_2602;
-    localparam[31:0] _e_2607 = 32'd13;
-    (* src = "src/core.spade:85,21" *)
-    logic _e_2605;
-    localparam[31:0] _e_2610 = 32'd4;
-    (* src = "src/core.spade:86,20" *)
-    logic[2:0] _e_2608;
-    localparam[31:0] _e_2613 = 32'd8;
+    logic _e_2592;
+    localparam[31:0] _e_2597 = 32'd1;
+    (* src = "src/core.spade:82,18" *)
+    logic _e_2595;
+    localparam[31:0] _e_2600 = 32'd2;
+    (* src = "src/core.spade:83,15" *)
+    logic _e_2598;
+    localparam[31:0] _e_2603 = 32'd3;
+    (* src = "src/core.spade:84,21" *)
+    logic _e_2601;
+    localparam[31:0] _e_2606 = 32'd7;
+    (* src = "src/core.spade:85,17" *)
+    logic _e_2604;
+    localparam[31:0] _e_2609 = 32'd13;
+    (* src = "src/core.spade:86,21" *)
+    logic _e_2607;
+    localparam[31:0] _e_2612 = 32'd4;
     (* src = "src/core.spade:87,20" *)
-    logic[4:0] _e_2611;
-    (* src = "src/core.spade:91,19" *)
-    logic[31:0] _e_2615;
-    (* src = "src/core.spade:59,5" *)
-    logic[166:0] _e_2528;
-    assign _e_2529 = \clkdiv [15:0];
-    (* src = "src/core.spade:61,18" *)
+    logic[2:0] _e_2610;
+    localparam[31:0] _e_2615 = 32'd8;
+    (* src = "src/core.spade:88,20" *)
+    logic[4:0] _e_2613;
+    (* src = "src/core.spade:92,19" *)
+    logic[31:0] _e_2617;
+    (* src = "src/core.spade:60,5" *)
+    logic[166:0] _e_2530;
+    assign _e_2531 = \clkdiv [15:0];
+    (* src = "src/core.spade:62,18" *)
     
-    \ferisc::core::field[2216]  \field_0 (.v_i(\clkdiv ), .lsb_i(_e_2533), .output__(_e_2531));
-    (* src = "src/core.spade:62,22" *)
+    \ferisc::core::field[2223]  \field_0 (.v_i(\clkdiv ), .lsb_i(_e_2535), .output__(_e_2533));
+    (* src = "src/core.spade:63,22" *)
     
-    \ferisc::core::field[2216]  \field_1 (.v_i(\execctrl ), .lsb_i(_e_2536), .output__(_e_2534));
-    (* src = "src/core.spade:63,19" *)
+    \ferisc::core::field[2223]  \field_1 (.v_i(\execctrl ), .lsb_i(_e_2538), .output__(_e_2536));
+    (* src = "src/core.spade:64,19" *)
     
-    \ferisc::core::field[2216]  \field_2 (.v_i(\execctrl ), .lsb_i(_e_2539), .output__(_e_2537));
-    (* src = "src/core.spade:64,18" *)
-    
-    \ferisc::core::field[2217]  \field_3 (.v_i(\execctrl ), .lsb_i(_e_2542), .output__(_e_2540));
+    \ferisc::core::field[2223]  \field_2 (.v_i(\execctrl ), .lsb_i(_e_2541), .output__(_e_2539));
     (* src = "src/core.spade:65,18" *)
     
-    \ferisc::core::flag  \flag_0 (.v_i(\execctrl ), .b_i(_e_2545), .output__(_e_2543));
-    (* src = "src/core.spade:66,23" *)
+    \ferisc::core::field[2224]  \field_3 (.v_i(\execctrl ), .lsb_i(_e_2544), .output__(_e_2542));
+    (* src = "src/core.spade:66,18" *)
     
-    \ferisc::core::flag  \flag_1 (.v_i(\execctrl ), .b_i(_e_2548), .output__(_e_2546));
-    (* src = "src/core.spade:67,19" *)
+    \ferisc::core::flag  \flag_0 (.v_i(\execctrl ), .b_i(_e_2547), .output__(_e_2545));
+    (* src = "src/core.spade:67,23" *)
     
-    \ferisc::core::flag  \flag_2 (.v_i(\shiftctrl ), .b_i(_e_2551), .output__(_e_2549));
+    \ferisc::core::flag  \flag_1 (.v_i(\execctrl ), .b_i(_e_2550), .output__(_e_2548));
     (* src = "src/core.spade:68,19" *)
     
-    \ferisc::core::flag  \flag_3 (.v_i(\shiftctrl ), .b_i(_e_2554), .output__(_e_2552));
+    \ferisc::core::flag  \flag_2 (.v_i(\shiftctrl ), .b_i(_e_2553), .output__(_e_2551));
     (* src = "src/core.spade:69,19" *)
     
-    \ferisc::core::flag  \flag_4 (.v_i(\shiftctrl ), .b_i(_e_2557), .output__(_e_2555));
-    (* src = "src/core.spade:70,20" *)
+    \ferisc::core::flag  \flag_3 (.v_i(\shiftctrl ), .b_i(_e_2556), .output__(_e_2554));
+    (* src = "src/core.spade:70,19" *)
     
-    \ferisc::core::flag  \flag_5 (.v_i(\shiftctrl ), .b_i(_e_2560), .output__(_e_2558));
-    (* src = "src/core.spade:71,29" *)
+    \ferisc::core::flag  \flag_4 (.v_i(\shiftctrl ), .b_i(_e_2559), .output__(_e_2557));
+    (* src = "src/core.spade:71,20" *)
     
-    \ferisc::core::field[2218]  \field_4 (.v_i(\shiftctrl ), .lsb_i(_e_2564), .output__(_e_2562));
-    (* src = "src/core.spade:71,22" *)
-    
-    \ferisc::core::thresh  \thresh_0 (.field_i(_e_2562), .output__(_e_2561));
+    \ferisc::core::flag  \flag_5 (.v_i(\shiftctrl ), .b_i(_e_2562), .output__(_e_2560));
     (* src = "src/core.spade:72,29" *)
     
-    \ferisc::core::field[2218]  \field_5 (.v_i(\shiftctrl ), .lsb_i(_e_2568), .output__(_e_2566));
+    \ferisc::core::field[2225]  \field_4 (.v_i(\shiftctrl ), .lsb_i(_e_2566), .output__(_e_2564));
     (* src = "src/core.spade:72,22" *)
     
-    \ferisc::core::thresh  \thresh_1 (.field_i(_e_2566), .output__(_e_2565));
-    (* src = "src/core.spade:73,19" *)
+    \ferisc::core::thresh  \thresh_0 (.field_i(_e_2564), .output__(_e_2563));
+    (* src = "src/core.spade:73,29" *)
     
-    \ferisc::core::field[2217]  \field_6 (.v_i(\pinctrl ), .lsb_i(_e_2571), .output__(_e_2569));
-    (* src = "src/core.spade:74,20" *)
+    \ferisc::core::field[2225]  \field_5 (.v_i(\shiftctrl ), .lsb_i(_e_2570), .output__(_e_2568));
+    (* src = "src/core.spade:73,22" *)
     
-    \ferisc::core::field[2218]  \field_7 (.v_i(\pinctrl ), .lsb_i(_e_2574), .output__(_e_2572));
-    (* src = "src/core.spade:75,19" *)
+    \ferisc::core::thresh  \thresh_1 (.field_i(_e_2568), .output__(_e_2567));
+    (* src = "src/core.spade:74,19" *)
     
-    \ferisc::core::field[2217]  \field_8 (.v_i(\pinctrl ), .lsb_i(_e_2577), .output__(_e_2575));
-    (* src = "src/core.spade:76,20" *)
+    \ferisc::core::field[2224]  \field_6 (.v_i(\pinctrl ), .lsb_i(_e_2573), .output__(_e_2571));
+    (* src = "src/core.spade:75,20" *)
     
-    \ferisc::core::field[2219]  \field_9 (.v_i(\pinctrl ), .lsb_i(_e_2580), .output__(_e_2578));
+    \ferisc::core::field[2225]  \field_7 (.v_i(\pinctrl ), .lsb_i(_e_2576), .output__(_e_2574));
+    (* src = "src/core.spade:76,19" *)
+    
+    \ferisc::core::field[2224]  \field_8 (.v_i(\pinctrl ), .lsb_i(_e_2579), .output__(_e_2577));
     (* src = "src/core.spade:77,20" *)
     
-    \ferisc::core::field[2217]  \field_10 (.v_i(\pinctrl ), .lsb_i(_e_2583), .output__(_e_2581));
-    (* src = "src/core.spade:78,21" *)
+    \ferisc::core::field[2226]  \field_9 (.v_i(\pinctrl ), .lsb_i(_e_2582), .output__(_e_2580));
+    (* src = "src/core.spade:78,20" *)
     
-    \ferisc::core::field[2219]  \field_11 (.v_i(\pinctrl ), .lsb_i(_e_2586), .output__(_e_2584));
-    (* src = "src/core.spade:79,18" *)
+    \ferisc::core::field[2224]  \field_10 (.v_i(\pinctrl ), .lsb_i(_e_2585), .output__(_e_2583));
+    (* src = "src/core.spade:79,21" *)
     
-    \ferisc::core::field[2217]  \field_12 (.v_i(\pinctrl ), .lsb_i(_e_2589), .output__(_e_2587));
+    \ferisc::core::field[2226]  \field_11 (.v_i(\pinctrl ), .lsb_i(_e_2588), .output__(_e_2586));
     (* src = "src/core.spade:80,18" *)
     
-    \ferisc::core::flag  \flag_6 (.v_i(\codectrl ), .b_i(_e_2592), .output__(_e_2590));
+    \ferisc::core::field[2224]  \field_12 (.v_i(\pinctrl ), .lsb_i(_e_2591), .output__(_e_2589));
     (* src = "src/core.spade:81,18" *)
     
-    \ferisc::core::flag  \flag_7 (.v_i(\codectrl ), .b_i(_e_2595), .output__(_e_2593));
-    (* src = "src/core.spade:82,15" *)
+    \ferisc::core::flag  \flag_6 (.v_i(\codectrl ), .b_i(_e_2594), .output__(_e_2592));
+    (* src = "src/core.spade:82,18" *)
     
-    \ferisc::core::flag  \flag_8 (.v_i(\codectrl ), .b_i(_e_2598), .output__(_e_2596));
-    (* src = "src/core.spade:83,21" *)
+    \ferisc::core::flag  \flag_7 (.v_i(\codectrl ), .b_i(_e_2597), .output__(_e_2595));
+    (* src = "src/core.spade:83,15" *)
     
-    \ferisc::core::flag  \flag_9 (.v_i(\codectrl ), .b_i(_e_2601), .output__(_e_2599));
-    (* src = "src/core.spade:84,17" *)
+    \ferisc::core::flag  \flag_8 (.v_i(\codectrl ), .b_i(_e_2600), .output__(_e_2598));
+    (* src = "src/core.spade:84,21" *)
     
-    \ferisc::core::flag  \flag_10 (.v_i(\codectrl ), .b_i(_e_2604), .output__(_e_2602));
-    (* src = "src/core.spade:85,21" *)
+    \ferisc::core::flag  \flag_9 (.v_i(\codectrl ), .b_i(_e_2603), .output__(_e_2601));
+    (* src = "src/core.spade:85,17" *)
     
-    \ferisc::core::flag  \flag_11 (.v_i(\codectrl ), .b_i(_e_2607), .output__(_e_2605));
-    (* src = "src/core.spade:86,20" *)
+    \ferisc::core::flag  \flag_10 (.v_i(\codectrl ), .b_i(_e_2606), .output__(_e_2604));
+    (* src = "src/core.spade:86,21" *)
     
-    \ferisc::core::field[2219]  \field_13 (.v_i(\codectrl ), .lsb_i(_e_2610), .output__(_e_2608));
+    \ferisc::core::flag  \flag_11 (.v_i(\codectrl ), .b_i(_e_2609), .output__(_e_2607));
     (* src = "src/core.spade:87,20" *)
     
-    \ferisc::core::field[2218]  \field_14 (.v_i(\codectrl ), .lsb_i(_e_2613), .output__(_e_2611));
-    (* src = "src/core.spade:91,19" *)
+    \ferisc::core::field[2226]  \field_13 (.v_i(\codectrl ), .lsb_i(_e_2612), .output__(_e_2610));
+    (* src = "src/core.spade:88,20" *)
     
-    \ferisc::core::crc_mask  \crc_mask_0 (.poly_i(\crcpoly ), .output__(_e_2615));
-    assign _e_2528 = {_e_2529, _e_2531, _e_2534, _e_2537, _e_2540, _e_2543, _e_2546, _e_2549, _e_2552, _e_2555, _e_2558, _e_2561, _e_2565, _e_2569, _e_2572, _e_2575, _e_2578, _e_2581, _e_2584, _e_2587, _e_2590, _e_2593, _e_2596, _e_2599, _e_2602, _e_2605, _e_2608, _e_2611, \crcpoly , _e_2615};
-    assign output__ = _e_2528;
+    \ferisc::core::field[2225]  \field_14 (.v_i(\codectrl ), .lsb_i(_e_2615), .output__(_e_2613));
+    (* src = "src/core.spade:92,19" *)
+    
+    \ferisc::core::crc_mask  \crc_mask_0 (.poly_i(\crcpoly ), .output__(_e_2617));
+    assign _e_2530 = {_e_2531, _e_2533, _e_2536, _e_2539, _e_2542, _e_2545, _e_2548, _e_2551, _e_2554, _e_2557, _e_2560, _e_2563, _e_2567, _e_2571, _e_2574, _e_2577, _e_2580, _e_2583, _e_2586, _e_2589, _e_2592, _e_2595, _e_2598, _e_2601, _e_2604, _e_2607, _e_2610, _e_2613, \crcpoly , _e_2617};
+    assign output__ = _e_2530;
 endmodule
 
 
-module \ferisc::core::slot[2228]  (
+module \ferisc::core::slot[2236]  (
         input clk_i,
         input[3:0] depth_i,
         input rst_i,
@@ -4598,10 +4607,11 @@ module \ferisc::core::slot[2228]  (
         input hold_i,
         input[15:0] in_vec_i,
         input[7:0] irq_i,
+        input[31:0] time_i,
         input[6:0] rd_addr_i,
-        output[396:0] output__
+        output[397:0] output__
     );
-    `COCOTB_CODE( ferisc::core::slot[2228] )
+    `COCOTB_CODE( ferisc::core::slot[2236] )
     logic \clk ;
     assign \clk  = clk_i;
     logic[3:0] \depth ;
@@ -4630,522 +4640,524 @@ module \ferisc::core::slot[2228]  (
     assign \in_vec  = in_vec_i;
     logic[7:0] \irq ;
     assign \irq  = irq_i;
+    logic[31:0] \time ;
+    assign \time  = time_i;
     logic[6:0] \rd_addr ;
     assign \rd_addr  = rd_addr_i;
     logic[6:0] \n7 ;
-    localparam[6:0] _e_2622 = 48;
-    localparam[6:0] _e_2625 = 2;
-    (* src = "src/core.spade:136,37" *)
-    logic[6:0] _e_2623;
-    (* src = "src/core.spade:136,29" *)
+    localparam[6:0] _e_2624 = 48;
+    localparam[6:0] _e_2627 = 2;
+    (* src = "src/core.spade:138,37" *)
+    logic[6:0] _e_2625;
+    (* src = "src/core.spade:138,29" *)
     logic[6:0] \cfg_base ;
-    localparam[31:0] _e_2630 = 32'd0;
-    (* src = "src/core.spade:138,23" *)
-    logic[7:0] _e_2634;
-    (* src = "src/core.spade:138,12" *)
-    logic _e_2632;
-    localparam[31:0] _e_2639 = 32'd16777215;
+    localparam[31:0] _e_2632 = 32'd0;
+    (* src = "src/core.spade:140,23" *)
+    logic[7:0] _e_2636;
+    (* src = "src/core.spade:140,12" *)
+    logic _e_2634;
+    localparam[31:0] _e_2641 = 32'd16777215;
     logic[31:0] \lhs ;
     logic[31:0] \rhs ;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_26315;
-    logic[31:0] _e_2637;
-    (* src = "src/core.spade:138,9" *)
-    logic[31:0] _e_2631;
-    (* src = "src/core.spade:137,14" *)
+    logic[31:0] _e_26447;
+    logic[31:0] _e_26446;
+    (* src = "src/core.spade:140,9" *)
+    logic[31:0] _e_2633;
+    (* src = "src/core.spade:139,14" *)
     reg[31:0] \clkdiv ;
-    (* src = "src/core.spade:139,44" *)
-    logic[31:0] _e_2645;
-    localparam[6:0] _e_2652 = 1;
-    (* src = "src/core.spade:140,28" *)
-    logic[6:0] _e_2650;
-    (* src = "src/core.spade:140,23" *)
-    logic[7:0] _e_2649;
-    (* src = "src/core.spade:140,12" *)
-    logic _e_2647;
-    localparam[31:0] _e_2656 = 32'd4194303;
+    (* src = "src/core.spade:141,44" *)
+    logic[31:0] _e_2647;
+    localparam[6:0] _e_2654 = 1;
+    (* src = "src/core.spade:142,28" *)
+    logic[6:0] _e_2652;
+    (* src = "src/core.spade:142,23" *)
+    logic[7:0] _e_2651;
+    (* src = "src/core.spade:142,12" *)
+    logic _e_2649;
+    localparam[31:0] _e_2658 = 32'd4194303;
     logic[31:0] lhs_n1;
     logic[31:0] rhs_n1;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_26323;
-    logic[31:0] _e_26322;
-    (* src = "src/core.spade:140,9" *)
-    logic[31:0] _e_2646;
-    (* src = "src/core.spade:139,14" *)
+    logic[31:0] _e_26455;
+    logic[31:0] _e_26454;
+    (* src = "src/core.spade:142,9" *)
+    logic[31:0] _e_2648;
+    (* src = "src/core.spade:141,14" *)
     reg[31:0] \execctrl ;
-    (* src = "src/core.spade:141,45" *)
-    logic[31:0] _e_2662;
-    localparam[6:0] _e_2669 = 2;
-    (* src = "src/core.spade:142,28" *)
-    logic[6:0] _e_2667;
-    (* src = "src/core.spade:142,23" *)
-    logic[7:0] _e_2666;
-    (* src = "src/core.spade:142,12" *)
-    logic _e_2664;
-    localparam[31:0] _e_2673 = 32'd2039679;
+    (* src = "src/core.spade:143,45" *)
+    logic[31:0] _e_2664;
+    localparam[6:0] _e_2671 = 2;
+    (* src = "src/core.spade:144,28" *)
+    logic[6:0] _e_2669;
+    (* src = "src/core.spade:144,23" *)
+    logic[7:0] _e_2668;
+    (* src = "src/core.spade:144,12" *)
+    logic _e_2666;
+    localparam[31:0] _e_2675 = 32'd2039679;
     logic[31:0] lhs_n2;
     logic[31:0] rhs_n2;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_26331;
-    logic[31:0] _e_26330;
-    (* src = "src/core.spade:142,9" *)
-    logic[31:0] _e_2663;
-    (* src = "src/core.spade:141,14" *)
+    logic[31:0] _e_26463;
+    logic[31:0] _e_2673;
+    (* src = "src/core.spade:144,9" *)
+    logic[31:0] _e_2665;
+    (* src = "src/core.spade:143,14" *)
     reg[31:0] \shiftctrl ;
-    localparam[31:0] _e_2679 = 32'd0;
-    localparam[6:0] _e_2686 = 3;
-    (* src = "src/core.spade:144,28" *)
-    logic[6:0] _e_2684;
-    (* src = "src/core.spade:144,23" *)
-    logic[7:0] _e_2683;
-    (* src = "src/core.spade:144,12" *)
-    logic _e_2681;
-    localparam[31:0] _e_2690 = 32'd260046847;
+    localparam[31:0] _e_2681 = 32'd0;
+    localparam[6:0] _e_2688 = 3;
+    (* src = "src/core.spade:146,28" *)
+    logic[6:0] _e_2686;
+    (* src = "src/core.spade:146,23" *)
+    logic[7:0] _e_2685;
+    (* src = "src/core.spade:146,12" *)
+    logic _e_2683;
+    localparam[31:0] _e_2692 = 32'd260046847;
     logic[31:0] lhs_n3;
     logic[31:0] rhs_n3;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_26339;
-    logic[31:0] _e_2688;
-    (* src = "src/core.spade:144,9" *)
-    logic[31:0] _e_2680;
-    (* src = "src/core.spade:143,14" *)
+    logic[31:0] _e_26471;
+    logic[31:0] _e_26470;
+    (* src = "src/core.spade:146,9" *)
+    logic[31:0] _e_2682;
+    (* src = "src/core.spade:145,14" *)
     reg[31:0] \pinctrl ;
-    localparam[31:0] _e_2696 = 32'd0;
-    localparam[6:0] _e_2702 = 72;
-    (* src = "src/core.spade:147,28" *)
-    logic[6:0] _e_2701;
-    (* src = "src/core.spade:147,23" *)
-    logic[7:0] _e_2700;
-    (* src = "src/core.spade:147,12" *)
-    logic _e_2698;
-    localparam[31:0] _e_2707 = 32'd16383;
+    localparam[31:0] _e_2698 = 32'd0;
+    localparam[6:0] _e_2704 = 72;
+    (* src = "src/core.spade:149,28" *)
+    logic[6:0] _e_2703;
+    (* src = "src/core.spade:149,23" *)
+    logic[7:0] _e_2702;
+    (* src = "src/core.spade:149,12" *)
+    logic _e_2700;
+    localparam[31:0] _e_2709 = 32'd16383;
     logic[31:0] lhs_n4;
     logic[31:0] rhs_n4;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_26347;
-    logic[31:0] _e_2705;
-    (* src = "src/core.spade:147,9" *)
-    logic[31:0] _e_2697;
-    (* src = "src/core.spade:146,14" *)
+    logic[31:0] _e_26479;
+    logic[31:0] _e_2707;
+    (* src = "src/core.spade:149,9" *)
+    logic[31:0] _e_2699;
+    (* src = "src/core.spade:148,14" *)
     reg[31:0] \codectrl ;
-    localparam[31:0] _e_2713 = 32'd79764919;
-    localparam[6:0] _e_2719 = 80;
-    (* src = "src/core.spade:151,28" *)
-    logic[6:0] _e_2718;
-    (* src = "src/core.spade:151,23" *)
-    logic[7:0] _e_2717;
-    (* src = "src/core.spade:151,12" *)
-    logic _e_2715;
-    (* src = "src/core.spade:151,9" *)
-    logic[31:0] _e_2714;
-    (* src = "src/core.spade:150,14" *)
+    localparam[31:0] _e_2715 = 32'd79764919;
+    localparam[6:0] _e_2721 = 80;
+    (* src = "src/core.spade:153,28" *)
+    logic[6:0] _e_2720;
+    (* src = "src/core.spade:153,23" *)
+    logic[7:0] _e_2719;
+    (* src = "src/core.spade:153,12" *)
+    logic _e_2717;
+    (* src = "src/core.spade:153,9" *)
+    logic[31:0] _e_2716;
+    (* src = "src/core.spade:152,14" *)
     reg[31:0] \crcpoly ;
-    localparam[6:0] _e_2730 = 68;
-    (* src = "src/core.spade:155,41" *)
-    logic[6:0] _e_2729;
-    (* src = "src/core.spade:155,36" *)
-    logic[7:0] _e_2728;
-    (* src = "src/core.spade:155,25" *)
-    logic _e_2726;
-    (* src = "src/core.spade:155,60" *)
-    logic[15:0] _e_2734;
-    (* src = "src/core.spade:155,55" *)
-    logic[16:0] _e_2733;
-    (* src = "src/core.spade:155,85" *)
-    logic[16:0] _e_2737;
-    (* src = "src/core.spade:155,22" *)
+    localparam[6:0] _e_2732 = 68;
+    (* src = "src/core.spade:157,41" *)
+    logic[6:0] _e_2731;
+    (* src = "src/core.spade:157,36" *)
+    logic[7:0] _e_2730;
+    (* src = "src/core.spade:157,25" *)
+    logic _e_2728;
+    (* src = "src/core.spade:157,60" *)
+    logic[15:0] _e_2736;
+    (* src = "src/core.spade:157,55" *)
+    logic[16:0] _e_2735;
+    (* src = "src/core.spade:157,85" *)
+    logic[16:0] _e_2739;
+    (* src = "src/core.spade:157,22" *)
     logic[16:0] \exec_write ;
-    (* src = "src/core.spade:156,56" *)
-    logic[16:0] _e_2742;
-    (* src = "src/core.spade:158,13" *)
+    (* src = "src/core.spade:158,56" *)
+    logic[16:0] _e_2744;
+    (* src = "src/core.spade:160,13" *)
     logic[15:0] \i ;
-    logic _e_6788;
-    localparam[0:0] _e_6789 = 1;
-    logic _e_6790;
-    (* src = "src/core.spade:158,24" *)
-    logic[16:0] _e_2747;
-    logic _e_6792;
-    (* src = "src/core.spade:159,24" *)
-    logic _e_2752;
+    logic _e_6872;
+    localparam[0:0] _e_6873 = 1;
+    logic _e_6874;
+    (* src = "src/core.spade:160,24" *)
+    logic[16:0] _e_2749;
+    logic _e_6876;
+    (* src = "src/core.spade:161,24" *)
+    logic _e_2754;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_26354;
+    logic _e_26486;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_26355;
+    logic _e_26487;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_26353;
+    logic _e_26485;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_26352;
-    (* src = "src/core.spade:159,56" *)
-    logic[16:0] _e_2756;
-    (* src = "src/core.spade:159,21" *)
-    logic[16:0] _e_2750;
-    (* src = "src/core.spade:157,9" *)
-    logic[16:0] _e_2743;
-    (* src = "src/core.spade:156,14" *)
+    logic _e_2753;
+    (* src = "src/core.spade:161,56" *)
+    logic[16:0] _e_2758;
+    (* src = "src/core.spade:161,21" *)
+    logic[16:0] _e_2752;
+    (* src = "src/core.spade:159,9" *)
+    logic[16:0] _e_2745;
+    (* src = "src/core.spade:158,14" *)
     reg[16:0] \exec_pending ;
-    localparam[31:0] _e_2761 = 32'd4;
-    (* src = "src/core.spade:165,19" *)
-    logic \tx_link ;
-    localparam[31:0] _e_2765 = 32'd5;
-    (* src = "src/core.spade:166,27" *)
-    logic[1:0] \tx_src ;
-    (* src = "src/core.spade:168,24" *)
-    logic[32:0] _e_2773;
-    (* src = "src/core.spade:168,47" *)
-    logic[32:0] _e_2776;
-    (* src = "src/core.spade:168,9" *)
-    logic[32:0] _e_2770;
-    localparam[6:0] _e_2782 = 40;
-    (* src = "src/core.spade:169,31" *)
-    logic[6:0] _e_2781;
-    (* src = "src/core.spade:169,26" *)
-    logic[7:0] _e_2780;
-    (* src = "src/core.spade:169,15" *)
-    logic _e_2778;
-    (* src = "src/core.spade:170,9" *)
-    logic[32:0] _e_2785;
-    (* src = "src/core.spade:172,9" *)
-    logic[32:0] _e_2788;
-    (* src = "src/core.spade:169,12" *)
-    logic[32:0] _e_2777;
+    localparam[31:0] _e_2763 = 32'd4;
     (* src = "src/core.spade:167,19" *)
+    logic \tx_link ;
+    localparam[31:0] _e_2767 = 32'd5;
+    (* src = "src/core.spade:168,27" *)
+    logic[1:0] \tx_src ;
+    (* src = "src/core.spade:170,24" *)
+    logic[32:0] _e_2775;
+    (* src = "src/core.spade:170,47" *)
+    logic[32:0] _e_2778;
+    (* src = "src/core.spade:170,9" *)
+    logic[32:0] _e_2772;
+    localparam[6:0] _e_2784 = 40;
+    (* src = "src/core.spade:171,31" *)
+    logic[6:0] _e_2783;
+    (* src = "src/core.spade:171,26" *)
+    logic[7:0] _e_2782;
+    (* src = "src/core.spade:171,15" *)
+    logic _e_2780;
+    (* src = "src/core.spade:172,9" *)
+    logic[32:0] _e_2787;
+    (* src = "src/core.spade:174,9" *)
+    logic[32:0] _e_2790;
+    (* src = "src/core.spade:171,12" *)
+    logic[32:0] _e_2779;
+    (* src = "src/core.spade:169,19" *)
     logic[32:0] \tx_push ;
-    (* src = "src/core.spade:174,73" *)
-    logic _e_2796;
-    (* src = "src/core.spade:174,14" *)
+    (* src = "src/core.spade:176,73" *)
+    logic _e_2798;
+    (* src = "src/core.spade:176,14" *)
     logic[33:0] \tx ;
-    (* src = "src/core.spade:175,64" *)
-    logic[32:0] _e_2804;
-    (* src = "src/core.spade:175,14" *)
+    (* src = "src/core.spade:177,64" *)
+    logic[32:0] _e_2806;
+    (* src = "src/core.spade:177,14" *)
     logic[33:0] \rx ;
-    (* src = "src/core.spade:177,15" *)
+    (* src = "src/core.spade:179,15" *)
     logic[166:0] \cfg ;
-    (* src = "src/core.spade:186,18" *)
-    logic[31:0] _e_2828;
-    (* src = "src/core.spade:187,19" *)
-    logic _e_2830;
-    (* src = "src/core.spade:188,18" *)
-    logic _e_2832;
-    (* src = "src/core.spade:178,41" *)
-    logic[93:0] _e_2820;
-    (* src = "src/core.spade:178,18" *)
-    logic[133:0] \sm_out ;
-    localparam[6:0] _e_2836 = 48;
-    localparam[6:0] _e_2839 = 2;
-    (* src = "src/core.spade:191,40" *)
-    logic[6:0] _e_2837;
-    (* src = "src/core.spade:191,32" *)
+    (* src = "src/core.spade:189,18" *)
+    logic[31:0] _e_2831;
+    (* src = "src/core.spade:190,19" *)
+    logic _e_2833;
+    (* src = "src/core.spade:191,18" *)
+    logic _e_2835;
+    (* src = "src/core.spade:180,41" *)
+    logic[125:0] _e_2822;
+    (* src = "src/core.spade:180,18" *)
+    logic[134:0] \sm_out ;
+    localparam[6:0] _e_2839 = 48;
+    localparam[6:0] _e_2842 = 2;
+    (* src = "src/core.spade:194,40" *)
+    logic[6:0] _e_2840;
+    (* src = "src/core.spade:194,32" *)
     logic[6:0] \cfg_base_rd ;
-    localparam[6:0] _e_2845 = 44;
-    (* src = "src/core.spade:192,28" *)
-    logic[6:0] _e_2844;
+    localparam[6:0] _e_2848 = 44;
+    (* src = "src/core.spade:195,28" *)
+    logic[6:0] _e_2847;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_26362;
-    (* src = "src/core.spade:193,9" *)
-    logic[31:0] _e_2848;
+    logic _e_26494;
+    (* src = "src/core.spade:196,9" *)
+    logic[31:0] _e_2851;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_2851;
-    localparam[6:0] _e_2861 = 1;
-    (* src = "src/core.spade:196,26" *)
-    logic[6:0] _e_2859;
+    logic _e_26496;
+    localparam[6:0] _e_2864 = 1;
+    (* src = "src/core.spade:199,26" *)
+    logic[6:0] _e_2862;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_26366;
-    localparam[6:0] _e_2869 = 2;
-    (* src = "src/core.spade:198,26" *)
-    logic[6:0] _e_2867;
+    logic _e_2860;
+    localparam[6:0] _e_2872 = 2;
+    (* src = "src/core.spade:201,26" *)
+    logic[6:0] _e_2870;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_26368;
-    localparam[6:0] _e_2877 = 3;
-    (* src = "src/core.spade:200,26" *)
-    logic[6:0] _e_2875;
+    logic _e_2868;
+    localparam[6:0] _e_2880 = 3;
+    (* src = "src/core.spade:203,26" *)
+    logic[6:0] _e_2878;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_2873;
-    localparam[6:0] _e_2884 = 64;
-    (* src = "src/core.spade:202,26" *)
-    logic[6:0] _e_2883;
+    logic _e_2876;
+    localparam[6:0] _e_2887 = 64;
+    (* src = "src/core.spade:205,26" *)
+    logic[6:0] _e_2886;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_26372;
-    (* src = "src/core.spade:203,14" *)
-    logic[7:0] _e_2888;
-    logic[31:0] _e_2887;
-    localparam[6:0] _e_2894 = 72;
-    (* src = "src/core.spade:204,26" *)
-    logic[6:0] _e_2893;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_26374;
-    localparam[6:0] _e_2902 = 80;
-    (* src = "src/core.spade:206,26" *)
-    logic[6:0] _e_2901;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_2899;
-    localparam[31:0] _e_2907 = 32'd0;
-    (* src = "src/core.spade:206,12" *)
-    logic[31:0] _e_2898;
-    (* src = "src/core.spade:204,12" *)
+    logic _e_26504;
+    (* src = "src/core.spade:206,14" *)
+    logic[7:0] _e_2891;
     logic[31:0] _e_2890;
-    (* src = "src/core.spade:202,12" *)
-    logic[31:0] _e_2880;
-    (* src = "src/core.spade:200,12" *)
-    logic[31:0] _e_2872;
-    (* src = "src/core.spade:198,12" *)
-    logic[31:0] _e_2864;
-    (* src = "src/core.spade:196,12" *)
-    logic[31:0] _e_2856;
-    (* src = "src/core.spade:194,12" *)
-    logic[31:0] _e_2850;
-    (* src = "src/core.spade:192,14" *)
+    localparam[6:0] _e_2897 = 72;
+    (* src = "src/core.spade:207,26" *)
+    logic[6:0] _e_2896;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_26506;
+    localparam[6:0] _e_2905 = 80;
+    (* src = "src/core.spade:209,26" *)
+    logic[6:0] _e_2904;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_26508;
+    localparam[31:0] _e_2910 = 32'd0;
+    (* src = "src/core.spade:209,12" *)
+    logic[31:0] _e_2901;
+    (* src = "src/core.spade:207,12" *)
+    logic[31:0] _e_2893;
+    (* src = "src/core.spade:205,12" *)
+    logic[31:0] _e_2883;
+    (* src = "src/core.spade:203,12" *)
+    logic[31:0] _e_2875;
+    (* src = "src/core.spade:201,12" *)
+    logic[31:0] _e_2867;
+    (* src = "src/core.spade:199,12" *)
+    logic[31:0] _e_2859;
+    (* src = "src/core.spade:197,12" *)
+    logic[31:0] _e_2853;
+    (* src = "src/core.spade:195,14" *)
     logic[31:0] \rd ;
-    (* src = "src/core.spade:212,5" *)
-    logic[396:0] _e_2909;
+    (* src = "src/core.spade:215,5" *)
+    logic[397:0] _e_2912;
     assign \n7  = {5'b0, \n };
-    assign _e_2623 = \n7  << _e_2625;
-    (* src = "src/core.spade:136,29" *)
+    assign _e_2625 = \n7  << _e_2627;
+    (* src = "src/core.spade:138,29" *)
     
-    \core::ops::impl#79::wrapping_add[2197]  \wrapping_add_0 (.self_i(_e_2622), .rhs_i(_e_2623), .output__(\cfg_base ));
-    assign _e_2634 = {1'd1, \cfg_base };
-    (* src = "src/core.spade:138,12" *)
-    
-    \std::option::impl#42::eq[2223]  \eq_0 (.self_i(\wr_addr ), .rhs_i(_e_2634), .output__(_e_2632));
-    assign \lhs  = \wr_data ;
-    assign \rhs  = _e_2639;
-    assign _e_26315 = \lhs  & \rhs ;
-    assign _e_2637 = _e_26315;
-    assign _e_2631 = _e_2632 ? _e_2637 : \clkdiv ;
-    always @(posedge \clk ) begin
-        if (\rst ) begin
-            \clkdiv  <= _e_2630;
-        end
-        else begin
-            \clkdiv  <= _e_2631;
-        end
-    end
-    (* src = "src/core.spade:139,44" *)
-    
-    \ferisc::core::reset_execctrl  \reset_execctrl_0 (.output__(_e_2645));
-    (* src = "src/core.spade:140,28" *)
-    
-    \core::ops::impl#79::wrapping_add[2197]  \wrapping_add_1 (.self_i(\cfg_base ), .rhs_i(_e_2652), .output__(_e_2650));
-    assign _e_2649 = {1'd1, _e_2650};
+    \core::ops::impl#79::wrapping_add[2204]  \wrapping_add_0 (.self_i(_e_2624), .rhs_i(_e_2625), .output__(\cfg_base ));
+    assign _e_2636 = {1'd1, \cfg_base };
     (* src = "src/core.spade:140,12" *)
     
-    \std::option::impl#42::eq[2223]  \eq_1 (.self_i(\wr_addr ), .rhs_i(_e_2649), .output__(_e_2647));
-    assign lhs_n1 = \wr_data ;
-    assign rhs_n1 = _e_2656;
-    assign _e_26323 = lhs_n1 & rhs_n1;
-    assign _e_26322 = _e_26323;
-    assign _e_2646 = _e_2647 ? _e_26322 : \execctrl ;
+    \std::option::impl#42::eq[2230]  \eq_0 (.self_i(\wr_addr ), .rhs_i(_e_2636), .output__(_e_2634));
+    assign \lhs  = \wr_data ;
+    assign \rhs  = _e_2641;
+    assign _e_26447 = \lhs  & \rhs ;
+    assign _e_26446 = _e_26447;
+    assign _e_2633 = _e_2634 ? _e_26446 : \clkdiv ;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \execctrl  <= _e_2645;
+            \clkdiv  <= _e_2632;
         end
         else begin
-            \execctrl  <= _e_2646;
+            \clkdiv  <= _e_2633;
         end
     end
-    (* src = "src/core.spade:141,45" *)
+    (* src = "src/core.spade:141,44" *)
     
-    \ferisc::core::reset_shiftctrl  \reset_shiftctrl_0 (.output__(_e_2662));
+    \ferisc::core::reset_execctrl  \reset_execctrl_0 (.output__(_e_2647));
     (* src = "src/core.spade:142,28" *)
     
-    \core::ops::impl#79::wrapping_add[2197]  \wrapping_add_2 (.self_i(\cfg_base ), .rhs_i(_e_2669), .output__(_e_2667));
-    assign _e_2666 = {1'd1, _e_2667};
+    \core::ops::impl#79::wrapping_add[2204]  \wrapping_add_1 (.self_i(\cfg_base ), .rhs_i(_e_2654), .output__(_e_2652));
+    assign _e_2651 = {1'd1, _e_2652};
     (* src = "src/core.spade:142,12" *)
     
-    \std::option::impl#42::eq[2223]  \eq_2 (.self_i(\wr_addr ), .rhs_i(_e_2666), .output__(_e_2664));
-    assign lhs_n2 = \wr_data ;
-    assign rhs_n2 = _e_2673;
-    assign _e_26331 = lhs_n2 & rhs_n2;
-    assign _e_26330 = _e_26331;
-    assign _e_2663 = _e_2664 ? _e_26330 : \shiftctrl ;
+    \std::option::impl#42::eq[2230]  \eq_1 (.self_i(\wr_addr ), .rhs_i(_e_2651), .output__(_e_2649));
+    assign lhs_n1 = \wr_data ;
+    assign rhs_n1 = _e_2658;
+    assign _e_26455 = lhs_n1 & rhs_n1;
+    assign _e_26454 = _e_26455;
+    assign _e_2648 = _e_2649 ? _e_26454 : \execctrl ;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \shiftctrl  <= _e_2662;
+            \execctrl  <= _e_2647;
         end
         else begin
-            \shiftctrl  <= _e_2663;
+            \execctrl  <= _e_2648;
         end
     end
+    (* src = "src/core.spade:143,45" *)
+    
+    \ferisc::core::reset_shiftctrl  \reset_shiftctrl_0 (.output__(_e_2664));
     (* src = "src/core.spade:144,28" *)
     
-    \core::ops::impl#79::wrapping_add[2197]  \wrapping_add_3 (.self_i(\cfg_base ), .rhs_i(_e_2686), .output__(_e_2684));
-    assign _e_2683 = {1'd1, _e_2684};
+    \core::ops::impl#79::wrapping_add[2204]  \wrapping_add_2 (.self_i(\cfg_base ), .rhs_i(_e_2671), .output__(_e_2669));
+    assign _e_2668 = {1'd1, _e_2669};
     (* src = "src/core.spade:144,12" *)
     
-    \std::option::impl#42::eq[2223]  \eq_3 (.self_i(\wr_addr ), .rhs_i(_e_2683), .output__(_e_2681));
+    \std::option::impl#42::eq[2230]  \eq_2 (.self_i(\wr_addr ), .rhs_i(_e_2668), .output__(_e_2666));
+    assign lhs_n2 = \wr_data ;
+    assign rhs_n2 = _e_2675;
+    assign _e_26463 = lhs_n2 & rhs_n2;
+    assign _e_2673 = _e_26463;
+    assign _e_2665 = _e_2666 ? _e_2673 : \shiftctrl ;
+    always @(posedge \clk ) begin
+        if (\rst ) begin
+            \shiftctrl  <= _e_2664;
+        end
+        else begin
+            \shiftctrl  <= _e_2665;
+        end
+    end
+    (* src = "src/core.spade:146,28" *)
+    
+    \core::ops::impl#79::wrapping_add[2204]  \wrapping_add_3 (.self_i(\cfg_base ), .rhs_i(_e_2688), .output__(_e_2686));
+    assign _e_2685 = {1'd1, _e_2686};
+    (* src = "src/core.spade:146,12" *)
+    
+    \std::option::impl#42::eq[2230]  \eq_3 (.self_i(\wr_addr ), .rhs_i(_e_2685), .output__(_e_2683));
     assign lhs_n3 = \wr_data ;
-    assign rhs_n3 = _e_2690;
-    assign _e_26339 = lhs_n3 & rhs_n3;
-    assign _e_2688 = _e_26339;
-    assign _e_2680 = _e_2681 ? _e_2688 : \pinctrl ;
+    assign rhs_n3 = _e_2692;
+    assign _e_26471 = lhs_n3 & rhs_n3;
+    assign _e_26470 = _e_26471;
+    assign _e_2682 = _e_2683 ? _e_26470 : \pinctrl ;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \pinctrl  <= _e_2679;
+            \pinctrl  <= _e_2681;
         end
         else begin
-            \pinctrl  <= _e_2680;
+            \pinctrl  <= _e_2682;
         end
     end
-    (* src = "src/core.spade:147,28" *)
+    (* src = "src/core.spade:149,28" *)
     
-    \core::ops::impl#79::wrapping_add[2197]  \wrapping_add_4 (.self_i(_e_2702), .rhs_i(\n7 ), .output__(_e_2701));
-    assign _e_2700 = {1'd1, _e_2701};
-    (* src = "src/core.spade:147,12" *)
+    \core::ops::impl#79::wrapping_add[2204]  \wrapping_add_4 (.self_i(_e_2704), .rhs_i(\n7 ), .output__(_e_2703));
+    assign _e_2702 = {1'd1, _e_2703};
+    (* src = "src/core.spade:149,12" *)
     
-    \std::option::impl#42::eq[2223]  \eq_4 (.self_i(\wr_addr ), .rhs_i(_e_2700), .output__(_e_2698));
+    \std::option::impl#42::eq[2230]  \eq_4 (.self_i(\wr_addr ), .rhs_i(_e_2702), .output__(_e_2700));
     assign lhs_n4 = \wr_data ;
-    assign rhs_n4 = _e_2707;
-    assign _e_26347 = lhs_n4 & rhs_n4;
-    assign _e_2705 = _e_26347;
-    assign _e_2697 = _e_2698 ? _e_2705 : \codectrl ;
+    assign rhs_n4 = _e_2709;
+    assign _e_26479 = lhs_n4 & rhs_n4;
+    assign _e_2707 = _e_26479;
+    assign _e_2699 = _e_2700 ? _e_2707 : \codectrl ;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \codectrl  <= _e_2696;
+            \codectrl  <= _e_2698;
         end
         else begin
-            \codectrl  <= _e_2697;
+            \codectrl  <= _e_2699;
         end
     end
-    (* src = "src/core.spade:151,28" *)
+    (* src = "src/core.spade:153,28" *)
     
-    \core::ops::impl#79::wrapping_add[2197]  \wrapping_add_5 (.self_i(_e_2719), .rhs_i(\n7 ), .output__(_e_2718));
-    assign _e_2717 = {1'd1, _e_2718};
-    (* src = "src/core.spade:151,12" *)
+    \core::ops::impl#79::wrapping_add[2204]  \wrapping_add_5 (.self_i(_e_2721), .rhs_i(\n7 ), .output__(_e_2720));
+    assign _e_2719 = {1'd1, _e_2720};
+    (* src = "src/core.spade:153,12" *)
     
-    \std::option::impl#42::eq[2223]  \eq_5 (.self_i(\wr_addr ), .rhs_i(_e_2717), .output__(_e_2715));
-    assign _e_2714 = _e_2715 ? \wr_data  : \crcpoly ;
+    \std::option::impl#42::eq[2230]  \eq_5 (.self_i(\wr_addr ), .rhs_i(_e_2719), .output__(_e_2717));
+    assign _e_2716 = _e_2717 ? \wr_data  : \crcpoly ;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \crcpoly  <= _e_2713;
+            \crcpoly  <= _e_2715;
         end
         else begin
-            \crcpoly  <= _e_2714;
+            \crcpoly  <= _e_2716;
         end
     end
-    (* src = "src/core.spade:155,41" *)
+    (* src = "src/core.spade:157,41" *)
     
-    \core::ops::impl#79::wrapping_add[2197]  \wrapping_add_6 (.self_i(_e_2730), .rhs_i(\n7 ), .output__(_e_2729));
-    assign _e_2728 = {1'd1, _e_2729};
-    (* src = "src/core.spade:155,25" *)
+    \core::ops::impl#79::wrapping_add[2204]  \wrapping_add_6 (.self_i(_e_2732), .rhs_i(\n7 ), .output__(_e_2731));
+    assign _e_2730 = {1'd1, _e_2731};
+    (* src = "src/core.spade:157,25" *)
     
-    \std::option::impl#42::eq[2223]  \eq_6 (.self_i(\wr_addr ), .rhs_i(_e_2728), .output__(_e_2726));
-    assign _e_2734 = \wr_data [15:0];
-    assign _e_2733 = {1'd1, _e_2734};
-    assign _e_2737 = {1'd0, 16'bX};
-    assign \exec_write  = _e_2726 ? _e_2733 : _e_2737;
-    assign _e_2742 = {1'd0, 16'bX};
+    \std::option::impl#42::eq[2230]  \eq_6 (.self_i(\wr_addr ), .rhs_i(_e_2730), .output__(_e_2728));
+    assign _e_2736 = \wr_data [15:0];
+    assign _e_2735 = {1'd1, _e_2736};
+    assign _e_2739 = {1'd0, 16'bX};
+    assign \exec_write  = _e_2728 ? _e_2735 : _e_2739;
+    assign _e_2744 = {1'd0, 16'bX};
     assign \i  = \exec_write [15:0];
-    assign _e_6788 = \exec_write [16] == 1'd1;
-    assign _e_6790 = _e_6788 && _e_6789;
-    assign _e_2747 = {1'd1, \i };
-    assign _e_6792 = \exec_write [16] == 1'd0;
-    assign _e_2752 = \sm_out [3];
-    assign _e_26354 = {_e_2752};
-    assign _e_26355 = {\restart };
-    assign _e_26353 = _e_26354 | _e_26355;
-    assign _e_26352 = _e_26353;
-    assign _e_2756 = {1'd0, 16'bX};
-    assign _e_2750 = _e_26352 ? _e_2756 : \exec_pending ;
+    assign _e_6872 = \exec_write [16] == 1'd1;
+    assign _e_6874 = _e_6872 && _e_6873;
+    assign _e_2749 = {1'd1, \i };
+    assign _e_6876 = \exec_write [16] == 1'd0;
+    assign _e_2754 = \sm_out [3];
+    assign _e_26486 = {_e_2754};
+    assign _e_26487 = {\restart };
+    assign _e_26485 = _e_26486 | _e_26487;
+    assign _e_2753 = _e_26485;
+    assign _e_2758 = {1'd0, 16'bX};
+    assign _e_2752 = _e_2753 ? _e_2758 : \exec_pending ;
     always_comb begin
-        priority casez ({_e_6790, _e_6792})
-            2'b1?: _e_2743 = _e_2747;
-            2'b01: _e_2743 = _e_2750;
-            2'b?: _e_2743 = 17'dx;
+        priority casez ({_e_6874, _e_6876})
+            2'b1?: _e_2745 = _e_2749;
+            2'b01: _e_2745 = _e_2752;
+            2'b?: _e_2745 = 17'dx;
         endcase
     end
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \exec_pending  <= _e_2742;
+            \exec_pending  <= _e_2744;
         end
         else begin
-            \exec_pending  <= _e_2743;
+            \exec_pending  <= _e_2745;
         end
     end
-    (* src = "src/core.spade:165,19" *)
+    (* src = "src/core.spade:167,19" *)
     
-    \ferisc::core::flag  \flag_0 (.v_i(\shiftctrl ), .b_i(_e_2761), .output__(\tx_link ));
-    (* src = "src/core.spade:166,27" *)
+    \ferisc::core::flag  \flag_0 (.v_i(\shiftctrl ), .b_i(_e_2763), .output__(\tx_link ));
+    (* src = "src/core.spade:168,27" *)
     
-    \ferisc::core::field[2255]  \field_0 (.v_i(\shiftctrl ), .lsb_i(_e_2765), .output__(\tx_src ));
-    assign _e_2773 = {1'd1, \wr_data };
-    assign _e_2776 = {1'd0, 32'bX};
-    assign _e_2770 = \link_take  ? _e_2773 : _e_2776;
-    (* src = "src/core.spade:169,31" *)
+    \ferisc::core::field[2264]  \field_0 (.v_i(\shiftctrl ), .lsb_i(_e_2767), .output__(\tx_src ));
+    assign _e_2775 = {1'd1, \wr_data };
+    assign _e_2778 = {1'd0, 32'bX};
+    assign _e_2772 = \link_take  ? _e_2775 : _e_2778;
+    (* src = "src/core.spade:171,31" *)
     
-    \core::ops::impl#79::wrapping_add[2197]  \wrapping_add_7 (.self_i(_e_2782), .rhs_i(\n7 ), .output__(_e_2781));
-    assign _e_2780 = {1'd1, _e_2781};
-    (* src = "src/core.spade:169,15" *)
+    \core::ops::impl#79::wrapping_add[2204]  \wrapping_add_7 (.self_i(_e_2784), .rhs_i(\n7 ), .output__(_e_2783));
+    assign _e_2782 = {1'd1, _e_2783};
+    (* src = "src/core.spade:171,15" *)
     
-    \std::option::impl#42::eq[2223]  \eq_7 (.self_i(\wr_addr ), .rhs_i(_e_2780), .output__(_e_2778));
-    assign _e_2785 = {1'd1, \wr_data };
-    assign _e_2788 = {1'd0, 32'bX};
-    assign _e_2777 = _e_2778 ? _e_2785 : _e_2788;
-    assign \tx_push  = \tx_link  ? _e_2770 : _e_2777;
-    assign _e_2796 = \sm_out [53];
-    (* src = "src/core.spade:174,14" *)
+    \std::option::impl#42::eq[2230]  \eq_7 (.self_i(\wr_addr ), .rhs_i(_e_2782), .output__(_e_2780));
+    assign _e_2787 = {1'd1, \wr_data };
+    assign _e_2790 = {1'd0, 32'bX};
+    assign _e_2779 = _e_2780 ? _e_2787 : _e_2790;
+    assign \tx_push  = \tx_link  ? _e_2772 : _e_2779;
+    assign _e_2798 = \sm_out [53];
+    (* src = "src/core.spade:176,14" *)
     
-    \ferisc::fifo::fifo_held[2256]  \fifo_held_0 (.clk_i(\clk ), .rst_i(\rst ), .depth_i(\depth ), .flush_i(\restart ), .push_i(\tx_push ), .pop_i(_e_2796), .output__(\tx ));
-    assign _e_2804 = \sm_out [52:20];
-    (* src = "src/core.spade:175,14" *)
+    \ferisc::fifo::fifo_held[2265]  \fifo_held_0 (.clk_i(\clk ), .rst_i(\rst ), .depth_i(\depth ), .flush_i(\restart ), .push_i(\tx_push ), .pop_i(_e_2798), .output__(\tx ));
+    assign _e_2806 = \sm_out [52:20];
+    (* src = "src/core.spade:177,14" *)
     
-    \ferisc::fifo::fifo_held[2256]  \fifo_held_1 (.clk_i(\clk ), .rst_i(\rst ), .depth_i(\depth ), .flush_i(\restart ), .push_i(_e_2804), .pop_i(\rx_pop ), .output__(\rx ));
-    (* src = "src/core.spade:177,15" *)
+    \ferisc::fifo::fifo_held[2265]  \fifo_held_1 (.clk_i(\clk ), .rst_i(\rst ), .depth_i(\depth ), .flush_i(\restart ), .push_i(_e_2806), .pop_i(\rx_pop ), .output__(\rx ));
+    (* src = "src/core.spade:179,15" *)
     
     \ferisc::core::decode_config  \decode_config_0 (.clkdiv_i(\clkdiv ), .execctrl_i(\execctrl ), .shiftctrl_i(\shiftctrl ), .pinctrl_i(\pinctrl ), .codectrl_i(\codectrl ), .crcpoly_i(\crcpoly ), .output__(\cfg ));
-    assign _e_2828 = \tx [33:2];
-    assign _e_2830 = \tx [1];
-    assign _e_2832 = \rx [0];
-    assign _e_2820 = {\enable , \restart , \fetched , \hold , \exec_pending , \in_vec , \irq , _e_2828, _e_2830, _e_2832};
-    (* src = "src/core.spade:178,18" *)
+    assign _e_2831 = \tx [33:2];
+    assign _e_2833 = \tx [1];
+    assign _e_2835 = \rx [0];
+    assign _e_2822 = {\time , \enable , \restart , \fetched , \hold , \exec_pending , \in_vec , \irq , _e_2831, _e_2833, _e_2835};
+    (* src = "src/core.spade:180,18" *)
     
-    \ferisc::sm::sm  \sm_0 (.clk_i(\clk ), .rst_i(\rst ), .cfg_i(\cfg ), .i_i(_e_2820), .output__(\sm_out ));
-    assign _e_2837 = \n7  << _e_2839;
-    (* src = "src/core.spade:191,32" *)
+    \ferisc::sm::sm  \sm_0 (.clk_i(\clk ), .rst_i(\rst ), .cfg_i(\cfg ), .i_i(_e_2822), .output__(\sm_out ));
+    assign _e_2840 = \n7  << _e_2842;
+    (* src = "src/core.spade:194,32" *)
     
-    \core::ops::impl#79::wrapping_add[2197]  \wrapping_add_8 (.self_i(_e_2836), .rhs_i(_e_2837), .output__(\cfg_base_rd ));
-    (* src = "src/core.spade:192,28" *)
+    \core::ops::impl#79::wrapping_add[2204]  \wrapping_add_8 (.self_i(_e_2839), .rhs_i(_e_2840), .output__(\cfg_base_rd ));
+    (* src = "src/core.spade:195,28" *)
     
-    \core::ops::impl#79::wrapping_add[2197]  \wrapping_add_9 (.self_i(_e_2845), .rhs_i(\n7 ), .output__(_e_2844));
-    assign _e_26362 = \rd_addr  == _e_2844;
-    (* src = "src/core.spade:193,9" *)
+    \core::ops::impl#79::wrapping_add[2204]  \wrapping_add_9 (.self_i(_e_2848), .rhs_i(\n7 ), .output__(_e_2847));
+    assign _e_26494 = \rd_addr  == _e_2847;
+    (* src = "src/core.spade:196,9" *)
     
-    \ferisc::core::rx_word  \rx_word_0 (.f_i(\rx ), .output__(_e_2848));
-    assign _e_2851 = \rd_addr  == \cfg_base_rd ;
-    (* src = "src/core.spade:196,26" *)
+    \ferisc::core::rx_word  \rx_word_0 (.f_i(\rx ), .output__(_e_2851));
+    assign _e_26496 = \rd_addr  == \cfg_base_rd ;
+    (* src = "src/core.spade:199,26" *)
     
-    \core::ops::impl#79::wrapping_add[2197]  \wrapping_add_10 (.self_i(\cfg_base_rd ), .rhs_i(_e_2861), .output__(_e_2859));
-    assign _e_26366 = \rd_addr  == _e_2859;
-    (* src = "src/core.spade:198,26" *)
+    \core::ops::impl#79::wrapping_add[2204]  \wrapping_add_10 (.self_i(\cfg_base_rd ), .rhs_i(_e_2864), .output__(_e_2862));
+    assign _e_2860 = \rd_addr  == _e_2862;
+    (* src = "src/core.spade:201,26" *)
     
-    \core::ops::impl#79::wrapping_add[2197]  \wrapping_add_11 (.self_i(\cfg_base_rd ), .rhs_i(_e_2869), .output__(_e_2867));
-    assign _e_26368 = \rd_addr  == _e_2867;
-    (* src = "src/core.spade:200,26" *)
+    \core::ops::impl#79::wrapping_add[2204]  \wrapping_add_11 (.self_i(\cfg_base_rd ), .rhs_i(_e_2872), .output__(_e_2870));
+    assign _e_2868 = \rd_addr  == _e_2870;
+    (* src = "src/core.spade:203,26" *)
     
-    \core::ops::impl#79::wrapping_add[2197]  \wrapping_add_12 (.self_i(\cfg_base_rd ), .rhs_i(_e_2877), .output__(_e_2875));
-    assign _e_2873 = \rd_addr  == _e_2875;
-    (* src = "src/core.spade:202,26" *)
+    \core::ops::impl#79::wrapping_add[2204]  \wrapping_add_12 (.self_i(\cfg_base_rd ), .rhs_i(_e_2880), .output__(_e_2878));
+    assign _e_2876 = \rd_addr  == _e_2878;
+    (* src = "src/core.spade:205,26" *)
     
-    \core::ops::impl#79::wrapping_add[2197]  \wrapping_add_13 (.self_i(_e_2884), .rhs_i(\n7 ), .output__(_e_2883));
-    assign _e_26372 = \rd_addr  == _e_2883;
-    assign _e_2888 = \sm_out [133:126];
-    assign _e_2887 = {24'b0, _e_2888};
-    (* src = "src/core.spade:204,26" *)
+    \core::ops::impl#79::wrapping_add[2204]  \wrapping_add_13 (.self_i(_e_2887), .rhs_i(\n7 ), .output__(_e_2886));
+    assign _e_26504 = \rd_addr  == _e_2886;
+    assign _e_2891 = \sm_out [133:126];
+    assign _e_2890 = {24'b0, _e_2891};
+    (* src = "src/core.spade:207,26" *)
     
-    \core::ops::impl#79::wrapping_add[2197]  \wrapping_add_14 (.self_i(_e_2894), .rhs_i(\n7 ), .output__(_e_2893));
-    assign _e_26374 = \rd_addr  == _e_2893;
-    (* src = "src/core.spade:206,26" *)
+    \core::ops::impl#79::wrapping_add[2204]  \wrapping_add_14 (.self_i(_e_2897), .rhs_i(\n7 ), .output__(_e_2896));
+    assign _e_26506 = \rd_addr  == _e_2896;
+    (* src = "src/core.spade:209,26" *)
     
-    \core::ops::impl#79::wrapping_add[2197]  \wrapping_add_15 (.self_i(_e_2902), .rhs_i(\n7 ), .output__(_e_2901));
-    assign _e_2899 = \rd_addr  == _e_2901;
-    assign _e_2898 = _e_2899 ? \crcpoly  : _e_2907;
-    assign _e_2890 = _e_26374 ? \codectrl  : _e_2898;
-    assign _e_2880 = _e_26372 ? _e_2887 : _e_2890;
-    assign _e_2872 = _e_2873 ? \pinctrl  : _e_2880;
-    assign _e_2864 = _e_26368 ? \shiftctrl  : _e_2872;
-    assign _e_2856 = _e_26366 ? \execctrl  : _e_2864;
-    assign _e_2850 = _e_2851 ? \clkdiv  : _e_2856;
-    assign \rd  = _e_26362 ? _e_2848 : _e_2850;
-    assign _e_2909 = {\sm_out , \tx , \rx , \clkdiv , \execctrl , \shiftctrl , \pinctrl , \codectrl , \rd , \tx_link , \tx_src };
-    assign output__ = _e_2909;
+    \core::ops::impl#79::wrapping_add[2204]  \wrapping_add_15 (.self_i(_e_2905), .rhs_i(\n7 ), .output__(_e_2904));
+    assign _e_26508 = \rd_addr  == _e_2904;
+    assign _e_2901 = _e_26508 ? \crcpoly  : _e_2910;
+    assign _e_2893 = _e_26506 ? \codectrl  : _e_2901;
+    assign _e_2883 = _e_26504 ? _e_2890 : _e_2893;
+    assign _e_2875 = _e_2876 ? \pinctrl  : _e_2883;
+    assign _e_2867 = _e_2868 ? \shiftctrl  : _e_2875;
+    assign _e_2859 = _e_2860 ? \execctrl  : _e_2867;
+    assign _e_2853 = _e_26496 ? \clkdiv  : _e_2859;
+    assign \rd  = _e_26494 ? _e_2851 : _e_2853;
+    assign _e_2912 = {\sm_out , \tx , \rx , \clkdiv , \execctrl , \shiftctrl , \pinctrl , \codectrl , \rd , \tx_link , \tx_src };
+    assign output__ = _e_2912;
 endmodule
 
 
@@ -5164,39 +5176,39 @@ module \ferisc::core::merge  (
     assign \val  = val_i;
     logic[15:0] \bits ;
     (* src = "<compiler dir>/core/ops.spade:285,34" *)
-    logic[15:0] _e_26380;
-    logic[15:0] _e_26379;
+    logic[15:0] _e_26512;
+    logic[15:0] _e_2928;
     logic[15:0] \lhs ;
     logic[15:0] \rhs ;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[15:0] _e_26387;
-    logic[15:0] _e_2923;
+    logic[15:0] _e_26519;
+    logic[15:0] _e_26518;
     logic[15:0] lhs_n1;
     logic[15:0] rhs_n1;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[15:0] _e_26395;
-    logic[15:0] _e_2927;
+    logic[15:0] _e_26527;
+    logic[15:0] _e_2930;
     logic[15:0] lhs_n2;
     logic[15:0] rhs_n2;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[15:0] _e_26403;
-    logic[15:0] _e_2922;
+    logic[15:0] _e_26535;
+    logic[15:0] _e_26534;
     assign \bits  = \mask ;
-    assign _e_26380 = ~\bits ;
-    assign _e_26379 = _e_26380;
+    assign _e_26512 = ~\bits ;
+    assign _e_2928 = _e_26512;
     assign \lhs  = \v ;
-    assign \rhs  = _e_26379;
-    assign _e_26387 = \lhs  & \rhs ;
-    assign _e_2923 = _e_26387;
+    assign \rhs  = _e_2928;
+    assign _e_26519 = \lhs  & \rhs ;
+    assign _e_26518 = _e_26519;
     assign lhs_n1 = \val ;
     assign rhs_n1 = \mask ;
-    assign _e_26395 = lhs_n1 & rhs_n1;
-    assign _e_2927 = _e_26395;
-    assign lhs_n2 = _e_2923;
-    assign rhs_n2 = _e_2927;
-    assign _e_26403 = lhs_n2 | rhs_n2;
-    assign _e_2922 = _e_26403;
-    assign output__ = _e_2922;
+    assign _e_26527 = lhs_n1 & rhs_n1;
+    assign _e_2930 = _e_26527;
+    assign lhs_n2 = _e_26518;
+    assign rhs_n2 = _e_2930;
+    assign _e_26535 = lhs_n2 | rhs_n2;
+    assign _e_26534 = _e_26535;
+    assign output__ = _e_26534;
 endmodule
 
 
@@ -5219,59 +5231,59 @@ module \ferisc::core::combine  (
     logic[15:0] \lhs ;
     logic[15:0] \rhs ;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[15:0] _e_26411;
-    logic[15:0] _e_2932;
+    logic[15:0] _e_26543;
+    logic[15:0] _e_2935;
     logic[15:0] lhs_n1;
     logic[15:0] rhs_n1;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[15:0] _e_26419;
-    logic[15:0] _e_26418;
+    logic[15:0] _e_26551;
+    logic[15:0] _e_26550;
     logic[15:0] \bits ;
     (* src = "<compiler dir>/core/ops.spade:285,34" *)
-    logic[15:0] _e_26426;
-    logic[15:0] _e_2940;
+    logic[15:0] _e_26558;
+    logic[15:0] _e_2943;
     logic[15:0] lhs_n2;
     logic[15:0] rhs_n2;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[15:0] _e_26433;
-    logic[15:0] _e_26432;
+    logic[15:0] _e_26565;
+    logic[15:0] _e_26564;
     logic[15:0] lhs_n3;
     logic[15:0] rhs_n3;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[15:0] _e_26441;
-    logic[15:0] _e_2942;
+    logic[15:0] _e_26573;
+    logic[15:0] _e_2945;
     logic[15:0] lhs_n4;
     logic[15:0] rhs_n4;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[15:0] _e_26449;
-    logic[15:0] _e_2935;
-    (* src = "src/core.spade:231,5" *)
-    logic[31:0] _e_2931;
+    logic[15:0] _e_26581;
+    logic[15:0] _e_26580;
+    (* src = "src/core.spade:234,5" *)
+    logic[31:0] _e_2934;
     assign \lhs  = \lo_mask ;
     assign \rhs  = \hi_mask ;
-    assign _e_26411 = \lhs  | \rhs ;
-    assign _e_2932 = _e_26411;
+    assign _e_26543 = \lhs  | \rhs ;
+    assign _e_2935 = _e_26543;
     assign lhs_n1 = \lo_val ;
     assign rhs_n1 = \lo_mask ;
-    assign _e_26419 = lhs_n1 & rhs_n1;
-    assign _e_26418 = _e_26419;
+    assign _e_26551 = lhs_n1 & rhs_n1;
+    assign _e_26550 = _e_26551;
     assign \bits  = \hi_mask ;
-    assign _e_26426 = ~\bits ;
-    assign _e_2940 = _e_26426;
-    assign lhs_n2 = _e_26418;
-    assign rhs_n2 = _e_2940;
-    assign _e_26433 = lhs_n2 & rhs_n2;
-    assign _e_26432 = _e_26433;
+    assign _e_26558 = ~\bits ;
+    assign _e_2943 = _e_26558;
+    assign lhs_n2 = _e_26550;
+    assign rhs_n2 = _e_2943;
+    assign _e_26565 = lhs_n2 & rhs_n2;
+    assign _e_26564 = _e_26565;
     assign lhs_n3 = \hi_val ;
     assign rhs_n3 = \hi_mask ;
-    assign _e_26441 = lhs_n3 & rhs_n3;
-    assign _e_2942 = _e_26441;
-    assign lhs_n4 = _e_26432;
-    assign rhs_n4 = _e_2942;
-    assign _e_26449 = lhs_n4 | rhs_n4;
-    assign _e_2935 = _e_26449;
-    assign _e_2931 = {_e_2932, _e_2935};
-    assign output__ = _e_2931;
+    assign _e_26573 = lhs_n3 & rhs_n3;
+    assign _e_2945 = _e_26573;
+    assign lhs_n4 = _e_26564;
+    assign rhs_n4 = _e_2945;
+    assign _e_26581 = lhs_n4 | rhs_n4;
+    assign _e_26580 = _e_26581;
+    assign _e_2934 = {_e_2935, _e_26580};
+    assign output__ = _e_2934;
 endmodule
 
 
@@ -5285,15 +5297,15 @@ module \ferisc::core::bit_at  (
     assign \v  = v_i;
     logic[31:0] \s ;
     assign \s  = s_i;
-    localparam[31:0] _e_2950 = 32'd1;
-    (* src = "src/core.spade:235,12" *)
+    localparam[31:0] _e_2953 = 32'd1;
+    (* src = "src/core.spade:238,12" *)
+    logic[31:0] _e_2952;
+    localparam[31:0] _e_2956 = 32'd0;
+    (* src = "src/core.spade:238,5" *)
     logic[31:0] _e_2949;
-    localparam[31:0] _e_2953 = 32'd0;
-    (* src = "src/core.spade:235,5" *)
-    logic[31:0] _e_2946;
-    assign _e_2949 = _e_2950 << \s ;
-    assign _e_2946 = \v  ? _e_2949 : _e_2953;
-    assign output__ = _e_2946;
+    assign _e_2952 = _e_2953 << \s ;
+    assign _e_2949 = \v  ? _e_2952 : _e_2956;
+    assign output__ = _e_2949;
 endmodule
 
 
@@ -5304,107 +5316,107 @@ module \ferisc::core::rx_word  (
     `COCOTB_CODE( ferisc::core::rx_word )
     logic[33:0] \f ;
     assign \f  = f_i;
-    (* src = "src/core.spade:239,8" *)
-    logic _e_2956;
-    localparam[31:0] _e_2959 = 32'd0;
-    (* src = "src/core.spade:239,32" *)
-    logic[31:0] _e_2961;
-    (* src = "src/core.spade:239,5" *)
-    logic[31:0] _e_2955;
-    assign _e_2956 = \f [1];
-    assign _e_2961 = \f [33:2];
-    assign _e_2955 = _e_2956 ? _e_2959 : _e_2961;
-    assign output__ = _e_2955;
+    (* src = "src/core.spade:242,8" *)
+    logic _e_2959;
+    localparam[31:0] _e_2962 = 32'd0;
+    (* src = "src/core.spade:242,32" *)
+    logic[31:0] _e_2964;
+    (* src = "src/core.spade:242,5" *)
+    logic[31:0] _e_2958;
+    assign _e_2959 = \f [1];
+    assign _e_2964 = \f [33:2];
+    assign _e_2958 = _e_2959 ? _e_2962 : _e_2964;
+    assign output__ = _e_2958;
 endmodule
 
 
 module \ferisc::core::link_from  (
-        input[396:0] s_i,
+        input[397:0] s_i,
         input[1:0] m_i,
         output output__
     );
     `COCOTB_CODE( ferisc::core::link_from )
-    logic[396:0] \s ;
+    logic[397:0] \s ;
     assign \s  = s_i;
     logic[1:0] \m ;
     assign \m  = m_i;
-    (* src = "src/core.spade:244,5" *)
-    logic _e_2965;
-    (* src = "src/core.spade:244,18" *)
-    logic[1:0] _e_2968;
+    (* src = "src/core.spade:247,5" *)
+    logic _e_2968;
+    (* src = "src/core.spade:247,18" *)
+    logic[1:0] _e_2971;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_2967;
+    logic _e_2970;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26458;
+    logic _e_26590;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26459;
+    logic _e_26591;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26457;
+    logic _e_26589;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26456;
-    assign _e_2965 = \s [2];
-    assign _e_2968 = \s [1:0];
-    assign _e_2967 = _e_2968 == \m ;
-    assign _e_26458 = {_e_2965};
-    assign _e_26459 = {_e_2967};
-    assign _e_26457 = _e_26458 & _e_26459;
-    assign _e_26456 = _e_26457;
-    assign output__ = _e_26456;
+    logic _e_26588;
+    assign _e_2968 = \s [2];
+    assign _e_2971 = \s [1:0];
+    assign _e_2970 = _e_2971 == \m ;
+    assign _e_26590 = {_e_2968};
+    assign _e_26591 = {_e_2970};
+    assign _e_26589 = _e_26590 & _e_26591;
+    assign _e_26588 = _e_26589;
+    assign output__ = _e_26588;
 endmodule
 
 
 module \ferisc::core::link_room  (
-        input[396:0] s_i,
+        input[397:0] s_i,
         input[1:0] m_i,
         output output__
     );
     `COCOTB_CODE( ferisc::core::link_room )
-    logic[396:0] \s ;
+    logic[397:0] \s ;
     assign \s  = s_i;
     logic[1:0] \m ;
     assign \m  = m_i;
-    (* src = "src/core.spade:249,6" *)
-    logic _e_2974;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_26468;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_26467;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_26466;
-    (* src = "src/core.spade:249,26" *)
-    logic[33:0] _e_2979;
-    (* src = "src/core.spade:249,26" *)
-    logic _e_2978;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_26476;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_26475;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    (* src = "src/core.spade:252,6" *)
     logic _e_2977;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_26600;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_26599;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_26598;
+    (* src = "src/core.spade:252,26" *)
+    logic[33:0] _e_2982;
+    (* src = "src/core.spade:252,26" *)
+    logic _e_2981;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_26608;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_26607;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_2980;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_26484;
+    logic _e_26616;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_26485;
+    logic _e_26617;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_26483;
+    logic _e_26615;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_26482;
-    (* src = "src/core.spade:249,6" *)
+    logic _e_2975;
+    (* src = "src/core.spade:252,6" *)
     
-    \ferisc::core::link_from  \link_from_0 (.s_i(\s ), .m_i(\m ), .output__(_e_2974));
-    assign _e_26468 = {_e_2974};
-    assign _e_26467 = ~_e_26468;
-    assign _e_26466 = _e_26467;
-    assign _e_2979 = \s [262:229];
-    assign _e_2978 = _e_2979[0];
-    assign _e_26476 = {_e_2978};
-    assign _e_26475 = ~_e_26476;
-    assign _e_2977 = _e_26475;
-    assign _e_26484 = {_e_26466};
-    assign _e_26485 = {_e_2977};
-    assign _e_26483 = _e_26484 | _e_26485;
-    assign _e_26482 = _e_26483;
-    assign output__ = _e_26482;
+    \ferisc::core::link_from  \link_from_0 (.s_i(\s ), .m_i(\m ), .output__(_e_2977));
+    assign _e_26600 = {_e_2977};
+    assign _e_26599 = ~_e_26600;
+    assign _e_26598 = _e_26599;
+    assign _e_2982 = \s [262:229];
+    assign _e_2981 = _e_2982[0];
+    assign _e_26608 = {_e_2981};
+    assign _e_26607 = ~_e_26608;
+    assign _e_2980 = _e_26607;
+    assign _e_26616 = {_e_26598};
+    assign _e_26617 = {_e_2980};
+    assign _e_26615 = _e_26616 | _e_26617;
+    assign _e_2975 = _e_26615;
+    assign output__ = _e_2975;
 endmodule
 
 
@@ -5412,10 +5424,10 @@ module \ferisc::core::rx_link  (
         input[1:0] m_i,
         input turn_i,
         input[33:0] rx_i,
-        input[396:0] s0_i,
-        input[396:0] s1_i,
-        input[396:0] s2_i,
-        input[396:0] s3_i,
+        input[397:0] s0_i,
+        input[397:0] s1_i,
+        input[397:0] s2_i,
+        input[397:0] s3_i,
         output[1:0] output__
     );
     `COCOTB_CODE( ferisc::core::rx_link )
@@ -5425,183 +5437,183 @@ module \ferisc::core::rx_link  (
     assign \turn  = turn_i;
     logic[33:0] \rx ;
     assign \rx  = rx_i;
-    logic[396:0] \s0 ;
+    logic[397:0] \s0 ;
     assign \s0  = s0_i;
-    logic[396:0] \s1 ;
+    logic[397:0] \s1 ;
     assign \s1  = s1_i;
-    logic[396:0] \s2 ;
+    logic[397:0] \s2 ;
     assign \s2  = s2_i;
-    logic[396:0] \s3 ;
+    logic[397:0] \s3 ;
     assign \s3  = s3_i;
-    (* src = "src/core.spade:265,18" *)
-    logic _e_2985;
-    (* src = "src/core.spade:265,38" *)
+    (* src = "src/core.spade:268,18" *)
     logic _e_2988;
-    (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_26494;
-    (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_26495;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_26493;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_26492;
-    (* src = "src/core.spade:265,58" *)
+    (* src = "src/core.spade:268,38" *)
     logic _e_2991;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_26504;
+    logic _e_26626;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_26505;
+    logic _e_26627;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_26503;
+    logic _e_26625;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_26502;
-    (* src = "src/core.spade:265,78" *)
+    logic _e_26624;
+    (* src = "src/core.spade:268,58" *)
     logic _e_2994;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_26514;
+    logic _e_26636;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_26515;
+    logic _e_26637;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_26513;
+    logic _e_26635;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_26634;
+    (* src = "src/core.spade:268,78" *)
+    logic _e_2997;
+    (* src = "<compiler dir>/core/ops.spade:341,28" *)
+    logic _e_26646;
+    (* src = "<compiler dir>/core/ops.spade:341,36" *)
+    logic _e_26647;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_26645;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
     logic \linked ;
-    (* src = "src/core.spade:266,16" *)
-    logic _e_3001;
-    (* src = "src/core.spade:266,36" *)
+    (* src = "src/core.spade:269,16" *)
     logic _e_3004;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26524;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26525;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26523;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_3000;
-    (* src = "src/core.spade:266,56" *)
+    (* src = "src/core.spade:269,36" *)
     logic _e_3007;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26534;
+    logic _e_26656;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26535;
+    logic _e_26657;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26533;
+    logic _e_26655;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_2999;
-    (* src = "src/core.spade:266,76" *)
+    logic _e_3003;
+    (* src = "src/core.spade:269,56" *)
     logic _e_3010;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26544;
+    logic _e_26666;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26545;
+    logic _e_26667;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26543;
+    logic _e_26665;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_3002;
+    (* src = "src/core.spade:269,76" *)
+    logic _e_3013;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_26676;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_26677;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_26675;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic \room ;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26554;
+    logic _e_26686;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26555;
+    logic _e_26687;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26553;
+    logic _e_26685;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26552;
-    (* src = "src/core.spade:267,46" *)
-    logic _e_3022;
+    logic _e_3021;
+    (* src = "src/core.spade:270,46" *)
+    logic _e_3025;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_26564;
+    logic _e_26696;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_26563;
+    logic _e_26695;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_26562;
+    logic _e_26694;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26572;
+    logic _e_26704;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26573;
+    logic _e_26705;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26571;
+    logic _e_26703;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_3017;
+    logic _e_26702;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26582;
+    logic _e_26714;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26583;
+    logic _e_26715;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26581;
+    logic _e_26713;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_3016;
-    (* src = "src/core.spade:267,5" *)
-    logic[1:0] _e_3014;
-    (* src = "src/core.spade:265,18" *)
+    logic _e_26712;
+    (* src = "src/core.spade:270,5" *)
+    logic[1:0] _e_3017;
+    (* src = "src/core.spade:268,18" *)
     
-    \ferisc::core::link_from  \link_from_0 (.s_i(\s0 ), .m_i(\m ), .output__(_e_2985));
-    (* src = "src/core.spade:265,38" *)
+    \ferisc::core::link_from  \link_from_0 (.s_i(\s0 ), .m_i(\m ), .output__(_e_2988));
+    (* src = "src/core.spade:268,38" *)
     
-    \ferisc::core::link_from  \link_from_1 (.s_i(\s1 ), .m_i(\m ), .output__(_e_2988));
-    assign _e_26494 = {_e_2985};
-    assign _e_26495 = {_e_2988};
-    assign _e_26493 = _e_26494 | _e_26495;
-    assign _e_26492 = _e_26493;
-    (* src = "src/core.spade:265,58" *)
+    \ferisc::core::link_from  \link_from_1 (.s_i(\s1 ), .m_i(\m ), .output__(_e_2991));
+    assign _e_26626 = {_e_2988};
+    assign _e_26627 = {_e_2991};
+    assign _e_26625 = _e_26626 | _e_26627;
+    assign _e_26624 = _e_26625;
+    (* src = "src/core.spade:268,58" *)
     
-    \ferisc::core::link_from  \link_from_2 (.s_i(\s2 ), .m_i(\m ), .output__(_e_2991));
-    assign _e_26504 = {_e_26492};
-    assign _e_26505 = {_e_2991};
-    assign _e_26503 = _e_26504 | _e_26505;
-    assign _e_26502 = _e_26503;
-    (* src = "src/core.spade:265,78" *)
+    \ferisc::core::link_from  \link_from_2 (.s_i(\s2 ), .m_i(\m ), .output__(_e_2994));
+    assign _e_26636 = {_e_26624};
+    assign _e_26637 = {_e_2994};
+    assign _e_26635 = _e_26636 | _e_26637;
+    assign _e_26634 = _e_26635;
+    (* src = "src/core.spade:268,78" *)
     
-    \ferisc::core::link_from  \link_from_3 (.s_i(\s3 ), .m_i(\m ), .output__(_e_2994));
-    assign _e_26514 = {_e_26502};
-    assign _e_26515 = {_e_2994};
-    assign _e_26513 = _e_26514 | _e_26515;
-    assign \linked  = _e_26513;
-    (* src = "src/core.spade:266,16" *)
+    \ferisc::core::link_from  \link_from_3 (.s_i(\s3 ), .m_i(\m ), .output__(_e_2997));
+    assign _e_26646 = {_e_26634};
+    assign _e_26647 = {_e_2997};
+    assign _e_26645 = _e_26646 | _e_26647;
+    assign \linked  = _e_26645;
+    (* src = "src/core.spade:269,16" *)
     
-    \ferisc::core::link_room  \link_room_0 (.s_i(\s0 ), .m_i(\m ), .output__(_e_3001));
-    (* src = "src/core.spade:266,36" *)
+    \ferisc::core::link_room  \link_room_0 (.s_i(\s0 ), .m_i(\m ), .output__(_e_3004));
+    (* src = "src/core.spade:269,36" *)
     
-    \ferisc::core::link_room  \link_room_1 (.s_i(\s1 ), .m_i(\m ), .output__(_e_3004));
-    assign _e_26524 = {_e_3001};
-    assign _e_26525 = {_e_3004};
-    assign _e_26523 = _e_26524 & _e_26525;
-    assign _e_3000 = _e_26523;
-    (* src = "src/core.spade:266,56" *)
+    \ferisc::core::link_room  \link_room_1 (.s_i(\s1 ), .m_i(\m ), .output__(_e_3007));
+    assign _e_26656 = {_e_3004};
+    assign _e_26657 = {_e_3007};
+    assign _e_26655 = _e_26656 & _e_26657;
+    assign _e_3003 = _e_26655;
+    (* src = "src/core.spade:269,56" *)
     
-    \ferisc::core::link_room  \link_room_2 (.s_i(\s2 ), .m_i(\m ), .output__(_e_3007));
-    assign _e_26534 = {_e_3000};
-    assign _e_26535 = {_e_3007};
-    assign _e_26533 = _e_26534 & _e_26535;
-    assign _e_2999 = _e_26533;
-    (* src = "src/core.spade:266,76" *)
+    \ferisc::core::link_room  \link_room_2 (.s_i(\s2 ), .m_i(\m ), .output__(_e_3010));
+    assign _e_26666 = {_e_3003};
+    assign _e_26667 = {_e_3010};
+    assign _e_26665 = _e_26666 & _e_26667;
+    assign _e_3002 = _e_26665;
+    (* src = "src/core.spade:269,76" *)
     
-    \ferisc::core::link_room  \link_room_3 (.s_i(\s3 ), .m_i(\m ), .output__(_e_3010));
-    assign _e_26544 = {_e_2999};
-    assign _e_26545 = {_e_3010};
-    assign _e_26543 = _e_26544 & _e_26545;
-    assign \room  = _e_26543;
-    assign _e_26554 = {\turn };
-    assign _e_26555 = {\linked };
-    assign _e_26553 = _e_26554 & _e_26555;
-    assign _e_26552 = _e_26553;
-    assign _e_3022 = \rx [1];
-    assign _e_26564 = {_e_3022};
-    assign _e_26563 = ~_e_26564;
-    assign _e_26562 = _e_26563;
-    assign _e_26572 = {_e_26552};
-    assign _e_26573 = {_e_26562};
-    assign _e_26571 = _e_26572 & _e_26573;
-    assign _e_3017 = _e_26571;
-    assign _e_26582 = {_e_3017};
-    assign _e_26583 = {\room };
-    assign _e_26581 = _e_26582 & _e_26583;
-    assign _e_3016 = _e_26581;
-    assign _e_3014 = {\linked , _e_3016};
-    assign output__ = _e_3014;
+    \ferisc::core::link_room  \link_room_3 (.s_i(\s3 ), .m_i(\m ), .output__(_e_3013));
+    assign _e_26676 = {_e_3002};
+    assign _e_26677 = {_e_3013};
+    assign _e_26675 = _e_26676 & _e_26677;
+    assign \room  = _e_26675;
+    assign _e_26686 = {\turn };
+    assign _e_26687 = {\linked };
+    assign _e_26685 = _e_26686 & _e_26687;
+    assign _e_3021 = _e_26685;
+    assign _e_3025 = \rx [1];
+    assign _e_26696 = {_e_3025};
+    assign _e_26695 = ~_e_26696;
+    assign _e_26694 = _e_26695;
+    assign _e_26704 = {_e_3021};
+    assign _e_26705 = {_e_26694};
+    assign _e_26703 = _e_26704 & _e_26705;
+    assign _e_26702 = _e_26703;
+    assign _e_26714 = {_e_26702};
+    assign _e_26715 = {\room };
+    assign _e_26713 = _e_26714 & _e_26715;
+    assign _e_26712 = _e_26713;
+    assign _e_3017 = {\linked , _e_26712};
+    assign output__ = _e_3017;
 endmodule
 
 
 module \ferisc::core::tx_link_take  (
-        input[396:0] s_i,
+        input[397:0] s_i,
         input[1:0] l0_i,
         input[1:0] l1_i,
         input[1:0] l2_i,
@@ -5609,7 +5621,7 @@ module \ferisc::core::tx_link_take  (
         output output__
     );
     `COCOTB_CODE( ferisc::core::tx_link_take )
-    logic[396:0] \s ;
+    logic[397:0] \s ;
     assign \s  = s_i;
     logic[1:0] \l0 ;
     assign \l0  = l0_i;
@@ -5619,58 +5631,58 @@ module \ferisc::core::tx_link_take  (
     assign \l2  = l2_i;
     logic[1:0] \l3 ;
     assign \l3  = l3_i;
-    (* src = "src/core.spade:273,5" *)
-    logic _e_3027;
-    (* src = "src/core.spade:273,24" *)
+    (* src = "src/core.spade:276,5" *)
+    logic _e_3030;
+    (* src = "src/core.spade:276,24" *)
     logic[1:0] \_ ;
-    localparam[1:0] _e_6534 = 0;
-    logic _e_6533;
-    (* src = "src/core.spade:273,40" *)
-    logic _e_3033;
-    localparam[1:0] _e_6536 = 1;
-    logic _e_6535;
-    (* src = "src/core.spade:273,54" *)
+    localparam[1:0] _e_6624 = 0;
+    logic _e_6623;
+    (* src = "src/core.spade:276,40" *)
     logic _e_3036;
-    localparam[1:0] _e_6538 = 2;
-    logic _e_6537;
-    (* src = "src/core.spade:273,68" *)
+    localparam[1:0] _e_6626 = 1;
+    logic _e_6625;
+    (* src = "src/core.spade:276,54" *)
     logic _e_3039;
-    localparam[0:0] _e_6539 = 1;
-    (* src = "src/core.spade:273,82" *)
+    localparam[1:0] _e_6628 = 2;
+    logic _e_6627;
+    (* src = "src/core.spade:276,68" *)
     logic _e_3042;
-    (* src = "src/core.spade:273,18" *)
-    logic _e_3029;
+    localparam[0:0] _e_6629 = 1;
+    (* src = "src/core.spade:276,82" *)
+    logic _e_3045;
+    (* src = "src/core.spade:276,18" *)
+    logic _e_3032;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26592;
+    logic _e_26724;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26593;
+    logic _e_26725;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26591;
+    logic _e_26723;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_3026;
-    assign _e_3027 = \s [2];
+    logic _e_3029;
+    assign _e_3030 = \s [2];
     assign \_  = \s [1:0];
-    assign _e_6533 = \_  == _e_6534;
-    assign _e_3033 = \l0 [0];
-    assign _e_6535 = \_  == _e_6536;
-    assign _e_3036 = \l1 [0];
-    assign _e_6537 = \_  == _e_6538;
-    assign _e_3039 = \l2 [0];
-    assign _e_3042 = \l3 [0];
+    assign _e_6623 = \_  == _e_6624;
+    assign _e_3036 = \l0 [0];
+    assign _e_6625 = \_  == _e_6626;
+    assign _e_3039 = \l1 [0];
+    assign _e_6627 = \_  == _e_6628;
+    assign _e_3042 = \l2 [0];
+    assign _e_3045 = \l3 [0];
     always_comb begin
-        priority casez ({_e_6533, _e_6535, _e_6537, _e_6539})
-            4'b1???: _e_3029 = _e_3033;
-            4'b01??: _e_3029 = _e_3036;
-            4'b001?: _e_3029 = _e_3039;
-            4'b0001: _e_3029 = _e_3042;
-            4'b?: _e_3029 = 1'dx;
+        priority casez ({_e_6623, _e_6625, _e_6627, _e_6629})
+            4'b1???: _e_3032 = _e_3036;
+            4'b01??: _e_3032 = _e_3039;
+            4'b001?: _e_3032 = _e_3042;
+            4'b0001: _e_3032 = _e_3045;
+            4'b?: _e_3032 = 1'dx;
         endcase
     end
-    assign _e_26592 = {_e_3027};
-    assign _e_26593 = {_e_3029};
-    assign _e_26591 = _e_26592 & _e_26593;
-    assign _e_3026 = _e_26591;
-    assign output__ = _e_3026;
+    assign _e_26724 = {_e_3030};
+    assign _e_26725 = {_e_3032};
+    assign _e_26723 = _e_26724 & _e_26725;
+    assign _e_3029 = _e_26723;
+    assign output__ = _e_3029;
 endmodule
 
 
@@ -5684,16 +5696,16 @@ module \ferisc::core::rx_pop  (
     assign \l  = l_i;
     logic \host_pop ;
     assign \host_pop  = host_pop_i;
-    (* src = "src/core.spade:279,8" *)
-    logic _e_3046;
-    (* src = "src/core.spade:279,19" *)
+    (* src = "src/core.spade:282,8" *)
     logic _e_3049;
-    (* src = "src/core.spade:279,5" *)
-    logic _e_3045;
-    assign _e_3046 = \l [1];
-    assign _e_3049 = \l [0];
-    assign _e_3045 = _e_3046 ? _e_3049 : \host_pop ;
-    assign output__ = _e_3045;
+    (* src = "src/core.spade:282,19" *)
+    logic _e_3052;
+    (* src = "src/core.spade:282,5" *)
+    logic _e_3048;
+    assign _e_3049 = \l [1];
+    assign _e_3052 = \l [0];
+    assign _e_3048 = _e_3049 ? _e_3052 : \host_pop ;
+    assign output__ = _e_3048;
 endmodule
 
 
@@ -5707,26 +5719,26 @@ module \ferisc::core::bit4  (
     assign \v  = v_i;
     logic[31:0] \i ;
     assign \i  = i_i;
-    logic[31:0] _e_3057;
-    (* src = "src/core.spade:283,6" *)
-    logic[31:0] _e_3056;
-    localparam[31:0] _e_3060 = 32'd1;
+    logic[31:0] _e_3060;
+    (* src = "src/core.spade:286,6" *)
+    logic[31:0] _e_3059;
+    localparam[31:0] _e_3063 = 32'd1;
     logic[31:0] \lhs ;
     logic[31:0] \rhs ;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_26603;
-    logic[31:0] _e_26602;
-    localparam[31:0] _e_3061 = 32'd1;
+    logic[31:0] _e_26735;
+    logic[31:0] _e_3058;
+    localparam[31:0] _e_3064 = 32'd1;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_26608;
-    assign _e_3057 = {28'b0, \v };
-    assign _e_3056 = _e_3057 >> \i ;
-    assign \lhs  = _e_3056;
-    assign \rhs  = _e_3060;
-    assign _e_26603 = \lhs  & \rhs ;
-    assign _e_26602 = _e_26603;
-    assign _e_26608 = _e_26602 == _e_3061;
-    assign output__ = _e_26608;
+    logic _e_26740;
+    assign _e_3060 = {28'b0, \v };
+    assign _e_3059 = _e_3060 >> \i ;
+    assign \lhs  = _e_3059;
+    assign \rhs  = _e_3063;
+    assign _e_26735 = \lhs  & \rhs ;
+    assign _e_3058 = _e_26735;
+    assign _e_26740 = _e_3058 == _e_3064;
+    assign output__ = _e_26740;
 endmodule
 
 
@@ -5752,353 +5764,225 @@ module \ferisc::core::ferisc_core  (
     assign \host_csn  = host_csn_i;
     logic[3:0] \host_din ;
     assign \host_din  = host_din_i;
-    (* src = "src/core.spade:297,17" *)
+    (* src = "src/core.spade:300,17" *)
     logic[39:0] \write ;
-    (* src = "src/core.spade:298,33" *)
-    logic[38:0] _e_3070;
-    (* src = "src/core.spade:298,38" *)
+    (* src = "src/core.spade:301,33" *)
+    logic[38:0] _e_3073;
+    (* src = "src/core.spade:301,38" *)
     logic[6:0] \a ;
-    (* src = "src/core.spade:298,38" *)
+    (* src = "src/core.spade:301,38" *)
     logic[31:0] \_ ;
-    logic _e_6541;
-    localparam[0:0] _e_6543 = 1;
-    localparam[0:0] _e_6544 = 1;
-    logic _e_6545;
-    logic _e_6546;
-    (* src = "src/core.spade:298,49" *)
-    logic[7:0] _e_3072;
-    logic _e_6548;
-    (* src = "src/core.spade:298,66" *)
+    logic _e_6631;
+    localparam[0:0] _e_6633 = 1;
+    localparam[0:0] _e_6634 = 1;
+    logic _e_6635;
+    logic _e_6636;
+    (* src = "src/core.spade:301,49" *)
     logic[7:0] _e_3075;
-    (* src = "src/core.spade:298,19" *)
+    logic _e_6638;
+    (* src = "src/core.spade:301,66" *)
+    logic[7:0] _e_3078;
+    (* src = "src/core.spade:301,19" *)
     logic[7:0] \wr_addr ;
-    (* src = "src/core.spade:299,33" *)
-    logic[38:0] _e_3081;
-    (* src = "src/core.spade:299,38" *)
+    (* src = "src/core.spade:302,33" *)
+    logic[38:0] _e_3084;
+    (* src = "src/core.spade:302,38" *)
     logic[6:0] __n1;
-    (* src = "src/core.spade:299,38" *)
+    (* src = "src/core.spade:302,38" *)
     logic[31:0] \d ;
-    logic _e_6550;
-    localparam[0:0] _e_6552 = 1;
-    localparam[0:0] _e_6553 = 1;
-    logic _e_6554;
-    logic _e_6555;
-    logic _e_6557;
-    localparam[31:0] _e_3085 = 32'd0;
-    (* src = "src/core.spade:299,19" *)
+    logic _e_6640;
+    localparam[0:0] _e_6642 = 1;
+    localparam[0:0] _e_6643 = 1;
+    logic _e_6644;
+    logic _e_6645;
+    logic _e_6647;
+    localparam[31:0] _e_3088 = 32'd0;
+    (* src = "src/core.spade:302,19" *)
     logic[31:0] \wr_data ;
-    localparam[31:0] _e_3090 = 32'd0;
-    (* src = "src/core.spade:308,28" *)
-    logic[6:0] _e_3095;
-    (* src = "src/core.spade:308,23" *)
-    logic[7:0] _e_3094;
-    (* src = "src/core.spade:308,12" *)
-    logic _e_3092;
-    localparam[31:0] _e_3099 = 32'd1;
+    localparam[31:0] _e_3093 = 32'd0;
+    (* src = "src/core.spade:311,28" *)
+    logic[6:0] _e_3098;
+    (* src = "src/core.spade:311,23" *)
+    logic[7:0] _e_3097;
+    (* src = "src/core.spade:311,12" *)
+    logic _e_3095;
+    localparam[31:0] _e_3102 = 32'd1;
     logic[31:0] \lhs ;
     logic[31:0] \rhs ;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_26613;
-    logic[31:0] _e_3097;
-    (* src = "src/core.spade:308,9" *)
-    logic[31:0] _e_3091;
-    (* src = "src/core.spade:307,14" *)
+    logic[31:0] _e_26745;
+    logic[31:0] _e_26744;
+    (* src = "src/core.spade:311,9" *)
+    logic[31:0] _e_3094;
+    (* src = "src/core.spade:310,14" *)
     reg[31:0] \host_cfg ;
-    localparam[31:0] _e_3104 = 32'd1;
+    localparam[31:0] _e_3107 = 32'd1;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
     logic \quad ;
-    (* src = "src/core.spade:311,44" *)
-    logic[7:0] _e_3109;
-    (* src = "src/core.spade:312,28" *)
-    logic[6:0] _e_3114;
-    (* src = "src/core.spade:312,23" *)
-    logic[7:0] _e_3113;
-    (* src = "src/core.spade:312,12" *)
-    logic _e_3111;
-    (* src = "src/core.spade:312,48" *)
+    (* src = "src/core.spade:314,44" *)
+    logic[7:0] _e_3112;
+    (* src = "src/core.spade:315,28" *)
+    logic[6:0] _e_3117;
+    (* src = "src/core.spade:315,23" *)
     logic[7:0] _e_3116;
-    (* src = "src/core.spade:312,9" *)
-    logic[7:0] _e_3110;
-    (* src = "src/core.spade:311,14" *)
+    (* src = "src/core.spade:315,12" *)
+    logic _e_3114;
+    (* src = "src/core.spade:315,48" *)
+    logic[7:0] _e_3119;
+    (* src = "src/core.spade:315,9" *)
+    logic[7:0] _e_3113;
+    (* src = "src/core.spade:314,14" *)
     reg[7:0] \imem_page ;
-    (* src = "src/core.spade:313,25" *)
+    (* src = "src/core.spade:316,25" *)
     logic[2:0] \page ;
-    localparam[7:0] _e_3126 = 4;
-    (* src = "src/core.spade:314,36" *)
-    logic[7:0] _e_3124;
-    (* src = "src/core.spade:314,30" *)
+    localparam[7:0] _e_3129 = 4;
+    (* src = "src/core.spade:317,36" *)
+    logic[7:0] _e_3127;
+    (* src = "src/core.spade:317,30" *)
     logic[3:0] \imem_mask ;
-    localparam[31:0] _e_3131 = 32'd0;
-    (* src = "src/core.spade:315,29" *)
-    logic _e_3129;
-    localparam[1:0] _e_3133 = 0;
-    localparam[31:0] _e_3137 = 32'd1;
-    (* src = "src/core.spade:316,17" *)
-    logic _e_3135;
-    localparam[1:0] _e_3139 = 1;
-    localparam[31:0] _e_3143 = 32'd2;
-    (* src = "src/core.spade:317,17" *)
-    logic _e_3141;
-    localparam[1:0] _e_3145 = 2;
-    localparam[31:0] _e_3149 = 32'd3;
-    (* src = "src/core.spade:318,17" *)
-    logic _e_3147;
-    localparam[1:0] _e_3151 = 3;
-    localparam[1:0] _e_3153 = 0;
-    (* src = "src/core.spade:318,14" *)
-    logic[1:0] _e_3146;
-    (* src = "src/core.spade:317,14" *)
-    logic[1:0] _e_3140;
-    (* src = "src/core.spade:316,14" *)
-    logic[1:0] _e_3134;
-    (* src = "src/core.spade:315,26" *)
+    localparam[31:0] _e_3134 = 32'd0;
+    (* src = "src/core.spade:318,29" *)
+    logic _e_3132;
+    localparam[1:0] _e_3136 = 0;
+    localparam[31:0] _e_3140 = 32'd1;
+    (* src = "src/core.spade:319,17" *)
+    logic _e_3138;
+    localparam[1:0] _e_3142 = 1;
+    localparam[31:0] _e_3146 = 32'd2;
+    (* src = "src/core.spade:320,17" *)
+    logic _e_3144;
+    localparam[1:0] _e_3148 = 2;
+    localparam[31:0] _e_3152 = 32'd3;
+    (* src = "src/core.spade:321,17" *)
+    logic _e_3150;
+    localparam[1:0] _e_3154 = 3;
+    localparam[1:0] _e_3156 = 0;
+    (* src = "src/core.spade:321,14" *)
+    logic[1:0] _e_3149;
+    (* src = "src/core.spade:320,14" *)
+    logic[1:0] _e_3143;
+    (* src = "src/core.spade:319,14" *)
+    logic[1:0] _e_3137;
+    (* src = "src/core.spade:318,26" *)
     logic[1:0] \rd_sm ;
-    (* src = "src/core.spade:320,35" *)
+    (* src = "src/core.spade:323,35" *)
     logic[6:0] a_n1;
-    logic _e_6559;
-    localparam[0:0] _e_6560 = 1;
-    logic _e_6561;
-    localparam[6:0] _e_3161 = 32;
+    logic _e_6649;
+    localparam[0:0] _e_6650 = 1;
+    logic _e_6651;
+    localparam[6:0] _e_3164 = 32;
     (* src = "<compiler dir>/core/ops.spade:454,9" *)
-    logic _e_26620;
-    logic _e_6563;
-    localparam[0:0] _e_3163 = 0;
-    (* src = "src/core.spade:320,19" *)
+    logic _e_26752;
+    logic _e_6653;
+    localparam[0:0] _e_3166 = 0;
+    (* src = "src/core.spade:323,19" *)
     logic \imem_wr ;
-    (* src = "src/core.spade:321,30" *)
+    (* src = "src/core.spade:324,30" *)
     logic[7:0] _e_3169;
-    (* src = "src/core.spade:321,46" *)
+    (* src = "src/core.spade:324,46" *)
     logic[6:0] a_n2;
-    logic _e_6565;
-    localparam[0:0] _e_6566 = 1;
-    logic _e_6567;
-    localparam[6:0] _e_3173 = 32;
+    logic _e_6655;
+    localparam[0:0] _e_6656 = 1;
+    logic _e_6657;
+    localparam[6:0] _e_3176 = 32;
     (* src = "<compiler dir>/core/ops.spade:454,9" *)
-    logic _e_26622;
-    (* src = "src/core.spade:321,71" *)
-    logic[7:0] _e_3175;
-    (* src = "src/core.spade:321,88" *)
+    logic _e_3174;
+    (* src = "src/core.spade:324,71" *)
     logic[7:0] _e_3178;
-    (* src = "src/core.spade:321,57" *)
-    logic[7:0] _e_3170;
-    logic _e_6569;
-    (* src = "src/core.spade:321,104" *)
-    logic[7:0] _e_3180;
-    (* src = "src/core.spade:321,24" *)
+    (* src = "src/core.spade:324,88" *)
+    logic[7:0] _e_3181;
+    (* src = "src/core.spade:324,57" *)
+    logic[7:0] _e_3173;
+    logic _e_6659;
+    (* src = "src/core.spade:324,104" *)
+    logic[7:0] _e_3183;
+    (* src = "src/core.spade:324,24" *)
     logic[7:0] \imem_rd_addr ;
-    (* src = "src/core.spade:323,9" *)
+    (* src = "src/core.spade:326,9" *)
     logic[6:0] a_n3;
-    logic _e_6571;
-    localparam[0:0] _e_6572 = 1;
-    logic _e_6573;
-    (* src = "src/core.spade:323,32" *)
-    logic[4:0] _e_3188;
-    (* src = "src/core.spade:323,20" *)
-    logic[7:0] _e_3186;
-    logic _e_6575;
-    localparam[6:0] _e_3196 = 0;
-    (* src = "src/core.spade:324,55" *)
-    logic[6:0] _e_3194;
-    (* src = "src/core.spade:324,29" *)
-    logic[4:0] _e_3193;
-    (* src = "src/core.spade:324,17" *)
-    logic[7:0] _e_3191;
-    (* src = "src/core.spade:322,35" *)
+    logic _e_6661;
+    localparam[0:0] _e_6662 = 1;
+    logic _e_6663;
+    (* src = "src/core.spade:326,32" *)
+    logic[4:0] _e_3191;
+    (* src = "src/core.spade:326,20" *)
+    logic[7:0] _e_3189;
+    logic _e_6665;
+    localparam[6:0] _e_3199 = 0;
+    (* src = "src/core.spade:327,55" *)
+    logic[6:0] _e_3197;
+    (* src = "src/core.spade:327,29" *)
+    logic[4:0] _e_3196;
+    (* src = "src/core.spade:327,17" *)
+    logic[7:0] _e_3194;
+    (* src = "src/core.spade:325,35" *)
     logic[7:0] \host_imem_addr ;
-    (* src = "src/core.spade:326,31" *)
+    (* src = "src/core.spade:329,31" *)
     logic[15:0] \host_data ;
-    localparam[31:0] _e_3206 = 32'd0;
-    (* src = "src/core.spade:327,28" *)
-    logic _e_3204;
+    localparam[31:0] _e_3209 = 32'd0;
+    (* src = "src/core.spade:330,28" *)
+    logic _e_3207;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26626;
+    logic _e_26758;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26627;
+    logic _e_26759;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26625;
+    logic _e_26757;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26624;
+    logic _e_3205;
     (* src = "<compiler dir>/stdlib/option.spade:74,13" *)
     logic[6:0] __n2;
-    logic _e_26639;
-    localparam[0:0] _e_26640 = 1;
-    logic _e_26641;
-    localparam[0:0] _e_26636 = 1;
-    logic _e_26642;
-    localparam[0:0] _e_26638 = 0;
+    logic _e_26771;
+    localparam[0:0] _e_26772 = 1;
+    logic _e_26773;
+    localparam[0:0] _e_26768 = 1;
+    logic _e_26774;
+    localparam[0:0] _e_26770 = 0;
     (* src = "<compiler dir>/stdlib/option.spade:73,9" *)
-    logic _e_26634;
-    localparam[1:0] _e_3212 = 0;
+    logic _e_3211;
+    localparam[1:0] _e_3215 = 0;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_3210;
+    logic _e_3213;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26652;
+    logic _e_26784;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26653;
+    logic _e_26785;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26651;
+    logic _e_26783;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26650;
+    logic _e_3210;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_26662;
+    logic _e_26794;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_26663;
+    logic _e_26795;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_26661;
+    logic _e_26793;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
     logic \use0 ;
-    localparam[31:0] _e_3219 = 32'd1;
-    (* src = "src/core.spade:328,28" *)
-    logic _e_3217;
+    localparam[31:0] _e_3222 = 32'd1;
+    (* src = "src/core.spade:331,28" *)
+    logic _e_3220;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26672;
+    logic _e_26804;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26673;
+    logic _e_26805;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26671;
+    logic _e_26803;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_3215;
+    logic _e_26802;
     (* src = "<compiler dir>/stdlib/option.spade:74,13" *)
     logic[6:0] __n3;
-    logic _e_26685;
-    localparam[0:0] _e_26686 = 1;
-    logic _e_26687;
-    localparam[0:0] _e_26682 = 1;
-    logic _e_26688;
-    localparam[0:0] _e_26684 = 0;
-    (* src = "<compiler dir>/stdlib/option.spade:73,9" *)
-    logic _e_26680;
-    localparam[1:0] _e_3225 = 1;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_26694;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26698;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26699;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26697;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_3220;
-    (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_26708;
-    (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_26709;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_26707;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic \use1 ;
-    localparam[31:0] _e_3232 = 32'd2;
-    (* src = "src/core.spade:329,28" *)
-    logic _e_3230;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26718;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26719;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26717;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_3228;
-    (* src = "<compiler dir>/stdlib/option.spade:74,13" *)
-    logic[6:0] __n4;
-    logic _e_26731;
-    localparam[0:0] _e_26732 = 1;
-    logic _e_26733;
-    localparam[0:0] _e_26728 = 1;
-    logic _e_26734;
-    localparam[0:0] _e_26730 = 0;
-    (* src = "<compiler dir>/stdlib/option.spade:73,9" *)
-    logic _e_26726;
-    localparam[1:0] _e_3238 = 2;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_26740;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26744;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26745;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26743;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_3233;
-    (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_26754;
-    (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_26755;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_26753;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic \use2 ;
-    localparam[31:0] _e_3245 = 32'd3;
-    (* src = "src/core.spade:330,28" *)
-    logic _e_3243;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26764;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26765;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26763;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26762;
-    (* src = "<compiler dir>/stdlib/option.spade:74,13" *)
-    logic[6:0] __n5;
-    logic _e_26777;
-    localparam[0:0] _e_26778 = 1;
-    logic _e_26779;
-    localparam[0:0] _e_26774 = 1;
-    logic _e_26780;
-    localparam[0:0] _e_26776 = 0;
-    (* src = "<compiler dir>/stdlib/option.spade:73,9" *)
-    logic _e_3247;
-    localparam[1:0] _e_3251 = 3;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_26786;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26790;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26791;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26789;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26788;
-    (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_26800;
-    (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_26801;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_26799;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic \use3 ;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26810;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26811;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26809;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26808;
-    (* src = "src/core.spade:331,80" *)
-    logic[133:0] _e_3264;
-    (* src = "src/core.spade:331,80" *)
-    logic[7:0] _e_3263;
-    (* src = "src/core.spade:331,46" *)
-    logic[7:0] _e_3258;
-    (* src = "src/core.spade:331,14" *)
-    logic[15:0] \q0 ;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26820;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26821;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_26817;
+    localparam[0:0] _e_26818 = 1;
     logic _e_26819;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_3270;
-    (* src = "src/core.spade:332,80" *)
-    logic[133:0] _e_3279;
-    (* src = "src/core.spade:332,80" *)
-    logic[7:0] _e_3278;
-    (* src = "src/core.spade:332,46" *)
-    logic[7:0] _e_3273;
-    (* src = "src/core.spade:332,14" *)
-    logic[15:0] \q1 ;
+    localparam[0:0] _e_26814 = 1;
+    logic _e_26820;
+    localparam[0:0] _e_26816 = 0;
+    (* src = "<compiler dir>/stdlib/option.spade:73,9" *)
+    logic _e_3224;
+    localparam[1:0] _e_3228 = 1;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_3226;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
     logic _e_26830;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
@@ -6106,891 +5990,868 @@ module \ferisc::core::ferisc_core  (
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_26829;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_3285;
-    (* src = "src/core.spade:333,80" *)
-    logic[133:0] _e_3294;
-    (* src = "src/core.spade:333,80" *)
-    logic[7:0] _e_3293;
-    (* src = "src/core.spade:333,46" *)
-    logic[7:0] _e_3288;
-    (* src = "src/core.spade:333,14" *)
+    logic _e_3223;
+    (* src = "<compiler dir>/core/ops.spade:341,28" *)
+    logic _e_26840;
+    (* src = "<compiler dir>/core/ops.spade:341,36" *)
+    logic _e_26841;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_26839;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic \use1 ;
+    localparam[31:0] _e_3235 = 32'd2;
+    (* src = "src/core.spade:332,28" *)
+    logic _e_3233;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_26850;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_26851;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_26849;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_26848;
+    (* src = "<compiler dir>/stdlib/option.spade:74,13" *)
+    logic[6:0] __n4;
+    logic _e_26863;
+    localparam[0:0] _e_26864 = 1;
+    logic _e_26865;
+    localparam[0:0] _e_26860 = 1;
+    logic _e_26866;
+    localparam[0:0] _e_26862 = 0;
+    (* src = "<compiler dir>/stdlib/option.spade:73,9" *)
+    logic _e_26858;
+    localparam[1:0] _e_3241 = 2;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_3239;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_26876;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_26877;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_26875;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_3236;
+    (* src = "<compiler dir>/core/ops.spade:341,28" *)
+    logic _e_26886;
+    (* src = "<compiler dir>/core/ops.spade:341,36" *)
+    logic _e_26887;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_26885;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic \use2 ;
+    localparam[31:0] _e_3248 = 32'd3;
+    (* src = "src/core.spade:333,28" *)
+    logic _e_3246;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_26896;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_26897;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_26895;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_26894;
+    (* src = "<compiler dir>/stdlib/option.spade:74,13" *)
+    logic[6:0] __n5;
+    logic _e_26909;
+    localparam[0:0] _e_26910 = 1;
+    logic _e_26911;
+    localparam[0:0] _e_26906 = 1;
+    logic _e_26912;
+    localparam[0:0] _e_26908 = 0;
+    (* src = "<compiler dir>/stdlib/option.spade:73,9" *)
+    logic _e_3250;
+    localparam[1:0] _e_3254 = 3;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_3252;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_26922;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_26923;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_26921;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_3249;
+    (* src = "<compiler dir>/core/ops.spade:341,28" *)
+    logic _e_26932;
+    (* src = "<compiler dir>/core/ops.spade:341,36" *)
+    logic _e_26933;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_26931;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic \use3 ;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_26942;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_26943;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_26941;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_26940;
+    (* src = "src/core.spade:334,80" *)
+    logic[134:0] _e_3267;
+    (* src = "src/core.spade:334,80" *)
+    logic[7:0] _e_3266;
+    (* src = "src/core.spade:334,46" *)
+    logic[7:0] _e_3261;
+    (* src = "src/core.spade:334,14" *)
+    logic[15:0] \q0 ;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_26952;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_26953;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_26951;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_3273;
+    (* src = "src/core.spade:335,80" *)
+    logic[134:0] _e_3282;
+    (* src = "src/core.spade:335,80" *)
+    logic[7:0] _e_3281;
+    (* src = "src/core.spade:335,46" *)
+    logic[7:0] _e_3276;
+    (* src = "src/core.spade:335,14" *)
+    logic[15:0] \q1 ;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_26962;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_26963;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_26961;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_26960;
+    (* src = "src/core.spade:336,80" *)
+    logic[134:0] _e_3297;
+    (* src = "src/core.spade:336,80" *)
+    logic[7:0] _e_3296;
+    (* src = "src/core.spade:336,46" *)
+    logic[7:0] _e_3291;
+    (* src = "src/core.spade:336,14" *)
     logic[15:0] \q2 ;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26840;
+    logic _e_26972;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26841;
+    logic _e_26973;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26839;
+    logic _e_26971;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26838;
-    (* src = "src/core.spade:334,80" *)
-    logic[133:0] _e_3309;
-    (* src = "src/core.spade:334,80" *)
-    logic[7:0] _e_3308;
-    (* src = "src/core.spade:334,46" *)
-    logic[7:0] _e_3303;
-    (* src = "src/core.spade:334,14" *)
-    logic[15:0] \q3 ;
-    localparam[0:0] _e_3316 = 1;
+    logic _e_3303;
+    (* src = "src/core.spade:337,80" *)
+    logic[134:0] _e_3312;
+    (* src = "src/core.spade:337,80" *)
+    logic[7:0] _e_3311;
+    (* src = "src/core.spade:337,46" *)
+    logic[7:0] _e_3306;
     (* src = "src/core.spade:337,14" *)
-    reg \hold0 ;
-    localparam[0:0] _e_3321 = 1;
-    (* src = "src/core.spade:338,14" *)
-    reg \hold1 ;
-    localparam[0:0] _e_3326 = 1;
-    (* src = "src/core.spade:339,14" *)
-    reg \hold2 ;
-    localparam[0:0] _e_3331 = 1;
+    logic[15:0] \q3 ;
+    localparam[0:0] _e_3319 = 1;
     (* src = "src/core.spade:340,14" *)
+    reg \hold0 ;
+    localparam[0:0] _e_3324 = 1;
+    (* src = "src/core.spade:341,14" *)
+    reg \hold1 ;
+    localparam[0:0] _e_3329 = 1;
+    (* src = "src/core.spade:342,14" *)
+    reg \hold2 ;
+    localparam[0:0] _e_3334 = 1;
+    (* src = "src/core.spade:343,14" *)
     reg \hold3 ;
     (* src = "<compiler dir>/stdlib/option.spade:74,13" *)
     logic[6:0] __n6;
-    logic _e_26853;
-    localparam[0:0] _e_26854 = 1;
-    logic _e_26855;
-    localparam[0:0] _e_26850 = 1;
-    logic _e_26856;
-    localparam[0:0] _e_26852 = 0;
+    logic _e_26985;
+    localparam[0:0] _e_26986 = 1;
+    logic _e_26987;
+    localparam[0:0] _e_26982 = 1;
+    logic _e_26988;
+    localparam[0:0] _e_26984 = 0;
     (* src = "<compiler dir>/stdlib/option.spade:73,9" *)
-    logic _e_26848;
-    (* src = "src/core.spade:341,32" *)
-    logic[1:0] _e_3335;
-    (* src = "src/core.spade:341,14" *)
-    reg[1:0] \rd_sel ;
-    localparam[1:0] _e_6577 = 0;
-    logic _e_6576;
-    localparam[1:0] _e_6579 = 1;
-    logic _e_6578;
-    localparam[1:0] _e_6581 = 2;
-    logic _e_6580;
-    localparam[0:0] _e_6582 = 1;
-    (* src = "src/core.spade:342,34" *)
+    logic _e_3339;
+    (* src = "src/core.spade:344,32" *)
+    logic[1:0] _e_3338;
+    (* src = "src/core.spade:344,14" *)
+    reg[1:0] __n7;
+    localparam[1:0] _e_6667 = 0;
+    logic _e_6666;
+    localparam[1:0] _e_6669 = 1;
+    logic _e_6668;
+    localparam[1:0] _e_6671 = 2;
+    logic _e_6670;
+    localparam[0:0] _e_6672 = 1;
+    (* src = "src/core.spade:345,34" *)
     logic[15:0] \imem_rd_data ;
-    (* src = "src/core.spade:344,38" *)
-    logic[6:0] _e_3356;
-    (* src = "src/core.spade:344,33" *)
-    logic[7:0] _e_3355;
-    (* src = "src/core.spade:344,22" *)
+    localparam[31:0] _e_3359 = 32'd0;
+    localparam[31:0] _e_3362 = 32'd1;
+    (* src = "src/core.spade:348,48" *)
+    logic[31:0] _e_3360;
+    (* src = "src/core.spade:348,14" *)
+    reg[31:0] \time ;
+    (* src = "src/core.spade:350,38" *)
+    logic[6:0] _e_3366;
+    (* src = "src/core.spade:350,33" *)
+    logic[7:0] _e_3365;
+    (* src = "src/core.spade:350,22" *)
     logic \ctrl_write ;
-    localparam[31:0] _e_3364 = 32'd4;
-    (* src = "src/core.spade:345,50" *)
-    logic[31:0] _e_3362;
-    (* src = "src/core.spade:345,44" *)
-    logic[3:0] _e_3361;
-    localparam[3:0] _e_3366 = 0;
-    (* src = "src/core.spade:345,28" *)
+    localparam[31:0] _e_3374 = 32'd4;
+    (* src = "src/core.spade:351,50" *)
+    logic[31:0] _e_3372;
+    (* src = "src/core.spade:351,44" *)
+    logic[3:0] _e_3371;
+    localparam[3:0] _e_3376 = 0;
+    (* src = "src/core.spade:351,28" *)
     logic[3:0] \restart ;
-    localparam[3:0] _e_3371 = 0;
-    (* src = "src/core.spade:347,25" *)
-    logic[3:0] _e_3375;
-    (* src = "src/core.spade:347,9" *)
-    logic[3:0] _e_3372;
-    (* src = "src/core.spade:346,14" *)
+    localparam[3:0] _e_3381 = 0;
+    (* src = "src/core.spade:353,25" *)
+    logic[3:0] _e_3385;
+    (* src = "src/core.spade:353,9" *)
+    logic[3:0] _e_3382;
+    (* src = "src/core.spade:352,14" *)
     reg[3:0] \enable ;
-    (* src = "src/core.spade:351,34" *)
-    logic[7:0] _e_3382;
-    (* src = "src/core.spade:351,48" *)
-    logic[7:0] _e_3384;
-    (* src = "src/core.spade:351,18" *)
+    (* src = "src/core.spade:357,34" *)
+    logic[7:0] _e_3392;
+    (* src = "src/core.spade:357,48" *)
+    logic[7:0] _e_3394;
+    (* src = "src/core.spade:357,18" *)
     logic[7:0] \popped ;
-    localparam[1:0] _e_3390 = 0;
-    localparam[1:0] _e_3394 = 1;
-    (* src = "src/core.spade:364,57" *)
-    logic[2:0] _e_3392;
-    (* src = "src/core.spade:364,51" *)
-    logic[1:0] _e_3391;
-    (* src = "src/core.spade:364,14" *)
-    reg[1:0] \link_turn ;
+    localparam[1:0] _e_3400 = 0;
+    localparam[1:0] _e_3404 = 1;
+    (* src = "src/core.spade:370,57" *)
+    logic[2:0] _e_3402;
+    (* src = "src/core.spade:370,51" *)
+    logic[1:0] _e_3401;
+    (* src = "src/core.spade:370,14" *)
+    reg[1:0] __n8;
     (* src = "<compiler dir>/stdlib/option.spade:74,13" *)
-    logic[38:0] __n7;
-    logic _e_26867;
-    localparam[0:0] _e_26868 = 1;
-    logic _e_26869;
-    localparam[0:0] _e_26864 = 1;
-    logic _e_26870;
-    localparam[0:0] _e_26866 = 0;
+    logic[38:0] __n9;
+    logic _e_26999;
+    localparam[0:0] _e_27000 = 1;
+    logic _e_27001;
+    localparam[0:0] _e_26996 = 1;
+    logic _e_27002;
+    localparam[0:0] _e_26998 = 0;
     (* src = "<compiler dir>/stdlib/option.spade:73,9" *)
-    logic _e_3396;
+    logic _e_26994;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_26878;
+    logic _e_27010;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_26877;
+    logic _e_27009;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
     logic \link_free ;
-    localparam[1:0] _e_3400 = 0;
-    localparam[1:0] _e_3405 = 0;
+    localparam[1:0] _e_3410 = 0;
+    localparam[1:0] _e_3415 = 0;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_3403;
+    logic _e_3413;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26888;
+    logic _e_27020;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26889;
+    logic _e_27021;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26887;
+    logic _e_27019;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_3401;
-    (* src = "src/core.spade:366,58" *)
-    logic[33:0] _e_3406;
-    (* src = "src/core.spade:366,14" *)
-    logic[1:0] \l0 ;
-    localparam[1:0] _e_3414 = 1;
-    localparam[1:0] _e_3419 = 1;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_26896;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26900;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26901;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26899;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_3415;
-    (* src = "src/core.spade:367,58" *)
-    logic[33:0] _e_3420;
-    (* src = "src/core.spade:367,14" *)
-    logic[1:0] \l1 ;
-    localparam[1:0] _e_3428 = 2;
-    localparam[1:0] _e_3433 = 2;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_26908;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26912;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26913;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26911;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26910;
-    (* src = "src/core.spade:368,58" *)
-    logic[33:0] _e_3434;
-    (* src = "src/core.spade:368,14" *)
-    logic[1:0] \l2 ;
-    localparam[1:0] _e_3442 = 3;
-    localparam[1:0] _e_3447 = 3;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_3445;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_26924;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_26925;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_26923;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_3443;
-    (* src = "src/core.spade:369,58" *)
-    logic[33:0] _e_3448;
-    (* src = "src/core.spade:369,14" *)
-    logic[1:0] \l3 ;
-    localparam[1:0] _e_6584 = 0;
-    logic _e_6583;
-    (* src = "src/core.spade:370,44" *)
-    logic[33:0] _e_3459;
-    (* src = "src/core.spade:370,44" *)
-    logic[31:0] _e_3458;
-    localparam[1:0] _e_6586 = 1;
-    logic _e_6585;
-    (* src = "src/core.spade:370,61" *)
-    logic[33:0] _e_3463;
-    (* src = "src/core.spade:370,61" *)
-    logic[31:0] _e_3462;
-    localparam[1:0] _e_6588 = 2;
-    logic _e_6587;
-    (* src = "src/core.spade:370,78" *)
-    logic[33:0] _e_3467;
-    (* src = "src/core.spade:370,78" *)
-    logic[31:0] _e_3466;
-    localparam[0:0] _e_6589 = 1;
-    (* src = "src/core.spade:370,95" *)
-    logic[33:0] _e_3471;
-    (* src = "src/core.spade:370,95" *)
-    logic[31:0] _e_3470;
-    (* src = "src/core.spade:370,21" *)
-    logic[31:0] \link_word ;
-    (* src = "src/core.spade:371,29" *)
-    logic[38:0] _e_3478;
-    (* src = "src/core.spade:371,34" *)
-    logic[6:0] __n8;
-    (* src = "src/core.spade:371,34" *)
-    logic[31:0] d_n1;
-    logic _e_6591;
-    localparam[0:0] _e_6593 = 1;
-    localparam[0:0] _e_6594 = 1;
-    logic _e_6595;
-    logic _e_6596;
-    logic _e_6598;
-    (* src = "src/core.spade:371,15" *)
-    logic[31:0] \bus ;
-    localparam[3:0] _e_3486 = 8;
-    localparam[1:0] _e_3488 = 0;
-    localparam[6:0] _e_3496 = 44;
-    (* src = "src/core.spade:372,87" *)
-    logic[7:0] _e_3495;
-    (* src = "src/core.spade:372,77" *)
-    logic _e_3493;
-    (* src = "src/core.spade:372,66" *)
-    logic _e_3491;
-    (* src = "src/core.spade:373,9" *)
-    logic _e_3497;
-    localparam[31:0] _e_3505 = 32'd0;
-    (* src = "src/core.spade:374,9" *)
-    logic _e_3503;
-    localparam[31:0] _e_3508 = 32'd0;
-    (* src = "src/core.spade:374,29" *)
-    logic _e_3506;
-    (* src = "src/core.spade:374,74" *)
-    logic[6:0] _e_3513;
+    logic _e_3411;
+    (* src = "src/core.spade:372,58" *)
+    logic[33:0] _e_3416;
     (* src = "src/core.spade:372,14" *)
-    logic[396:0] \s0 ;
-    localparam[3:0] _e_3518 = 8;
-    localparam[1:0] _e_3520 = 1;
-    localparam[6:0] _e_3528 = 45;
-    (* src = "src/core.spade:375,87" *)
-    logic[7:0] _e_3527;
-    (* src = "src/core.spade:375,77" *)
-    logic _e_3525;
-    (* src = "src/core.spade:375,66" *)
-    logic _e_3523;
-    (* src = "src/core.spade:376,9" *)
-    logic _e_3529;
-    localparam[31:0] _e_3537 = 32'd1;
-    (* src = "src/core.spade:377,9" *)
-    logic _e_3535;
-    localparam[31:0] _e_3540 = 32'd1;
-    (* src = "src/core.spade:377,29" *)
-    logic _e_3538;
-    (* src = "src/core.spade:377,74" *)
-    logic[6:0] _e_3545;
+    logic[1:0] \l0 ;
+    localparam[1:0] _e_3424 = 1;
+    localparam[1:0] _e_3429 = 1;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_3427;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_27032;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_27033;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_27031;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_3425;
+    (* src = "src/core.spade:373,58" *)
+    logic[33:0] _e_3430;
+    (* src = "src/core.spade:373,14" *)
+    logic[1:0] \l1 ;
+    localparam[1:0] _e_3438 = 2;
+    localparam[1:0] _e_3443 = 2;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_27040;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_27044;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_27045;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_27043;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_3439;
+    (* src = "src/core.spade:374,58" *)
+    logic[33:0] _e_3444;
+    (* src = "src/core.spade:374,14" *)
+    logic[1:0] \l2 ;
+    localparam[1:0] _e_3452 = 3;
+    localparam[1:0] _e_3457 = 3;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_3455;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_27056;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_27057;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_27055;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_27054;
+    (* src = "src/core.spade:375,58" *)
+    logic[33:0] _e_3458;
     (* src = "src/core.spade:375,14" *)
-    logic[396:0] \s1 ;
-    localparam[3:0] _e_3550 = 8;
-    localparam[1:0] _e_3552 = 2;
-    localparam[6:0] _e_3560 = 46;
+    logic[1:0] \l3 ;
+    localparam[1:0] _e_6674 = 0;
+    logic _e_6673;
+    (* src = "src/core.spade:376,44" *)
+    logic[33:0] _e_3469;
+    (* src = "src/core.spade:376,44" *)
+    logic[31:0] _e_3468;
+    localparam[1:0] _e_6676 = 1;
+    logic _e_6675;
+    (* src = "src/core.spade:376,61" *)
+    logic[33:0] _e_3473;
+    (* src = "src/core.spade:376,61" *)
+    logic[31:0] _e_3472;
+    localparam[1:0] _e_6678 = 2;
+    logic _e_6677;
+    (* src = "src/core.spade:376,78" *)
+    logic[33:0] _e_3477;
+    (* src = "src/core.spade:376,78" *)
+    logic[31:0] _e_3476;
+    localparam[0:0] _e_6679 = 1;
+    (* src = "src/core.spade:376,95" *)
+    logic[33:0] _e_3481;
+    (* src = "src/core.spade:376,95" *)
+    logic[31:0] _e_3480;
+    (* src = "src/core.spade:376,21" *)
+    logic[31:0] \link_word ;
+    (* src = "src/core.spade:377,29" *)
+    logic[38:0] _e_3488;
+    (* src = "src/core.spade:377,34" *)
+    logic[6:0] __n10;
+    (* src = "src/core.spade:377,34" *)
+    logic[31:0] d_n1;
+    logic _e_6681;
+    localparam[0:0] _e_6683 = 1;
+    localparam[0:0] _e_6684 = 1;
+    logic _e_6685;
+    logic _e_6686;
+    logic _e_6688;
+    (* src = "src/core.spade:377,15" *)
+    logic[31:0] \bus ;
+    localparam[3:0] _e_3496 = 8;
+    localparam[1:0] _e_3498 = 0;
+    localparam[6:0] _e_3506 = 44;
     (* src = "src/core.spade:378,87" *)
-    logic[7:0] _e_3559;
+    logic[7:0] _e_3505;
     (* src = "src/core.spade:378,77" *)
-    logic _e_3557;
+    logic _e_3503;
     (* src = "src/core.spade:378,66" *)
-    logic _e_3555;
+    logic _e_3501;
     (* src = "src/core.spade:379,9" *)
-    logic _e_3561;
-    localparam[31:0] _e_3569 = 32'd2;
+    logic _e_3507;
+    localparam[31:0] _e_3515 = 32'd0;
     (* src = "src/core.spade:380,9" *)
-    logic _e_3567;
-    localparam[31:0] _e_3572 = 32'd2;
+    logic _e_3513;
+    localparam[31:0] _e_3518 = 32'd0;
     (* src = "src/core.spade:380,29" *)
-    logic _e_3570;
-    (* src = "src/core.spade:380,74" *)
-    logic[6:0] _e_3577;
+    logic _e_3516;
+    (* src = "src/core.spade:380,80" *)
+    logic[6:0] _e_3524;
     (* src = "src/core.spade:378,14" *)
-    logic[396:0] \s2 ;
-    localparam[3:0] _e_3582 = 8;
-    localparam[1:0] _e_3584 = 3;
-    localparam[6:0] _e_3592 = 47;
+    logic[397:0] \s0 ;
+    localparam[3:0] _e_3529 = 8;
+    localparam[1:0] _e_3531 = 1;
+    localparam[6:0] _e_3539 = 45;
     (* src = "src/core.spade:381,87" *)
-    logic[7:0] _e_3591;
+    logic[7:0] _e_3538;
     (* src = "src/core.spade:381,77" *)
-    logic _e_3589;
+    logic _e_3536;
     (* src = "src/core.spade:381,66" *)
-    logic _e_3587;
+    logic _e_3534;
     (* src = "src/core.spade:382,9" *)
-    logic _e_3593;
-    localparam[31:0] _e_3601 = 32'd3;
+    logic _e_3540;
+    localparam[31:0] _e_3548 = 32'd1;
     (* src = "src/core.spade:383,9" *)
-    logic _e_3599;
-    localparam[31:0] _e_3604 = 32'd3;
+    logic _e_3546;
+    localparam[31:0] _e_3551 = 32'd1;
     (* src = "src/core.spade:383,29" *)
-    logic _e_3602;
-    (* src = "src/core.spade:383,74" *)
-    logic[6:0] _e_3609;
+    logic _e_3549;
+    (* src = "src/core.spade:383,80" *)
+    logic[6:0] _e_3557;
     (* src = "src/core.spade:381,14" *)
-    logic[396:0] \s3 ;
-    (* src = "src/core.spade:386,48" *)
-    logic[6:0] _e_3616;
-    (* src = "src/core.spade:386,43" *)
-    logic[7:0] _e_3615;
-    (* src = "src/core.spade:386,32" *)
-    logic _e_3613;
-    (* src = "src/core.spade:386,62" *)
-    logic[7:0] _e_3618;
-    localparam[7:0] _e_3621 = 0;
+    logic[397:0] \s1 ;
+    localparam[3:0] _e_3562 = 8;
+    localparam[1:0] _e_3564 = 2;
+    localparam[6:0] _e_3572 = 46;
+    (* src = "src/core.spade:384,87" *)
+    logic[7:0] _e_3571;
+    (* src = "src/core.spade:384,77" *)
+    logic _e_3569;
+    (* src = "src/core.spade:384,66" *)
+    logic _e_3567;
+    (* src = "src/core.spade:385,9" *)
+    logic _e_3573;
+    localparam[31:0] _e_3581 = 32'd2;
+    (* src = "src/core.spade:386,9" *)
+    logic _e_3579;
+    localparam[31:0] _e_3584 = 32'd2;
     (* src = "src/core.spade:386,29" *)
-    logic[7:0] \host_clr ;
-    (* src = "src/core.spade:387,48" *)
-    logic[6:0] _e_3627;
-    (* src = "src/core.spade:387,43" *)
-    logic[7:0] _e_3626;
-    (* src = "src/core.spade:387,32" *)
-    logic _e_3624;
-    (* src = "src/core.spade:387,68" *)
+    logic _e_3582;
+    (* src = "src/core.spade:386,80" *)
+    logic[6:0] _e_3590;
+    (* src = "src/core.spade:384,14" *)
+    logic[397:0] \s2 ;
+    localparam[3:0] _e_3595 = 8;
+    localparam[1:0] _e_3597 = 3;
+    localparam[6:0] _e_3605 = 47;
+    (* src = "src/core.spade:387,87" *)
+    logic[7:0] _e_3604;
+    (* src = "src/core.spade:387,77" *)
+    logic _e_3602;
+    (* src = "src/core.spade:387,66" *)
+    logic _e_3600;
+    (* src = "src/core.spade:388,9" *)
+    logic _e_3606;
+    localparam[31:0] _e_3614 = 32'd3;
+    (* src = "src/core.spade:389,9" *)
+    logic _e_3612;
+    localparam[31:0] _e_3617 = 32'd3;
+    (* src = "src/core.spade:389,29" *)
+    logic _e_3615;
+    (* src = "src/core.spade:389,80" *)
+    logic[6:0] _e_3623;
+    (* src = "src/core.spade:387,14" *)
+    logic[397:0] \s3 ;
+    (* src = "src/core.spade:392,48" *)
+    logic[6:0] _e_3630;
+    (* src = "src/core.spade:392,43" *)
     logic[7:0] _e_3629;
-    localparam[7:0] _e_3632 = 0;
-    (* src = "src/core.spade:387,29" *)
+    (* src = "src/core.spade:392,32" *)
+    logic _e_3627;
+    (* src = "src/core.spade:392,62" *)
+    logic[7:0] _e_3632;
+    localparam[7:0] _e_3635 = 0;
+    (* src = "src/core.spade:392,29" *)
+    logic[7:0] \host_clr ;
+    (* src = "src/core.spade:393,48" *)
+    logic[6:0] _e_3641;
+    (* src = "src/core.spade:393,43" *)
+    logic[7:0] _e_3640;
+    (* src = "src/core.spade:393,32" *)
+    logic _e_3638;
+    (* src = "src/core.spade:393,68" *)
+    logic[7:0] _e_3643;
+    localparam[7:0] _e_3646 = 0;
+    (* src = "src/core.spade:393,29" *)
     logic[7:0] \host_set ;
-    (* src = "src/core.spade:390,16" *)
-    logic[133:0] _e_3640;
-    (* src = "src/core.spade:390,16" *)
-    logic _e_3639;
-    localparam[31:0] _e_3642 = 32'd4;
-    (* src = "src/core.spade:390,9" *)
-    logic[31:0] _e_3638;
-    (* src = "src/core.spade:390,48" *)
-    logic[133:0] _e_3645;
-    (* src = "src/core.spade:390,48" *)
-    logic _e_3644;
-    localparam[31:0] _e_3647 = 32'd5;
-    (* src = "src/core.spade:390,41" *)
-    logic[31:0] _e_3643;
+    (* src = "src/core.spade:396,16" *)
+    logic[134:0] _e_3654;
+    (* src = "src/core.spade:396,16" *)
+    logic _e_3653;
+    localparam[31:0] _e_3656 = 32'd4;
+    (* src = "src/core.spade:396,9" *)
+    logic[31:0] _e_3652;
+    (* src = "src/core.spade:396,48" *)
+    logic[134:0] _e_3659;
+    (* src = "src/core.spade:396,48" *)
+    logic _e_3658;
+    localparam[31:0] _e_3661 = 32'd5;
+    (* src = "src/core.spade:396,41" *)
+    logic[31:0] _e_3657;
     logic[31:0] lhs_n1;
     logic[31:0] rhs_n1;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_26935;
-    logic[31:0] _e_3637;
-    (* src = "src/core.spade:391,18" *)
-    logic[133:0] _e_3650;
-    (* src = "src/core.spade:391,18" *)
-    logic _e_3649;
-    localparam[31:0] _e_3652 = 32'd6;
-    (* src = "src/core.spade:391,11" *)
-    logic[31:0] _e_3648;
+    logic[31:0] _e_27067;
+    logic[31:0] _e_3651;
+    (* src = "src/core.spade:397,18" *)
+    logic[134:0] _e_3664;
+    (* src = "src/core.spade:397,18" *)
+    logic _e_3663;
+    localparam[31:0] _e_3666 = 32'd6;
+    (* src = "src/core.spade:397,11" *)
+    logic[31:0] _e_3662;
     logic[31:0] lhs_n2;
     logic[31:0] rhs_n2;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_26943;
-    logic[31:0] _e_3636;
-    (* src = "src/core.spade:391,50" *)
-    logic[133:0] _e_3655;
-    (* src = "src/core.spade:391,50" *)
-    logic _e_3654;
-    localparam[31:0] _e_3657 = 32'd7;
-    (* src = "src/core.spade:391,43" *)
-    logic[31:0] _e_3653;
+    logic[31:0] _e_27075;
+    logic[31:0] _e_3650;
+    (* src = "src/core.spade:397,50" *)
+    logic[134:0] _e_3669;
+    (* src = "src/core.spade:397,50" *)
+    logic _e_3668;
+    localparam[31:0] _e_3671 = 32'd7;
+    (* src = "src/core.spade:397,43" *)
+    logic[31:0] _e_3667;
     logic[31:0] lhs_n3;
     logic[31:0] rhs_n3;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_26951;
-    logic[31:0] _e_26950;
-    (* src = "src/core.spade:389,30" *)
+    logic[31:0] _e_27083;
+    logic[31:0] _e_3649;
+    (* src = "src/core.spade:395,30" *)
     logic[7:0] \stuff_set ;
-    (* src = "src/core.spade:393,19" *)
-    logic[133:0] _e_3665;
-    (* src = "src/core.spade:393,19" *)
-    logic[7:0] _e_3664;
-    (* src = "src/core.spade:393,35" *)
-    logic[133:0] _e_3668;
-    (* src = "src/core.spade:393,35" *)
-    logic[7:0] _e_3667;
+    (* src = "src/core.spade:399,19" *)
+    logic[134:0] _e_3679;
+    (* src = "src/core.spade:399,19" *)
+    logic[7:0] _e_3678;
+    (* src = "src/core.spade:399,35" *)
+    logic[134:0] _e_3682;
+    (* src = "src/core.spade:399,35" *)
+    logic[7:0] _e_3681;
     logic[7:0] lhs_n4;
     logic[7:0] rhs_n4;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[7:0] _e_26959;
-    logic[7:0] _e_26958;
-    (* src = "src/core.spade:393,51" *)
-    logic[133:0] _e_3671;
-    (* src = "src/core.spade:393,51" *)
-    logic[7:0] _e_3670;
+    logic[7:0] _e_27091;
+    logic[7:0] _e_27090;
+    (* src = "src/core.spade:399,51" *)
+    logic[134:0] _e_3685;
+    (* src = "src/core.spade:399,51" *)
+    logic[7:0] _e_3684;
     logic[7:0] lhs_n5;
     logic[7:0] rhs_n5;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[7:0] _e_26967;
-    logic[7:0] _e_3662;
-    (* src = "src/core.spade:393,67" *)
-    logic[133:0] _e_3674;
-    (* src = "src/core.spade:393,67" *)
-    logic[7:0] _e_3673;
+    logic[7:0] _e_27099;
+    logic[7:0] _e_27098;
+    (* src = "src/core.spade:399,67" *)
+    logic[134:0] _e_3688;
+    (* src = "src/core.spade:399,67" *)
+    logic[7:0] _e_3687;
     logic[7:0] lhs_n6;
     logic[7:0] rhs_n6;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[7:0] _e_26975;
-    logic[7:0] _e_3661;
+    logic[7:0] _e_27107;
+    logic[7:0] _e_27106;
     logic[7:0] lhs_n7;
     logic[7:0] rhs_n7;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[7:0] _e_26983;
-    logic[7:0] _e_3660;
+    logic[7:0] _e_27115;
+    logic[7:0] _e_3674;
     logic[7:0] lhs_n8;
     logic[7:0] rhs_n8;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[7:0] _e_26991;
+    logic[7:0] _e_27123;
     logic[7:0] \irq_set ;
-    (* src = "src/core.spade:394,19" *)
-    logic[133:0] _e_3684;
-    (* src = "src/core.spade:394,19" *)
-    logic[7:0] _e_3683;
-    (* src = "src/core.spade:394,35" *)
-    logic[133:0] _e_3687;
-    (* src = "src/core.spade:394,35" *)
-    logic[7:0] _e_3686;
+    (* src = "src/core.spade:400,19" *)
+    logic[134:0] _e_3698;
+    (* src = "src/core.spade:400,19" *)
+    logic[7:0] _e_3697;
+    (* src = "src/core.spade:400,35" *)
+    logic[134:0] _e_3701;
+    (* src = "src/core.spade:400,35" *)
+    logic[7:0] _e_3700;
     logic[7:0] lhs_n9;
     logic[7:0] rhs_n9;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[7:0] _e_26999;
-    logic[7:0] _e_26998;
-    (* src = "src/core.spade:394,51" *)
-    logic[133:0] _e_3690;
-    (* src = "src/core.spade:394,51" *)
-    logic[7:0] _e_3689;
+    logic[7:0] _e_27131;
+    logic[7:0] _e_3696;
+    (* src = "src/core.spade:400,51" *)
+    logic[134:0] _e_3704;
+    (* src = "src/core.spade:400,51" *)
+    logic[7:0] _e_3703;
     logic[7:0] lhs_n10;
     logic[7:0] rhs_n10;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[7:0] _e_27007;
-    logic[7:0] _e_3681;
-    (* src = "src/core.spade:394,67" *)
-    logic[133:0] _e_3693;
-    (* src = "src/core.spade:394,67" *)
-    logic[7:0] _e_3692;
+    logic[7:0] _e_27139;
+    logic[7:0] _e_27138;
+    (* src = "src/core.spade:400,67" *)
+    logic[134:0] _e_3707;
+    (* src = "src/core.spade:400,67" *)
+    logic[7:0] _e_3706;
     logic[7:0] lhs_n11;
     logic[7:0] rhs_n11;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[7:0] _e_27015;
-    logic[7:0] _e_3680;
+    logic[7:0] _e_27147;
+    logic[7:0] _e_3694;
     logic[7:0] lhs_n12;
     logic[7:0] rhs_n12;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[7:0] _e_27023;
+    logic[7:0] _e_27155;
     logic[7:0] \irq_clr ;
-    localparam[7:0] _e_3700 = 0;
+    localparam[7:0] _e_3714 = 0;
     logic[7:0] \bits ;
     (* src = "<compiler dir>/core/ops.spade:285,34" *)
-    logic[7:0] _e_27030;
-    logic[7:0] _e_3704;
+    logic[7:0] _e_27162;
+    logic[7:0] _e_3718;
     logic[7:0] lhs_n13;
     logic[7:0] rhs_n13;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[7:0] _e_27037;
-    logic[7:0] _e_3702;
+    logic[7:0] _e_27169;
+    logic[7:0] _e_3716;
     logic[7:0] lhs_n14;
     logic[7:0] rhs_n14;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[7:0] _e_27045;
-    logic[7:0] _e_27044;
-    (* src = "src/core.spade:395,14" *)
+    logic[7:0] _e_27177;
+    logic[7:0] _e_3715;
+    (* src = "src/core.spade:401,14" *)
     reg[7:0] \irq ;
-    (* src = "src/core.spade:400,32" *)
-    logic[133:0] _e_3709;
-    (* src = "src/core.spade:400,32" *)
-    logic[15:0] _e_3708;
-    (* src = "src/core.spade:400,48" *)
-    logic[133:0] _e_3712;
-    (* src = "src/core.spade:400,48" *)
-    logic[15:0] _e_3711;
-    (* src = "src/core.spade:400,63" *)
-    logic[133:0] _e_3715;
-    (* src = "src/core.spade:400,63" *)
-    logic[15:0] _e_3714;
-    (* src = "src/core.spade:400,79" *)
-    logic[133:0] _e_3718;
-    (* src = "src/core.spade:400,79" *)
-    logic[15:0] _e_3717;
-    (* src = "src/core.spade:400,24" *)
-    logic[31:0] _e_3707;
-    (* src = "src/core.spade:400,9" *)
+    (* src = "src/core.spade:406,32" *)
+    logic[134:0] _e_3723;
+    (* src = "src/core.spade:406,32" *)
+    logic[15:0] _e_3722;
+    (* src = "src/core.spade:406,48" *)
+    logic[134:0] _e_3726;
+    (* src = "src/core.spade:406,48" *)
+    logic[15:0] _e_3725;
+    (* src = "src/core.spade:406,63" *)
+    logic[134:0] _e_3729;
+    (* src = "src/core.spade:406,63" *)
+    logic[15:0] _e_3728;
+    (* src = "src/core.spade:406,79" *)
+    logic[134:0] _e_3732;
+    (* src = "src/core.spade:406,79" *)
+    logic[15:0] _e_3731;
+    (* src = "src/core.spade:406,24" *)
+    logic[31:0] _e_3721;
+    (* src = "src/core.spade:406,9" *)
     logic[15:0] \o01m ;
-    (* src = "src/core.spade:400,9" *)
+    (* src = "src/core.spade:406,9" *)
     logic[15:0] \o01v ;
-    (* src = "src/core.spade:401,32" *)
-    logic[133:0] _e_3725;
-    (* src = "src/core.spade:401,32" *)
-    logic[15:0] _e_3724;
-    (* src = "src/core.spade:401,48" *)
-    logic[133:0] _e_3728;
-    (* src = "src/core.spade:401,48" *)
-    logic[15:0] _e_3727;
-    (* src = "src/core.spade:401,63" *)
-    logic[133:0] _e_3731;
-    (* src = "src/core.spade:401,63" *)
-    logic[15:0] _e_3730;
-    (* src = "src/core.spade:401,79" *)
-    logic[133:0] _e_3734;
-    (* src = "src/core.spade:401,79" *)
-    logic[15:0] _e_3733;
-    (* src = "src/core.spade:401,24" *)
-    logic[31:0] _e_3738;
-    (* src = "src/core.spade:401,9" *)
+    (* src = "src/core.spade:407,32" *)
+    logic[134:0] _e_3739;
+    (* src = "src/core.spade:407,32" *)
+    logic[15:0] _e_3738;
+    (* src = "src/core.spade:407,48" *)
+    logic[134:0] _e_3742;
+    (* src = "src/core.spade:407,48" *)
+    logic[15:0] _e_3741;
+    (* src = "src/core.spade:407,63" *)
+    logic[134:0] _e_3745;
+    (* src = "src/core.spade:407,63" *)
+    logic[15:0] _e_3744;
+    (* src = "src/core.spade:407,79" *)
+    logic[134:0] _e_3748;
+    (* src = "src/core.spade:407,79" *)
+    logic[15:0] _e_3747;
+    (* src = "src/core.spade:407,24" *)
+    logic[31:0] _e_3752;
+    (* src = "src/core.spade:407,9" *)
     logic[15:0] \o23m ;
-    (* src = "src/core.spade:401,9" *)
+    (* src = "src/core.spade:407,9" *)
     logic[15:0] \o23v ;
-    (* src = "src/core.spade:402,26" *)
-    logic[31:0] _e_3739;
-    (* src = "src/core.spade:402,9" *)
+    (* src = "src/core.spade:408,26" *)
+    logic[31:0] _e_3753;
+    (* src = "src/core.spade:408,9" *)
     logic[15:0] \out_m ;
-    (* src = "src/core.spade:402,9" *)
+    (* src = "src/core.spade:408,9" *)
     logic[15:0] \out_v ;
-    (* src = "src/core.spade:403,32" *)
-    logic[133:0] _e_3749;
-    (* src = "src/core.spade:403,32" *)
-    logic[15:0] _e_3748;
-    (* src = "src/core.spade:403,48" *)
-    logic[133:0] _e_3752;
-    (* src = "src/core.spade:403,48" *)
-    logic[15:0] _e_3751;
-    (* src = "src/core.spade:403,63" *)
-    logic[133:0] _e_3755;
-    (* src = "src/core.spade:403,63" *)
-    logic[15:0] _e_3754;
-    (* src = "src/core.spade:403,79" *)
-    logic[133:0] _e_3758;
-    (* src = "src/core.spade:403,79" *)
-    logic[15:0] _e_3757;
-    (* src = "src/core.spade:403,24" *)
-    logic[31:0] _e_3762;
-    (* src = "src/core.spade:403,9" *)
+    (* src = "src/core.spade:409,32" *)
+    logic[134:0] _e_3763;
+    (* src = "src/core.spade:409,32" *)
+    logic[15:0] _e_3762;
+    (* src = "src/core.spade:409,48" *)
+    logic[134:0] _e_3766;
+    (* src = "src/core.spade:409,48" *)
+    logic[15:0] _e_3765;
+    (* src = "src/core.spade:409,63" *)
+    logic[134:0] _e_3769;
+    (* src = "src/core.spade:409,63" *)
+    logic[15:0] _e_3768;
+    (* src = "src/core.spade:409,79" *)
+    logic[134:0] _e_3772;
+    (* src = "src/core.spade:409,79" *)
+    logic[15:0] _e_3771;
+    (* src = "src/core.spade:409,24" *)
+    logic[31:0] _e_3776;
+    (* src = "src/core.spade:409,9" *)
     logic[15:0] \d01m ;
-    (* src = "src/core.spade:403,9" *)
+    (* src = "src/core.spade:409,9" *)
     logic[15:0] \d01v ;
-    (* src = "src/core.spade:404,32" *)
-    logic[133:0] _e_3765;
-    (* src = "src/core.spade:404,32" *)
-    logic[15:0] _e_3764;
-    (* src = "src/core.spade:404,48" *)
-    logic[133:0] _e_3768;
-    (* src = "src/core.spade:404,48" *)
-    logic[15:0] _e_3767;
-    (* src = "src/core.spade:404,63" *)
-    logic[133:0] _e_3771;
-    (* src = "src/core.spade:404,63" *)
-    logic[15:0] _e_3770;
-    (* src = "src/core.spade:404,79" *)
-    logic[133:0] _e_3774;
-    (* src = "src/core.spade:404,79" *)
-    logic[15:0] _e_3773;
-    (* src = "src/core.spade:404,24" *)
-    logic[31:0] _e_3778;
-    (* src = "src/core.spade:404,9" *)
+    (* src = "src/core.spade:410,32" *)
+    logic[134:0] _e_3779;
+    (* src = "src/core.spade:410,32" *)
+    logic[15:0] _e_3778;
+    (* src = "src/core.spade:410,48" *)
+    logic[134:0] _e_3782;
+    (* src = "src/core.spade:410,48" *)
+    logic[15:0] _e_3781;
+    (* src = "src/core.spade:410,63" *)
+    logic[134:0] _e_3785;
+    (* src = "src/core.spade:410,63" *)
+    logic[15:0] _e_3784;
+    (* src = "src/core.spade:410,79" *)
+    logic[134:0] _e_3788;
+    (* src = "src/core.spade:410,79" *)
+    logic[15:0] _e_3787;
+    (* src = "src/core.spade:410,24" *)
+    logic[31:0] _e_3777;
+    (* src = "src/core.spade:410,9" *)
     logic[15:0] \d23m ;
-    (* src = "src/core.spade:404,9" *)
+    (* src = "src/core.spade:410,9" *)
     logic[15:0] \d23v ;
-    (* src = "src/core.spade:405,26" *)
-    logic[31:0] _e_3779;
-    (* src = "src/core.spade:405,9" *)
+    (* src = "src/core.spade:411,26" *)
+    logic[31:0] _e_3800;
+    (* src = "src/core.spade:411,9" *)
     logic[15:0] \dir_m ;
-    (* src = "src/core.spade:405,9" *)
+    (* src = "src/core.spade:411,9" *)
     logic[15:0] \dir_v ;
-    localparam[15:0] _e_3790 = 0;
-    (* src = "src/core.spade:406,51" *)
-    logic[15:0] _e_3791;
-    (* src = "src/core.spade:406,14" *)
+    localparam[15:0] _e_3804 = 0;
+    (* src = "src/core.spade:412,51" *)
+    logic[15:0] _e_3805;
+    (* src = "src/core.spade:412,14" *)
     reg[15:0] \pad_out ;
-    localparam[15:0] _e_3798 = 0;
-    (* src = "src/core.spade:407,51" *)
-    logic[15:0] _e_3799;
-    (* src = "src/core.spade:407,14" *)
+    localparam[15:0] _e_3812 = 0;
+    (* src = "src/core.spade:413,51" *)
+    logic[15:0] _e_3813;
+    (* src = "src/core.spade:413,14" *)
     reg[15:0] \pad_dir ;
-    (* src = "src/core.spade:410,13" *)
+    (* src = "src/core.spade:416,13" *)
     logic[6:0] a_n4;
-    localparam[6:0] _e_3812 = 44;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_3810;
-    (* src = "src/core.spade:411,39" *)
-    logic[33:0] _e_3814;
-    (* src = "src/core.spade:411,39" *)
-    logic _e_3813;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27054;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27055;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27053;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_3809;
-    localparam[6:0] _e_3819 = 45;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_27062;
-    (* src = "src/core.spade:411,69" *)
-    logic[33:0] _e_3821;
-    (* src = "src/core.spade:411,69" *)
-    logic _e_3820;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27066;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27067;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27065;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27064;
-    (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_27076;
-    (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_27077;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_27075;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_3808;
-    localparam[6:0] _e_3826 = 46;
+    localparam[6:0] _e_3826 = 44;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
     logic _e_3824;
-    (* src = "src/core.spade:412,26" *)
+    (* src = "src/core.spade:417,39" *)
     logic[33:0] _e_3828;
-    (* src = "src/core.spade:412,26" *)
+    (* src = "src/core.spade:417,39" *)
     logic _e_3827;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27088;
+    logic _e_27186;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27089;
+    logic _e_27187;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27087;
+    logic _e_27185;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_3823;
-    (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_27098;
-    (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_27099;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_27097;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_3807;
-    localparam[6:0] _e_3833 = 47;
+    localparam[6:0] _e_3833 = 45;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_3831;
-    (* src = "src/core.spade:412,56" *)
+    logic _e_27194;
+    (* src = "src/core.spade:417,69" *)
     logic[33:0] _e_3835;
-    (* src = "src/core.spade:412,56" *)
+    (* src = "src/core.spade:417,69" *)
     logic _e_3834;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27110;
+    logic _e_27198;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27111;
+    logic _e_27199;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27109;
+    logic _e_27197;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_3830;
+    logic _e_27196;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_27120;
+    logic _e_27208;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_27121;
+    logic _e_27209;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_27119;
+    logic _e_27207;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_3822;
+    localparam[6:0] _e_3840 = 46;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_3838;
+    (* src = "src/core.spade:418,26" *)
+    logic[33:0] _e_3842;
+    (* src = "src/core.spade:418,26" *)
+    logic _e_3841;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_27220;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_27221;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_27219;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_3837;
+    (* src = "<compiler dir>/core/ops.spade:341,28" *)
+    logic _e_27230;
+    (* src = "<compiler dir>/core/ops.spade:341,36" *)
+    logic _e_27231;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_27229;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_3821;
+    localparam[6:0] _e_3847 = 47;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_3845;
+    (* src = "src/core.spade:418,56" *)
+    logic[33:0] _e_3849;
+    (* src = "src/core.spade:418,56" *)
+    logic _e_3848;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_27242;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_27243;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_27241;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_3844;
+    (* src = "<compiler dir>/core/ops.spade:341,28" *)
+    logic _e_27252;
+    (* src = "<compiler dir>/core/ops.spade:341,36" *)
+    logic _e_27253;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_27251;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
     logic \rx_empty_at_a ;
-    localparam[0:0] _e_3841 = 0;
-    (* src = "src/core.spade:413,54" *)
-    logic _e_3843;
-    (* src = "src/core.spade:413,51" *)
-    logic _e_3842;
-    (* src = "src/core.spade:413,14" *)
+    localparam[0:0] _e_3855 = 0;
+    (* src = "src/core.spade:419,54" *)
+    logic _e_3857;
+    (* src = "src/core.spade:419,51" *)
+    logic _e_3856;
+    (* src = "src/core.spade:419,14" *)
     reg \read_empty ;
-    (* src = "src/core.spade:416,51" *)
-    logic[7:0] _e_3850;
-    (* src = "src/core.spade:417,9" *)
+    (* src = "src/core.spade:422,51" *)
+    logic[7:0] _e_3871;
+    (* src = "src/core.spade:423,9" *)
     logic[6:0] \r ;
-    logic _e_6600;
-    localparam[0:0] _e_6601 = 1;
-    logic _e_6602;
-    (* src = "src/core.spade:417,20" *)
-    logic[7:0] _e_3854;
-    logic _e_6604;
-    localparam[0:0] _e_3859 = 0;
-    localparam[6:0] _e_3860 = 0;
-    (* src = "src/core.spade:418,17" *)
-    logic[7:0] _e_3858;
-    (* src = "src/core.spade:416,45" *)
-    logic[7:0] _e_3849;
-    (* src = "src/core.spade:416,9" *)
+    logic _e_6690;
+    localparam[0:0] _e_6691 = 1;
+    logic _e_6692;
+    (* src = "src/core.spade:423,20" *)
+    logic[7:0] _e_3868;
+    logic _e_6694;
+    localparam[0:0] _e_3873 = 0;
+    localparam[6:0] _e_3874 = 0;
+    (* src = "src/core.spade:424,17" *)
+    logic[7:0] _e_3872;
+    (* src = "src/core.spade:422,45" *)
+    logic[7:0] _e_3877;
+    (* src = "src/core.spade:422,9" *)
     logic \under ;
-    (* src = "src/core.spade:416,9" *)
+    (* src = "src/core.spade:422,9" *)
     logic[6:0] \read_at ;
-    localparam[6:0] _e_3884 = 44;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_27128;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27132;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27133;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27131;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_3880;
-    localparam[31:0] _e_3885 = 32'd0;
-    (* src = "src/core.spade:421,9" *)
-    logic[31:0] _e_3879;
-    localparam[6:0] _e_3891 = 45;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_27140;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27144;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27145;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27143;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27142;
-    localparam[31:0] _e_3892 = 32'd1;
-    (* src = "src/core.spade:421,50" *)
-    logic[31:0] _e_3886;
+    (* src = "src/core.spade:427,16" *)
+    logic[134:0] _e_3899;
+    (* src = "src/core.spade:427,16" *)
+    logic _e_3898;
+    localparam[31:0] _e_3901 = 32'd4;
+    (* src = "src/core.spade:427,9" *)
+    logic[31:0] _e_3897;
+    (* src = "src/core.spade:427,43" *)
+    logic[134:0] _e_3904;
+    (* src = "src/core.spade:427,43" *)
+    logic _e_3903;
+    localparam[31:0] _e_3906 = 32'd5;
+    (* src = "src/core.spade:427,36" *)
+    logic[31:0] _e_3902;
     logic[31:0] lhs_n15;
     logic[31:0] rhs_n15;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27155;
-    logic[31:0] _e_3878;
-    localparam[6:0] _e_3898 = 46;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_3896;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27164;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27165;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27163;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27162;
-    localparam[31:0] _e_3899 = 32'd2;
-    (* src = "src/core.spade:422,11" *)
-    logic[31:0] _e_3893;
+    logic[31:0] _e_27263;
+    logic[31:0] _e_3896;
+    (* src = "src/core.spade:427,70" *)
+    logic[134:0] _e_3909;
+    (* src = "src/core.spade:427,70" *)
+    logic _e_3908;
+    localparam[31:0] _e_3911 = 32'd6;
+    (* src = "src/core.spade:427,63" *)
+    logic[31:0] _e_3907;
     logic[31:0] lhs_n16;
     logic[31:0] rhs_n16;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27175;
-    logic[31:0] _e_27174;
-    localparam[6:0] _e_3905 = 47;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_3903;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27184;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27185;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27183;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27182;
-    localparam[31:0] _e_3906 = 32'd3;
-    (* src = "src/core.spade:422,52" *)
-    logic[31:0] _e_3900;
+    logic[31:0] _e_27271;
+    logic[31:0] _e_3895;
+    (* src = "src/core.spade:427,97" *)
+    logic[134:0] _e_3914;
+    (* src = "src/core.spade:427,97" *)
+    logic _e_3913;
+    localparam[31:0] _e_3916 = 32'd7;
+    (* src = "src/core.spade:427,90" *)
+    logic[31:0] _e_3912;
     logic[31:0] lhs_n17;
     logic[31:0] rhs_n17;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27195;
-    logic[31:0] _e_27194;
-    (* src = "src/core.spade:423,18" *)
-    logic[133:0] _e_3909;
-    (* src = "src/core.spade:423,18" *)
-    logic _e_3908;
-    localparam[31:0] _e_3911 = 32'd8;
-    (* src = "src/core.spade:423,11" *)
-    logic[31:0] _e_3907;
-    logic[31:0] lhs_n18;
-    logic[31:0] rhs_n18;
-    (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27203;
-    logic[31:0] _e_27202;
-    (* src = "src/core.spade:423,49" *)
-    logic[133:0] _e_3914;
-    (* src = "src/core.spade:423,49" *)
-    logic _e_3913;
-    localparam[31:0] _e_3916 = 32'd9;
-    (* src = "src/core.spade:423,42" *)
-    logic[31:0] _e_3912;
-    logic[31:0] lhs_n19;
-    logic[31:0] rhs_n19;
-    (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27211;
-    logic[31:0] _e_27210;
-    (* src = "src/core.spade:423,80" *)
-    logic[133:0] _e_3919;
-    (* src = "src/core.spade:423,80" *)
-    logic _e_3918;
-    localparam[31:0] _e_3921 = 32'd10;
-    (* src = "src/core.spade:423,73" *)
-    logic[31:0] _e_3917;
-    logic[31:0] lhs_n20;
-    logic[31:0] rhs_n20;
-    (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27219;
-    logic[31:0] _e_3873;
-    (* src = "src/core.spade:423,112" *)
-    logic[133:0] _e_3924;
-    (* src = "src/core.spade:423,112" *)
-    logic _e_3923;
-    localparam[31:0] _e_3926 = 32'd11;
-    (* src = "src/core.spade:423,105" *)
-    logic[31:0] _e_3922;
-    logic[31:0] lhs_n21;
-    logic[31:0] rhs_n21;
-    (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27227;
-    logic[31:0] _e_3872;
-    localparam[6:0] _e_3932 = 40;
-    (* src = "src/core.spade:424,29" *)
-    logic[7:0] _e_3931;
-    (* src = "src/core.spade:424,18" *)
-    logic _e_3929;
-    (* src = "src/core.spade:424,43" *)
-    logic[33:0] _e_3934;
-    (* src = "src/core.spade:424,43" *)
-    logic _e_3933;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27234;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27235;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27233;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27232;
-    localparam[31:0] _e_3936 = 32'd16;
-    (* src = "src/core.spade:424,11" *)
-    logic[31:0] _e_3927;
-    logic[31:0] lhs_n22;
-    logic[31:0] rhs_n22;
-    (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27245;
-    logic[31:0] _e_27244;
-    localparam[6:0] _e_3942 = 41;
-    (* src = "src/core.spade:424,82" *)
-    logic[7:0] _e_3941;
-    (* src = "src/core.spade:424,71" *)
-    logic _e_3939;
-    (* src = "src/core.spade:424,96" *)
-    logic[33:0] _e_3944;
-    (* src = "src/core.spade:424,96" *)
-    logic _e_3943;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27252;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27253;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27251;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_3938;
-    localparam[31:0] _e_3946 = 32'd17;
-    (* src = "src/core.spade:424,64" *)
-    logic[31:0] _e_3937;
-    logic[31:0] lhs_n23;
-    logic[31:0] rhs_n23;
-    (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27263;
-    logic[31:0] _e_3870;
-    localparam[6:0] _e_3952 = 42;
-    (* src = "src/core.spade:425,29" *)
-    logic[7:0] _e_3951;
-    (* src = "src/core.spade:425,18" *)
-    logic _e_3949;
-    (* src = "src/core.spade:425,43" *)
-    logic[33:0] _e_3954;
-    (* src = "src/core.spade:425,43" *)
-    logic _e_3953;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27270;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27271;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27269;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27268;
-    localparam[31:0] _e_3956 = 32'd18;
-    (* src = "src/core.spade:425,11" *)
-    logic[31:0] _e_3947;
-    logic[31:0] lhs_n24;
-    logic[31:0] rhs_n24;
-    (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27281;
-    logic[31:0] _e_27280;
-    localparam[6:0] _e_3962 = 43;
-    (* src = "src/core.spade:425,82" *)
-    logic[7:0] _e_3961;
-    (* src = "src/core.spade:425,71" *)
-    logic _e_3959;
-    (* src = "src/core.spade:425,96" *)
-    logic[33:0] _e_3964;
-    (* src = "src/core.spade:425,96" *)
-    logic _e_3963;
+    logic[31:0] _e_27279;
+    logic[31:0] _e_3894;
+    localparam[6:0] _e_3922 = 44;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_3920;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
     logic _e_27288;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
@@ -6998,670 +6859,881 @@ module \ferisc::core::ferisc_core  (
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_27287;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27286;
-    localparam[31:0] _e_3966 = 32'd19;
-    (* src = "src/core.spade:425,64" *)
-    logic[31:0] _e_3957;
+    logic _e_3918;
+    localparam[31:0] _e_3923 = 32'd0;
+    (* src = "src/core.spade:428,11" *)
+    logic[31:0] _e_3917;
+    logic[31:0] lhs_n18;
+    logic[31:0] rhs_n18;
+    (* src = "<compiler dir>/core/ops.spade:373,34" *)
+    logic[31:0] _e_27299;
+    logic[31:0] _e_3893;
+    localparam[6:0] _e_3929 = 45;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_27304;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_27308;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_27309;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_27307;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_3925;
+    localparam[31:0] _e_3930 = 32'd1;
+    (* src = "src/core.spade:428,52" *)
+    logic[31:0] _e_3924;
+    logic[31:0] lhs_n19;
+    logic[31:0] rhs_n19;
+    (* src = "<compiler dir>/core/ops.spade:373,34" *)
+    logic[31:0] _e_27319;
+    logic[31:0] _e_3892;
+    localparam[6:0] _e_3936 = 46;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_27324;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_27328;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_27329;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_27327;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_3932;
+    localparam[31:0] _e_3937 = 32'd2;
+    (* src = "src/core.spade:429,11" *)
+    logic[31:0] _e_3931;
+    logic[31:0] lhs_n20;
+    logic[31:0] rhs_n20;
+    (* src = "<compiler dir>/core/ops.spade:373,34" *)
+    logic[31:0] _e_27339;
+    logic[31:0] _e_27338;
+    localparam[6:0] _e_3943 = 47;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_3941;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_27348;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_27349;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_27347;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_3939;
+    localparam[31:0] _e_3944 = 32'd3;
+    (* src = "src/core.spade:429,52" *)
+    logic[31:0] _e_3938;
+    logic[31:0] lhs_n21;
+    logic[31:0] rhs_n21;
+    (* src = "<compiler dir>/core/ops.spade:373,34" *)
+    logic[31:0] _e_27359;
+    logic[31:0] _e_27358;
+    (* src = "src/core.spade:430,18" *)
+    logic[134:0] _e_3947;
+    (* src = "src/core.spade:430,18" *)
+    logic _e_3946;
+    localparam[31:0] _e_3949 = 32'd8;
+    (* src = "src/core.spade:430,11" *)
+    logic[31:0] _e_3945;
+    logic[31:0] lhs_n22;
+    logic[31:0] rhs_n22;
+    (* src = "<compiler dir>/core/ops.spade:373,34" *)
+    logic[31:0] _e_27367;
+    logic[31:0] _e_3889;
+    (* src = "src/core.spade:430,49" *)
+    logic[134:0] _e_3952;
+    (* src = "src/core.spade:430,49" *)
+    logic _e_3951;
+    localparam[31:0] _e_3954 = 32'd9;
+    (* src = "src/core.spade:430,42" *)
+    logic[31:0] _e_3950;
+    logic[31:0] lhs_n23;
+    logic[31:0] rhs_n23;
+    (* src = "<compiler dir>/core/ops.spade:373,34" *)
+    logic[31:0] _e_27375;
+    logic[31:0] _e_27374;
+    (* src = "src/core.spade:430,80" *)
+    logic[134:0] _e_3957;
+    (* src = "src/core.spade:430,80" *)
+    logic _e_3956;
+    localparam[31:0] _e_3959 = 32'd10;
+    (* src = "src/core.spade:430,73" *)
+    logic[31:0] _e_3955;
+    logic[31:0] lhs_n24;
+    logic[31:0] rhs_n24;
+    (* src = "<compiler dir>/core/ops.spade:373,34" *)
+    logic[31:0] _e_27383;
+    logic[31:0] _e_27382;
+    (* src = "src/core.spade:430,112" *)
+    logic[134:0] _e_3962;
+    (* src = "src/core.spade:430,112" *)
+    logic _e_3961;
+    localparam[31:0] _e_3964 = 32'd11;
+    (* src = "src/core.spade:430,105" *)
+    logic[31:0] _e_3960;
     logic[31:0] lhs_n25;
     logic[31:0] rhs_n25;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27299;
-    logic[31:0] _e_3868;
-    (* src = "src/core.spade:426,18" *)
-    logic[133:0] _e_3969;
-    (* src = "src/core.spade:426,18" *)
-    logic _e_3968;
-    localparam[31:0] _e_3971 = 32'd24;
-    (* src = "src/core.spade:426,11" *)
-    logic[31:0] _e_3967;
+    logic[31:0] _e_27391;
+    logic[31:0] _e_27390;
+    localparam[6:0] _e_3970 = 40;
+    (* src = "src/core.spade:431,29" *)
+    logic[7:0] _e_3969;
+    (* src = "src/core.spade:431,18" *)
+    logic _e_3967;
+    (* src = "src/core.spade:431,43" *)
+    logic[33:0] _e_3972;
+    (* src = "src/core.spade:431,43" *)
+    logic _e_3971;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_27398;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_27399;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_27397;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_3966;
+    localparam[31:0] _e_3974 = 32'd16;
+    (* src = "src/core.spade:431,11" *)
+    logic[31:0] _e_3965;
     logic[31:0] lhs_n26;
     logic[31:0] rhs_n26;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27307;
-    logic[31:0] _e_3867;
-    (* src = "src/core.spade:426,50" *)
-    logic[133:0] _e_3974;
-    (* src = "src/core.spade:426,50" *)
-    logic _e_3973;
-    localparam[31:0] _e_3976 = 32'd25;
-    (* src = "src/core.spade:426,43" *)
-    logic[31:0] _e_3972;
+    logic[31:0] _e_27409;
+    logic[31:0] _e_3885;
+    localparam[6:0] _e_3980 = 41;
+    (* src = "src/core.spade:431,82" *)
+    logic[7:0] _e_3979;
+    (* src = "src/core.spade:431,71" *)
+    logic _e_3977;
+    (* src = "src/core.spade:431,96" *)
+    logic[33:0] _e_3982;
+    (* src = "src/core.spade:431,96" *)
+    logic _e_3981;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_27416;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_27417;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_27415;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_3976;
+    localparam[31:0] _e_3984 = 32'd17;
+    (* src = "src/core.spade:431,64" *)
+    logic[31:0] _e_3975;
     logic[31:0] lhs_n27;
     logic[31:0] rhs_n27;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27315;
-    logic[31:0] _e_27314;
-    (* src = "src/core.spade:426,82" *)
-    logic[133:0] _e_3979;
-    (* src = "src/core.spade:426,82" *)
-    logic _e_3978;
-    localparam[31:0] _e_3981 = 32'd26;
-    (* src = "src/core.spade:426,75" *)
-    logic[31:0] _e_3977;
+    logic[31:0] _e_27427;
+    logic[31:0] _e_3884;
+    localparam[6:0] _e_3990 = 42;
+    (* src = "src/core.spade:432,29" *)
+    logic[7:0] _e_3989;
+    (* src = "src/core.spade:432,18" *)
+    logic _e_3987;
+    (* src = "src/core.spade:432,43" *)
+    logic[33:0] _e_3992;
+    (* src = "src/core.spade:432,43" *)
+    logic _e_3991;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_27434;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_27435;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_27433;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_27432;
+    localparam[31:0] _e_3994 = 32'd18;
+    (* src = "src/core.spade:432,11" *)
+    logic[31:0] _e_3985;
     logic[31:0] lhs_n28;
     logic[31:0] rhs_n28;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27323;
-    logic[31:0] _e_27322;
-    (* src = "src/core.spade:426,114" *)
-    logic[133:0] _e_3984;
-    (* src = "src/core.spade:426,114" *)
-    logic _e_3983;
-    localparam[31:0] _e_3986 = 32'd27;
-    (* src = "src/core.spade:426,107" *)
-    logic[31:0] _e_3982;
+    logic[31:0] _e_27445;
+    logic[31:0] _e_3883;
+    localparam[6:0] _e_4000 = 43;
+    (* src = "src/core.spade:432,82" *)
+    logic[7:0] _e_3999;
+    (* src = "src/core.spade:432,71" *)
+    logic _e_3997;
+    (* src = "src/core.spade:432,96" *)
+    logic[33:0] _e_4002;
+    (* src = "src/core.spade:432,96" *)
+    logic _e_4001;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_27452;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_27453;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_27451;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_3996;
+    localparam[31:0] _e_4004 = 32'd19;
+    (* src = "src/core.spade:432,64" *)
+    logic[31:0] _e_3995;
     logic[31:0] lhs_n29;
     logic[31:0] rhs_n29;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27331;
-    logic[31:0] \fdebug_set ;
-    (* src = "src/core.spade:427,41" *)
-    logic[6:0] _e_3992;
-    (* src = "src/core.spade:427,36" *)
-    logic[7:0] _e_3991;
-    (* src = "src/core.spade:427,25" *)
-    logic _e_3989;
-    localparam[31:0] _e_3996 = 32'd0;
-    (* src = "src/core.spade:427,22" *)
-    logic[31:0] \fdebug_clr ;
-    localparam[31:0] _e_4001 = 32'd0;
-    logic[31:0] bits_n1;
-    (* src = "<compiler dir>/core/ops.spade:285,34" *)
-    logic[31:0] _e_27338;
-    logic[31:0] _e_27337;
+    logic[31:0] _e_27463;
+    logic[31:0] _e_3882;
+    (* src = "src/core.spade:433,18" *)
+    logic[134:0] _e_4007;
+    (* src = "src/core.spade:433,18" *)
+    logic _e_4006;
+    localparam[31:0] _e_4009 = 32'd24;
+    (* src = "src/core.spade:433,11" *)
+    logic[31:0] _e_4005;
     logic[31:0] lhs_n30;
     logic[31:0] rhs_n30;
-    (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_27345;
-    logic[31:0] _e_4003;
+    (* src = "<compiler dir>/core/ops.spade:373,34" *)
+    logic[31:0] _e_27471;
+    logic[31:0] _e_3881;
+    (* src = "src/core.spade:433,50" *)
+    logic[134:0] _e_4012;
+    (* src = "src/core.spade:433,50" *)
+    logic _e_4011;
+    localparam[31:0] _e_4014 = 32'd25;
+    (* src = "src/core.spade:433,43" *)
+    logic[31:0] _e_4010;
     logic[31:0] lhs_n31;
     logic[31:0] rhs_n31;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27353;
-    logic[31:0] _e_4002;
-    (* src = "src/core.spade:428,14" *)
-    reg[31:0] \fdebug ;
-    (* src = "src/core.spade:430,16" *)
-    logic[33:0] _e_4025;
-    (* src = "src/core.spade:430,16" *)
-    logic _e_4024;
-    localparam[31:0] _e_4027 = 32'd0;
-    (* src = "src/core.spade:430,9" *)
-    logic[31:0] _e_4023;
-    (* src = "src/core.spade:430,43" *)
-    logic[33:0] _e_4030;
-    (* src = "src/core.spade:430,43" *)
-    logic _e_4029;
-    localparam[31:0] _e_4032 = 32'd1;
-    (* src = "src/core.spade:430,36" *)
-    logic[31:0] _e_4028;
+    logic[31:0] _e_27479;
+    logic[31:0] _e_27478;
+    (* src = "src/core.spade:433,82" *)
+    logic[134:0] _e_4017;
+    (* src = "src/core.spade:433,82" *)
+    logic _e_4016;
+    localparam[31:0] _e_4019 = 32'd26;
+    (* src = "src/core.spade:433,75" *)
+    logic[31:0] _e_4015;
     logic[31:0] lhs_n32;
     logic[31:0] rhs_n32;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27361;
-    logic[31:0] _e_4022;
-    (* src = "src/core.spade:430,70" *)
-    logic[33:0] _e_4035;
-    (* src = "src/core.spade:430,70" *)
-    logic _e_4034;
-    localparam[31:0] _e_4037 = 32'd2;
-    (* src = "src/core.spade:430,63" *)
-    logic[31:0] _e_4033;
+    logic[31:0] _e_27487;
+    logic[31:0] _e_3879;
+    (* src = "src/core.spade:433,114" *)
+    logic[134:0] _e_4022;
+    (* src = "src/core.spade:433,114" *)
+    logic _e_4021;
+    localparam[31:0] _e_4024 = 32'd27;
+    (* src = "src/core.spade:433,107" *)
+    logic[31:0] _e_4020;
     logic[31:0] lhs_n33;
     logic[31:0] rhs_n33;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27369;
-    logic[31:0] _e_4021;
-    (* src = "src/core.spade:430,97" *)
-    logic[33:0] _e_4040;
-    (* src = "src/core.spade:430,97" *)
-    logic _e_4039;
-    localparam[31:0] _e_4042 = 32'd3;
-    (* src = "src/core.spade:430,90" *)
-    logic[31:0] _e_4038;
+    logic[31:0] _e_27495;
+    logic[31:0] \fdebug_set ;
+    (* src = "src/core.spade:434,41" *)
+    logic[6:0] _e_4030;
+    (* src = "src/core.spade:434,36" *)
+    logic[7:0] _e_4029;
+    (* src = "src/core.spade:434,25" *)
+    logic _e_4027;
+    localparam[31:0] _e_4034 = 32'd0;
+    (* src = "src/core.spade:434,22" *)
+    logic[31:0] \fdebug_clr ;
+    localparam[31:0] _e_4039 = 32'd0;
+    logic[31:0] bits_n1;
+    (* src = "<compiler dir>/core/ops.spade:285,34" *)
+    logic[31:0] _e_27502;
+    logic[31:0] _e_27501;
     logic[31:0] lhs_n34;
     logic[31:0] rhs_n34;
-    (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27377;
-    logic[31:0] _e_4020;
-    (* src = "src/core.spade:431,18" *)
-    logic[33:0] _e_4045;
-    (* src = "src/core.spade:431,18" *)
-    logic _e_4044;
-    localparam[31:0] _e_4047 = 32'd8;
-    (* src = "src/core.spade:431,11" *)
-    logic[31:0] _e_4043;
+    (* src = "<compiler dir>/core/ops.spade:329,34" *)
+    logic[31:0] _e_27509;
+    logic[31:0] _e_27508;
     logic[31:0] lhs_n35;
     logic[31:0] rhs_n35;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27385;
-    logic[31:0] _e_27384;
-    (* src = "src/core.spade:431,46" *)
-    logic[33:0] _e_4050;
-    (* src = "src/core.spade:431,46" *)
-    logic _e_4049;
-    localparam[31:0] _e_4052 = 32'd9;
-    (* src = "src/core.spade:431,39" *)
-    logic[31:0] _e_4048;
+    logic[31:0] _e_27517;
+    logic[31:0] _e_27516;
+    (* src = "src/core.spade:435,14" *)
+    reg[31:0] \fdebug ;
+    (* src = "src/core.spade:437,16" *)
+    logic[33:0] _e_4063;
+    (* src = "src/core.spade:437,16" *)
+    logic _e_4062;
+    localparam[31:0] _e_4065 = 32'd0;
+    (* src = "src/core.spade:437,9" *)
+    logic[31:0] _e_4061;
+    (* src = "src/core.spade:437,43" *)
+    logic[33:0] _e_4068;
+    (* src = "src/core.spade:437,43" *)
+    logic _e_4067;
+    localparam[31:0] _e_4070 = 32'd1;
+    (* src = "src/core.spade:437,36" *)
+    logic[31:0] _e_4066;
     logic[31:0] lhs_n36;
     logic[31:0] rhs_n36;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27393;
-    logic[31:0] _e_4018;
-    (* src = "src/core.spade:431,74" *)
-    logic[33:0] _e_4055;
-    (* src = "src/core.spade:431,74" *)
-    logic _e_4054;
-    localparam[31:0] _e_4057 = 32'd10;
-    (* src = "src/core.spade:431,67" *)
-    logic[31:0] _e_4053;
+    logic[31:0] _e_27525;
+    logic[31:0] _e_4060;
+    (* src = "src/core.spade:437,70" *)
+    logic[33:0] _e_4073;
+    (* src = "src/core.spade:437,70" *)
+    logic _e_4072;
+    localparam[31:0] _e_4075 = 32'd2;
+    (* src = "src/core.spade:437,63" *)
+    logic[31:0] _e_4071;
     logic[31:0] lhs_n37;
     logic[31:0] rhs_n37;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27401;
-    logic[31:0] _e_27400;
-    (* src = "src/core.spade:431,103" *)
-    logic[33:0] _e_4060;
-    (* src = "src/core.spade:431,103" *)
-    logic _e_4059;
-    localparam[31:0] _e_4062 = 32'd11;
-    (* src = "src/core.spade:431,96" *)
-    logic[31:0] _e_4058;
+    logic[31:0] _e_27533;
+    logic[31:0] _e_4059;
+    (* src = "src/core.spade:437,97" *)
+    logic[33:0] _e_4078;
+    (* src = "src/core.spade:437,97" *)
+    logic _e_4077;
+    localparam[31:0] _e_4080 = 32'd3;
+    (* src = "src/core.spade:437,90" *)
+    logic[31:0] _e_4076;
     logic[31:0] lhs_n38;
     logic[31:0] rhs_n38;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27409;
-    logic[31:0] _e_27408;
-    (* src = "src/core.spade:432,18" *)
-    logic[33:0] _e_4065;
-    (* src = "src/core.spade:432,18" *)
-    logic _e_4064;
-    localparam[31:0] _e_4067 = 32'd16;
-    (* src = "src/core.spade:432,11" *)
-    logic[31:0] _e_4063;
+    logic[31:0] _e_27541;
+    logic[31:0] _e_4058;
+    (* src = "src/core.spade:438,18" *)
+    logic[33:0] _e_4083;
+    (* src = "src/core.spade:438,18" *)
+    logic _e_4082;
+    localparam[31:0] _e_4085 = 32'd8;
+    (* src = "src/core.spade:438,11" *)
+    logic[31:0] _e_4081;
     logic[31:0] lhs_n39;
     logic[31:0] rhs_n39;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27417;
-    logic[31:0] _e_27416;
-    (* src = "src/core.spade:432,46" *)
-    logic[33:0] _e_4070;
-    (* src = "src/core.spade:432,46" *)
-    logic _e_4069;
-    localparam[31:0] _e_4072 = 32'd17;
-    (* src = "src/core.spade:432,39" *)
-    logic[31:0] _e_4068;
+    logic[31:0] _e_27549;
+    logic[31:0] _e_4057;
+    (* src = "src/core.spade:438,46" *)
+    logic[33:0] _e_4088;
+    (* src = "src/core.spade:438,46" *)
+    logic _e_4087;
+    localparam[31:0] _e_4090 = 32'd9;
+    (* src = "src/core.spade:438,39" *)
+    logic[31:0] _e_4086;
     logic[31:0] lhs_n40;
     logic[31:0] rhs_n40;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27425;
-    logic[31:0] _e_4014;
-    (* src = "src/core.spade:432,74" *)
-    logic[33:0] _e_4075;
-    (* src = "src/core.spade:432,74" *)
-    logic _e_4074;
-    localparam[31:0] _e_4077 = 32'd18;
-    (* src = "src/core.spade:432,67" *)
-    logic[31:0] _e_4073;
+    logic[31:0] _e_27557;
+    logic[31:0] _e_4056;
+    (* src = "src/core.spade:438,74" *)
+    logic[33:0] _e_4093;
+    (* src = "src/core.spade:438,74" *)
+    logic _e_4092;
+    localparam[31:0] _e_4095 = 32'd10;
+    (* src = "src/core.spade:438,67" *)
+    logic[31:0] _e_4091;
     logic[31:0] lhs_n41;
     logic[31:0] rhs_n41;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27433;
-    logic[31:0] _e_4013;
-    (* src = "src/core.spade:432,102" *)
-    logic[33:0] _e_4080;
-    (* src = "src/core.spade:432,102" *)
-    logic _e_4079;
-    localparam[31:0] _e_4082 = 32'd19;
-    (* src = "src/core.spade:432,95" *)
-    logic[31:0] _e_4078;
+    logic[31:0] _e_27565;
+    logic[31:0] _e_4055;
+    (* src = "src/core.spade:438,103" *)
+    logic[33:0] _e_4098;
+    (* src = "src/core.spade:438,103" *)
+    logic _e_4097;
+    localparam[31:0] _e_4100 = 32'd11;
+    (* src = "src/core.spade:438,96" *)
+    logic[31:0] _e_4096;
     logic[31:0] lhs_n42;
     logic[31:0] rhs_n42;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27441;
-    logic[31:0] _e_4012;
-    (* src = "src/core.spade:433,18" *)
-    logic[33:0] _e_4085;
-    (* src = "src/core.spade:433,18" *)
-    logic _e_4084;
-    localparam[31:0] _e_4087 = 32'd24;
-    (* src = "src/core.spade:433,11" *)
-    logic[31:0] _e_4083;
+    logic[31:0] _e_27573;
+    logic[31:0] _e_27572;
+    (* src = "src/core.spade:439,18" *)
+    logic[33:0] _e_4103;
+    (* src = "src/core.spade:439,18" *)
+    logic _e_4102;
+    localparam[31:0] _e_4105 = 32'd16;
+    (* src = "src/core.spade:439,11" *)
+    logic[31:0] _e_4101;
     logic[31:0] lhs_n43;
     logic[31:0] rhs_n43;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27449;
-    logic[31:0] _e_4011;
-    (* src = "src/core.spade:433,47" *)
-    logic[33:0] _e_4090;
-    (* src = "src/core.spade:433,47" *)
-    logic _e_4089;
-    localparam[31:0] _e_4092 = 32'd25;
-    (* src = "src/core.spade:433,40" *)
-    logic[31:0] _e_4088;
+    logic[31:0] _e_27581;
+    logic[31:0] _e_4053;
+    (* src = "src/core.spade:439,46" *)
+    logic[33:0] _e_4108;
+    (* src = "src/core.spade:439,46" *)
+    logic _e_4107;
+    localparam[31:0] _e_4110 = 32'd17;
+    (* src = "src/core.spade:439,39" *)
+    logic[31:0] _e_4106;
     logic[31:0] lhs_n44;
     logic[31:0] rhs_n44;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27457;
-    logic[31:0] _e_27456;
-    (* src = "src/core.spade:433,76" *)
-    logic[33:0] _e_4095;
-    (* src = "src/core.spade:433,76" *)
-    logic _e_4094;
-    localparam[31:0] _e_4097 = 32'd26;
-    (* src = "src/core.spade:433,69" *)
-    logic[31:0] _e_4093;
+    logic[31:0] _e_27589;
+    logic[31:0] _e_27588;
+    (* src = "src/core.spade:439,74" *)
+    logic[33:0] _e_4113;
+    (* src = "src/core.spade:439,74" *)
+    logic _e_4112;
+    localparam[31:0] _e_4115 = 32'd18;
+    (* src = "src/core.spade:439,67" *)
+    logic[31:0] _e_4111;
     logic[31:0] lhs_n45;
     logic[31:0] rhs_n45;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27465;
-    logic[31:0] _e_4009;
-    (* src = "src/core.spade:433,105" *)
-    logic[33:0] _e_4100;
-    (* src = "src/core.spade:433,105" *)
-    logic _e_4099;
-    localparam[31:0] _e_4102 = 32'd27;
-    (* src = "src/core.spade:433,98" *)
-    logic[31:0] _e_4098;
+    logic[31:0] _e_27597;
+    logic[31:0] _e_27596;
+    (* src = "src/core.spade:439,102" *)
+    logic[33:0] _e_4118;
+    (* src = "src/core.spade:439,102" *)
+    logic _e_4117;
+    localparam[31:0] _e_4120 = 32'd19;
+    (* src = "src/core.spade:439,95" *)
+    logic[31:0] _e_4116;
     logic[31:0] lhs_n46;
     logic[31:0] rhs_n46;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27473;
-    logic[31:0] \fstat ;
-    localparam[6:0] _e_4107 = 32;
-    (* src = "<compiler dir>/core/ops.spade:454,9" *)
-    logic _e_27478;
-    logic[31:0] _e_4109;
-    (* src = "src/core.spade:436,20" *)
-    logic[6:0] _e_4114;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_27480;
-    logic[31:0] _e_4116;
-    (* src = "src/core.spade:438,20" *)
-    logic[6:0] _e_4121;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_4119;
-    (* src = "src/core.spade:440,20" *)
-    logic[6:0] _e_4127;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_4125;
-    logic[31:0] _e_4129;
-    (* src = "src/core.spade:442,20" *)
-    logic[6:0] _e_4134;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_4132;
-    (* src = "src/core.spade:443,14" *)
-    logic[31:0] _e_4137;
-    logic[31:0] _e_4136;
-    (* src = "src/core.spade:444,20" *)
-    logic[6:0] _e_4143;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_4141;
-    logic[31:0] _e_4145;
-    (* src = "src/core.spade:446,20" *)
-    logic[6:0] _e_4150;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_27490;
-    (* src = "src/core.spade:447,9" *)
-    logic[31:0] _e_4152;
-    (* src = "src/core.spade:448,20" *)
-    logic[6:0] _e_4156;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_4154;
-    (* src = "src/core.spade:450,20" *)
-    logic[6:0] _e_4162;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_4160;
-    logic[31:0] _e_4164;
-    (* src = "src/core.spade:452,20" *)
-    logic[6:0] _e_4169;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_4167;
-    (* src = "src/core.spade:456,9" *)
-    logic[31:0] _e_4176;
-    (* src = "src/core.spade:456,17" *)
-    logic[31:0] _e_4178;
+    logic[31:0] _e_27605;
+    logic[31:0] _e_27604;
+    (* src = "src/core.spade:440,18" *)
+    logic[33:0] _e_4123;
+    (* src = "src/core.spade:440,18" *)
+    logic _e_4122;
+    localparam[31:0] _e_4125 = 32'd24;
+    (* src = "src/core.spade:440,11" *)
+    logic[31:0] _e_4121;
     logic[31:0] lhs_n47;
     logic[31:0] rhs_n47;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27501;
-    logic[31:0] _e_4175;
-    (* src = "src/core.spade:456,25" *)
-    logic[31:0] _e_4180;
+    logic[31:0] _e_27613;
+    logic[31:0] _e_4049;
+    (* src = "src/core.spade:440,47" *)
+    logic[33:0] _e_4128;
+    (* src = "src/core.spade:440,47" *)
+    logic _e_4127;
+    localparam[31:0] _e_4130 = 32'd25;
+    (* src = "src/core.spade:440,40" *)
+    logic[31:0] _e_4126;
     logic[31:0] lhs_n48;
     logic[31:0] rhs_n48;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27509;
-    logic[31:0] _e_4174;
-    (* src = "src/core.spade:456,33" *)
-    logic[31:0] _e_4182;
+    logic[31:0] _e_27621;
+    logic[31:0] _e_4048;
+    (* src = "src/core.spade:440,76" *)
+    logic[33:0] _e_4133;
+    (* src = "src/core.spade:440,76" *)
+    logic _e_4132;
+    localparam[31:0] _e_4135 = 32'd26;
+    (* src = "src/core.spade:440,69" *)
+    logic[31:0] _e_4131;
     logic[31:0] lhs_n49;
     logic[31:0] rhs_n49;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_27517;
-    logic[31:0] _e_4173;
-    (* src = "src/core.spade:452,12" *)
-    logic[31:0] _e_4166;
-    (* src = "src/core.spade:450,12" *)
-    logic[31:0] _e_4159;
-    (* src = "src/core.spade:448,12" *)
-    logic[31:0] _e_4153;
-    (* src = "src/core.spade:446,12" *)
+    logic[31:0] _e_27629;
+    logic[31:0] _e_4047;
+    (* src = "src/core.spade:440,105" *)
+    logic[33:0] _e_4138;
+    (* src = "src/core.spade:440,105" *)
+    logic _e_4137;
+    localparam[31:0] _e_4140 = 32'd27;
+    (* src = "src/core.spade:440,98" *)
+    logic[31:0] _e_4136;
+    logic[31:0] lhs_n50;
+    logic[31:0] rhs_n50;
+    (* src = "<compiler dir>/core/ops.spade:373,34" *)
+    logic[31:0] _e_27637;
+    logic[31:0] \fstat ;
+    localparam[6:0] _e_4145 = 32;
+    (* src = "<compiler dir>/core/ops.spade:454,9" *)
+    logic _e_4143;
     logic[31:0] _e_4147;
-    (* src = "src/core.spade:444,12" *)
-    logic[31:0] _e_4140;
-    (* src = "src/core.spade:442,12" *)
-    logic[31:0] _e_4131;
-    (* src = "src/core.spade:440,12" *)
-    logic[31:0] _e_4124;
-    (* src = "src/core.spade:438,12" *)
-    logic[31:0] _e_4118;
-    (* src = "src/core.spade:436,12" *)
-    logic[31:0] _e_4111;
-    (* src = "src/core.spade:434,19" *)
+    (* src = "src/core.spade:443,20" *)
+    logic[6:0] _e_4152;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_27644;
+    logic[31:0] _e_4154;
+    (* src = "src/core.spade:445,20" *)
+    logic[6:0] _e_4159;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_27646;
+    (* src = "src/core.spade:447,20" *)
+    logic[6:0] _e_4165;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_4163;
+    logic[31:0] _e_4167;
+    (* src = "src/core.spade:449,20" *)
+    logic[6:0] _e_4172;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_27650;
+    (* src = "src/core.spade:450,14" *)
+    logic[31:0] _e_4175;
+    logic[31:0] _e_4174;
+    (* src = "src/core.spade:451,20" *)
+    logic[6:0] _e_4181;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_4179;
+    logic[31:0] _e_4183;
+    (* src = "src/core.spade:453,20" *)
+    logic[6:0] _e_4188;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_27654;
+    (* src = "src/core.spade:454,9" *)
+    logic[31:0] _e_4190;
+    (* src = "src/core.spade:455,20" *)
+    logic[6:0] _e_4194;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_27656;
+    (* src = "src/core.spade:457,20" *)
+    logic[6:0] _e_4200;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_4198;
+    logic[31:0] _e_4202;
+    (* src = "src/core.spade:459,20" *)
+    logic[6:0] _e_4207;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_27660;
+    (* src = "src/core.spade:461,20" *)
+    logic[6:0] _e_4213;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_4211;
+    (* src = "src/core.spade:465,9" *)
+    logic[31:0] _e_4220;
+    (* src = "src/core.spade:465,17" *)
+    logic[31:0] _e_4222;
+    logic[31:0] lhs_n51;
+    logic[31:0] rhs_n51;
+    (* src = "<compiler dir>/core/ops.spade:373,34" *)
+    logic[31:0] _e_27667;
+    logic[31:0] _e_27666;
+    (* src = "src/core.spade:465,25" *)
+    logic[31:0] _e_4224;
+    logic[31:0] lhs_n52;
+    logic[31:0] rhs_n52;
+    (* src = "<compiler dir>/core/ops.spade:373,34" *)
+    logic[31:0] _e_27675;
+    logic[31:0] _e_4218;
+    (* src = "src/core.spade:465,33" *)
+    logic[31:0] _e_4226;
+    logic[31:0] lhs_n53;
+    logic[31:0] rhs_n53;
+    (* src = "<compiler dir>/core/ops.spade:373,34" *)
+    logic[31:0] _e_27683;
+    logic[31:0] _e_27682;
+    (* src = "src/core.spade:461,12" *)
+    logic[31:0] _e_4210;
+    (* src = "src/core.spade:459,12" *)
+    logic[31:0] _e_4204;
+    (* src = "src/core.spade:457,12" *)
+    logic[31:0] _e_4197;
+    (* src = "src/core.spade:455,12" *)
+    logic[31:0] _e_4191;
+    (* src = "src/core.spade:453,12" *)
+    logic[31:0] _e_4185;
+    (* src = "src/core.spade:451,12" *)
+    logic[31:0] _e_4178;
+    (* src = "src/core.spade:449,12" *)
+    logic[31:0] _e_4169;
+    (* src = "src/core.spade:447,12" *)
+    logic[31:0] _e_4162;
+    (* src = "src/core.spade:445,12" *)
+    logic[31:0] _e_4156;
+    (* src = "src/core.spade:443,12" *)
+    logic[31:0] _e_4149;
+    (* src = "src/core.spade:441,19" *)
     logic[31:0] \rd_data ;
-    (* src = "src/core.spade:459,16" *)
+    (* src = "src/core.spade:468,16" *)
     logic[67:0] \host ;
-    (* src = "src/core.spade:461,45" *)
-    logic[3:0] _e_4197;
-    (* src = "src/core.spade:461,5" *)
-    logic[36:0] _e_4194;
-    logic[1:0] __n9;
-    logic[1:0] __n10;
+    (* src = "src/core.spade:470,45" *)
+    logic[3:0] _e_4241;
+    (* src = "src/core.spade:470,5" *)
+    logic[36:0] _e_4238;
+    logic[1:0] \link_turn ;
+    logic[1:0] \rd_sel ;
     assign \write  = \host [60:21];
-    assign _e_3070 = \write [38:0];
-    assign \a  = _e_3070[38:32];
-    assign \_  = _e_3070[31:0];
-    assign _e_6541 = \write [39] == 1'd1;
-    assign _e_6545 = _e_6543 && _e_6544;
-    assign _e_6546 = _e_6541 && _e_6545;
-    assign _e_3072 = {1'd1, \a };
-    assign _e_6548 = \write [39] == 1'd0;
-    assign _e_3075 = {1'd0, 7'bX};
+    assign _e_3073 = \write [38:0];
+    assign \a  = _e_3073[38:32];
+    assign \_  = _e_3073[31:0];
+    assign _e_6631 = \write [39] == 1'd1;
+    assign _e_6635 = _e_6633 && _e_6634;
+    assign _e_6636 = _e_6631 && _e_6635;
+    assign _e_3075 = {1'd1, \a };
+    assign _e_6638 = \write [39] == 1'd0;
+    assign _e_3078 = {1'd0, 7'bX};
     always_comb begin
-        priority casez ({_e_6546, _e_6548})
-            2'b1?: \wr_addr  = _e_3072;
-            2'b01: \wr_addr  = _e_3075;
+        priority casez ({_e_6636, _e_6638})
+            2'b1?: \wr_addr  = _e_3075;
+            2'b01: \wr_addr  = _e_3078;
             2'b?: \wr_addr  = 8'dx;
         endcase
     end
-    assign _e_3081 = \write [38:0];
-    assign __n1 = _e_3081[38:32];
-    assign \d  = _e_3081[31:0];
-    assign _e_6550 = \write [39] == 1'd1;
-    assign _e_6554 = _e_6552 && _e_6553;
-    assign _e_6555 = _e_6550 && _e_6554;
-    assign _e_6557 = \write [39] == 1'd0;
+    assign _e_3084 = \write [38:0];
+    assign __n1 = _e_3084[38:32];
+    assign \d  = _e_3084[31:0];
+    assign _e_6640 = \write [39] == 1'd1;
+    assign _e_6644 = _e_6642 && _e_6643;
+    assign _e_6645 = _e_6640 && _e_6644;
+    assign _e_6647 = \write [39] == 1'd0;
     always_comb begin
-        priority casez ({_e_6555, _e_6557})
+        priority casez ({_e_6645, _e_6647})
             2'b1?: \wr_data  = \d ;
-            2'b01: \wr_data  = _e_3085;
+            2'b01: \wr_data  = _e_3088;
             2'b?: \wr_data  = 32'dx;
         endcase
     end
-    (* src = "src/core.spade:308,28" *)
+    (* src = "src/core.spade:311,28" *)
     
-    \ferisc::core::addr_host_cfg  \addr_host_cfg_0 (.output__(_e_3095));
-    assign _e_3094 = {1'd1, _e_3095};
-    (* src = "src/core.spade:308,12" *)
+    \ferisc::core::addr_host_cfg  \addr_host_cfg_0 (.output__(_e_3098));
+    assign _e_3097 = {1'd1, _e_3098};
+    (* src = "src/core.spade:311,12" *)
     
-    \std::option::impl#42::eq[2223]  \eq_0 (.self_i(\wr_addr ), .rhs_i(_e_3094), .output__(_e_3092));
+    \std::option::impl#42::eq[2230]  \eq_0 (.self_i(\wr_addr ), .rhs_i(_e_3097), .output__(_e_3095));
     assign \lhs  = \wr_data ;
-    assign \rhs  = _e_3099;
-    assign _e_26613 = \lhs  & \rhs ;
-    assign _e_3097 = _e_26613;
-    assign _e_3091 = _e_3092 ? _e_3097 : \host_cfg ;
+    assign \rhs  = _e_3102;
+    assign _e_26745 = \lhs  & \rhs ;
+    assign _e_26744 = _e_26745;
+    assign _e_3094 = _e_3095 ? _e_26744 : \host_cfg ;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \host_cfg  <= _e_3090;
+            \host_cfg  <= _e_3093;
         end
         else begin
-            \host_cfg  <= _e_3091;
+            \host_cfg  <= _e_3094;
         end
     end
-    assign \quad  = \host_cfg  == _e_3104;
-    (* src = "src/core.spade:311,44" *)
+    assign \quad  = \host_cfg  == _e_3107;
+    (* src = "src/core.spade:314,44" *)
     
-    \ferisc::core::reset_imem_page  \reset_imem_page_0 (.output__(_e_3109));
-    (* src = "src/core.spade:312,28" *)
+    \ferisc::core::reset_imem_page  \reset_imem_page_0 (.output__(_e_3112));
+    (* src = "src/core.spade:315,28" *)
     
-    \ferisc::core::addr_imem_page  \addr_imem_page_0 (.output__(_e_3114));
-    assign _e_3113 = {1'd1, _e_3114};
-    (* src = "src/core.spade:312,12" *)
+    \ferisc::core::addr_imem_page  \addr_imem_page_0 (.output__(_e_3117));
+    assign _e_3116 = {1'd1, _e_3117};
+    (* src = "src/core.spade:315,12" *)
     
-    \std::option::impl#42::eq[2223]  \eq_1 (.self_i(\wr_addr ), .rhs_i(_e_3113), .output__(_e_3111));
-    assign _e_3116 = \wr_data [7:0];
-    assign _e_3110 = _e_3111 ? _e_3116 : \imem_page ;
+    \std::option::impl#42::eq[2230]  \eq_1 (.self_i(\wr_addr ), .rhs_i(_e_3116), .output__(_e_3114));
+    assign _e_3119 = \wr_data [7:0];
+    assign _e_3113 = _e_3114 ? _e_3119 : \imem_page ;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \imem_page  <= _e_3109;
+            \imem_page  <= _e_3112;
         end
         else begin
-            \imem_page  <= _e_3110;
+            \imem_page  <= _e_3113;
         end
     end
     assign \page  = \imem_page [2:0];
-    assign _e_3124 = \imem_page  >> _e_3126;
-    assign \imem_mask  = _e_3124[3:0];
-    (* src = "src/core.spade:315,29" *)
+    assign _e_3127 = \imem_page  >> _e_3129;
+    assign \imem_mask  = _e_3127[3:0];
+    (* src = "src/core.spade:318,29" *)
     
-    \ferisc::core::bit4  \bit4_0 (.v_i(\imem_mask ), .i_i(_e_3131), .output__(_e_3129));
-    (* src = "src/core.spade:316,17" *)
+    \ferisc::core::bit4  \bit4_0 (.v_i(\imem_mask ), .i_i(_e_3134), .output__(_e_3132));
+    (* src = "src/core.spade:319,17" *)
     
-    \ferisc::core::bit4  \bit4_1 (.v_i(\imem_mask ), .i_i(_e_3137), .output__(_e_3135));
-    (* src = "src/core.spade:317,17" *)
+    \ferisc::core::bit4  \bit4_1 (.v_i(\imem_mask ), .i_i(_e_3140), .output__(_e_3138));
+    (* src = "src/core.spade:320,17" *)
     
-    \ferisc::core::bit4  \bit4_2 (.v_i(\imem_mask ), .i_i(_e_3143), .output__(_e_3141));
-    (* src = "src/core.spade:318,17" *)
+    \ferisc::core::bit4  \bit4_2 (.v_i(\imem_mask ), .i_i(_e_3146), .output__(_e_3144));
+    (* src = "src/core.spade:321,17" *)
     
-    \ferisc::core::bit4  \bit4_3 (.v_i(\imem_mask ), .i_i(_e_3149), .output__(_e_3147));
-    assign _e_3146 = _e_3147 ? _e_3151 : _e_3153;
-    assign _e_3140 = _e_3141 ? _e_3145 : _e_3146;
-    assign _e_3134 = _e_3135 ? _e_3139 : _e_3140;
-    assign \rd_sm  = _e_3129 ? _e_3133 : _e_3134;
+    \ferisc::core::bit4  \bit4_3 (.v_i(\imem_mask ), .i_i(_e_3152), .output__(_e_3150));
+    assign _e_3149 = _e_3150 ? _e_3154 : _e_3156;
+    assign _e_3143 = _e_3144 ? _e_3148 : _e_3149;
+    assign _e_3137 = _e_3138 ? _e_3142 : _e_3143;
+    assign \rd_sm  = _e_3132 ? _e_3136 : _e_3137;
     assign a_n1 = \wr_addr [6:0];
-    assign _e_6559 = \wr_addr [7] == 1'd1;
-    assign _e_6561 = _e_6559 && _e_6560;
-    assign _e_26620 = a_n1 < _e_3161;
-    assign _e_6563 = \wr_addr [7] == 1'd0;
+    assign _e_6649 = \wr_addr [7] == 1'd1;
+    assign _e_6651 = _e_6649 && _e_6650;
+    assign _e_26752 = a_n1 < _e_3164;
+    assign _e_6653 = \wr_addr [7] == 1'd0;
     always_comb begin
-        priority casez ({_e_6561, _e_6563})
-            2'b1?: \imem_wr  = _e_26620;
-            2'b01: \imem_wr  = _e_3163;
+        priority casez ({_e_6651, _e_6653})
+            2'b1?: \imem_wr  = _e_26752;
+            2'b01: \imem_wr  = _e_3166;
             2'b?: \imem_wr  = 1'dx;
         endcase
     end
     assign _e_3169 = \host [20:13];
     assign a_n2 = _e_3169[6:0];
-    assign _e_6565 = _e_3169[7] == 1'd1;
-    assign _e_6567 = _e_6565 && _e_6566;
-    assign _e_26622 = a_n2 < _e_3173;
-    assign _e_3175 = {1'd1, a_n2};
-    assign _e_3178 = {1'd0, 7'bX};
-    assign _e_3170 = _e_26622 ? _e_3175 : _e_3178;
-    assign _e_6569 = _e_3169[7] == 1'd0;
-    assign _e_3180 = {1'd0, 7'bX};
+    assign _e_6655 = _e_3169[7] == 1'd1;
+    assign _e_6657 = _e_6655 && _e_6656;
+    assign _e_3174 = a_n2 < _e_3176;
+    assign _e_3178 = {1'd1, a_n2};
+    assign _e_3181 = {1'd0, 7'bX};
+    assign _e_3173 = _e_3174 ? _e_3178 : _e_3181;
+    assign _e_6659 = _e_3169[7] == 1'd0;
+    assign _e_3183 = {1'd0, 7'bX};
     always_comb begin
-        priority casez ({_e_6567, _e_6569})
-            2'b1?: \imem_rd_addr  = _e_3170;
-            2'b01: \imem_rd_addr  = _e_3180;
+        priority casez ({_e_6657, _e_6659})
+            2'b1?: \imem_rd_addr  = _e_3173;
+            2'b01: \imem_rd_addr  = _e_3183;
             2'b?: \imem_rd_addr  = 8'dx;
         endcase
     end
     assign a_n3 = \imem_rd_addr [6:0];
-    assign _e_6571 = \imem_rd_addr [7] == 1'd1;
-    assign _e_6573 = _e_6571 && _e_6572;
-    assign _e_3188 = a_n3[4:0];
-    (* src = "src/core.spade:323,20" *)
+    assign _e_6661 = \imem_rd_addr [7] == 1'd1;
+    assign _e_6663 = _e_6661 && _e_6662;
+    assign _e_3191 = a_n3[4:0];
+    (* src = "src/core.spade:326,20" *)
     
-    \std::num::impl#32::concat[2224]  \concat_0 (.self_i(\page ), .other_i(_e_3188), .output__(_e_3186));
-    assign _e_6575 = \imem_rd_addr [7] == 1'd0;
-    (* src = "src/core.spade:324,55" *)
+    \std::num::impl#32::concat[2231]  \concat_0 (.self_i(\page ), .other_i(_e_3191), .output__(_e_3189));
+    assign _e_6665 = \imem_rd_addr [7] == 1'd0;
+    (* src = "src/core.spade:327,55" *)
     
-    \std::option::impl#40::unwrap_or[2225]  \unwrap_or_0 (.self_i(\wr_addr ), .default_i(_e_3196), .output__(_e_3194));
-    assign _e_3193 = _e_3194[4:0];
-    (* src = "src/core.spade:324,17" *)
+    \std::option::impl#40::unwrap_or[2232]  \unwrap_or_0 (.self_i(\wr_addr ), .default_i(_e_3199), .output__(_e_3197));
+    assign _e_3196 = _e_3197[4:0];
+    (* src = "src/core.spade:327,17" *)
     
-    \std::num::impl#32::concat[2224]  \concat_1 (.self_i(\page ), .other_i(_e_3193), .output__(_e_3191));
+    \std::num::impl#32::concat[2231]  \concat_1 (.self_i(\page ), .other_i(_e_3196), .output__(_e_3194));
     always_comb begin
-        priority casez ({_e_6573, _e_6575})
-            2'b1?: \host_imem_addr  = _e_3186;
-            2'b01: \host_imem_addr  = _e_3191;
+        priority casez ({_e_6663, _e_6665})
+            2'b1?: \host_imem_addr  = _e_3189;
+            2'b01: \host_imem_addr  = _e_3194;
             2'b?: \host_imem_addr  = 8'dx;
         endcase
     end
     assign \host_data  = \wr_data [15:0];
-    (* src = "src/core.spade:327,28" *)
-    
-    \ferisc::core::bit4  \bit4_4 (.v_i(\imem_mask ), .i_i(_e_3206), .output__(_e_3204));
-    assign _e_26626 = {\imem_wr };
-    assign _e_26627 = {_e_3204};
-    assign _e_26625 = _e_26626 & _e_26627;
-    assign _e_26624 = _e_26625;
-    assign __n2 = \imem_rd_addr [6:0];
-    assign _e_26639 = \imem_rd_addr [7] == 1'd1;
-    assign _e_26641 = _e_26639 && _e_26640;
-    assign _e_26642 = \imem_rd_addr [7] == 1'd0;
-    always_comb begin
-        priority casez ({_e_26641, _e_26642})
-            2'b1?: _e_26634 = _e_26636;
-            2'b01: _e_26634 = _e_26638;
-            2'b?: _e_26634 = 1'dx;
-        endcase
-    end
-    assign _e_3210 = \rd_sm  == _e_3212;
-    assign _e_26652 = {_e_26634};
-    assign _e_26653 = {_e_3210};
-    assign _e_26651 = _e_26652 & _e_26653;
-    assign _e_26650 = _e_26651;
-    assign _e_26662 = {_e_26624};
-    assign _e_26663 = {_e_26650};
-    assign _e_26661 = _e_26662 | _e_26663;
-    assign \use0  = _e_26661;
-    (* src = "src/core.spade:328,28" *)
-    
-    \ferisc::core::bit4  \bit4_5 (.v_i(\imem_mask ), .i_i(_e_3219), .output__(_e_3217));
-    assign _e_26672 = {\imem_wr };
-    assign _e_26673 = {_e_3217};
-    assign _e_26671 = _e_26672 & _e_26673;
-    assign _e_3215 = _e_26671;
-    assign __n3 = \imem_rd_addr [6:0];
-    assign _e_26685 = \imem_rd_addr [7] == 1'd1;
-    assign _e_26687 = _e_26685 && _e_26686;
-    assign _e_26688 = \imem_rd_addr [7] == 1'd0;
-    always_comb begin
-        priority casez ({_e_26687, _e_26688})
-            2'b1?: _e_26680 = _e_26682;
-            2'b01: _e_26680 = _e_26684;
-            2'b?: _e_26680 = 1'dx;
-        endcase
-    end
-    assign _e_26694 = \rd_sm  == _e_3225;
-    assign _e_26698 = {_e_26680};
-    assign _e_26699 = {_e_26694};
-    assign _e_26697 = _e_26698 & _e_26699;
-    assign _e_3220 = _e_26697;
-    assign _e_26708 = {_e_3215};
-    assign _e_26709 = {_e_3220};
-    assign _e_26707 = _e_26708 | _e_26709;
-    assign \use1  = _e_26707;
-    (* src = "src/core.spade:329,28" *)
-    
-    \ferisc::core::bit4  \bit4_6 (.v_i(\imem_mask ), .i_i(_e_3232), .output__(_e_3230));
-    assign _e_26718 = {\imem_wr };
-    assign _e_26719 = {_e_3230};
-    assign _e_26717 = _e_26718 & _e_26719;
-    assign _e_3228 = _e_26717;
-    assign __n4 = \imem_rd_addr [6:0];
-    assign _e_26731 = \imem_rd_addr [7] == 1'd1;
-    assign _e_26733 = _e_26731 && _e_26732;
-    assign _e_26734 = \imem_rd_addr [7] == 1'd0;
-    always_comb begin
-        priority casez ({_e_26733, _e_26734})
-            2'b1?: _e_26726 = _e_26728;
-            2'b01: _e_26726 = _e_26730;
-            2'b?: _e_26726 = 1'dx;
-        endcase
-    end
-    assign _e_26740 = \rd_sm  == _e_3238;
-    assign _e_26744 = {_e_26726};
-    assign _e_26745 = {_e_26740};
-    assign _e_26743 = _e_26744 & _e_26745;
-    assign _e_3233 = _e_26743;
-    assign _e_26754 = {_e_3228};
-    assign _e_26755 = {_e_3233};
-    assign _e_26753 = _e_26754 | _e_26755;
-    assign \use2  = _e_26753;
     (* src = "src/core.spade:330,28" *)
     
-    \ferisc::core::bit4  \bit4_7 (.v_i(\imem_mask ), .i_i(_e_3245), .output__(_e_3243));
-    assign _e_26764 = {\imem_wr };
-    assign _e_26765 = {_e_3243};
-    assign _e_26763 = _e_26764 & _e_26765;
-    assign _e_26762 = _e_26763;
-    assign __n5 = \imem_rd_addr [6:0];
-    assign _e_26777 = \imem_rd_addr [7] == 1'd1;
-    assign _e_26779 = _e_26777 && _e_26778;
-    assign _e_26780 = \imem_rd_addr [7] == 1'd0;
+    \ferisc::core::bit4  \bit4_4 (.v_i(\imem_mask ), .i_i(_e_3209), .output__(_e_3207));
+    assign _e_26758 = {\imem_wr };
+    assign _e_26759 = {_e_3207};
+    assign _e_26757 = _e_26758 & _e_26759;
+    assign _e_3205 = _e_26757;
+    assign __n2 = \imem_rd_addr [6:0];
+    assign _e_26771 = \imem_rd_addr [7] == 1'd1;
+    assign _e_26773 = _e_26771 && _e_26772;
+    assign _e_26774 = \imem_rd_addr [7] == 1'd0;
     always_comb begin
-        priority casez ({_e_26779, _e_26780})
-            2'b1?: _e_3247 = _e_26774;
-            2'b01: _e_3247 = _e_26776;
-            2'b?: _e_3247 = 1'dx;
+        priority casez ({_e_26773, _e_26774})
+            2'b1?: _e_3211 = _e_26768;
+            2'b01: _e_3211 = _e_26770;
+            2'b?: _e_3211 = 1'dx;
         endcase
     end
-    assign _e_26786 = \rd_sm  == _e_3251;
-    assign _e_26790 = {_e_3247};
-    assign _e_26791 = {_e_26786};
-    assign _e_26789 = _e_26790 & _e_26791;
-    assign _e_26788 = _e_26789;
-    assign _e_26800 = {_e_26762};
-    assign _e_26801 = {_e_26788};
-    assign _e_26799 = _e_26800 | _e_26801;
-    assign \use3  = _e_26799;
-    assign _e_26810 = {\imem_wr };
-    assign _e_26811 = {\use0 };
-    assign _e_26809 = _e_26810 & _e_26811;
-    assign _e_26808 = _e_26809;
-    assign _e_3264 = \s0 [396:263];
-    assign _e_3263 = _e_3264[125:118];
-    assign _e_3258 = \use0  ? \host_imem_addr  : _e_3263;
-    (* src = "src/core.spade:331,14" *)
+    assign _e_3213 = \rd_sm  == _e_3215;
+    assign _e_26784 = {_e_3211};
+    assign _e_26785 = {_e_3213};
+    assign _e_26783 = _e_26784 & _e_26785;
+    assign _e_3210 = _e_26783;
+    assign _e_26794 = {_e_3205};
+    assign _e_26795 = {_e_3210};
+    assign _e_26793 = _e_26794 | _e_26795;
+    assign \use0  = _e_26793;
+    (* src = "src/core.spade:331,28" *)
     
-    \ferisc::ram::imem  \imem_0 (.clk_i(\clk ), .we_i(_e_26808), .addr_i(_e_3258), .data_i(\host_data ), .output__(\q0 ));
-    assign _e_26820 = {\imem_wr };
-    assign _e_26821 = {\use1 };
-    assign _e_26819 = _e_26820 & _e_26821;
-    assign _e_3270 = _e_26819;
-    assign _e_3279 = \s1 [396:263];
-    assign _e_3278 = _e_3279[125:118];
-    assign _e_3273 = \use1  ? \host_imem_addr  : _e_3278;
-    (* src = "src/core.spade:332,14" *)
-    
-    \ferisc::ram::imem  \imem_1 (.clk_i(\clk ), .we_i(_e_3270), .addr_i(_e_3273), .data_i(\host_data ), .output__(\q1 ));
-    assign _e_26830 = {\imem_wr };
-    assign _e_26831 = {\use2 };
+    \ferisc::core::bit4  \bit4_5 (.v_i(\imem_mask ), .i_i(_e_3222), .output__(_e_3220));
+    assign _e_26804 = {\imem_wr };
+    assign _e_26805 = {_e_3220};
+    assign _e_26803 = _e_26804 & _e_26805;
+    assign _e_26802 = _e_26803;
+    assign __n3 = \imem_rd_addr [6:0];
+    assign _e_26817 = \imem_rd_addr [7] == 1'd1;
+    assign _e_26819 = _e_26817 && _e_26818;
+    assign _e_26820 = \imem_rd_addr [7] == 1'd0;
+    always_comb begin
+        priority casez ({_e_26819, _e_26820})
+            2'b1?: _e_3224 = _e_26814;
+            2'b01: _e_3224 = _e_26816;
+            2'b?: _e_3224 = 1'dx;
+        endcase
+    end
+    assign _e_3226 = \rd_sm  == _e_3228;
+    assign _e_26830 = {_e_3224};
+    assign _e_26831 = {_e_3226};
     assign _e_26829 = _e_26830 & _e_26831;
-    assign _e_3285 = _e_26829;
-    assign _e_3294 = \s2 [396:263];
-    assign _e_3293 = _e_3294[125:118];
-    assign _e_3288 = \use2  ? \host_imem_addr  : _e_3293;
-    (* src = "src/core.spade:333,14" *)
+    assign _e_3223 = _e_26829;
+    assign _e_26840 = {_e_26802};
+    assign _e_26841 = {_e_3223};
+    assign _e_26839 = _e_26840 | _e_26841;
+    assign \use1  = _e_26839;
+    (* src = "src/core.spade:332,28" *)
     
-    \ferisc::ram::imem  \imem_2 (.clk_i(\clk ), .we_i(_e_3285), .addr_i(_e_3288), .data_i(\host_data ), .output__(\q2 ));
-    assign _e_26840 = {\imem_wr };
-    assign _e_26841 = {\use3 };
-    assign _e_26839 = _e_26840 & _e_26841;
-    assign _e_26838 = _e_26839;
-    assign _e_3309 = \s3 [396:263];
-    assign _e_3308 = _e_3309[125:118];
-    assign _e_3303 = \use3  ? \host_imem_addr  : _e_3308;
+    \ferisc::core::bit4  \bit4_6 (.v_i(\imem_mask ), .i_i(_e_3235), .output__(_e_3233));
+    assign _e_26850 = {\imem_wr };
+    assign _e_26851 = {_e_3233};
+    assign _e_26849 = _e_26850 & _e_26851;
+    assign _e_26848 = _e_26849;
+    assign __n4 = \imem_rd_addr [6:0];
+    assign _e_26863 = \imem_rd_addr [7] == 1'd1;
+    assign _e_26865 = _e_26863 && _e_26864;
+    assign _e_26866 = \imem_rd_addr [7] == 1'd0;
+    always_comb begin
+        priority casez ({_e_26865, _e_26866})
+            2'b1?: _e_26858 = _e_26860;
+            2'b01: _e_26858 = _e_26862;
+            2'b?: _e_26858 = 1'dx;
+        endcase
+    end
+    assign _e_3239 = \rd_sm  == _e_3241;
+    assign _e_26876 = {_e_26858};
+    assign _e_26877 = {_e_3239};
+    assign _e_26875 = _e_26876 & _e_26877;
+    assign _e_3236 = _e_26875;
+    assign _e_26886 = {_e_26848};
+    assign _e_26887 = {_e_3236};
+    assign _e_26885 = _e_26886 | _e_26887;
+    assign \use2  = _e_26885;
+    (* src = "src/core.spade:333,28" *)
+    
+    \ferisc::core::bit4  \bit4_7 (.v_i(\imem_mask ), .i_i(_e_3248), .output__(_e_3246));
+    assign _e_26896 = {\imem_wr };
+    assign _e_26897 = {_e_3246};
+    assign _e_26895 = _e_26896 & _e_26897;
+    assign _e_26894 = _e_26895;
+    assign __n5 = \imem_rd_addr [6:0];
+    assign _e_26909 = \imem_rd_addr [7] == 1'd1;
+    assign _e_26911 = _e_26909 && _e_26910;
+    assign _e_26912 = \imem_rd_addr [7] == 1'd0;
+    always_comb begin
+        priority casez ({_e_26911, _e_26912})
+            2'b1?: _e_3250 = _e_26906;
+            2'b01: _e_3250 = _e_26908;
+            2'b?: _e_3250 = 1'dx;
+        endcase
+    end
+    assign _e_3252 = \rd_sm  == _e_3254;
+    assign _e_26922 = {_e_3250};
+    assign _e_26923 = {_e_3252};
+    assign _e_26921 = _e_26922 & _e_26923;
+    assign _e_3249 = _e_26921;
+    assign _e_26932 = {_e_26894};
+    assign _e_26933 = {_e_3249};
+    assign _e_26931 = _e_26932 | _e_26933;
+    assign \use3  = _e_26931;
+    assign _e_26942 = {\imem_wr };
+    assign _e_26943 = {\use0 };
+    assign _e_26941 = _e_26942 & _e_26943;
+    assign _e_26940 = _e_26941;
+    assign _e_3267 = \s0 [397:263];
+    assign _e_3266 = _e_3267[125:118];
+    assign _e_3261 = \use0  ? \host_imem_addr  : _e_3266;
     (* src = "src/core.spade:334,14" *)
     
-    \ferisc::ram::imem  \imem_3 (.clk_i(\clk ), .we_i(_e_26838), .addr_i(_e_3303), .data_i(\host_data ), .output__(\q3 ));
+    \ferisc::ram::imem  \imem_0 (.clk_i(\clk ), .we_i(_e_26940), .addr_i(_e_3261), .data_i(\host_data ), .output__(\q0 ));
+    assign _e_26952 = {\imem_wr };
+    assign _e_26953 = {\use1 };
+    assign _e_26951 = _e_26952 & _e_26953;
+    assign _e_3273 = _e_26951;
+    assign _e_3282 = \s1 [397:263];
+    assign _e_3281 = _e_3282[125:118];
+    assign _e_3276 = \use1  ? \host_imem_addr  : _e_3281;
+    (* src = "src/core.spade:335,14" *)
+    
+    \ferisc::ram::imem  \imem_1 (.clk_i(\clk ), .we_i(_e_3273), .addr_i(_e_3276), .data_i(\host_data ), .output__(\q1 ));
+    assign _e_26962 = {\imem_wr };
+    assign _e_26963 = {\use2 };
+    assign _e_26961 = _e_26962 & _e_26963;
+    assign _e_26960 = _e_26961;
+    assign _e_3297 = \s2 [397:263];
+    assign _e_3296 = _e_3297[125:118];
+    assign _e_3291 = \use2  ? \host_imem_addr  : _e_3296;
+    (* src = "src/core.spade:336,14" *)
+    
+    \ferisc::ram::imem  \imem_2 (.clk_i(\clk ), .we_i(_e_26960), .addr_i(_e_3291), .data_i(\host_data ), .output__(\q2 ));
+    assign _e_26972 = {\imem_wr };
+    assign _e_26973 = {\use3 };
+    assign _e_26971 = _e_26972 & _e_26973;
+    assign _e_3303 = _e_26971;
+    assign _e_3312 = \s3 [397:263];
+    assign _e_3311 = _e_3312[125:118];
+    assign _e_3306 = \use3  ? \host_imem_addr  : _e_3311;
+    (* src = "src/core.spade:337,14" *)
+    
+    \ferisc::ram::imem  \imem_3 (.clk_i(\clk ), .we_i(_e_3303), .addr_i(_e_3306), .data_i(\host_data ), .output__(\q3 ));
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \hold0  <= _e_3316;
+            \hold0  <= _e_3319;
         end
         else begin
             \hold0  <= \use0 ;
@@ -7669,7 +7741,7 @@ module \ferisc::core::ferisc_core  (
     end
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \hold1  <= _e_3321;
+            \hold1  <= _e_3324;
         end
         else begin
             \hold1  <= \use1 ;
@@ -7677,7 +7749,7 @@ module \ferisc::core::ferisc_core  (
     end
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \hold2  <= _e_3326;
+            \hold2  <= _e_3329;
         end
         else begin
             \hold2  <= \use2 ;
@@ -7685,32 +7757,32 @@ module \ferisc::core::ferisc_core  (
     end
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \hold3  <= _e_3331;
+            \hold3  <= _e_3334;
         end
         else begin
             \hold3  <= \use3 ;
         end
     end
     assign __n6 = \imem_rd_addr [6:0];
-    assign _e_26853 = \imem_rd_addr [7] == 1'd1;
-    assign _e_26855 = _e_26853 && _e_26854;
-    assign _e_26856 = \imem_rd_addr [7] == 1'd0;
+    assign _e_26985 = \imem_rd_addr [7] == 1'd1;
+    assign _e_26987 = _e_26985 && _e_26986;
+    assign _e_26988 = \imem_rd_addr [7] == 1'd0;
     always_comb begin
-        priority casez ({_e_26855, _e_26856})
-            2'b1?: _e_26848 = _e_26850;
-            2'b01: _e_26848 = _e_26852;
-            2'b?: _e_26848 = 1'dx;
+        priority casez ({_e_26987, _e_26988})
+            2'b1?: _e_3339 = _e_26982;
+            2'b01: _e_3339 = _e_26984;
+            2'b?: _e_3339 = 1'dx;
         endcase
     end
-    assign _e_3335 = _e_26848 ? \rd_sm  : \rd_sel ;
+    assign _e_3338 = _e_3339 ? \rd_sm  : __n7;
     always @(posedge \clk ) begin
-        \rd_sel  <= _e_3335;
+        __n7 <= _e_3338;
     end
-    assign _e_6576 = \rd_sel  == _e_6577;
-    assign _e_6578 = \rd_sel  == _e_6579;
-    assign _e_6580 = \rd_sel  == _e_6581;
+    assign _e_6666 = __n7 == _e_6667;
+    assign _e_6668 = __n7 == _e_6669;
+    assign _e_6670 = __n7 == _e_6671;
     always_comb begin
-        priority casez ({_e_6576, _e_6578, _e_6580, _e_6582})
+        priority casez ({_e_6666, _e_6668, _e_6670, _e_6672})
             4'b1???: \imem_rd_data  = \q0 ;
             4'b01??: \imem_rd_data  = \q1 ;
             4'b001?: \imem_rd_data  = \q2 ;
@@ -7718,914 +7790,966 @@ module \ferisc::core::ferisc_core  (
             4'b?: \imem_rd_data  = 16'dx;
         endcase
     end
-    (* src = "src/core.spade:344,38" *)
+    (* src = "src/core.spade:348,48" *)
     
-    \ferisc::core::addr_ctrl  \addr_ctrl_0 (.output__(_e_3356));
-    assign _e_3355 = {1'd1, _e_3356};
-    (* src = "src/core.spade:344,22" *)
-    
-    \std::option::impl#42::eq[2223]  \eq_2 (.self_i(\wr_addr ), .rhs_i(_e_3355), .output__(\ctrl_write ));
-    assign _e_3362 = \wr_data  >> _e_3364;
-    assign _e_3361 = _e_3362[3:0];
-    assign \restart  = \ctrl_write  ? _e_3361 : _e_3366;
-    assign _e_3375 = \wr_data [3:0];
-    assign _e_3372 = \ctrl_write  ? _e_3375 : \enable ;
+    \core::ops::impl#79::wrapping_add[2234]  \wrapping_add_0 (.self_i(\time ), .rhs_i(_e_3362), .output__(_e_3360));
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \enable  <= _e_3371;
+            \time  <= _e_3359;
         end
         else begin
-            \enable  <= _e_3372;
+            \time  <= _e_3360;
         end
     end
-    assign _e_3382 = {1'd0, 7'bX};
-    assign _e_3384 = \host [11:4];
-    assign \popped  = \read_empty  ? _e_3382 : _e_3384;
-    assign _e_3392 = \link_turn  + _e_3394;
-    assign _e_3391 = _e_3392[1:0];
+    (* src = "src/core.spade:350,38" *)
+    
+    \ferisc::core::addr_ctrl  \addr_ctrl_0 (.output__(_e_3366));
+    assign _e_3365 = {1'd1, _e_3366};
+    (* src = "src/core.spade:350,22" *)
+    
+    \std::option::impl#42::eq[2230]  \eq_2 (.self_i(\wr_addr ), .rhs_i(_e_3365), .output__(\ctrl_write ));
+    assign _e_3372 = \wr_data  >> _e_3374;
+    assign _e_3371 = _e_3372[3:0];
+    assign \restart  = \ctrl_write  ? _e_3371 : _e_3376;
+    assign _e_3385 = \wr_data [3:0];
+    assign _e_3382 = \ctrl_write  ? _e_3385 : \enable ;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \link_turn  <= _e_3390;
+            \enable  <= _e_3381;
         end
         else begin
-            \link_turn  <= _e_3391;
+            \enable  <= _e_3382;
         end
     end
-    assign __n7 = \write [38:0];
-    assign _e_26867 = \write [39] == 1'd1;
-    assign _e_26869 = _e_26867 && _e_26868;
-    assign _e_26870 = \write [39] == 1'd0;
+    assign _e_3392 = {1'd0, 7'bX};
+    assign _e_3394 = \host [11:4];
+    assign \popped  = \read_empty  ? _e_3392 : _e_3394;
+    assign _e_3402 = __n8 + _e_3404;
+    assign _e_3401 = _e_3402[1:0];
+    always @(posedge \clk ) begin
+        if (\rst ) begin
+            __n8 <= _e_3400;
+        end
+        else begin
+            __n8 <= _e_3401;
+        end
+    end
+    assign __n9 = \write [38:0];
+    assign _e_26999 = \write [39] == 1'd1;
+    assign _e_27001 = _e_26999 && _e_27000;
+    assign _e_27002 = \write [39] == 1'd0;
     always_comb begin
-        priority casez ({_e_26869, _e_26870})
-            2'b1?: _e_3396 = _e_26864;
-            2'b01: _e_3396 = _e_26866;
-            2'b?: _e_3396 = 1'dx;
+        priority casez ({_e_27001, _e_27002})
+            2'b1?: _e_26994 = _e_26996;
+            2'b01: _e_26994 = _e_26998;
+            2'b?: _e_26994 = 1'dx;
         endcase
     end
-    assign _e_26878 = {_e_3396};
-    assign _e_26877 = ~_e_26878;
-    assign \link_free  = _e_26877;
-    assign _e_3403 = \link_turn  == _e_3405;
-    assign _e_26888 = {\link_free };
-    assign _e_26889 = {_e_3403};
-    assign _e_26887 = _e_26888 & _e_26889;
-    assign _e_3401 = _e_26887;
-    assign _e_3406 = \s0 [228:195];
-    (* src = "src/core.spade:366,14" *)
+    assign _e_27010 = {_e_26994};
+    assign _e_27009 = ~_e_27010;
+    assign \link_free  = _e_27009;
+    assign _e_3413 = __n8 == _e_3415;
+    assign _e_27020 = {\link_free };
+    assign _e_27021 = {_e_3413};
+    assign _e_27019 = _e_27020 & _e_27021;
+    assign _e_3411 = _e_27019;
+    assign _e_3416 = \s0 [228:195];
+    (* src = "src/core.spade:372,14" *)
     
-    \ferisc::core::rx_link  \rx_link_0 (.m_i(_e_3400), .turn_i(_e_3401), .rx_i(_e_3406), .s0_i(\s0 ), .s1_i(\s1 ), .s2_i(\s2 ), .s3_i(\s3 ), .output__(\l0 ));
-    assign _e_26896 = \link_turn  == _e_3419;
-    assign _e_26900 = {\link_free };
-    assign _e_26901 = {_e_26896};
-    assign _e_26899 = _e_26900 & _e_26901;
-    assign _e_3415 = _e_26899;
-    assign _e_3420 = \s1 [228:195];
-    (* src = "src/core.spade:367,14" *)
+    \ferisc::core::rx_link  \rx_link_0 (.m_i(_e_3410), .turn_i(_e_3411), .rx_i(_e_3416), .s0_i(\s0 ), .s1_i(\s1 ), .s2_i(\s2 ), .s3_i(\s3 ), .output__(\l0 ));
+    assign _e_3427 = __n8 == _e_3429;
+    assign _e_27032 = {\link_free };
+    assign _e_27033 = {_e_3427};
+    assign _e_27031 = _e_27032 & _e_27033;
+    assign _e_3425 = _e_27031;
+    assign _e_3430 = \s1 [228:195];
+    (* src = "src/core.spade:373,14" *)
     
-    \ferisc::core::rx_link  \rx_link_1 (.m_i(_e_3414), .turn_i(_e_3415), .rx_i(_e_3420), .s0_i(\s0 ), .s1_i(\s1 ), .s2_i(\s2 ), .s3_i(\s3 ), .output__(\l1 ));
-    assign _e_26908 = \link_turn  == _e_3433;
-    assign _e_26912 = {\link_free };
-    assign _e_26913 = {_e_26908};
-    assign _e_26911 = _e_26912 & _e_26913;
-    assign _e_26910 = _e_26911;
-    assign _e_3434 = \s2 [228:195];
-    (* src = "src/core.spade:368,14" *)
+    \ferisc::core::rx_link  \rx_link_1 (.m_i(_e_3424), .turn_i(_e_3425), .rx_i(_e_3430), .s0_i(\s0 ), .s1_i(\s1 ), .s2_i(\s2 ), .s3_i(\s3 ), .output__(\l1 ));
+    assign _e_27040 = __n8 == _e_3443;
+    assign _e_27044 = {\link_free };
+    assign _e_27045 = {_e_27040};
+    assign _e_27043 = _e_27044 & _e_27045;
+    assign _e_3439 = _e_27043;
+    assign _e_3444 = \s2 [228:195];
+    (* src = "src/core.spade:374,14" *)
     
-    \ferisc::core::rx_link  \rx_link_2 (.m_i(_e_3428), .turn_i(_e_26910), .rx_i(_e_3434), .s0_i(\s0 ), .s1_i(\s1 ), .s2_i(\s2 ), .s3_i(\s3 ), .output__(\l2 ));
-    assign _e_3445 = \link_turn  == _e_3447;
-    assign _e_26924 = {\link_free };
-    assign _e_26925 = {_e_3445};
-    assign _e_26923 = _e_26924 & _e_26925;
-    assign _e_3443 = _e_26923;
-    assign _e_3448 = \s3 [228:195];
-    (* src = "src/core.spade:369,14" *)
+    \ferisc::core::rx_link  \rx_link_2 (.m_i(_e_3438), .turn_i(_e_3439), .rx_i(_e_3444), .s0_i(\s0 ), .s1_i(\s1 ), .s2_i(\s2 ), .s3_i(\s3 ), .output__(\l2 ));
+    assign _e_3455 = __n8 == _e_3457;
+    assign _e_27056 = {\link_free };
+    assign _e_27057 = {_e_3455};
+    assign _e_27055 = _e_27056 & _e_27057;
+    assign _e_27054 = _e_27055;
+    assign _e_3458 = \s3 [228:195];
+    (* src = "src/core.spade:375,14" *)
     
-    \ferisc::core::rx_link  \rx_link_3 (.m_i(_e_3442), .turn_i(_e_3443), .rx_i(_e_3448), .s0_i(\s0 ), .s1_i(\s1 ), .s2_i(\s2 ), .s3_i(\s3 ), .output__(\l3 ));
-    assign _e_6583 = \link_turn  == _e_6584;
-    assign _e_3459 = \s0 [228:195];
-    assign _e_3458 = _e_3459[33:2];
-    assign _e_6585 = \link_turn  == _e_6586;
-    assign _e_3463 = \s1 [228:195];
-    assign _e_3462 = _e_3463[33:2];
-    assign _e_6587 = \link_turn  == _e_6588;
-    assign _e_3467 = \s2 [228:195];
-    assign _e_3466 = _e_3467[33:2];
-    assign _e_3471 = \s3 [228:195];
-    assign _e_3470 = _e_3471[33:2];
+    \ferisc::core::rx_link  \rx_link_3 (.m_i(_e_3452), .turn_i(_e_27054), .rx_i(_e_3458), .s0_i(\s0 ), .s1_i(\s1 ), .s2_i(\s2 ), .s3_i(\s3 ), .output__(\l3 ));
+    assign _e_6673 = __n8 == _e_6674;
+    assign _e_3469 = \s0 [228:195];
+    assign _e_3468 = _e_3469[33:2];
+    assign _e_6675 = __n8 == _e_6676;
+    assign _e_3473 = \s1 [228:195];
+    assign _e_3472 = _e_3473[33:2];
+    assign _e_6677 = __n8 == _e_6678;
+    assign _e_3477 = \s2 [228:195];
+    assign _e_3476 = _e_3477[33:2];
+    assign _e_3481 = \s3 [228:195];
+    assign _e_3480 = _e_3481[33:2];
     always_comb begin
-        priority casez ({_e_6583, _e_6585, _e_6587, _e_6589})
-            4'b1???: \link_word  = _e_3458;
-            4'b01??: \link_word  = _e_3462;
-            4'b001?: \link_word  = _e_3466;
-            4'b0001: \link_word  = _e_3470;
+        priority casez ({_e_6673, _e_6675, _e_6677, _e_6679})
+            4'b1???: \link_word  = _e_3468;
+            4'b01??: \link_word  = _e_3472;
+            4'b001?: \link_word  = _e_3476;
+            4'b0001: \link_word  = _e_3480;
             4'b?: \link_word  = 32'dx;
         endcase
     end
-    assign _e_3478 = \write [38:0];
-    assign __n8 = _e_3478[38:32];
-    assign d_n1 = _e_3478[31:0];
-    assign _e_6591 = \write [39] == 1'd1;
-    assign _e_6595 = _e_6593 && _e_6594;
-    assign _e_6596 = _e_6591 && _e_6595;
-    assign _e_6598 = \write [39] == 1'd0;
+    assign _e_3488 = \write [38:0];
+    assign __n10 = _e_3488[38:32];
+    assign d_n1 = _e_3488[31:0];
+    assign _e_6681 = \write [39] == 1'd1;
+    assign _e_6685 = _e_6683 && _e_6684;
+    assign _e_6686 = _e_6681 && _e_6685;
+    assign _e_6688 = \write [39] == 1'd0;
     always_comb begin
-        priority casez ({_e_6596, _e_6598})
+        priority casez ({_e_6686, _e_6688})
             2'b1?: \bus  = d_n1;
             2'b01: \bus  = \link_word ;
             2'b?: \bus  = 32'dx;
         endcase
     end
-    assign _e_3495 = {1'd1, _e_3496};
-    (* src = "src/core.spade:372,77" *)
-    
-    \std::option::impl#42::eq[2223]  \eq_3 (.self_i(\popped ), .rhs_i(_e_3495), .output__(_e_3493));
-    (* src = "src/core.spade:372,66" *)
-    
-    \ferisc::core::rx_pop  \rx_pop_0 (.l_i(\l0 ), .host_pop_i(_e_3493), .output__(_e_3491));
-    (* src = "src/core.spade:373,9" *)
-    
-    \ferisc::core::tx_link_take  \tx_link_take_0 (.s_i(\s0 ), .l0_i(\l0 ), .l1_i(\l1 ), .l2_i(\l2 ), .l3_i(\l3 ), .output__(_e_3497));
-    (* src = "src/core.spade:374,9" *)
-    
-    \ferisc::core::bit4  \bit4_8 (.v_i(\enable ), .i_i(_e_3505), .output__(_e_3503));
-    (* src = "src/core.spade:374,29" *)
-    
-    \ferisc::core::bit4  \bit4_9 (.v_i(\restart ), .i_i(_e_3508), .output__(_e_3506));
-    assign _e_3513 = \host [67:61];
-    (* src = "src/core.spade:372,14" *)
-    
-    \ferisc::core::slot[2228]  \slot_0 (.clk_i(\clk ), .depth_i(_e_3486), .rst_i(\rst ), .n_i(_e_3488), .wr_addr_i(\wr_addr ), .wr_data_i(\bus ), .rx_pop_i(_e_3491), .link_take_i(_e_3497), .enable_i(_e_3503), .restart_i(_e_3506), .fetched_i(\q0 ), .hold_i(\hold0 ), .in_vec_i(\in_vec ), .irq_i(\irq ), .rd_addr_i(_e_3513), .output__(\s0 ));
-    assign _e_3527 = {1'd1, _e_3528};
-    (* src = "src/core.spade:375,77" *)
-    
-    \std::option::impl#42::eq[2223]  \eq_4 (.self_i(\popped ), .rhs_i(_e_3527), .output__(_e_3525));
-    (* src = "src/core.spade:375,66" *)
-    
-    \ferisc::core::rx_pop  \rx_pop_1 (.l_i(\l1 ), .host_pop_i(_e_3525), .output__(_e_3523));
-    (* src = "src/core.spade:376,9" *)
-    
-    \ferisc::core::tx_link_take  \tx_link_take_1 (.s_i(\s1 ), .l0_i(\l0 ), .l1_i(\l1 ), .l2_i(\l2 ), .l3_i(\l3 ), .output__(_e_3529));
-    (* src = "src/core.spade:377,9" *)
-    
-    \ferisc::core::bit4  \bit4_10 (.v_i(\enable ), .i_i(_e_3537), .output__(_e_3535));
-    (* src = "src/core.spade:377,29" *)
-    
-    \ferisc::core::bit4  \bit4_11 (.v_i(\restart ), .i_i(_e_3540), .output__(_e_3538));
-    assign _e_3545 = \host [67:61];
-    (* src = "src/core.spade:375,14" *)
-    
-    \ferisc::core::slot[2228]  \slot_1 (.clk_i(\clk ), .depth_i(_e_3518), .rst_i(\rst ), .n_i(_e_3520), .wr_addr_i(\wr_addr ), .wr_data_i(\bus ), .rx_pop_i(_e_3523), .link_take_i(_e_3529), .enable_i(_e_3535), .restart_i(_e_3538), .fetched_i(\q1 ), .hold_i(\hold1 ), .in_vec_i(\in_vec ), .irq_i(\irq ), .rd_addr_i(_e_3545), .output__(\s1 ));
-    assign _e_3559 = {1'd1, _e_3560};
+    assign _e_3505 = {1'd1, _e_3506};
     (* src = "src/core.spade:378,77" *)
     
-    \std::option::impl#42::eq[2223]  \eq_5 (.self_i(\popped ), .rhs_i(_e_3559), .output__(_e_3557));
+    \std::option::impl#42::eq[2230]  \eq_3 (.self_i(\popped ), .rhs_i(_e_3505), .output__(_e_3503));
     (* src = "src/core.spade:378,66" *)
     
-    \ferisc::core::rx_pop  \rx_pop_2 (.l_i(\l2 ), .host_pop_i(_e_3557), .output__(_e_3555));
+    \ferisc::core::rx_pop  \rx_pop_0 (.l_i(\l0 ), .host_pop_i(_e_3503), .output__(_e_3501));
     (* src = "src/core.spade:379,9" *)
     
-    \ferisc::core::tx_link_take  \tx_link_take_2 (.s_i(\s2 ), .l0_i(\l0 ), .l1_i(\l1 ), .l2_i(\l2 ), .l3_i(\l3 ), .output__(_e_3561));
+    \ferisc::core::tx_link_take  \tx_link_take_0 (.s_i(\s0 ), .l0_i(\l0 ), .l1_i(\l1 ), .l2_i(\l2 ), .l3_i(\l3 ), .output__(_e_3507));
     (* src = "src/core.spade:380,9" *)
     
-    \ferisc::core::bit4  \bit4_12 (.v_i(\enable ), .i_i(_e_3569), .output__(_e_3567));
+    \ferisc::core::bit4  \bit4_8 (.v_i(\enable ), .i_i(_e_3515), .output__(_e_3513));
     (* src = "src/core.spade:380,29" *)
     
-    \ferisc::core::bit4  \bit4_13 (.v_i(\restart ), .i_i(_e_3572), .output__(_e_3570));
-    assign _e_3577 = \host [67:61];
+    \ferisc::core::bit4  \bit4_9 (.v_i(\restart ), .i_i(_e_3518), .output__(_e_3516));
+    assign _e_3524 = \host [67:61];
     (* src = "src/core.spade:378,14" *)
     
-    \ferisc::core::slot[2228]  \slot_2 (.clk_i(\clk ), .depth_i(_e_3550), .rst_i(\rst ), .n_i(_e_3552), .wr_addr_i(\wr_addr ), .wr_data_i(\bus ), .rx_pop_i(_e_3555), .link_take_i(_e_3561), .enable_i(_e_3567), .restart_i(_e_3570), .fetched_i(\q2 ), .hold_i(\hold2 ), .in_vec_i(\in_vec ), .irq_i(\irq ), .rd_addr_i(_e_3577), .output__(\s2 ));
-    assign _e_3591 = {1'd1, _e_3592};
+    \ferisc::core::slot[2236]  \slot_0 (.clk_i(\clk ), .depth_i(_e_3496), .rst_i(\rst ), .n_i(_e_3498), .wr_addr_i(\wr_addr ), .wr_data_i(\bus ), .rx_pop_i(_e_3501), .link_take_i(_e_3507), .enable_i(_e_3513), .restart_i(_e_3516), .fetched_i(\q0 ), .hold_i(\hold0 ), .in_vec_i(\in_vec ), .irq_i(\irq ), .time_i(\time ), .rd_addr_i(_e_3524), .output__(\s0 ));
+    assign _e_3538 = {1'd1, _e_3539};
     (* src = "src/core.spade:381,77" *)
     
-    \std::option::impl#42::eq[2223]  \eq_6 (.self_i(\popped ), .rhs_i(_e_3591), .output__(_e_3589));
+    \std::option::impl#42::eq[2230]  \eq_4 (.self_i(\popped ), .rhs_i(_e_3538), .output__(_e_3536));
     (* src = "src/core.spade:381,66" *)
     
-    \ferisc::core::rx_pop  \rx_pop_3 (.l_i(\l3 ), .host_pop_i(_e_3589), .output__(_e_3587));
+    \ferisc::core::rx_pop  \rx_pop_1 (.l_i(\l1 ), .host_pop_i(_e_3536), .output__(_e_3534));
     (* src = "src/core.spade:382,9" *)
     
-    \ferisc::core::tx_link_take  \tx_link_take_3 (.s_i(\s3 ), .l0_i(\l0 ), .l1_i(\l1 ), .l2_i(\l2 ), .l3_i(\l3 ), .output__(_e_3593));
+    \ferisc::core::tx_link_take  \tx_link_take_1 (.s_i(\s1 ), .l0_i(\l0 ), .l1_i(\l1 ), .l2_i(\l2 ), .l3_i(\l3 ), .output__(_e_3540));
     (* src = "src/core.spade:383,9" *)
     
-    \ferisc::core::bit4  \bit4_14 (.v_i(\enable ), .i_i(_e_3601), .output__(_e_3599));
+    \ferisc::core::bit4  \bit4_10 (.v_i(\enable ), .i_i(_e_3548), .output__(_e_3546));
     (* src = "src/core.spade:383,29" *)
     
-    \ferisc::core::bit4  \bit4_15 (.v_i(\restart ), .i_i(_e_3604), .output__(_e_3602));
-    assign _e_3609 = \host [67:61];
+    \ferisc::core::bit4  \bit4_11 (.v_i(\restart ), .i_i(_e_3551), .output__(_e_3549));
+    assign _e_3557 = \host [67:61];
     (* src = "src/core.spade:381,14" *)
     
-    \ferisc::core::slot[2228]  \slot_3 (.clk_i(\clk ), .depth_i(_e_3582), .rst_i(\rst ), .n_i(_e_3584), .wr_addr_i(\wr_addr ), .wr_data_i(\bus ), .rx_pop_i(_e_3587), .link_take_i(_e_3593), .enable_i(_e_3599), .restart_i(_e_3602), .fetched_i(\q3 ), .hold_i(\hold3 ), .in_vec_i(\in_vec ), .irq_i(\irq ), .rd_addr_i(_e_3609), .output__(\s3 ));
-    (* src = "src/core.spade:386,48" *)
+    \ferisc::core::slot[2236]  \slot_1 (.clk_i(\clk ), .depth_i(_e_3529), .rst_i(\rst ), .n_i(_e_3531), .wr_addr_i(\wr_addr ), .wr_data_i(\bus ), .rx_pop_i(_e_3534), .link_take_i(_e_3540), .enable_i(_e_3546), .restart_i(_e_3549), .fetched_i(\q1 ), .hold_i(\hold1 ), .in_vec_i(\in_vec ), .irq_i(\irq ), .time_i(\time ), .rd_addr_i(_e_3557), .output__(\s1 ));
+    assign _e_3571 = {1'd1, _e_3572};
+    (* src = "src/core.spade:384,77" *)
     
-    \ferisc::core::addr_irq  \addr_irq_0 (.output__(_e_3616));
-    assign _e_3615 = {1'd1, _e_3616};
-    (* src = "src/core.spade:386,32" *)
+    \std::option::impl#42::eq[2230]  \eq_5 (.self_i(\popped ), .rhs_i(_e_3571), .output__(_e_3569));
+    (* src = "src/core.spade:384,66" *)
     
-    \std::option::impl#42::eq[2223]  \eq_7 (.self_i(\wr_addr ), .rhs_i(_e_3615), .output__(_e_3613));
-    assign _e_3618 = \wr_data [7:0];
-    assign \host_clr  = _e_3613 ? _e_3618 : _e_3621;
-    (* src = "src/core.spade:387,48" *)
+    \ferisc::core::rx_pop  \rx_pop_2 (.l_i(\l2 ), .host_pop_i(_e_3569), .output__(_e_3567));
+    (* src = "src/core.spade:385,9" *)
     
-    \ferisc::core::addr_irq_force  \addr_irq_force_0 (.output__(_e_3627));
-    assign _e_3626 = {1'd1, _e_3627};
-    (* src = "src/core.spade:387,32" *)
+    \ferisc::core::tx_link_take  \tx_link_take_2 (.s_i(\s2 ), .l0_i(\l0 ), .l1_i(\l1 ), .l2_i(\l2 ), .l3_i(\l3 ), .output__(_e_3573));
+    (* src = "src/core.spade:386,9" *)
     
-    \std::option::impl#42::eq[2223]  \eq_8 (.self_i(\wr_addr ), .rhs_i(_e_3626), .output__(_e_3624));
-    assign _e_3629 = \wr_data [7:0];
-    assign \host_set  = _e_3624 ? _e_3629 : _e_3632;
-    assign _e_3640 = \s0 [396:263];
-    assign _e_3639 = _e_3640[2];
-    (* src = "src/core.spade:390,9" *)
+    \ferisc::core::bit4  \bit4_12 (.v_i(\enable ), .i_i(_e_3581), .output__(_e_3579));
+    (* src = "src/core.spade:386,29" *)
     
-    \ferisc::core::bit_at  \bit_at_0 (.v_i(_e_3639), .s_i(_e_3642), .output__(_e_3638));
-    assign _e_3645 = \s1 [396:263];
-    assign _e_3644 = _e_3645[2];
-    (* src = "src/core.spade:390,41" *)
+    \ferisc::core::bit4  \bit4_13 (.v_i(\restart ), .i_i(_e_3584), .output__(_e_3582));
+    assign _e_3590 = \host [67:61];
+    (* src = "src/core.spade:384,14" *)
     
-    \ferisc::core::bit_at  \bit_at_1 (.v_i(_e_3644), .s_i(_e_3647), .output__(_e_3643));
-    assign lhs_n1 = _e_3638;
-    assign rhs_n1 = _e_3643;
-    assign _e_26935 = lhs_n1 | rhs_n1;
-    assign _e_3637 = _e_26935;
-    assign _e_3650 = \s2 [396:263];
-    assign _e_3649 = _e_3650[2];
-    (* src = "src/core.spade:391,11" *)
+    \ferisc::core::slot[2236]  \slot_2 (.clk_i(\clk ), .depth_i(_e_3562), .rst_i(\rst ), .n_i(_e_3564), .wr_addr_i(\wr_addr ), .wr_data_i(\bus ), .rx_pop_i(_e_3567), .link_take_i(_e_3573), .enable_i(_e_3579), .restart_i(_e_3582), .fetched_i(\q2 ), .hold_i(\hold2 ), .in_vec_i(\in_vec ), .irq_i(\irq ), .time_i(\time ), .rd_addr_i(_e_3590), .output__(\s2 ));
+    assign _e_3604 = {1'd1, _e_3605};
+    (* src = "src/core.spade:387,77" *)
     
-    \ferisc::core::bit_at  \bit_at_2 (.v_i(_e_3649), .s_i(_e_3652), .output__(_e_3648));
-    assign lhs_n2 = _e_3637;
-    assign rhs_n2 = _e_3648;
-    assign _e_26943 = lhs_n2 | rhs_n2;
-    assign _e_3636 = _e_26943;
-    assign _e_3655 = \s3 [396:263];
-    assign _e_3654 = _e_3655[2];
-    (* src = "src/core.spade:391,43" *)
+    \std::option::impl#42::eq[2230]  \eq_6 (.self_i(\popped ), .rhs_i(_e_3604), .output__(_e_3602));
+    (* src = "src/core.spade:387,66" *)
     
-    \ferisc::core::bit_at  \bit_at_3 (.v_i(_e_3654), .s_i(_e_3657), .output__(_e_3653));
-    assign lhs_n3 = _e_3636;
-    assign rhs_n3 = _e_3653;
-    assign _e_26951 = lhs_n3 | rhs_n3;
-    assign _e_26950 = _e_26951;
-    assign \stuff_set  = _e_26950[7:0];
-    assign _e_3665 = \s0 [396:263];
-    assign _e_3664 = _e_3665[19:12];
-    assign _e_3668 = \s1 [396:263];
-    assign _e_3667 = _e_3668[19:12];
-    assign lhs_n4 = _e_3664;
-    assign rhs_n4 = _e_3667;
-    assign _e_26959 = lhs_n4 | rhs_n4;
-    assign _e_26958 = _e_26959;
-    assign _e_3671 = \s2 [396:263];
-    assign _e_3670 = _e_3671[19:12];
-    assign lhs_n5 = _e_26958;
-    assign rhs_n5 = _e_3670;
-    assign _e_26967 = lhs_n5 | rhs_n5;
-    assign _e_3662 = _e_26967;
-    assign _e_3674 = \s3 [396:263];
-    assign _e_3673 = _e_3674[19:12];
-    assign lhs_n6 = _e_3662;
-    assign rhs_n6 = _e_3673;
-    assign _e_26975 = lhs_n6 | rhs_n6;
-    assign _e_3661 = _e_26975;
-    assign lhs_n7 = _e_3661;
+    \ferisc::core::rx_pop  \rx_pop_3 (.l_i(\l3 ), .host_pop_i(_e_3602), .output__(_e_3600));
+    (* src = "src/core.spade:388,9" *)
+    
+    \ferisc::core::tx_link_take  \tx_link_take_3 (.s_i(\s3 ), .l0_i(\l0 ), .l1_i(\l1 ), .l2_i(\l2 ), .l3_i(\l3 ), .output__(_e_3606));
+    (* src = "src/core.spade:389,9" *)
+    
+    \ferisc::core::bit4  \bit4_14 (.v_i(\enable ), .i_i(_e_3614), .output__(_e_3612));
+    (* src = "src/core.spade:389,29" *)
+    
+    \ferisc::core::bit4  \bit4_15 (.v_i(\restart ), .i_i(_e_3617), .output__(_e_3615));
+    assign _e_3623 = \host [67:61];
+    (* src = "src/core.spade:387,14" *)
+    
+    \ferisc::core::slot[2236]  \slot_3 (.clk_i(\clk ), .depth_i(_e_3595), .rst_i(\rst ), .n_i(_e_3597), .wr_addr_i(\wr_addr ), .wr_data_i(\bus ), .rx_pop_i(_e_3600), .link_take_i(_e_3606), .enable_i(_e_3612), .restart_i(_e_3615), .fetched_i(\q3 ), .hold_i(\hold3 ), .in_vec_i(\in_vec ), .irq_i(\irq ), .time_i(\time ), .rd_addr_i(_e_3623), .output__(\s3 ));
+    (* src = "src/core.spade:392,48" *)
+    
+    \ferisc::core::addr_irq  \addr_irq_0 (.output__(_e_3630));
+    assign _e_3629 = {1'd1, _e_3630};
+    (* src = "src/core.spade:392,32" *)
+    
+    \std::option::impl#42::eq[2230]  \eq_7 (.self_i(\wr_addr ), .rhs_i(_e_3629), .output__(_e_3627));
+    assign _e_3632 = \wr_data [7:0];
+    assign \host_clr  = _e_3627 ? _e_3632 : _e_3635;
+    (* src = "src/core.spade:393,48" *)
+    
+    \ferisc::core::addr_irq_force  \addr_irq_force_0 (.output__(_e_3641));
+    assign _e_3640 = {1'd1, _e_3641};
+    (* src = "src/core.spade:393,32" *)
+    
+    \std::option::impl#42::eq[2230]  \eq_8 (.self_i(\wr_addr ), .rhs_i(_e_3640), .output__(_e_3638));
+    assign _e_3643 = \wr_data [7:0];
+    assign \host_set  = _e_3638 ? _e_3643 : _e_3646;
+    assign _e_3654 = \s0 [397:263];
+    assign _e_3653 = _e_3654[2];
+    (* src = "src/core.spade:396,9" *)
+    
+    \ferisc::core::bit_at  \bit_at_0 (.v_i(_e_3653), .s_i(_e_3656), .output__(_e_3652));
+    assign _e_3659 = \s1 [397:263];
+    assign _e_3658 = _e_3659[2];
+    (* src = "src/core.spade:396,41" *)
+    
+    \ferisc::core::bit_at  \bit_at_1 (.v_i(_e_3658), .s_i(_e_3661), .output__(_e_3657));
+    assign lhs_n1 = _e_3652;
+    assign rhs_n1 = _e_3657;
+    assign _e_27067 = lhs_n1 | rhs_n1;
+    assign _e_3651 = _e_27067;
+    assign _e_3664 = \s2 [397:263];
+    assign _e_3663 = _e_3664[2];
+    (* src = "src/core.spade:397,11" *)
+    
+    \ferisc::core::bit_at  \bit_at_2 (.v_i(_e_3663), .s_i(_e_3666), .output__(_e_3662));
+    assign lhs_n2 = _e_3651;
+    assign rhs_n2 = _e_3662;
+    assign _e_27075 = lhs_n2 | rhs_n2;
+    assign _e_3650 = _e_27075;
+    assign _e_3669 = \s3 [397:263];
+    assign _e_3668 = _e_3669[2];
+    (* src = "src/core.spade:397,43" *)
+    
+    \ferisc::core::bit_at  \bit_at_3 (.v_i(_e_3668), .s_i(_e_3671), .output__(_e_3667));
+    assign lhs_n3 = _e_3650;
+    assign rhs_n3 = _e_3667;
+    assign _e_27083 = lhs_n3 | rhs_n3;
+    assign _e_3649 = _e_27083;
+    assign \stuff_set  = _e_3649[7:0];
+    assign _e_3679 = \s0 [397:263];
+    assign _e_3678 = _e_3679[19:12];
+    assign _e_3682 = \s1 [397:263];
+    assign _e_3681 = _e_3682[19:12];
+    assign lhs_n4 = _e_3678;
+    assign rhs_n4 = _e_3681;
+    assign _e_27091 = lhs_n4 | rhs_n4;
+    assign _e_27090 = _e_27091;
+    assign _e_3685 = \s2 [397:263];
+    assign _e_3684 = _e_3685[19:12];
+    assign lhs_n5 = _e_27090;
+    assign rhs_n5 = _e_3684;
+    assign _e_27099 = lhs_n5 | rhs_n5;
+    assign _e_27098 = _e_27099;
+    assign _e_3688 = \s3 [397:263];
+    assign _e_3687 = _e_3688[19:12];
+    assign lhs_n6 = _e_27098;
+    assign rhs_n6 = _e_3687;
+    assign _e_27107 = lhs_n6 | rhs_n6;
+    assign _e_27106 = _e_27107;
+    assign lhs_n7 = _e_27106;
     assign rhs_n7 = \host_set ;
-    assign _e_26983 = lhs_n7 | rhs_n7;
-    assign _e_3660 = _e_26983;
-    assign lhs_n8 = _e_3660;
+    assign _e_27115 = lhs_n7 | rhs_n7;
+    assign _e_3674 = _e_27115;
+    assign lhs_n8 = _e_3674;
     assign rhs_n8 = \stuff_set ;
-    assign _e_26991 = lhs_n8 | rhs_n8;
-    assign \irq_set  = _e_26991;
-    assign _e_3684 = \s0 [396:263];
-    assign _e_3683 = _e_3684[11:4];
-    assign _e_3687 = \s1 [396:263];
-    assign _e_3686 = _e_3687[11:4];
-    assign lhs_n9 = _e_3683;
-    assign rhs_n9 = _e_3686;
-    assign _e_26999 = lhs_n9 | rhs_n9;
-    assign _e_26998 = _e_26999;
-    assign _e_3690 = \s2 [396:263];
-    assign _e_3689 = _e_3690[11:4];
-    assign lhs_n10 = _e_26998;
-    assign rhs_n10 = _e_3689;
-    assign _e_27007 = lhs_n10 | rhs_n10;
-    assign _e_3681 = _e_27007;
-    assign _e_3693 = \s3 [396:263];
-    assign _e_3692 = _e_3693[11:4];
-    assign lhs_n11 = _e_3681;
-    assign rhs_n11 = _e_3692;
-    assign _e_27015 = lhs_n11 | rhs_n11;
-    assign _e_3680 = _e_27015;
-    assign lhs_n12 = _e_3680;
+    assign _e_27123 = lhs_n8 | rhs_n8;
+    assign \irq_set  = _e_27123;
+    assign _e_3698 = \s0 [397:263];
+    assign _e_3697 = _e_3698[11:4];
+    assign _e_3701 = \s1 [397:263];
+    assign _e_3700 = _e_3701[11:4];
+    assign lhs_n9 = _e_3697;
+    assign rhs_n9 = _e_3700;
+    assign _e_27131 = lhs_n9 | rhs_n9;
+    assign _e_3696 = _e_27131;
+    assign _e_3704 = \s2 [397:263];
+    assign _e_3703 = _e_3704[11:4];
+    assign lhs_n10 = _e_3696;
+    assign rhs_n10 = _e_3703;
+    assign _e_27139 = lhs_n10 | rhs_n10;
+    assign _e_27138 = _e_27139;
+    assign _e_3707 = \s3 [397:263];
+    assign _e_3706 = _e_3707[11:4];
+    assign lhs_n11 = _e_27138;
+    assign rhs_n11 = _e_3706;
+    assign _e_27147 = lhs_n11 | rhs_n11;
+    assign _e_3694 = _e_27147;
+    assign lhs_n12 = _e_3694;
     assign rhs_n12 = \host_clr ;
-    assign _e_27023 = lhs_n12 | rhs_n12;
-    assign \irq_clr  = _e_27023;
+    assign _e_27155 = lhs_n12 | rhs_n12;
+    assign \irq_clr  = _e_27155;
     assign \bits  = \irq_clr ;
-    assign _e_27030 = ~\bits ;
-    assign _e_3704 = _e_27030;
+    assign _e_27162 = ~\bits ;
+    assign _e_3718 = _e_27162;
     assign lhs_n13 = \irq ;
-    assign rhs_n13 = _e_3704;
-    assign _e_27037 = lhs_n13 & rhs_n13;
-    assign _e_3702 = _e_27037;
-    assign lhs_n14 = _e_3702;
+    assign rhs_n13 = _e_3718;
+    assign _e_27169 = lhs_n13 & rhs_n13;
+    assign _e_3716 = _e_27169;
+    assign lhs_n14 = _e_3716;
     assign rhs_n14 = \irq_set ;
-    assign _e_27045 = lhs_n14 | rhs_n14;
-    assign _e_27044 = _e_27045;
+    assign _e_27177 = lhs_n14 | rhs_n14;
+    assign _e_3715 = _e_27177;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \irq  <= _e_3700;
+            \irq  <= _e_3714;
         end
         else begin
-            \irq  <= _e_27044;
+            \irq  <= _e_3715;
         end
     end
-    assign _e_3709 = \s0 [396:263];
-    assign _e_3708 = _e_3709[117:102];
-    assign _e_3712 = \s0 [396:263];
-    assign _e_3711 = _e_3712[101:86];
-    assign _e_3715 = \s1 [396:263];
-    assign _e_3714 = _e_3715[117:102];
-    assign _e_3718 = \s1 [396:263];
-    assign _e_3717 = _e_3718[101:86];
-    (* src = "src/core.spade:400,24" *)
+    assign _e_3723 = \s0 [397:263];
+    assign _e_3722 = _e_3723[117:102];
+    assign _e_3726 = \s0 [397:263];
+    assign _e_3725 = _e_3726[101:86];
+    assign _e_3729 = \s1 [397:263];
+    assign _e_3728 = _e_3729[117:102];
+    assign _e_3732 = \s1 [397:263];
+    assign _e_3731 = _e_3732[101:86];
+    (* src = "src/core.spade:406,24" *)
     
-    \ferisc::core::combine  \combine_0 (.lo_mask_i(_e_3708), .lo_val_i(_e_3711), .hi_mask_i(_e_3714), .hi_val_i(_e_3717), .output__(_e_3707));
-    assign \o01m  = _e_3707[31:16];
-    assign \o01v  = _e_3707[15:0];
-    assign _e_3725 = \s2 [396:263];
-    assign _e_3724 = _e_3725[117:102];
-    assign _e_3728 = \s2 [396:263];
-    assign _e_3727 = _e_3728[101:86];
-    assign _e_3731 = \s3 [396:263];
-    assign _e_3730 = _e_3731[117:102];
-    assign _e_3734 = \s3 [396:263];
-    assign _e_3733 = _e_3734[101:86];
-    (* src = "src/core.spade:401,24" *)
+    \ferisc::core::combine  \combine_0 (.lo_mask_i(_e_3722), .lo_val_i(_e_3725), .hi_mask_i(_e_3728), .hi_val_i(_e_3731), .output__(_e_3721));
+    assign \o01m  = _e_3721[31:16];
+    assign \o01v  = _e_3721[15:0];
+    assign _e_3739 = \s2 [397:263];
+    assign _e_3738 = _e_3739[117:102];
+    assign _e_3742 = \s2 [397:263];
+    assign _e_3741 = _e_3742[101:86];
+    assign _e_3745 = \s3 [397:263];
+    assign _e_3744 = _e_3745[117:102];
+    assign _e_3748 = \s3 [397:263];
+    assign _e_3747 = _e_3748[101:86];
+    (* src = "src/core.spade:407,24" *)
     
-    \ferisc::core::combine  \combine_1 (.lo_mask_i(_e_3724), .lo_val_i(_e_3727), .hi_mask_i(_e_3730), .hi_val_i(_e_3733), .output__(_e_3738));
-    assign \o23m  = _e_3738[31:16];
-    assign \o23v  = _e_3738[15:0];
-    (* src = "src/core.spade:402,26" *)
+    \ferisc::core::combine  \combine_1 (.lo_mask_i(_e_3738), .lo_val_i(_e_3741), .hi_mask_i(_e_3744), .hi_val_i(_e_3747), .output__(_e_3752));
+    assign \o23m  = _e_3752[31:16];
+    assign \o23v  = _e_3752[15:0];
+    (* src = "src/core.spade:408,26" *)
     
-    \ferisc::core::combine  \combine_2 (.lo_mask_i(\o01m ), .lo_val_i(\o01v ), .hi_mask_i(\o23m ), .hi_val_i(\o23v ), .output__(_e_3739));
-    assign \out_m  = _e_3739[31:16];
-    assign \out_v  = _e_3739[15:0];
-    assign _e_3749 = \s0 [396:263];
-    assign _e_3748 = _e_3749[85:70];
-    assign _e_3752 = \s0 [396:263];
-    assign _e_3751 = _e_3752[69:54];
-    assign _e_3755 = \s1 [396:263];
-    assign _e_3754 = _e_3755[85:70];
-    assign _e_3758 = \s1 [396:263];
-    assign _e_3757 = _e_3758[69:54];
-    (* src = "src/core.spade:403,24" *)
+    \ferisc::core::combine  \combine_2 (.lo_mask_i(\o01m ), .lo_val_i(\o01v ), .hi_mask_i(\o23m ), .hi_val_i(\o23v ), .output__(_e_3753));
+    assign \out_m  = _e_3753[31:16];
+    assign \out_v  = _e_3753[15:0];
+    assign _e_3763 = \s0 [397:263];
+    assign _e_3762 = _e_3763[85:70];
+    assign _e_3766 = \s0 [397:263];
+    assign _e_3765 = _e_3766[69:54];
+    assign _e_3769 = \s1 [397:263];
+    assign _e_3768 = _e_3769[85:70];
+    assign _e_3772 = \s1 [397:263];
+    assign _e_3771 = _e_3772[69:54];
+    (* src = "src/core.spade:409,24" *)
     
-    \ferisc::core::combine  \combine_3 (.lo_mask_i(_e_3748), .lo_val_i(_e_3751), .hi_mask_i(_e_3754), .hi_val_i(_e_3757), .output__(_e_3762));
-    assign \d01m  = _e_3762[31:16];
-    assign \d01v  = _e_3762[15:0];
-    assign _e_3765 = \s2 [396:263];
-    assign _e_3764 = _e_3765[85:70];
-    assign _e_3768 = \s2 [396:263];
-    assign _e_3767 = _e_3768[69:54];
-    assign _e_3771 = \s3 [396:263];
-    assign _e_3770 = _e_3771[85:70];
-    assign _e_3774 = \s3 [396:263];
-    assign _e_3773 = _e_3774[69:54];
-    (* src = "src/core.spade:404,24" *)
+    \ferisc::core::combine  \combine_3 (.lo_mask_i(_e_3762), .lo_val_i(_e_3765), .hi_mask_i(_e_3768), .hi_val_i(_e_3771), .output__(_e_3776));
+    assign \d01m  = _e_3776[31:16];
+    assign \d01v  = _e_3776[15:0];
+    assign _e_3779 = \s2 [397:263];
+    assign _e_3778 = _e_3779[85:70];
+    assign _e_3782 = \s2 [397:263];
+    assign _e_3781 = _e_3782[69:54];
+    assign _e_3785 = \s3 [397:263];
+    assign _e_3784 = _e_3785[85:70];
+    assign _e_3788 = \s3 [397:263];
+    assign _e_3787 = _e_3788[69:54];
+    (* src = "src/core.spade:410,24" *)
     
-    \ferisc::core::combine  \combine_4 (.lo_mask_i(_e_3764), .lo_val_i(_e_3767), .hi_mask_i(_e_3770), .hi_val_i(_e_3773), .output__(_e_3778));
-    assign \d23m  = _e_3778[31:16];
-    assign \d23v  = _e_3778[15:0];
-    (* src = "src/core.spade:405,26" *)
+    \ferisc::core::combine  \combine_4 (.lo_mask_i(_e_3778), .lo_val_i(_e_3781), .hi_mask_i(_e_3784), .hi_val_i(_e_3787), .output__(_e_3777));
+    assign \d23m  = _e_3777[31:16];
+    assign \d23v  = _e_3777[15:0];
+    (* src = "src/core.spade:411,26" *)
     
-    \ferisc::core::combine  \combine_5 (.lo_mask_i(\d01m ), .lo_val_i(\d01v ), .hi_mask_i(\d23m ), .hi_val_i(\d23v ), .output__(_e_3779));
-    assign \dir_m  = _e_3779[31:16];
-    assign \dir_v  = _e_3779[15:0];
-    (* src = "src/core.spade:406,51" *)
+    \ferisc::core::combine  \combine_5 (.lo_mask_i(\d01m ), .lo_val_i(\d01v ), .hi_mask_i(\d23m ), .hi_val_i(\d23v ), .output__(_e_3800));
+    assign \dir_m  = _e_3800[31:16];
+    assign \dir_v  = _e_3800[15:0];
+    (* src = "src/core.spade:412,51" *)
     
-    \ferisc::core::merge  \merge_0 (.v_i(\pad_out ), .mask_i(\out_m ), .val_i(\out_v ), .output__(_e_3791));
+    \ferisc::core::merge  \merge_0 (.v_i(\pad_out ), .mask_i(\out_m ), .val_i(\out_v ), .output__(_e_3805));
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \pad_out  <= _e_3790;
+            \pad_out  <= _e_3804;
         end
         else begin
-            \pad_out  <= _e_3791;
+            \pad_out  <= _e_3805;
         end
     end
-    (* src = "src/core.spade:407,51" *)
+    (* src = "src/core.spade:413,51" *)
     
-    \ferisc::core::merge  \merge_1 (.v_i(\pad_dir ), .mask_i(\dir_m ), .val_i(\dir_v ), .output__(_e_3799));
+    \ferisc::core::merge  \merge_1 (.v_i(\pad_dir ), .mask_i(\dir_m ), .val_i(\dir_v ), .output__(_e_3813));
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \pad_dir  <= _e_3798;
+            \pad_dir  <= _e_3812;
         end
         else begin
-            \pad_dir  <= _e_3799;
+            \pad_dir  <= _e_3813;
         end
     end
     assign a_n4 = \host [67:61];
-    assign _e_3810 = a_n4 == _e_3812;
-    assign _e_3814 = \s0 [228:195];
-    assign _e_3813 = _e_3814[1];
-    assign _e_27054 = {_e_3810};
-    assign _e_27055 = {_e_3813};
-    assign _e_27053 = _e_27054 & _e_27055;
-    assign _e_3809 = _e_27053;
-    assign _e_27062 = a_n4 == _e_3819;
-    assign _e_3821 = \s1 [228:195];
-    assign _e_3820 = _e_3821[1];
-    assign _e_27066 = {_e_27062};
-    assign _e_27067 = {_e_3820};
-    assign _e_27065 = _e_27066 & _e_27067;
-    assign _e_27064 = _e_27065;
-    assign _e_27076 = {_e_3809};
-    assign _e_27077 = {_e_27064};
-    assign _e_27075 = _e_27076 | _e_27077;
-    assign _e_3808 = _e_27075;
     assign _e_3824 = a_n4 == _e_3826;
-    assign _e_3828 = \s2 [228:195];
+    assign _e_3828 = \s0 [228:195];
     assign _e_3827 = _e_3828[1];
-    assign _e_27088 = {_e_3824};
-    assign _e_27089 = {_e_3827};
-    assign _e_27087 = _e_27088 & _e_27089;
-    assign _e_3823 = _e_27087;
-    assign _e_27098 = {_e_3808};
-    assign _e_27099 = {_e_3823};
-    assign _e_27097 = _e_27098 | _e_27099;
-    assign _e_3807 = _e_27097;
-    assign _e_3831 = a_n4 == _e_3833;
-    assign _e_3835 = \s3 [228:195];
+    assign _e_27186 = {_e_3824};
+    assign _e_27187 = {_e_3827};
+    assign _e_27185 = _e_27186 & _e_27187;
+    assign _e_3823 = _e_27185;
+    assign _e_27194 = a_n4 == _e_3833;
+    assign _e_3835 = \s1 [228:195];
     assign _e_3834 = _e_3835[1];
-    assign _e_27110 = {_e_3831};
-    assign _e_27111 = {_e_3834};
-    assign _e_27109 = _e_27110 & _e_27111;
-    assign _e_3830 = _e_27109;
-    assign _e_27120 = {_e_3807};
-    assign _e_27121 = {_e_3830};
-    assign _e_27119 = _e_27120 | _e_27121;
-    assign \rx_empty_at_a  = _e_27119;
-    assign _e_3843 = \host [12];
-    assign _e_3842 = _e_3843 ? \rx_empty_at_a  : \read_empty ;
+    assign _e_27198 = {_e_27194};
+    assign _e_27199 = {_e_3834};
+    assign _e_27197 = _e_27198 & _e_27199;
+    assign _e_27196 = _e_27197;
+    assign _e_27208 = {_e_3823};
+    assign _e_27209 = {_e_27196};
+    assign _e_27207 = _e_27208 | _e_27209;
+    assign _e_3822 = _e_27207;
+    assign _e_3838 = a_n4 == _e_3840;
+    assign _e_3842 = \s2 [228:195];
+    assign _e_3841 = _e_3842[1];
+    assign _e_27220 = {_e_3838};
+    assign _e_27221 = {_e_3841};
+    assign _e_27219 = _e_27220 & _e_27221;
+    assign _e_3837 = _e_27219;
+    assign _e_27230 = {_e_3822};
+    assign _e_27231 = {_e_3837};
+    assign _e_27229 = _e_27230 | _e_27231;
+    assign _e_3821 = _e_27229;
+    assign _e_3845 = a_n4 == _e_3847;
+    assign _e_3849 = \s3 [228:195];
+    assign _e_3848 = _e_3849[1];
+    assign _e_27242 = {_e_3845};
+    assign _e_27243 = {_e_3848};
+    assign _e_27241 = _e_27242 & _e_27243;
+    assign _e_3844 = _e_27241;
+    assign _e_27252 = {_e_3821};
+    assign _e_27253 = {_e_3844};
+    assign _e_27251 = _e_27252 | _e_27253;
+    assign \rx_empty_at_a  = _e_27251;
+    assign _e_3857 = \host [12];
+    assign _e_3856 = _e_3857 ? \rx_empty_at_a  : \read_empty ;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \read_empty  <= _e_3841;
+            \read_empty  <= _e_3855;
         end
         else begin
-            \read_empty  <= _e_3842;
+            \read_empty  <= _e_3856;
         end
     end
-    assign _e_3850 = \host [11:4];
-    assign \r  = _e_3850[6:0];
-    assign _e_6600 = _e_3850[7] == 1'd1;
-    assign _e_6602 = _e_6600 && _e_6601;
-    assign _e_3854 = {\read_empty , \r };
-    assign _e_6604 = _e_3850[7] == 1'd0;
-    assign _e_3858 = {_e_3859, _e_3860};
+    assign _e_3871 = \host [11:4];
+    assign \r  = _e_3871[6:0];
+    assign _e_6690 = _e_3871[7] == 1'd1;
+    assign _e_6692 = _e_6690 && _e_6691;
+    assign _e_3868 = {\read_empty , \r };
+    assign _e_6694 = _e_3871[7] == 1'd0;
+    assign _e_3872 = {_e_3873, _e_3874};
     always_comb begin
-        priority casez ({_e_6602, _e_6604})
-            2'b1?: _e_3849 = _e_3854;
-            2'b01: _e_3849 = _e_3858;
-            2'b?: _e_3849 = 8'dx;
+        priority casez ({_e_6692, _e_6694})
+            2'b1?: _e_3877 = _e_3868;
+            2'b01: _e_3877 = _e_3872;
+            2'b?: _e_3877 = 8'dx;
         endcase
     end
-    assign \under  = _e_3849[7];
-    assign \read_at  = _e_3849[6:0];
-    assign _e_27128 = \read_at  == _e_3884;
-    assign _e_27132 = {\under };
-    assign _e_27133 = {_e_27128};
-    assign _e_27131 = _e_27132 & _e_27133;
-    assign _e_3880 = _e_27131;
-    (* src = "src/core.spade:421,9" *)
+    assign \under  = _e_3877[7];
+    assign \read_at  = _e_3877[6:0];
+    assign _e_3899 = \s0 [397:263];
+    assign _e_3898 = _e_3899[134];
+    (* src = "src/core.spade:427,9" *)
     
-    \ferisc::core::bit_at  \bit_at_4 (.v_i(_e_3880), .s_i(_e_3885), .output__(_e_3879));
-    assign _e_27140 = \read_at  == _e_3891;
-    assign _e_27144 = {\under };
-    assign _e_27145 = {_e_27140};
-    assign _e_27143 = _e_27144 & _e_27145;
-    assign _e_27142 = _e_27143;
-    (* src = "src/core.spade:421,50" *)
+    \ferisc::core::bit_at  \bit_at_4 (.v_i(_e_3898), .s_i(_e_3901), .output__(_e_3897));
+    assign _e_3904 = \s1 [397:263];
+    assign _e_3903 = _e_3904[134];
+    (* src = "src/core.spade:427,36" *)
     
-    \ferisc::core::bit_at  \bit_at_5 (.v_i(_e_27142), .s_i(_e_3892), .output__(_e_3886));
-    assign lhs_n15 = _e_3879;
-    assign rhs_n15 = _e_3886;
-    assign _e_27155 = lhs_n15 | rhs_n15;
-    assign _e_3878 = _e_27155;
-    assign _e_3896 = \read_at  == _e_3898;
-    assign _e_27164 = {\under };
-    assign _e_27165 = {_e_3896};
-    assign _e_27163 = _e_27164 & _e_27165;
-    assign _e_27162 = _e_27163;
-    (* src = "src/core.spade:422,11" *)
+    \ferisc::core::bit_at  \bit_at_5 (.v_i(_e_3903), .s_i(_e_3906), .output__(_e_3902));
+    assign lhs_n15 = _e_3897;
+    assign rhs_n15 = _e_3902;
+    assign _e_27263 = lhs_n15 | rhs_n15;
+    assign _e_3896 = _e_27263;
+    assign _e_3909 = \s2 [397:263];
+    assign _e_3908 = _e_3909[134];
+    (* src = "src/core.spade:427,63" *)
     
-    \ferisc::core::bit_at  \bit_at_6 (.v_i(_e_27162), .s_i(_e_3899), .output__(_e_3893));
-    assign lhs_n16 = _e_3878;
-    assign rhs_n16 = _e_3893;
-    assign _e_27175 = lhs_n16 | rhs_n16;
-    assign _e_27174 = _e_27175;
-    assign _e_3903 = \read_at  == _e_3905;
-    assign _e_27184 = {\under };
-    assign _e_27185 = {_e_3903};
-    assign _e_27183 = _e_27184 & _e_27185;
-    assign _e_27182 = _e_27183;
-    (* src = "src/core.spade:422,52" *)
+    \ferisc::core::bit_at  \bit_at_6 (.v_i(_e_3908), .s_i(_e_3911), .output__(_e_3907));
+    assign lhs_n16 = _e_3896;
+    assign rhs_n16 = _e_3907;
+    assign _e_27271 = lhs_n16 | rhs_n16;
+    assign _e_3895 = _e_27271;
+    assign _e_3914 = \s3 [397:263];
+    assign _e_3913 = _e_3914[134];
+    (* src = "src/core.spade:427,90" *)
     
-    \ferisc::core::bit_at  \bit_at_7 (.v_i(_e_27182), .s_i(_e_3906), .output__(_e_3900));
-    assign lhs_n17 = _e_27174;
-    assign rhs_n17 = _e_3900;
-    assign _e_27195 = lhs_n17 | rhs_n17;
-    assign _e_27194 = _e_27195;
-    assign _e_3909 = \s0 [396:263];
-    assign _e_3908 = _e_3909[1];
-    (* src = "src/core.spade:423,11" *)
-    
-    \ferisc::core::bit_at  \bit_at_8 (.v_i(_e_3908), .s_i(_e_3911), .output__(_e_3907));
-    assign lhs_n18 = _e_27194;
-    assign rhs_n18 = _e_3907;
-    assign _e_27203 = lhs_n18 | rhs_n18;
-    assign _e_27202 = _e_27203;
-    assign _e_3914 = \s1 [396:263];
-    assign _e_3913 = _e_3914[1];
-    (* src = "src/core.spade:423,42" *)
-    
-    \ferisc::core::bit_at  \bit_at_9 (.v_i(_e_3913), .s_i(_e_3916), .output__(_e_3912));
-    assign lhs_n19 = _e_27202;
-    assign rhs_n19 = _e_3912;
-    assign _e_27211 = lhs_n19 | rhs_n19;
-    assign _e_27210 = _e_27211;
-    assign _e_3919 = \s2 [396:263];
-    assign _e_3918 = _e_3919[1];
-    (* src = "src/core.spade:423,73" *)
-    
-    \ferisc::core::bit_at  \bit_at_10 (.v_i(_e_3918), .s_i(_e_3921), .output__(_e_3917));
-    assign lhs_n20 = _e_27210;
-    assign rhs_n20 = _e_3917;
-    assign _e_27219 = lhs_n20 | rhs_n20;
-    assign _e_3873 = _e_27219;
-    assign _e_3924 = \s3 [396:263];
-    assign _e_3923 = _e_3924[1];
-    (* src = "src/core.spade:423,105" *)
-    
-    \ferisc::core::bit_at  \bit_at_11 (.v_i(_e_3923), .s_i(_e_3926), .output__(_e_3922));
-    assign lhs_n21 = _e_3873;
-    assign rhs_n21 = _e_3922;
-    assign _e_27227 = lhs_n21 | rhs_n21;
-    assign _e_3872 = _e_27227;
-    assign _e_3931 = {1'd1, _e_3932};
-    (* src = "src/core.spade:424,18" *)
-    
-    \std::option::impl#42::eq[2223]  \eq_9 (.self_i(\wr_addr ), .rhs_i(_e_3931), .output__(_e_3929));
-    assign _e_3934 = \s0 [262:229];
-    assign _e_3933 = _e_3934[0];
-    assign _e_27234 = {_e_3929};
-    assign _e_27235 = {_e_3933};
-    assign _e_27233 = _e_27234 & _e_27235;
-    assign _e_27232 = _e_27233;
-    (* src = "src/core.spade:424,11" *)
-    
-    \ferisc::core::bit_at  \bit_at_12 (.v_i(_e_27232), .s_i(_e_3936), .output__(_e_3927));
-    assign lhs_n22 = _e_3872;
-    assign rhs_n22 = _e_3927;
-    assign _e_27245 = lhs_n22 | rhs_n22;
-    assign _e_27244 = _e_27245;
-    assign _e_3941 = {1'd1, _e_3942};
-    (* src = "src/core.spade:424,71" *)
-    
-    \std::option::impl#42::eq[2223]  \eq_10 (.self_i(\wr_addr ), .rhs_i(_e_3941), .output__(_e_3939));
-    assign _e_3944 = \s1 [262:229];
-    assign _e_3943 = _e_3944[0];
-    assign _e_27252 = {_e_3939};
-    assign _e_27253 = {_e_3943};
-    assign _e_27251 = _e_27252 & _e_27253;
-    assign _e_3938 = _e_27251;
-    (* src = "src/core.spade:424,64" *)
-    
-    \ferisc::core::bit_at  \bit_at_13 (.v_i(_e_3938), .s_i(_e_3946), .output__(_e_3937));
-    assign lhs_n23 = _e_27244;
-    assign rhs_n23 = _e_3937;
-    assign _e_27263 = lhs_n23 | rhs_n23;
-    assign _e_3870 = _e_27263;
-    assign _e_3951 = {1'd1, _e_3952};
-    (* src = "src/core.spade:425,18" *)
-    
-    \std::option::impl#42::eq[2223]  \eq_11 (.self_i(\wr_addr ), .rhs_i(_e_3951), .output__(_e_3949));
-    assign _e_3954 = \s2 [262:229];
-    assign _e_3953 = _e_3954[0];
-    assign _e_27270 = {_e_3949};
-    assign _e_27271 = {_e_3953};
-    assign _e_27269 = _e_27270 & _e_27271;
-    assign _e_27268 = _e_27269;
-    (* src = "src/core.spade:425,11" *)
-    
-    \ferisc::core::bit_at  \bit_at_14 (.v_i(_e_27268), .s_i(_e_3956), .output__(_e_3947));
-    assign lhs_n24 = _e_3870;
-    assign rhs_n24 = _e_3947;
-    assign _e_27281 = lhs_n24 | rhs_n24;
-    assign _e_27280 = _e_27281;
-    assign _e_3961 = {1'd1, _e_3962};
-    (* src = "src/core.spade:425,71" *)
-    
-    \std::option::impl#42::eq[2223]  \eq_12 (.self_i(\wr_addr ), .rhs_i(_e_3961), .output__(_e_3959));
-    assign _e_3964 = \s3 [262:229];
-    assign _e_3963 = _e_3964[0];
-    assign _e_27288 = {_e_3959};
-    assign _e_27289 = {_e_3963};
+    \ferisc::core::bit_at  \bit_at_7 (.v_i(_e_3913), .s_i(_e_3916), .output__(_e_3912));
+    assign lhs_n17 = _e_3895;
+    assign rhs_n17 = _e_3912;
+    assign _e_27279 = lhs_n17 | rhs_n17;
+    assign _e_3894 = _e_27279;
+    assign _e_3920 = \read_at  == _e_3922;
+    assign _e_27288 = {\under };
+    assign _e_27289 = {_e_3920};
     assign _e_27287 = _e_27288 & _e_27289;
-    assign _e_27286 = _e_27287;
-    (* src = "src/core.spade:425,64" *)
+    assign _e_3918 = _e_27287;
+    (* src = "src/core.spade:428,11" *)
     
-    \ferisc::core::bit_at  \bit_at_15 (.v_i(_e_27286), .s_i(_e_3966), .output__(_e_3957));
-    assign lhs_n25 = _e_27280;
-    assign rhs_n25 = _e_3957;
-    assign _e_27299 = lhs_n25 | rhs_n25;
-    assign _e_3868 = _e_27299;
-    assign _e_3969 = \s0 [396:263];
-    assign _e_3968 = _e_3969[0];
-    (* src = "src/core.spade:426,11" *)
+    \ferisc::core::bit_at  \bit_at_8 (.v_i(_e_3918), .s_i(_e_3923), .output__(_e_3917));
+    assign lhs_n18 = _e_3894;
+    assign rhs_n18 = _e_3917;
+    assign _e_27299 = lhs_n18 | rhs_n18;
+    assign _e_3893 = _e_27299;
+    assign _e_27304 = \read_at  == _e_3929;
+    assign _e_27308 = {\under };
+    assign _e_27309 = {_e_27304};
+    assign _e_27307 = _e_27308 & _e_27309;
+    assign _e_3925 = _e_27307;
+    (* src = "src/core.spade:428,52" *)
     
-    \ferisc::core::bit_at  \bit_at_16 (.v_i(_e_3968), .s_i(_e_3971), .output__(_e_3967));
-    assign lhs_n26 = _e_3868;
-    assign rhs_n26 = _e_3967;
-    assign _e_27307 = lhs_n26 | rhs_n26;
-    assign _e_3867 = _e_27307;
-    assign _e_3974 = \s1 [396:263];
-    assign _e_3973 = _e_3974[0];
-    (* src = "src/core.spade:426,43" *)
+    \ferisc::core::bit_at  \bit_at_9 (.v_i(_e_3925), .s_i(_e_3930), .output__(_e_3924));
+    assign lhs_n19 = _e_3893;
+    assign rhs_n19 = _e_3924;
+    assign _e_27319 = lhs_n19 | rhs_n19;
+    assign _e_3892 = _e_27319;
+    assign _e_27324 = \read_at  == _e_3936;
+    assign _e_27328 = {\under };
+    assign _e_27329 = {_e_27324};
+    assign _e_27327 = _e_27328 & _e_27329;
+    assign _e_3932 = _e_27327;
+    (* src = "src/core.spade:429,11" *)
     
-    \ferisc::core::bit_at  \bit_at_17 (.v_i(_e_3973), .s_i(_e_3976), .output__(_e_3972));
-    assign lhs_n27 = _e_3867;
-    assign rhs_n27 = _e_3972;
-    assign _e_27315 = lhs_n27 | rhs_n27;
-    assign _e_27314 = _e_27315;
-    assign _e_3979 = \s2 [396:263];
-    assign _e_3978 = _e_3979[0];
-    (* src = "src/core.spade:426,75" *)
+    \ferisc::core::bit_at  \bit_at_10 (.v_i(_e_3932), .s_i(_e_3937), .output__(_e_3931));
+    assign lhs_n20 = _e_3892;
+    assign rhs_n20 = _e_3931;
+    assign _e_27339 = lhs_n20 | rhs_n20;
+    assign _e_27338 = _e_27339;
+    assign _e_3941 = \read_at  == _e_3943;
+    assign _e_27348 = {\under };
+    assign _e_27349 = {_e_3941};
+    assign _e_27347 = _e_27348 & _e_27349;
+    assign _e_3939 = _e_27347;
+    (* src = "src/core.spade:429,52" *)
     
-    \ferisc::core::bit_at  \bit_at_18 (.v_i(_e_3978), .s_i(_e_3981), .output__(_e_3977));
-    assign lhs_n28 = _e_27314;
-    assign rhs_n28 = _e_3977;
-    assign _e_27323 = lhs_n28 | rhs_n28;
-    assign _e_27322 = _e_27323;
-    assign _e_3984 = \s3 [396:263];
-    assign _e_3983 = _e_3984[0];
-    (* src = "src/core.spade:426,107" *)
+    \ferisc::core::bit_at  \bit_at_11 (.v_i(_e_3939), .s_i(_e_3944), .output__(_e_3938));
+    assign lhs_n21 = _e_27338;
+    assign rhs_n21 = _e_3938;
+    assign _e_27359 = lhs_n21 | rhs_n21;
+    assign _e_27358 = _e_27359;
+    assign _e_3947 = \s0 [397:263];
+    assign _e_3946 = _e_3947[1];
+    (* src = "src/core.spade:430,11" *)
     
-    \ferisc::core::bit_at  \bit_at_19 (.v_i(_e_3983), .s_i(_e_3986), .output__(_e_3982));
-    assign lhs_n29 = _e_27322;
-    assign rhs_n29 = _e_3982;
-    assign _e_27331 = lhs_n29 | rhs_n29;
-    assign \fdebug_set  = _e_27331;
-    (* src = "src/core.spade:427,41" *)
+    \ferisc::core::bit_at  \bit_at_12 (.v_i(_e_3946), .s_i(_e_3949), .output__(_e_3945));
+    assign lhs_n22 = _e_27358;
+    assign rhs_n22 = _e_3945;
+    assign _e_27367 = lhs_n22 | rhs_n22;
+    assign _e_3889 = _e_27367;
+    assign _e_3952 = \s1 [397:263];
+    assign _e_3951 = _e_3952[1];
+    (* src = "src/core.spade:430,42" *)
     
-    \ferisc::core::addr_fdebug  \addr_fdebug_0 (.output__(_e_3992));
-    assign _e_3991 = {1'd1, _e_3992};
-    (* src = "src/core.spade:427,25" *)
+    \ferisc::core::bit_at  \bit_at_13 (.v_i(_e_3951), .s_i(_e_3954), .output__(_e_3950));
+    assign lhs_n23 = _e_3889;
+    assign rhs_n23 = _e_3950;
+    assign _e_27375 = lhs_n23 | rhs_n23;
+    assign _e_27374 = _e_27375;
+    assign _e_3957 = \s2 [397:263];
+    assign _e_3956 = _e_3957[1];
+    (* src = "src/core.spade:430,73" *)
     
-    \std::option::impl#42::eq[2223]  \eq_13 (.self_i(\wr_addr ), .rhs_i(_e_3991), .output__(_e_3989));
-    assign \fdebug_clr  = _e_3989 ? \wr_data  : _e_3996;
-    assign bits_n1 = \fdebug_clr ;
-    assign _e_27338 = ~bits_n1;
-    assign _e_27337 = _e_27338;
-    assign lhs_n30 = \fdebug ;
-    assign rhs_n30 = _e_27337;
-    assign _e_27345 = lhs_n30 & rhs_n30;
-    assign _e_4003 = _e_27345;
-    assign lhs_n31 = _e_4003;
-    assign rhs_n31 = \fdebug_set ;
-    assign _e_27353 = lhs_n31 | rhs_n31;
-    assign _e_4002 = _e_27353;
-    always @(posedge \clk ) begin
-        if (\rst ) begin
-            \fdebug  <= _e_4001;
-        end
-        else begin
-            \fdebug  <= _e_4002;
-        end
-    end
-    assign _e_4025 = \s0 [228:195];
-    assign _e_4024 = _e_4025[0];
-    (* src = "src/core.spade:430,9" *)
+    \ferisc::core::bit_at  \bit_at_14 (.v_i(_e_3956), .s_i(_e_3959), .output__(_e_3955));
+    assign lhs_n24 = _e_27374;
+    assign rhs_n24 = _e_3955;
+    assign _e_27383 = lhs_n24 | rhs_n24;
+    assign _e_27382 = _e_27383;
+    assign _e_3962 = \s3 [397:263];
+    assign _e_3961 = _e_3962[1];
+    (* src = "src/core.spade:430,105" *)
     
-    \ferisc::core::bit_at  \bit_at_20 (.v_i(_e_4024), .s_i(_e_4027), .output__(_e_4023));
-    assign _e_4030 = \s1 [228:195];
-    assign _e_4029 = _e_4030[0];
-    (* src = "src/core.spade:430,36" *)
+    \ferisc::core::bit_at  \bit_at_15 (.v_i(_e_3961), .s_i(_e_3964), .output__(_e_3960));
+    assign lhs_n25 = _e_27382;
+    assign rhs_n25 = _e_3960;
+    assign _e_27391 = lhs_n25 | rhs_n25;
+    assign _e_27390 = _e_27391;
+    assign _e_3969 = {1'd1, _e_3970};
+    (* src = "src/core.spade:431,18" *)
     
-    \ferisc::core::bit_at  \bit_at_21 (.v_i(_e_4029), .s_i(_e_4032), .output__(_e_4028));
-    assign lhs_n32 = _e_4023;
-    assign rhs_n32 = _e_4028;
-    assign _e_27361 = lhs_n32 | rhs_n32;
-    assign _e_4022 = _e_27361;
-    assign _e_4035 = \s2 [228:195];
-    assign _e_4034 = _e_4035[0];
-    (* src = "src/core.spade:430,63" *)
-    
-    \ferisc::core::bit_at  \bit_at_22 (.v_i(_e_4034), .s_i(_e_4037), .output__(_e_4033));
-    assign lhs_n33 = _e_4022;
-    assign rhs_n33 = _e_4033;
-    assign _e_27369 = lhs_n33 | rhs_n33;
-    assign _e_4021 = _e_27369;
-    assign _e_4040 = \s3 [228:195];
-    assign _e_4039 = _e_4040[0];
-    (* src = "src/core.spade:430,90" *)
-    
-    \ferisc::core::bit_at  \bit_at_23 (.v_i(_e_4039), .s_i(_e_4042), .output__(_e_4038));
-    assign lhs_n34 = _e_4021;
-    assign rhs_n34 = _e_4038;
-    assign _e_27377 = lhs_n34 | rhs_n34;
-    assign _e_4020 = _e_27377;
-    assign _e_4045 = \s0 [228:195];
-    assign _e_4044 = _e_4045[1];
+    \std::option::impl#42::eq[2230]  \eq_9 (.self_i(\wr_addr ), .rhs_i(_e_3969), .output__(_e_3967));
+    assign _e_3972 = \s0 [262:229];
+    assign _e_3971 = _e_3972[0];
+    assign _e_27398 = {_e_3967};
+    assign _e_27399 = {_e_3971};
+    assign _e_27397 = _e_27398 & _e_27399;
+    assign _e_3966 = _e_27397;
     (* src = "src/core.spade:431,11" *)
     
-    \ferisc::core::bit_at  \bit_at_24 (.v_i(_e_4044), .s_i(_e_4047), .output__(_e_4043));
-    assign lhs_n35 = _e_4020;
-    assign rhs_n35 = _e_4043;
-    assign _e_27385 = lhs_n35 | rhs_n35;
-    assign _e_27384 = _e_27385;
-    assign _e_4050 = \s1 [228:195];
-    assign _e_4049 = _e_4050[1];
-    (* src = "src/core.spade:431,39" *)
+    \ferisc::core::bit_at  \bit_at_16 (.v_i(_e_3966), .s_i(_e_3974), .output__(_e_3965));
+    assign lhs_n26 = _e_27390;
+    assign rhs_n26 = _e_3965;
+    assign _e_27409 = lhs_n26 | rhs_n26;
+    assign _e_3885 = _e_27409;
+    assign _e_3979 = {1'd1, _e_3980};
+    (* src = "src/core.spade:431,71" *)
     
-    \ferisc::core::bit_at  \bit_at_25 (.v_i(_e_4049), .s_i(_e_4052), .output__(_e_4048));
-    assign lhs_n36 = _e_27384;
-    assign rhs_n36 = _e_4048;
-    assign _e_27393 = lhs_n36 | rhs_n36;
-    assign _e_4018 = _e_27393;
-    assign _e_4055 = \s2 [228:195];
-    assign _e_4054 = _e_4055[1];
-    (* src = "src/core.spade:431,67" *)
+    \std::option::impl#42::eq[2230]  \eq_10 (.self_i(\wr_addr ), .rhs_i(_e_3979), .output__(_e_3977));
+    assign _e_3982 = \s1 [262:229];
+    assign _e_3981 = _e_3982[0];
+    assign _e_27416 = {_e_3977};
+    assign _e_27417 = {_e_3981};
+    assign _e_27415 = _e_27416 & _e_27417;
+    assign _e_3976 = _e_27415;
+    (* src = "src/core.spade:431,64" *)
     
-    \ferisc::core::bit_at  \bit_at_26 (.v_i(_e_4054), .s_i(_e_4057), .output__(_e_4053));
-    assign lhs_n37 = _e_4018;
-    assign rhs_n37 = _e_4053;
-    assign _e_27401 = lhs_n37 | rhs_n37;
-    assign _e_27400 = _e_27401;
-    assign _e_4060 = \s3 [228:195];
-    assign _e_4059 = _e_4060[1];
-    (* src = "src/core.spade:431,96" *)
+    \ferisc::core::bit_at  \bit_at_17 (.v_i(_e_3976), .s_i(_e_3984), .output__(_e_3975));
+    assign lhs_n27 = _e_3885;
+    assign rhs_n27 = _e_3975;
+    assign _e_27427 = lhs_n27 | rhs_n27;
+    assign _e_3884 = _e_27427;
+    assign _e_3989 = {1'd1, _e_3990};
+    (* src = "src/core.spade:432,18" *)
     
-    \ferisc::core::bit_at  \bit_at_27 (.v_i(_e_4059), .s_i(_e_4062), .output__(_e_4058));
-    assign lhs_n38 = _e_27400;
-    assign rhs_n38 = _e_4058;
-    assign _e_27409 = lhs_n38 | rhs_n38;
-    assign _e_27408 = _e_27409;
-    assign _e_4065 = \s0 [262:229];
-    assign _e_4064 = _e_4065[0];
+    \std::option::impl#42::eq[2230]  \eq_11 (.self_i(\wr_addr ), .rhs_i(_e_3989), .output__(_e_3987));
+    assign _e_3992 = \s2 [262:229];
+    assign _e_3991 = _e_3992[0];
+    assign _e_27434 = {_e_3987};
+    assign _e_27435 = {_e_3991};
+    assign _e_27433 = _e_27434 & _e_27435;
+    assign _e_27432 = _e_27433;
     (* src = "src/core.spade:432,11" *)
     
-    \ferisc::core::bit_at  \bit_at_28 (.v_i(_e_4064), .s_i(_e_4067), .output__(_e_4063));
-    assign lhs_n39 = _e_27408;
-    assign rhs_n39 = _e_4063;
-    assign _e_27417 = lhs_n39 | rhs_n39;
-    assign _e_27416 = _e_27417;
-    assign _e_4070 = \s1 [262:229];
-    assign _e_4069 = _e_4070[0];
-    (* src = "src/core.spade:432,39" *)
+    \ferisc::core::bit_at  \bit_at_18 (.v_i(_e_27432), .s_i(_e_3994), .output__(_e_3985));
+    assign lhs_n28 = _e_3884;
+    assign rhs_n28 = _e_3985;
+    assign _e_27445 = lhs_n28 | rhs_n28;
+    assign _e_3883 = _e_27445;
+    assign _e_3999 = {1'd1, _e_4000};
+    (* src = "src/core.spade:432,71" *)
     
-    \ferisc::core::bit_at  \bit_at_29 (.v_i(_e_4069), .s_i(_e_4072), .output__(_e_4068));
-    assign lhs_n40 = _e_27416;
-    assign rhs_n40 = _e_4068;
-    assign _e_27425 = lhs_n40 | rhs_n40;
-    assign _e_4014 = _e_27425;
-    assign _e_4075 = \s2 [262:229];
-    assign _e_4074 = _e_4075[0];
-    (* src = "src/core.spade:432,67" *)
+    \std::option::impl#42::eq[2230]  \eq_12 (.self_i(\wr_addr ), .rhs_i(_e_3999), .output__(_e_3997));
+    assign _e_4002 = \s3 [262:229];
+    assign _e_4001 = _e_4002[0];
+    assign _e_27452 = {_e_3997};
+    assign _e_27453 = {_e_4001};
+    assign _e_27451 = _e_27452 & _e_27453;
+    assign _e_3996 = _e_27451;
+    (* src = "src/core.spade:432,64" *)
     
-    \ferisc::core::bit_at  \bit_at_30 (.v_i(_e_4074), .s_i(_e_4077), .output__(_e_4073));
-    assign lhs_n41 = _e_4014;
-    assign rhs_n41 = _e_4073;
-    assign _e_27433 = lhs_n41 | rhs_n41;
-    assign _e_4013 = _e_27433;
-    assign _e_4080 = \s3 [262:229];
-    assign _e_4079 = _e_4080[0];
-    (* src = "src/core.spade:432,95" *)
-    
-    \ferisc::core::bit_at  \bit_at_31 (.v_i(_e_4079), .s_i(_e_4082), .output__(_e_4078));
-    assign lhs_n42 = _e_4013;
-    assign rhs_n42 = _e_4078;
-    assign _e_27441 = lhs_n42 | rhs_n42;
-    assign _e_4012 = _e_27441;
-    assign _e_4085 = \s0 [262:229];
-    assign _e_4084 = _e_4085[1];
+    \ferisc::core::bit_at  \bit_at_19 (.v_i(_e_3996), .s_i(_e_4004), .output__(_e_3995));
+    assign lhs_n29 = _e_3883;
+    assign rhs_n29 = _e_3995;
+    assign _e_27463 = lhs_n29 | rhs_n29;
+    assign _e_3882 = _e_27463;
+    assign _e_4007 = \s0 [397:263];
+    assign _e_4006 = _e_4007[0];
     (* src = "src/core.spade:433,11" *)
     
-    \ferisc::core::bit_at  \bit_at_32 (.v_i(_e_4084), .s_i(_e_4087), .output__(_e_4083));
-    assign lhs_n43 = _e_4012;
-    assign rhs_n43 = _e_4083;
-    assign _e_27449 = lhs_n43 | rhs_n43;
-    assign _e_4011 = _e_27449;
-    assign _e_4090 = \s1 [262:229];
-    assign _e_4089 = _e_4090[1];
-    (* src = "src/core.spade:433,40" *)
+    \ferisc::core::bit_at  \bit_at_20 (.v_i(_e_4006), .s_i(_e_4009), .output__(_e_4005));
+    assign lhs_n30 = _e_3882;
+    assign rhs_n30 = _e_4005;
+    assign _e_27471 = lhs_n30 | rhs_n30;
+    assign _e_3881 = _e_27471;
+    assign _e_4012 = \s1 [397:263];
+    assign _e_4011 = _e_4012[0];
+    (* src = "src/core.spade:433,43" *)
     
-    \ferisc::core::bit_at  \bit_at_33 (.v_i(_e_4089), .s_i(_e_4092), .output__(_e_4088));
-    assign lhs_n44 = _e_4011;
-    assign rhs_n44 = _e_4088;
-    assign _e_27457 = lhs_n44 | rhs_n44;
-    assign _e_27456 = _e_27457;
-    assign _e_4095 = \s2 [262:229];
-    assign _e_4094 = _e_4095[1];
-    (* src = "src/core.spade:433,69" *)
+    \ferisc::core::bit_at  \bit_at_21 (.v_i(_e_4011), .s_i(_e_4014), .output__(_e_4010));
+    assign lhs_n31 = _e_3881;
+    assign rhs_n31 = _e_4010;
+    assign _e_27479 = lhs_n31 | rhs_n31;
+    assign _e_27478 = _e_27479;
+    assign _e_4017 = \s2 [397:263];
+    assign _e_4016 = _e_4017[0];
+    (* src = "src/core.spade:433,75" *)
     
-    \ferisc::core::bit_at  \bit_at_34 (.v_i(_e_4094), .s_i(_e_4097), .output__(_e_4093));
-    assign lhs_n45 = _e_27456;
-    assign rhs_n45 = _e_4093;
-    assign _e_27465 = lhs_n45 | rhs_n45;
-    assign _e_4009 = _e_27465;
-    assign _e_4100 = \s3 [262:229];
-    assign _e_4099 = _e_4100[1];
-    (* src = "src/core.spade:433,98" *)
+    \ferisc::core::bit_at  \bit_at_22 (.v_i(_e_4016), .s_i(_e_4019), .output__(_e_4015));
+    assign lhs_n32 = _e_27478;
+    assign rhs_n32 = _e_4015;
+    assign _e_27487 = lhs_n32 | rhs_n32;
+    assign _e_3879 = _e_27487;
+    assign _e_4022 = \s3 [397:263];
+    assign _e_4021 = _e_4022[0];
+    (* src = "src/core.spade:433,107" *)
     
-    \ferisc::core::bit_at  \bit_at_35 (.v_i(_e_4099), .s_i(_e_4102), .output__(_e_4098));
-    assign lhs_n46 = _e_4009;
-    assign rhs_n46 = _e_4098;
-    assign _e_27473 = lhs_n46 | rhs_n46;
-    assign \fstat  = _e_27473;
-    assign _e_27478 = a_n4 < _e_4107;
-    assign _e_4109 = {16'b0, \imem_rd_data };
-    (* src = "src/core.spade:436,20" *)
+    \ferisc::core::bit_at  \bit_at_23 (.v_i(_e_4021), .s_i(_e_4024), .output__(_e_4020));
+    assign lhs_n33 = _e_3879;
+    assign rhs_n33 = _e_4020;
+    assign _e_27495 = lhs_n33 | rhs_n33;
+    assign \fdebug_set  = _e_27495;
+    (* src = "src/core.spade:434,41" *)
     
-    \ferisc::core::addr_ctrl  \addr_ctrl_1 (.output__(_e_4114));
-    assign _e_27480 = a_n4 == _e_4114;
-    assign _e_4116 = {28'b0, \enable };
-    (* src = "src/core.spade:438,20" *)
+    \ferisc::core::addr_fdebug  \addr_fdebug_0 (.output__(_e_4030));
+    assign _e_4029 = {1'd1, _e_4030};
+    (* src = "src/core.spade:434,25" *)
     
-    \ferisc::core::addr_fstat  \addr_fstat_0 (.output__(_e_4121));
-    assign _e_4119 = a_n4 == _e_4121;
-    (* src = "src/core.spade:440,20" *)
+    \std::option::impl#42::eq[2230]  \eq_13 (.self_i(\wr_addr ), .rhs_i(_e_4029), .output__(_e_4027));
+    assign \fdebug_clr  = _e_4027 ? \wr_data  : _e_4034;
+    assign bits_n1 = \fdebug_clr ;
+    assign _e_27502 = ~bits_n1;
+    assign _e_27501 = _e_27502;
+    assign lhs_n34 = \fdebug ;
+    assign rhs_n34 = _e_27501;
+    assign _e_27509 = lhs_n34 & rhs_n34;
+    assign _e_27508 = _e_27509;
+    assign lhs_n35 = _e_27508;
+    assign rhs_n35 = \fdebug_set ;
+    assign _e_27517 = lhs_n35 | rhs_n35;
+    assign _e_27516 = _e_27517;
+    always @(posedge \clk ) begin
+        if (\rst ) begin
+            \fdebug  <= _e_4039;
+        end
+        else begin
+            \fdebug  <= _e_27516;
+        end
+    end
+    assign _e_4063 = \s0 [228:195];
+    assign _e_4062 = _e_4063[0];
+    (* src = "src/core.spade:437,9" *)
     
-    \ferisc::core::addr_irq  \addr_irq_1 (.output__(_e_4127));
-    assign _e_4125 = a_n4 == _e_4127;
-    assign _e_4129 = {24'b0, \irq };
-    (* src = "src/core.spade:442,20" *)
+    \ferisc::core::bit_at  \bit_at_24 (.v_i(_e_4062), .s_i(_e_4065), .output__(_e_4061));
+    assign _e_4068 = \s1 [228:195];
+    assign _e_4067 = _e_4068[0];
+    (* src = "src/core.spade:437,36" *)
     
-    \ferisc::core::addr_padout  \addr_padout_0 (.output__(_e_4134));
-    assign _e_4132 = a_n4 == _e_4134;
-    (* src = "src/core.spade:443,14" *)
+    \ferisc::core::bit_at  \bit_at_25 (.v_i(_e_4067), .s_i(_e_4070), .output__(_e_4066));
+    assign lhs_n36 = _e_4061;
+    assign rhs_n36 = _e_4066;
+    assign _e_27525 = lhs_n36 | rhs_n36;
+    assign _e_4060 = _e_27525;
+    assign _e_4073 = \s2 [228:195];
+    assign _e_4072 = _e_4073[0];
+    (* src = "src/core.spade:437,63" *)
     
-    \std::num::impl#32::concat[2202]  \concat_2 (.self_i(\pad_dir ), .other_i(\pad_out ), .output__(_e_4137));
-    assign _e_4136 = _e_4137;
-    (* src = "src/core.spade:444,20" *)
+    \ferisc::core::bit_at  \bit_at_26 (.v_i(_e_4072), .s_i(_e_4075), .output__(_e_4071));
+    assign lhs_n37 = _e_4060;
+    assign rhs_n37 = _e_4071;
+    assign _e_27533 = lhs_n37 | rhs_n37;
+    assign _e_4059 = _e_27533;
+    assign _e_4078 = \s3 [228:195];
+    assign _e_4077 = _e_4078[0];
+    (* src = "src/core.spade:437,90" *)
     
-    \ferisc::core::addr_padin  \addr_padin_0 (.output__(_e_4143));
-    assign _e_4141 = a_n4 == _e_4143;
-    assign _e_4145 = {16'b0, \in_vec };
-    (* src = "src/core.spade:446,20" *)
+    \ferisc::core::bit_at  \bit_at_27 (.v_i(_e_4077), .s_i(_e_4080), .output__(_e_4076));
+    assign lhs_n38 = _e_4059;
+    assign rhs_n38 = _e_4076;
+    assign _e_27541 = lhs_n38 | rhs_n38;
+    assign _e_4058 = _e_27541;
+    assign _e_4083 = \s0 [228:195];
+    assign _e_4082 = _e_4083[1];
+    (* src = "src/core.spade:438,11" *)
     
-    \ferisc::core::addr_id  \addr_id_0 (.output__(_e_4150));
-    assign _e_27490 = a_n4 == _e_4150;
-    (* src = "src/core.spade:447,9" *)
+    \ferisc::core::bit_at  \bit_at_28 (.v_i(_e_4082), .s_i(_e_4085), .output__(_e_4081));
+    assign lhs_n39 = _e_4058;
+    assign rhs_n39 = _e_4081;
+    assign _e_27549 = lhs_n39 | rhs_n39;
+    assign _e_4057 = _e_27549;
+    assign _e_4088 = \s1 [228:195];
+    assign _e_4087 = _e_4088[1];
+    (* src = "src/core.spade:438,39" *)
     
-    \ferisc::core::id_value  \id_value_0 (.output__(_e_4152));
-    (* src = "src/core.spade:448,20" *)
+    \ferisc::core::bit_at  \bit_at_29 (.v_i(_e_4087), .s_i(_e_4090), .output__(_e_4086));
+    assign lhs_n40 = _e_4057;
+    assign rhs_n40 = _e_4086;
+    assign _e_27557 = lhs_n40 | rhs_n40;
+    assign _e_4056 = _e_27557;
+    assign _e_4093 = \s2 [228:195];
+    assign _e_4092 = _e_4093[1];
+    (* src = "src/core.spade:438,67" *)
     
-    \ferisc::core::addr_fdebug  \addr_fdebug_1 (.output__(_e_4156));
-    assign _e_4154 = a_n4 == _e_4156;
-    (* src = "src/core.spade:450,20" *)
+    \ferisc::core::bit_at  \bit_at_30 (.v_i(_e_4092), .s_i(_e_4095), .output__(_e_4091));
+    assign lhs_n41 = _e_4056;
+    assign rhs_n41 = _e_4091;
+    assign _e_27565 = lhs_n41 | rhs_n41;
+    assign _e_4055 = _e_27565;
+    assign _e_4098 = \s3 [228:195];
+    assign _e_4097 = _e_4098[1];
+    (* src = "src/core.spade:438,96" *)
     
-    \ferisc::core::addr_imem_page  \addr_imem_page_1 (.output__(_e_4162));
-    assign _e_4160 = a_n4 == _e_4162;
-    assign _e_4164 = {24'b0, \imem_page };
-    (* src = "src/core.spade:452,20" *)
+    \ferisc::core::bit_at  \bit_at_31 (.v_i(_e_4097), .s_i(_e_4100), .output__(_e_4096));
+    assign lhs_n42 = _e_4055;
+    assign rhs_n42 = _e_4096;
+    assign _e_27573 = lhs_n42 | rhs_n42;
+    assign _e_27572 = _e_27573;
+    assign _e_4103 = \s0 [262:229];
+    assign _e_4102 = _e_4103[0];
+    (* src = "src/core.spade:439,11" *)
     
-    \ferisc::core::addr_host_cfg  \addr_host_cfg_1 (.output__(_e_4169));
-    assign _e_4167 = a_n4 == _e_4169;
-    assign _e_4176 = \s0 [34:3];
-    assign _e_4178 = \s1 [34:3];
-    assign lhs_n47 = _e_4176;
-    assign rhs_n47 = _e_4178;
-    assign _e_27501 = lhs_n47 | rhs_n47;
-    assign _e_4175 = _e_27501;
-    assign _e_4180 = \s2 [34:3];
-    assign lhs_n48 = _e_4175;
-    assign rhs_n48 = _e_4180;
-    assign _e_27509 = lhs_n48 | rhs_n48;
-    assign _e_4174 = _e_27509;
-    assign _e_4182 = \s3 [34:3];
-    assign lhs_n49 = _e_4174;
-    assign rhs_n49 = _e_4182;
-    assign _e_27517 = lhs_n49 | rhs_n49;
-    assign _e_4173 = _e_27517;
-    assign _e_4166 = _e_4167 ? \host_cfg  : _e_4173;
-    assign _e_4159 = _e_4160 ? _e_4164 : _e_4166;
-    assign _e_4153 = _e_4154 ? \fdebug  : _e_4159;
-    assign _e_4147 = _e_27490 ? _e_4152 : _e_4153;
-    assign _e_4140 = _e_4141 ? _e_4145 : _e_4147;
-    assign _e_4131 = _e_4132 ? _e_4136 : _e_4140;
-    assign _e_4124 = _e_4125 ? _e_4129 : _e_4131;
-    assign _e_4118 = _e_4119 ? \fstat  : _e_4124;
-    assign _e_4111 = _e_27480 ? _e_4116 : _e_4118;
-    assign \rd_data  = _e_27478 ? _e_4109 : _e_4111;
-    (* src = "src/core.spade:459,16" *)
+    \ferisc::core::bit_at  \bit_at_32 (.v_i(_e_4102), .s_i(_e_4105), .output__(_e_4101));
+    assign lhs_n43 = _e_27572;
+    assign rhs_n43 = _e_4101;
+    assign _e_27581 = lhs_n43 | rhs_n43;
+    assign _e_4053 = _e_27581;
+    assign _e_4108 = \s1 [262:229];
+    assign _e_4107 = _e_4108[0];
+    (* src = "src/core.spade:439,39" *)
+    
+    \ferisc::core::bit_at  \bit_at_33 (.v_i(_e_4107), .s_i(_e_4110), .output__(_e_4106));
+    assign lhs_n44 = _e_4053;
+    assign rhs_n44 = _e_4106;
+    assign _e_27589 = lhs_n44 | rhs_n44;
+    assign _e_27588 = _e_27589;
+    assign _e_4113 = \s2 [262:229];
+    assign _e_4112 = _e_4113[0];
+    (* src = "src/core.spade:439,67" *)
+    
+    \ferisc::core::bit_at  \bit_at_34 (.v_i(_e_4112), .s_i(_e_4115), .output__(_e_4111));
+    assign lhs_n45 = _e_27588;
+    assign rhs_n45 = _e_4111;
+    assign _e_27597 = lhs_n45 | rhs_n45;
+    assign _e_27596 = _e_27597;
+    assign _e_4118 = \s3 [262:229];
+    assign _e_4117 = _e_4118[0];
+    (* src = "src/core.spade:439,95" *)
+    
+    \ferisc::core::bit_at  \bit_at_35 (.v_i(_e_4117), .s_i(_e_4120), .output__(_e_4116));
+    assign lhs_n46 = _e_27596;
+    assign rhs_n46 = _e_4116;
+    assign _e_27605 = lhs_n46 | rhs_n46;
+    assign _e_27604 = _e_27605;
+    assign _e_4123 = \s0 [262:229];
+    assign _e_4122 = _e_4123[1];
+    (* src = "src/core.spade:440,11" *)
+    
+    \ferisc::core::bit_at  \bit_at_36 (.v_i(_e_4122), .s_i(_e_4125), .output__(_e_4121));
+    assign lhs_n47 = _e_27604;
+    assign rhs_n47 = _e_4121;
+    assign _e_27613 = lhs_n47 | rhs_n47;
+    assign _e_4049 = _e_27613;
+    assign _e_4128 = \s1 [262:229];
+    assign _e_4127 = _e_4128[1];
+    (* src = "src/core.spade:440,40" *)
+    
+    \ferisc::core::bit_at  \bit_at_37 (.v_i(_e_4127), .s_i(_e_4130), .output__(_e_4126));
+    assign lhs_n48 = _e_4049;
+    assign rhs_n48 = _e_4126;
+    assign _e_27621 = lhs_n48 | rhs_n48;
+    assign _e_4048 = _e_27621;
+    assign _e_4133 = \s2 [262:229];
+    assign _e_4132 = _e_4133[1];
+    (* src = "src/core.spade:440,69" *)
+    
+    \ferisc::core::bit_at  \bit_at_38 (.v_i(_e_4132), .s_i(_e_4135), .output__(_e_4131));
+    assign lhs_n49 = _e_4048;
+    assign rhs_n49 = _e_4131;
+    assign _e_27629 = lhs_n49 | rhs_n49;
+    assign _e_4047 = _e_27629;
+    assign _e_4138 = \s3 [262:229];
+    assign _e_4137 = _e_4138[1];
+    (* src = "src/core.spade:440,98" *)
+    
+    \ferisc::core::bit_at  \bit_at_39 (.v_i(_e_4137), .s_i(_e_4140), .output__(_e_4136));
+    assign lhs_n50 = _e_4047;
+    assign rhs_n50 = _e_4136;
+    assign _e_27637 = lhs_n50 | rhs_n50;
+    assign \fstat  = _e_27637;
+    assign _e_4143 = a_n4 < _e_4145;
+    assign _e_4147 = {16'b0, \imem_rd_data };
+    (* src = "src/core.spade:443,20" *)
+    
+    \ferisc::core::addr_ctrl  \addr_ctrl_1 (.output__(_e_4152));
+    assign _e_27644 = a_n4 == _e_4152;
+    assign _e_4154 = {28'b0, \enable };
+    (* src = "src/core.spade:445,20" *)
+    
+    \ferisc::core::addr_fstat  \addr_fstat_0 (.output__(_e_4159));
+    assign _e_27646 = a_n4 == _e_4159;
+    (* src = "src/core.spade:447,20" *)
+    
+    \ferisc::core::addr_irq  \addr_irq_1 (.output__(_e_4165));
+    assign _e_4163 = a_n4 == _e_4165;
+    assign _e_4167 = {24'b0, \irq };
+    (* src = "src/core.spade:449,20" *)
+    
+    \ferisc::core::addr_padout  \addr_padout_0 (.output__(_e_4172));
+    assign _e_27650 = a_n4 == _e_4172;
+    (* src = "src/core.spade:450,14" *)
+    
+    \std::num::impl#32::concat[2209]  \concat_2 (.self_i(\pad_dir ), .other_i(\pad_out ), .output__(_e_4175));
+    assign _e_4174 = _e_4175;
+    (* src = "src/core.spade:451,20" *)
+    
+    \ferisc::core::addr_padin  \addr_padin_0 (.output__(_e_4181));
+    assign _e_4179 = a_n4 == _e_4181;
+    assign _e_4183 = {16'b0, \in_vec };
+    (* src = "src/core.spade:453,20" *)
+    
+    \ferisc::core::addr_id  \addr_id_0 (.output__(_e_4188));
+    assign _e_27654 = a_n4 == _e_4188;
+    (* src = "src/core.spade:454,9" *)
+    
+    \ferisc::core::id_value  \id_value_0 (.output__(_e_4190));
+    (* src = "src/core.spade:455,20" *)
+    
+    \ferisc::core::addr_fdebug  \addr_fdebug_1 (.output__(_e_4194));
+    assign _e_27656 = a_n4 == _e_4194;
+    (* src = "src/core.spade:457,20" *)
+    
+    \ferisc::core::addr_imem_page  \addr_imem_page_1 (.output__(_e_4200));
+    assign _e_4198 = a_n4 == _e_4200;
+    assign _e_4202 = {24'b0, \imem_page };
+    (* src = "src/core.spade:459,20" *)
+    
+    \ferisc::core::addr_host_cfg  \addr_host_cfg_1 (.output__(_e_4207));
+    assign _e_27660 = a_n4 == _e_4207;
+    (* src = "src/core.spade:461,20" *)
+    
+    \ferisc::core::addr_time  \addr_time_0 (.output__(_e_4213));
+    assign _e_4211 = a_n4 == _e_4213;
+    assign _e_4220 = \s0 [34:3];
+    assign _e_4222 = \s1 [34:3];
+    assign lhs_n51 = _e_4220;
+    assign rhs_n51 = _e_4222;
+    assign _e_27667 = lhs_n51 | rhs_n51;
+    assign _e_27666 = _e_27667;
+    assign _e_4224 = \s2 [34:3];
+    assign lhs_n52 = _e_27666;
+    assign rhs_n52 = _e_4224;
+    assign _e_27675 = lhs_n52 | rhs_n52;
+    assign _e_4218 = _e_27675;
+    assign _e_4226 = \s3 [34:3];
+    assign lhs_n53 = _e_4218;
+    assign rhs_n53 = _e_4226;
+    assign _e_27683 = lhs_n53 | rhs_n53;
+    assign _e_27682 = _e_27683;
+    assign _e_4210 = _e_4211 ? \time  : _e_27682;
+    assign _e_4204 = _e_27660 ? \host_cfg  : _e_4210;
+    assign _e_4197 = _e_4198 ? _e_4202 : _e_4204;
+    assign _e_4191 = _e_27656 ? \fdebug  : _e_4197;
+    assign _e_4185 = _e_27654 ? _e_4190 : _e_4191;
+    assign _e_4178 = _e_4179 ? _e_4183 : _e_4185;
+    assign _e_4169 = _e_27650 ? _e_4174 : _e_4178;
+    assign _e_4162 = _e_4163 ? _e_4167 : _e_4169;
+    assign _e_4156 = _e_27646 ? \fstat  : _e_4162;
+    assign _e_4149 = _e_27644 ? _e_4154 : _e_4156;
+    assign \rd_data  = _e_4143 ? _e_4147 : _e_4149;
+    (* src = "src/core.spade:468,16" *)
     
     \ferisc::host::host_spi  \host_spi_0 (.clk_i(\clk ), .rst_i(\rst ), .sck_i(\host_sck ), .csn_i(\host_csn ), .din_i(\host_din ), .quad_i(\quad ), .rd_data_i(\rd_data ), .output__(\host ));
-    assign _e_4197 = \host [3:0];
-    assign _e_4194 = {\pad_out , \pad_dir , _e_4197, \quad };
-    assign __n9 = \link_turn ;
-    assign __n10 = \rd_sel ;
-    assign output__ = _e_4194;
+    assign _e_4241 = \host [3:0];
+    assign _e_4238 = {\pad_out , \pad_dir , _e_4241, \quad };
+    assign \link_turn  = __n8;
+    assign \rd_sel  = __n7;
+    assign output__ = _e_4238;
 endmodule
 
 
-module \ferisc::ram::latch_ram[2267]  (
+module \ferisc::ram::latch_ram[2276]  (
         input clk_i,
         input we_i,
         input[2:0] addr_i,
@@ -8633,7 +8757,7 @@ module \ferisc::ram::latch_ram[2267]  (
         input[31:0] data_i,
         output[255:0] output__
     );
-    `COCOTB_CODE( ferisc::ram::latch_ram[2267] )
+    `COCOTB_CODE( ferisc::ram::latch_ram[2276] )
     logic \clk ;
     assign \clk  = clk_i;
     logic \we ;
@@ -8645,62 +8769,62 @@ module \ferisc::ram::latch_ram[2267]  (
     logic[31:0] \data ;
     assign \data  = data_i;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[255:0] _e_27524;
+    logic[255:0] _e_27690;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[255:0] _e_27525_mut;
+    logic[255:0] _e_27691_mut;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[255:0] _e_27523;
+    logic[255:0] _e_27689;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[255:0] _e_27523_mut;
+    logic[255:0] _e_27689_mut;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
     logic[255:0] \q_mut ;
     (* src = "src/ram.spade:30,10" *)
-    logic[255:0] _e_4211;
+    logic[255:0] _e_4255;
     
-    assign _e_27524 = _e_27525_mut;
-    assign _e_27523 = {_e_27524};
-    assign {_e_27525_mut} = _e_27523_mut;
-    assign _e_27523_mut[255:0] = \q_mut ;
+    assign _e_27690 = _e_27691_mut;
+    assign _e_27689 = {_e_27690};
+    assign {_e_27691_mut} = _e_27689_mut;
+    assign _e_27689_mut[255:0] = \q_mut ;
     (* src = "src/ram.spade:29,13" *)
     
     ferisc_latch_ram#(.WORDS(8), .AW(3), .WIDTH(32)) \ferisc_latch_ram_0 (.clk(\clk ), .we(\we ), .addr(\addr ), .odd_next(\odd_next ), .data(\data ), .q(\q_mut ));
-    assign _e_4211 = \q_mut ;
-    assign output__ = _e_4211;
+    assign _e_4255 = \q_mut ;
+    assign output__ = _e_4255;
 endmodule
 
 
-module \ferisc::ram::read_port[2268]  (
+module \ferisc::ram::read_port[2277]  (
         input[255:0] words_i,
         input[2:0] addr_i,
         output[31:0] output__
     );
-    `COCOTB_CODE( ferisc::ram::read_port[2268] )
+    `COCOTB_CODE( ferisc::ram::read_port[2277] )
     logic[255:0] \words ;
     assign \words  = words_i;
     logic[2:0] \addr ;
     assign \addr  = addr_i;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[31:0] _e_27530;
+    logic[31:0] _e_27696;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[31:0] _e_27531_mut;
+    logic[31:0] _e_27697_mut;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[31:0] _e_27529;
+    logic[31:0] _e_27695;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[31:0] _e_27529_mut;
+    logic[31:0] _e_27695_mut;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
     logic[31:0] \q_mut ;
     (* src = "src/ram.spade:49,10" *)
-    logic[31:0] _e_4221;
+    logic[31:0] _e_4265;
     
-    assign _e_27530 = _e_27531_mut;
-    assign _e_27529 = {_e_27530};
-    assign {_e_27531_mut} = _e_27529_mut;
-    assign _e_27529_mut[31:0] = \q_mut ;
+    assign _e_27696 = _e_27697_mut;
+    assign _e_27695 = {_e_27696};
+    assign {_e_27697_mut} = _e_27695_mut;
+    assign _e_27695_mut[31:0] = \q_mut ;
     (* src = "src/ram.spade:48,13" *)
     
     ferisc_read_port#(.WORDS(8), .AW(3), .WIDTH(32)) \ferisc_read_port_0 (.words(\words ), .addr(\addr ), .q(\q_mut ));
-    assign _e_4221 = \q_mut ;
-    assign output__ = _e_4221;
+    assign _e_4265 = \q_mut ;
+    assign output__ = _e_4265;
 endmodule
 
 
@@ -8721,27 +8845,27 @@ module \ferisc::ram::imem  (
     logic[15:0] \data ;
     assign \data  = data_i;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[15:0] _e_27536;
+    logic[15:0] _e_27702;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[15:0] _e_27537_mut;
+    logic[15:0] _e_27703_mut;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[15:0] _e_27535;
+    logic[15:0] _e_27701;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
-    logic[15:0] _e_27535_mut;
+    logic[15:0] _e_27701_mut;
     (* src = "<compiler dir>/stdlib/ports.spade:9,5" *)
     logic[15:0] \q_mut ;
     (* src = "src/ram.spade:61,10" *)
-    logic[15:0] _e_4233;
+    logic[15:0] _e_4277;
     
-    assign _e_27536 = _e_27537_mut;
-    assign _e_27535 = {_e_27536};
-    assign {_e_27537_mut} = _e_27535_mut;
-    assign _e_27535_mut[15:0] = \q_mut ;
+    assign _e_27702 = _e_27703_mut;
+    assign _e_27701 = {_e_27702};
+    assign {_e_27703_mut} = _e_27701_mut;
+    assign _e_27701_mut[15:0] = \q_mut ;
     (* src = "src/ram.spade:60,13" *)
     
     ferisc_imem \ferisc_imem_0 (.clk(\clk ), .we(\we ), .addr(\addr ), .data(\data ), .q(\q_mut ));
-    assign _e_4233 = \q_mut ;
-    assign output__ = _e_4233;
+    assign _e_4277 = \q_mut ;
+    assign output__ = _e_4277;
 endmodule
 
 
@@ -8762,79 +8886,79 @@ module pynq_top (
     logic[5:0] \rgbleds_6bits_tri_o_mut ;
     assign rgbleds_6bits_tri_o = \rgbleds_6bits_tri_o_mut ;
     (* src = "src/fpga.spade:17,34" *)
-    logic _e_6605;
+    logic _e_6695;
     (* src = "src/fpga.spade:17,34" *)
-    logic _e_6606_mut;
+    logic _e_6696_mut;
     (* src = "src/fpga.spade:17,34" *)
-    logic _e_4236;
+    logic _e_4283;
     (* src = "src/fpga.spade:17,34" *)
-    logic _e_4236_mut;
+    logic _e_4283_mut;
     (* src = "src/fpga.spade:17,9" *)
     logic \clk_200 ;
     (* src = "src/fpga.spade:17,9" *)
     logic \clk_200_out_mut ;
     (* src = "src/fpga.spade:18,32" *)
-    logic _e_6607;
+    logic _e_6697;
     (* src = "src/fpga.spade:18,32" *)
-    logic _e_6608_mut;
+    logic _e_6698_mut;
     (* src = "src/fpga.spade:18,32" *)
-    logic _e_4243;
+    logic _e_4284;
     (* src = "src/fpga.spade:18,32" *)
-    logic _e_4243_mut;
+    logic _e_4284_mut;
     (* src = "src/fpga.spade:18,9" *)
     logic \locked ;
     (* src = "src/fpga.spade:18,9" *)
     logic \locked_out_mut ;
-    localparam[0:0] _e_4250 = 0;
+    localparam[0:0] _e_4294 = 0;
     (* src = "src/fpga.spade:22,18" *)
     reg \locked_meta ;
-    localparam[0:0] _e_4254 = 0;
+    localparam[0:0] _e_4298 = 0;
     (* src = "src/fpga.spade:23,18" *)
     reg \locked_sync ;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_27542;
+    logic _e_27708;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_27541;
+    logic _e_27707;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
     logic \rst ;
-    localparam[15:0] _e_4262 = 0;
-    localparam[3:0] _e_4268 = 1;
-    localparam[3:0] _e_4270 = 0;
+    localparam[15:0] _e_4306 = 0;
+    localparam[3:0] _e_4312 = 1;
+    localparam[3:0] _e_4314 = 0;
     (* src = "src/fpga.spade:26,69" *)
-    logic[3:0] _e_4265;
+    logic[3:0] _e_4309;
     (* src = "src/fpga.spade:26,16" *)
     logic[36:0] \pads ;
     (* src = "src/fpga.spade:27,20" *)
-    logic[3:0] _e_4275;
-    localparam[3:0] _e_4277 = 1;
+    logic[3:0] _e_4319;
+    localparam[3:0] _e_4321 = 1;
     logic[3:0] \lhs ;
     logic[3:0] \rhs ;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[3:0] _e_27551;
-    logic[3:0] _e_27550;
-    localparam[3:0] _e_4278 = 1;
+    logic[3:0] _e_27717;
+    logic[3:0] _e_4318;
+    localparam[3:0] _e_4322 = 1;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_27556;
+    logic _e_4317;
     (* src = "src/fpga.spade:28,34" *)
-    logic[15:0] _e_4282;
-    localparam[15:0] _e_4284 = 8;
+    logic[15:0] _e_4326;
+    localparam[15:0] _e_4328 = 8;
     (* src = "src/fpga.spade:28,34" *)
-    logic[15:0] _e_4281;
+    logic[15:0] _e_4325;
     (* src = "src/fpga.spade:28,28" *)
-    logic[3:0] _e_4280;
-    localparam[5:0] _e_4286 = 0;
+    logic[3:0] _e_4324;
+    localparam[5:0] _e_4330 = 0;
     
-    assign _e_6605 = _e_6606_mut;
-    assign _e_4236 = {_e_6605};
-    assign {_e_6606_mut} = _e_4236_mut;
-    assign \clk_200  = _e_4236;
-    assign _e_4236_mut = \clk_200_out_mut ;
+    assign _e_6695 = _e_6696_mut;
+    assign _e_4283 = {_e_6695};
+    assign {_e_6696_mut} = _e_4283_mut;
+    assign \clk_200  = _e_4283;
+    assign _e_4283_mut = \clk_200_out_mut ;
     
-    assign _e_6607 = _e_6608_mut;
-    assign _e_4243 = {_e_6607};
-    assign {_e_6608_mut} = _e_4243_mut;
-    assign \locked  = _e_4243;
-    assign _e_4243_mut = \locked_out_mut ;
+    assign _e_6697 = _e_6698_mut;
+    assign _e_4284 = {_e_6697};
+    assign {_e_6698_mut} = _e_4284_mut;
+    assign \locked  = _e_4284;
+    assign _e_4284_mut = \locked_out_mut ;
     (* src = "src/fpga.spade:19,5" *)
     
     clk_wiz_200 \clk_wiz_200_0 (.clk_in1(\clk ), .clk_out1(\clk_200_out_mut ), .locked(\locked_out_mut ));
@@ -8850,25 +8974,25 @@ module pynq_top (
     always @(posedge \clk_200 ) begin
         \locked_sync  <= \locked_meta ;
     end
-    assign _e_27542 = {\locked_sync };
-    assign _e_27541 = ~_e_27542;
-    assign \rst  = _e_27541;
-    assign _e_4265 = \ja_mosi  ? _e_4268 : _e_4270;
+    assign _e_27708 = {\locked_sync };
+    assign _e_27707 = ~_e_27708;
+    assign \rst  = _e_27707;
+    assign _e_4309 = \ja_mosi  ? _e_4312 : _e_4314;
     (* src = "src/fpga.spade:26,16" *)
     
-    \ferisc::core::ferisc_core  \ferisc_core_0 (.clk_i(\clk_200 ), .rst_i(\rst ), .in_vec_i(_e_4262), .host_sck_i(\ja_sck ), .host_csn_i(\ja_csn ), .host_din_i(_e_4265), .output__(\pads ));
-    assign _e_4275 = \pads [4:1];
-    assign \lhs  = _e_4275;
-    assign \rhs  = _e_4277;
-    assign _e_27551 = \lhs  & \rhs ;
-    assign _e_27550 = _e_27551;
-    assign _e_27556 = _e_27550 == _e_4278;
-    assign \ja_miso_mut  = _e_27556;
-    assign _e_4282 = \pads [36:21];
-    assign _e_4281 = _e_4282 >> _e_4284;
-    assign _e_4280 = _e_4281[3:0];
-    assign \leds_4bits_tri_o_mut  = _e_4280;
-    assign \rgbleds_6bits_tri_o_mut  = _e_4286;
+    \ferisc::core::ferisc_core  \ferisc_core_0 (.clk_i(\clk_200 ), .rst_i(\rst ), .in_vec_i(_e_4306), .host_sck_i(\ja_sck ), .host_csn_i(\ja_csn ), .host_din_i(_e_4309), .output__(\pads ));
+    assign _e_4319 = \pads [4:1];
+    assign \lhs  = _e_4319;
+    assign \rhs  = _e_4321;
+    assign _e_27717 = \lhs  & \rhs ;
+    assign _e_4318 = _e_27717;
+    assign _e_4317 = _e_4318 == _e_4322;
+    assign \ja_miso_mut  = _e_4317;
+    assign _e_4326 = \pads [36:21];
+    assign _e_4325 = _e_4326 >> _e_4328;
+    assign _e_4324 = _e_4325[3:0];
+    assign \leds_4bits_tri_o_mut  = _e_4324;
+    assign \rgbleds_6bits_tri_o_mut  = _e_4330;
     
 endmodule
 
@@ -8883,17 +9007,17 @@ module \ferisc::sm::is_op  (
     assign \instr  = instr_i;
     logic[2:0] \op ;
     assign \op  = op_i;
-    localparam[15:0] _e_4291 = 13;
-    (* src = "src/sm.spade:106,31" *)
-    logic[15:0] _e_4289;
-    (* src = "src/sm.spade:106,25" *)
+    localparam[15:0] _e_4335 = 13;
+    (* src = "src/sm.spade:110,31" *)
+    logic[15:0] _e_4333;
+    (* src = "src/sm.spade:110,25" *)
     logic[2:0] \code ;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_4293;
-    assign _e_4289 = \instr  >> _e_4291;
-    assign \code  = _e_4289[2:0];
-    assign _e_4293 = \code  == \op ;
-    assign output__ = _e_4293;
+    logic _e_27724;
+    assign _e_4333 = \instr  >> _e_4335;
+    assign \code  = _e_4333[2:0];
+    assign _e_27724 = \code  == \op ;
+    assign output__ = _e_27724;
 endmodule
 
 
@@ -8904,17 +9028,17 @@ module \ferisc::sm::count_of  (
     `COCOTB_CODE( ferisc::sm::count_of )
     logic[4:0] \field ;
     assign \field  = field_i;
-    localparam[4:0] _e_4300 = 0;
+    localparam[4:0] _e_4344 = 0;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_27560;
-    localparam[5:0] _e_4302 = 32;
-    logic[5:0] _e_4304;
-    (* src = "src/sm.spade:112,5" *)
-    logic[5:0] _e_4297;
-    assign _e_27560 = \field  == _e_4300;
-    assign _e_4304 = {1'b0, \field };
-    assign _e_4297 = _e_27560 ? _e_4302 : _e_4304;
-    assign output__ = _e_4297;
+    logic _e_4342;
+    localparam[5:0] _e_4346 = 32;
+    logic[5:0] _e_4348;
+    (* src = "src/sm.spade:116,5" *)
+    logic[5:0] _e_4341;
+    assign _e_4342 = \field  == _e_4344;
+    assign _e_4348 = {1'b0, \field };
+    assign _e_4341 = _e_4342 ? _e_4346 : _e_4348;
+    assign output__ = _e_4341;
 endmodule
 
 
@@ -8931,34 +9055,34 @@ module \ferisc::sm::crc_step  (
     assign \poly  = poly_i;
     logic \d ;
     assign \d  = d_i;
-    localparam[31:0] _e_4311 = 32'd31;
-    (* src = "src/sm.spade:118,21" *)
-    logic[31:0] _e_4309;
-    localparam[31:0] _e_4312 = 32'd1;
+    localparam[31:0] _e_4355 = 32'd31;
+    (* src = "src/sm.spade:122,21" *)
+    logic[31:0] _e_4353;
+    localparam[31:0] _e_4356 = 32'd1;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_4308;
+    logic _e_4352;
     (* src = "<compiler dir>/core/ops.spade:34,9" *)
     logic \feedback ;
-    localparam[31:0] _e_4317 = 32'd1;
-    (* src = "src/sm.spade:119,19" *)
+    localparam[31:0] _e_4361 = 32'd1;
+    (* src = "src/sm.spade:123,19" *)
     logic[31:0] \shifted ;
     logic[31:0] \lhs ;
     logic[31:0] \rhs ;
     (* src = "<compiler dir>/core/ops.spade:417,34" *)
-    logic[31:0] _e_27569;
-    logic[31:0] _e_27568;
-    (* src = "src/sm.spade:120,5" *)
-    logic[31:0] _e_4319;
-    assign _e_4309 = \crc  >> _e_4311;
-    assign _e_4308 = _e_4309 == _e_4312;
-    assign \feedback  = _e_4308 != \d ;
-    assign \shifted  = \crc  << _e_4317;
+    logic[31:0] _e_27735;
+    logic[31:0] _e_4366;
+    (* src = "src/sm.spade:124,5" *)
+    logic[31:0] _e_4363;
+    assign _e_4353 = \crc  >> _e_4355;
+    assign _e_4352 = _e_4353 == _e_4356;
+    assign \feedback  = _e_4352 != \d ;
+    assign \shifted  = \crc  << _e_4361;
     assign \lhs  = \shifted ;
     assign \rhs  = \poly ;
-    assign _e_27569 = \lhs  ^ \rhs ;
-    assign _e_27568 = _e_27569;
-    assign _e_4319 = \feedback  ? _e_27568 : \shifted ;
-    assign output__ = _e_4319;
+    assign _e_27735 = \lhs  ^ \rhs ;
+    assign _e_4366 = _e_27735;
+    assign _e_4363 = \feedback  ? _e_4366 : \shifted ;
+    assign output__ = _e_4363;
 endmodule
 
 
@@ -8966,8 +9090,8 @@ module \ferisc::sm::sm  (
         input clk_i,
         input rst_i,
         input[166:0] cfg_i,
-        input[93:0] i_i,
-        output[133:0] output__
+        input[125:0] i_i,
+        output[134:0] output__
     );
     `COCOTB_CODE( ferisc::sm::sm )
     logic \clk ;
@@ -8976,319 +9100,79 @@ module \ferisc::sm::sm  (
     assign \rst  = rst_i;
     logic[166:0] \cfg ;
     assign \cfg  = cfg_i;
-    logic[93:0] \i ;
+    logic[125:0] \i ;
     assign \i  = i_i;
-    (* src = "src/sm.spade:125,19" *)
-    logic _e_4329;
-    (* src = "src/sm.spade:125,31" *)
-    logic[16:0] _e_27577;
+    (* src = "src/sm.spade:129,19" *)
+    logic _e_4373;
+    (* src = "src/sm.spade:129,31" *)
+    logic[16:0] _e_4376;
     (* src = "<compiler dir>/stdlib/option.spade:74,13" *)
     logic[15:0] \_ ;
-    logic _e_27579;
-    localparam[0:0] _e_27580 = 1;
-    logic _e_27581;
-    localparam[0:0] _e_27576 = 1;
-    logic _e_27582;
-    localparam[0:0] _e_27578 = 0;
+    logic _e_27745;
+    localparam[0:0] _e_27746 = 1;
+    logic _e_27747;
+    localparam[0:0] _e_27742 = 1;
+    logic _e_27748;
+    localparam[0:0] _e_27744 = 0;
     (* src = "<compiler dir>/stdlib/option.spade:73,9" *)
-    logic _e_4331;
+    logic _e_4375;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_27590;
+    logic _e_27756;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_27591;
+    logic _e_27757;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_27589;
+    logic _e_27755;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
     logic \running ;
-    localparam[16:0] _e_4337 = 0;
+    localparam[16:0] _e_4381 = 0;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
     logic \tick ;
-    logic[7:0] _e_4340;
-    (* src = "src/sm.spade:133,51" *)
-    logic[7:0] _e_4343;
-    logic[7:0] _e_4342;
-    (* src = "src/sm.spade:133,29" *)
-    logic[8:0] \frac_sum ;
-    localparam[8:0] _e_4349 = 8;
-    (* src = "src/sm.spade:134,37" *)
-    logic[8:0] _e_4347;
-    logic[16:0] \frac_carry ;
-    localparam[16:0] _e_4354 = 0;
-    (* src = "src/sm.spade:136,12" *)
-    logic _e_4356;
-    localparam[16:0] _e_4359 = 0;
-    (* src = "src/sm.spade:138,19" *)
-    logic _e_4361;
-    (* src = "src/sm.spade:141,34" *)
-    logic[15:0] _e_4371;
-    logic[16:0] _e_4370;
-    (* src = "src/sm.spade:141,19" *)
-    logic[17:0] _e_4369;
-    (* src = "src/sm.spade:141,13" *)
-    logic[16:0] _e_4368;
-    localparam[16:0] _e_4377 = 1;
-    (* src = "src/sm.spade:143,13" *)
-    logic[16:0] _e_4375;
-    (* src = "src/sm.spade:140,16" *)
-    logic[16:0] _e_4365;
-    (* src = "src/sm.spade:138,16" *)
-    logic[16:0] _e_4360;
-    (* src = "src/sm.spade:136,9" *)
-    logic[16:0] _e_4355;
-    (* src = "src/sm.spade:135,14" *)
-    reg[16:0] \div_counter ;
-    localparam[7:0] _e_4381 = 0;
-    (* src = "src/sm.spade:146,12" *)
-    logic _e_4383;
-    localparam[7:0] _e_4386 = 0;
-    (* src = "src/sm.spade:146,38" *)
-    logic _e_4389;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_27602;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_27601;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_27600;
-    (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_27610;
-    (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_27611;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_27609;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_4388;
-    (* src = "src/sm.spade:146,74" *)
-    logic[7:0] _e_4396;
-    (* src = "src/sm.spade:146,35" *)
+    logic[7:0] _e_4384;
+    (* src = "src/sm.spade:137,51" *)
     logic[7:0] _e_4387;
-    (* src = "src/sm.spade:146,9" *)
-    logic[7:0] _e_4382;
-    (* src = "src/sm.spade:145,14" *)
-    reg[7:0] \div_frac ;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27620;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27621;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27619;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic[7:0] _e_4386;
+    (* src = "src/sm.spade:137,29" *)
+    logic[8:0] \frac_sum ;
+    localparam[8:0] _e_4393 = 8;
+    (* src = "src/sm.spade:138,37" *)
+    logic[8:0] _e_4391;
+    logic[16:0] \frac_carry ;
+    localparam[16:0] _e_4398 = 0;
+    (* src = "src/sm.spade:140,12" *)
     logic _e_4400;
-    (* src = "src/sm.spade:148,36" *)
-    logic _e_4404;
+    localparam[16:0] _e_4403 = 0;
+    (* src = "src/sm.spade:142,19" *)
+    logic _e_4405;
+    (* src = "src/sm.spade:145,34" *)
+    logic[15:0] _e_4415;
+    logic[16:0] _e_4414;
+    (* src = "src/sm.spade:145,19" *)
+    logic[17:0] _e_4413;
+    (* src = "src/sm.spade:145,13" *)
+    logic[16:0] _e_4412;
+    localparam[16:0] _e_4421 = 1;
+    (* src = "src/sm.spade:147,13" *)
+    logic[16:0] _e_4419;
+    (* src = "src/sm.spade:144,16" *)
+    logic[16:0] _e_4409;
+    (* src = "src/sm.spade:142,16" *)
+    logic[16:0] _e_4404;
+    (* src = "src/sm.spade:140,9" *)
+    logic[16:0] _e_4399;
+    (* src = "src/sm.spade:139,14" *)
+    reg[16:0] \div_counter ;
+    localparam[7:0] _e_4425 = 0;
+    (* src = "src/sm.spade:150,12" *)
+    logic _e_4427;
+    localparam[7:0] _e_4430 = 0;
+    (* src = "src/sm.spade:150,38" *)
+    logic _e_4433;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_27630;
+    logic _e_27768;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_27629;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_27628;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27638;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27639;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27637;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_4399;
-    (* src = "src/sm.spade:148,50" *)
-    logic _e_4407;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_27648;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_27647;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_4406;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27656;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27657;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27655;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic \step ;
-    localparam[4:0] _e_4412 = 0;
-    (* src = "<compiler dir>/core/ops.spade:58,9" *)
-    logic \in_delay ;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_27668;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_27667;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_27666;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27676;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27677;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27675;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic \issue ;
-    (* src = "src/sm.spade:156,23" *)
-    logic[16:0] _e_4420;
-    (* src = "src/sm.spade:157,9" *)
-    logic[15:0] \f ;
-    logic _e_6610;
-    localparam[0:0] _e_6611 = 1;
-    logic _e_6612;
-    logic _e_6614;
-    (* src = "src/sm.spade:158,17" *)
-    logic[15:0] _e_4426;
-    (* src = "src/sm.spade:156,17" *)
-    logic[15:0] \instr ;
-    localparam[15:0] _e_4432 = 13;
-    (* src = "src/sm.spade:160,29" *)
-    logic[15:0] _e_4430;
-    (* src = "src/sm.spade:160,23" *)
-    logic[2:0] __n1;
-    localparam[15:0] _e_4437 = 8;
-    (* src = "src/sm.spade:161,29" *)
-    logic[15:0] _e_4435;
-    (* src = "src/sm.spade:161,23" *)
-    logic[4:0] \sd ;
-    localparam[15:0] _e_4442 = 5;
-    (* src = "src/sm.spade:162,30" *)
-    logic[15:0] _e_4440;
-    (* src = "src/sm.spade:162,24" *)
-    logic[2:0] \hi3 ;
-    (* src = "src/sm.spade:163,24" *)
-    logic[4:0] \lo5 ;
-    localparam[15:0] _e_4451 = 7;
-    (* src = "src/sm.spade:164,17" *)
-    logic[15:0] _e_4449;
-    localparam[15:0] _e_4452 = 1;
-    logic[15:0] \lhs ;
-    logic[15:0] \rhs ;
-    (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[15:0] _e_27687;
-    logic[15:0] _e_4448;
-    localparam[15:0] _e_4453 = 1;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic \is_pull ;
-    localparam[15:0] _e_4459 = 6;
-    (* src = "src/sm.spade:165,17" *)
-    logic[15:0] _e_4457;
-    localparam[15:0] _e_4460 = 1;
-    logic[15:0] lhs_n1;
-    logic[15:0] rhs_n1;
-    (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[15:0] _e_27697;
-    logic[15:0] _e_4456;
-    localparam[15:0] _e_4461 = 1;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic \bit6 ;
-    localparam[15:0] _e_4467 = 5;
-    (* src = "src/sm.spade:166,17" *)
-    logic[15:0] _e_4465;
-    localparam[15:0] _e_4468 = 1;
-    logic[15:0] lhs_n2;
-    logic[15:0] rhs_n2;
-    (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[15:0] _e_27707;
-    logic[15:0] _e_4464;
-    localparam[15:0] _e_4469 = 1;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic \bit5 ;
-    (* src = "src/sm.spade:168,33" *)
-    logic[2:0] _e_4473;
-    localparam[2:0] _e_4475 = 5;
-    (* src = "<compiler dir>/core/ops.spade:464,9" *)
-    logic _e_4472;
-    localparam[2:0] _e_4477 = 5;
-    (* src = "src/sm.spade:168,69" *)
-    logic[2:0] _e_4479;
-    (* src = "src/sm.spade:168,30" *)
-    logic[2:0] \side_bits ;
-    localparam[2:0] _e_4483 = 5;
-    (* src = "src/sm.spade:169,31" *)
-    logic[2:0] \delay_bits ;
-    logic[5:0] _e_4488;
-    logic[5:0] _e_4490;
-    (* src = "src/sm.spade:170,35" *)
-    logic[5:0] _e_4487;
-    (* src = "src/sm.spade:170,29" *)
-    logic[4:0] \side_val ;
-    logic[5:0] _e_4497;
-    (* src = "src/sm.spade:171,41" *)
-    logic[31:0] _e_4496;
-    (* src = "src/sm.spade:171,35" *)
-    logic[4:0] _e_4495;
-    logic[4:0] lhs_n3;
-    logic[4:0] rhs_n3;
-    (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[4:0] _e_27719;
-    logic[4:0] \delay_val ;
-    (* src = "src/sm.spade:173,15" *)
-    logic[5:0] \cnt ;
-    (* src = "src/sm.spade:174,20" *)
-    logic[31:0] \cnt_mask ;
-    (* src = "src/sm.spade:175,41" *)
-    logic[15:0] _e_4508;
-    (* src = "src/sm.spade:175,51" *)
-    logic[3:0] _e_4510;
-    (* src = "src/sm.spade:175,34" *)
-    logic[15:0] _e_4507;
-    logic[31:0] \in_pins ;
-    (* src = "src/sm.spade:176,38" *)
-    logic[5:0] _e_4515;
-    (* src = "<compiler dir>/core/ops.spade:469,9" *)
-    logic \osr_exhausted ;
-    (* src = "src/sm.spade:177,31" *)
-    logic _e_4519;
-    localparam[31:0] _e_4522 = 32'd4294967295;
-    localparam[31:0] _e_4524 = 32'd0;
-    (* src = "src/sm.spade:177,28" *)
-    logic[31:0] \status ;
-    (* src = "src/sm.spade:186,21" *)
-    logic _e_4528;
-    localparam[2:0] _e_4532 = 3;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_4530;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27730;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27731;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27729;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_4527;
-    localparam[2:0] _e_4535 = 0;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_27738;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27742;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27743;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27741;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic \coded_out ;
-    (* src = "src/sm.spade:187,20" *)
-    logic _e_4539;
-    localparam[2:0] _e_4543 = 2;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_4541;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27754;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27755;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27753;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_4538;
-    localparam[2:0] _e_4546 = 0;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_27762;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27766;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
     logic _e_27767;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27765;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic \coded_in ;
-    (* src = "src/sm.spade:188,22" *)
-    logic _e_4551;
-    (* src = "src/sm.spade:188,37" *)
-    logic _e_4553;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_4435;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
     logic _e_27776;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
@@ -9297,126 +9181,215 @@ module \ferisc::sm::sm  (
     logic _e_27775;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
     logic _e_27774;
-    localparam[2:0] _e_4557 = 7;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_27784;
+    (* src = "src/sm.spade:150,74" *)
+    logic[7:0] _e_4440;
+    (* src = "src/sm.spade:150,35" *)
+    logic[7:0] _e_4431;
+    (* src = "src/sm.spade:150,9" *)
+    logic[7:0] _e_4426;
+    (* src = "src/sm.spade:149,14" *)
+    reg[7:0] \div_frac ;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27788;
+    logic _e_27786;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27789;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_27787;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_4549;
-    localparam[2:0] _e_4560 = 0;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_27796;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27800;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27801;
+    logic _e_27785;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27799;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic \coded_set ;
-    (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_27810;
-    (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_27811;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_27809;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_27808;
-    (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_27820;
-    (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_27821;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_27819;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic \coded ;
-    (* src = "src/sm.spade:190,17" *)
-    logic \manch ;
+    logic _e_27784;
+    (* src = "src/sm.spade:152,36" *)
+    logic _e_4448;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_27830;
+    logic _e_27796;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_27829;
+    logic _e_27795;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_4573;
-    (* src = "src/sm.spade:191,31" *)
-    logic[2:0] _e_4576;
-    localparam[2:0] _e_4578 = 0;
-    (* src = "<compiler dir>/core/ops.spade:58,9" *)
-    logic _e_4575;
+    logic _e_4447;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27840;
+    logic _e_27804;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_27805;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_27803;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_4443;
+    (* src = "src/sm.spade:152,50" *)
+    logic _e_4451;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_27814;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_27813;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_27812;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_27822;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_27823;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_27821;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic \step ;
+    localparam[4:0] _e_4456 = 0;
+    (* src = "<compiler dir>/core/ops.spade:58,9" *)
+    logic \in_delay ;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_27834;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_27833;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_4460;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_27842;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_27843;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_27841;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27839;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_4572;
-    (* src = "src/sm.spade:191,62" *)
-    logic[2:0] _e_4581;
+    logic \issue ;
+    (* src = "src/sm.spade:160,23" *)
+    logic[16:0] _e_4464;
+    (* src = "src/sm.spade:161,9" *)
+    logic[15:0] \f ;
+    logic _e_6700;
+    localparam[0:0] _e_6701 = 1;
+    logic _e_6702;
+    logic _e_6704;
+    (* src = "src/sm.spade:162,17" *)
+    logic[15:0] _e_4470;
+    (* src = "src/sm.spade:160,17" *)
+    logic[15:0] \instr ;
+    localparam[15:0] _e_4476 = 13;
+    (* src = "src/sm.spade:164,29" *)
+    logic[15:0] _e_4474;
+    (* src = "src/sm.spade:164,23" *)
+    logic[2:0] __n1;
+    localparam[15:0] _e_4481 = 8;
+    (* src = "src/sm.spade:165,29" *)
+    logic[15:0] _e_4479;
+    (* src = "src/sm.spade:165,23" *)
+    logic[4:0] \sd ;
+    localparam[15:0] _e_4486 = 5;
+    (* src = "src/sm.spade:166,30" *)
+    logic[15:0] _e_4484;
+    (* src = "src/sm.spade:166,24" *)
+    logic[2:0] \dst ;
+    (* src = "src/sm.spade:167,24" *)
+    logic[4:0] \lo5 ;
+    localparam[15:0] _e_4495 = 7;
+    (* src = "src/sm.spade:168,17" *)
+    logic[15:0] _e_4493;
+    localparam[15:0] _e_4496 = 1;
+    logic[15:0] \lhs ;
+    logic[15:0] \rhs ;
+    (* src = "<compiler dir>/core/ops.spade:329,34" *)
+    logic[15:0] _e_27853;
+    logic[15:0] _e_4492;
+    localparam[15:0] _e_4497 = 1;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic \bit7 ;
+    localparam[15:0] _e_4503 = 6;
+    (* src = "src/sm.spade:169,17" *)
+    logic[15:0] _e_4501;
+    localparam[15:0] _e_4504 = 1;
+    logic[15:0] lhs_n1;
+    logic[15:0] rhs_n1;
+    (* src = "<compiler dir>/core/ops.spade:329,34" *)
+    logic[15:0] _e_27863;
+    logic[15:0] _e_4500;
+    localparam[15:0] _e_4505 = 1;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic \bit6 ;
+    localparam[15:0] _e_4511 = 5;
+    (* src = "src/sm.spade:170,17" *)
+    logic[15:0] _e_4509;
+    localparam[15:0] _e_4512 = 1;
+    logic[15:0] lhs_n2;
+    logic[15:0] rhs_n2;
+    (* src = "<compiler dir>/core/ops.spade:329,34" *)
+    logic[15:0] _e_27873;
+    logic[15:0] _e_27872;
+    localparam[15:0] _e_4513 = 1;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic \bit5 ;
+    (* src = "src/sm.spade:172,33" *)
+    logic[2:0] _e_4517;
+    localparam[2:0] _e_4519 = 5;
+    (* src = "<compiler dir>/core/ops.spade:464,9" *)
+    logic _e_4516;
+    localparam[2:0] _e_4521 = 5;
+    (* src = "src/sm.spade:172,69" *)
+    logic[2:0] _e_4523;
+    (* src = "src/sm.spade:172,30" *)
+    logic[2:0] \side_bits ;
+    localparam[2:0] _e_4527 = 5;
+    (* src = "src/sm.spade:173,31" *)
+    logic[2:0] \delay_bits ;
+    logic[5:0] _e_4532;
+    logic[5:0] _e_4534;
+    (* src = "src/sm.spade:174,35" *)
+    logic[5:0] _e_4531;
+    (* src = "src/sm.spade:174,29" *)
+    logic[4:0] \side_val ;
+    logic[5:0] _e_4541;
+    (* src = "src/sm.spade:175,41" *)
+    logic[31:0] _e_4540;
+    (* src = "src/sm.spade:175,35" *)
+    logic[4:0] _e_4539;
+    logic[4:0] lhs_n3;
+    logic[4:0] rhs_n3;
+    (* src = "<compiler dir>/core/ops.spade:329,34" *)
+    logic[4:0] _e_27885;
+    logic[4:0] \delay_val ;
+    (* src = "src/sm.spade:177,15" *)
+    logic[5:0] \cnt ;
+    (* src = "src/sm.spade:178,20" *)
+    logic[31:0] \cnt_mask ;
+    (* src = "src/sm.spade:179,41" *)
+    logic[15:0] _e_4552;
+    (* src = "src/sm.spade:179,51" *)
+    logic[3:0] _e_4554;
+    (* src = "src/sm.spade:179,34" *)
+    logic[15:0] _e_4551;
+    logic[31:0] \in_pins ;
+    (* src = "src/sm.spade:180,38" *)
+    logic[5:0] _e_4559;
     (* src = "<compiler dir>/core/ops.spade:469,9" *)
-    logic _e_27848;
+    logic \osr_exhausted ;
+    (* src = "src/sm.spade:181,31" *)
+    logic _e_4563;
+    localparam[31:0] _e_4566 = 32'd4294967295;
+    localparam[31:0] _e_4568 = 32'd0;
+    (* src = "src/sm.spade:181,28" *)
+    logic[31:0] \status ;
+    (* src = "src/sm.spade:190,21" *)
+    logic _e_4572;
+    localparam[2:0] _e_4576 = 3;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_4574;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27852;
+    logic _e_27896;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27853;
+    logic _e_27897;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27851;
+    logic _e_27895;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic \stuff_due ;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_27862;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_27861;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_4589;
-    (* src = "src/sm.spade:192,30" *)
-    logic _e_4586;
+    logic _e_4571;
+    localparam[2:0] _e_4579 = 0;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_4577;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27870;
+    logic _e_27908;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27871;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27869;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic \manch_due ;
-    (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_27880;
-    (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_27881;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_27879;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic \extra_due ;
-    localparam[4:0] _e_4600 = 0;
-    (* src = "<compiler dir>/core/ops.spade:58,9" *)
-    logic \pace_wait ;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27892;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27893;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27891;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27890;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_27902;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_27901;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_27900;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27910;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27911;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_27909;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27908;
+    logic _e_27907;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic \coded_out ;
+    (* src = "src/sm.spade:191,20" *)
+    logic _e_4583;
+    localparam[2:0] _e_4587 = 2;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_4585;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
     logic _e_27920;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
@@ -9424,80 +9397,81 @@ module \ferisc::sm::sm  (
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_27919;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic \slot ;
-    (* src = "src/sm.spade:196,50" *)
-    logic _e_4615;
+    logic _e_4582;
+    localparam[2:0] _e_4590 = 0;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_4588;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27930;
+    logic _e_27932;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_27933;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_27931;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27929;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_4613;
+    logic \coded_in ;
+    (* src = "src/sm.spade:192,22" *)
+    logic _e_4595;
+    (* src = "src/sm.spade:192,37" *)
+    logic _e_4597;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_27940;
+    logic _e_27942;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
+    logic _e_27943;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
     logic _e_27941;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_27939;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic \slot_drives ;
-    (* src = "src/sm.spade:197,49" *)
-    logic _e_4622;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27950;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27951;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27949;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_27948;
-    (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_27960;
-    (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_27961;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_27959;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic \slot_checks ;
-    localparam[31:0] _e_4628 = 32'd1;
-    logic[31:0] lhs_n4;
-    logic[31:0] rhs_n4;
-    (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_27971;
-    logic[31:0] _e_27970;
-    localparam[31:0] _e_4629 = 32'd1;
+    logic _e_4594;
+    localparam[2:0] _e_4601 = 7;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic \sample ;
-    (* src = "src/sm.spade:201,25" *)
-    logic _e_4632;
-    (* src = "src/sm.spade:201,42" *)
-    logic _e_4636;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_27980;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_27979;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_27978;
+    logic _e_4599;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_27988;
+    logic _e_27954;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_27989;
+    logic _e_27955;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_27953;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_4593;
+    localparam[2:0] _e_4604 = 0;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_27962;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_27966;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_27967;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_27965;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic \coded_set ;
+    (* src = "<compiler dir>/core/ops.spade:341,28" *)
+    logic _e_27976;
+    (* src = "<compiler dir>/core/ops.spade:341,36" *)
+    logic _e_27977;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_27975;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_4607;
+    (* src = "<compiler dir>/core/ops.spade:341,28" *)
+    logic _e_27986;
+    (* src = "<compiler dir>/core/ops.spade:341,36" *)
     logic _e_27987;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_4635;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_27985;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic \coded ;
+    (* src = "src/sm.spade:194,17" *)
+    logic \manch ;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_27998;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_27997;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
     logic _e_27996;
-    (* src = "src/sm.spade:201,22" *)
-    logic \stuff_line ;
-    (* src = "src/sm.spade:204,22" *)
-    logic \extra_line ;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_27995;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_27994;
+    (* src = "src/sm.spade:195,31" *)
+    logic[2:0] _e_4620;
+    localparam[2:0] _e_4622 = 0;
+    (* src = "<compiler dir>/core/ops.spade:58,9" *)
+    logic _e_4619;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
     logic _e_28006;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
@@ -9506,22 +9480,26 @@ module \ferisc::sm::sm  (
     logic _e_28005;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_28004;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_28016;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28015;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_4657;
+    (* src = "src/sm.spade:195,62" *)
+    logic[2:0] _e_4625;
+    (* src = "<compiler dir>/core/ops.spade:469,9" *)
+    logic _e_4623;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28024;
+    logic _e_28018;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28025;
+    logic _e_28019;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28023;
+    logic _e_28017;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_4653;
-    (* src = "<compiler dir>/core/ops.spade:34,9" *)
-    logic _e_4659;
+    logic \stuff_due ;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_28028;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_28027;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_4633;
+    (* src = "src/sm.spade:196,30" *)
+    logic _e_4630;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
     logic _e_28036;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
@@ -9529,947 +9507,709 @@ module \ferisc::sm::sm  (
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_28035;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_4652;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28046;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28047;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28045;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_4666;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_28056;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28055;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_4669;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28064;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28065;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28063;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28062;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_28074;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28073;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_4671;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28082;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28083;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28081;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_4664;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28092;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28093;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28091;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28090;
-    (* src = "<compiler dir>/core/ops.spade:29,9" *)
-    logic _e_28100;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28104;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28105;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28103;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28102;
+    logic \manch_due ;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_28114;
+    logic _e_28046;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
+    logic _e_28047;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_28045;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic \extra_due ;
+    localparam[4:0] _e_4644 = 0;
+    (* src = "<compiler dir>/core/ops.spade:58,9" *)
+    logic \pace_wait ;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28058;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28059;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28057;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_4648;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_28068;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_28067;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_28066;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28076;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28077;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28075;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_4647;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28086;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28087;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28085;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic \slot ;
+    (* src = "src/sm.spade:200,50" *)
+    logic _e_4659;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28096;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28097;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28095;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_4657;
+    (* src = "<compiler dir>/core/ops.spade:341,28" *)
+    logic _e_28106;
+    (* src = "<compiler dir>/core/ops.spade:341,36" *)
+    logic _e_28107;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_28105;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic \slot_drives ;
+    (* src = "src/sm.spade:201,49" *)
+    logic _e_4666;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28116;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28117;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_28115;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28114;
+    (* src = "<compiler dir>/core/ops.spade:341,28" *)
+    logic _e_28126;
+    (* src = "<compiler dir>/core/ops.spade:341,36" *)
+    logic _e_28127;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_28113;
+    logic _e_28125;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic \stuff_err ;
-    (* src = "src/sm.spade:208,24" *)
+    logic \slot_checks ;
+    localparam[31:0] _e_4672 = 32'd1;
+    logic[31:0] lhs_n4;
+    logic[31:0] rhs_n4;
+    (* src = "<compiler dir>/core/ops.spade:329,34" *)
+    logic[31:0] _e_28137;
+    logic[31:0] _e_4670;
+    localparam[31:0] _e_4673 = 32'd1;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic \sample ;
+    (* src = "src/sm.spade:205,25" *)
+    logic _e_4676;
+    (* src = "src/sm.spade:205,42" *)
+    logic _e_4680;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_28146;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_28145;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
     logic _e_4682;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28124;
+    logic _e_28154;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28125;
+    logic _e_28155;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28123;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_4680;
-    (* src = "src/sm.spade:208,39" *)
-    logic _e_4684;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28134;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28135;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28133;
+    logic _e_28153;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_4679;
-    (* src = "<compiler dir>/core/ops.spade:34,9" *)
-    logic _e_28142;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_28164;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_28163;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_28162;
+    (* src = "src/sm.spade:205,22" *)
+    logic \stuff_line ;
+    (* src = "src/sm.spade:208,22" *)
+    logic \extra_line ;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28146;
+    logic _e_28172;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28147;
+    logic _e_28173;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28145;
+    logic _e_28171;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28170;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_28182;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_28181;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_28180;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28190;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28191;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28189;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28188;
+    (* src = "<compiler dir>/core/ops.spade:34,9" *)
+    logic _e_4703;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28202;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28203;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28201;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28200;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28212;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28213;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28211;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_4710;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_28222;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_28221;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_4713;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28230;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28231;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28229;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28228;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_28240;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_28239;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_4715;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28248;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28249;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28247;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28246;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28258;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28259;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28257;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_4707;
+    (* src = "<compiler dir>/core/ops.spade:29,9" *)
+    logic _e_4718;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28270;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28271;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28269;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_4706;
+    (* src = "<compiler dir>/core/ops.spade:341,28" *)
+    logic _e_28280;
+    (* src = "<compiler dir>/core/ops.spade:341,36" *)
+    logic _e_28281;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_28279;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic \stuff_err ;
+    (* src = "src/sm.spade:212,24" *)
+    logic _e_4726;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28290;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28291;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28289;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28288;
+    (* src = "src/sm.spade:212,39" *)
+    logic _e_4728;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28300;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28301;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28299;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28298;
+    (* src = "<compiler dir>/core/ops.spade:34,9" *)
+    logic _e_4730;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28312;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28313;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28311;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic \edge ;
-    localparam[31:0] _e_4692 = 32'd0;
+    localparam[31:0] _e_4736 = 32'd0;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
     logic \x_zero ;
-    (* src = "src/sm.spade:212,35" *)
-    logic[3:0] _e_4695;
-    (* src = "src/sm.spade:212,29" *)
+    (* src = "src/sm.spade:216,35" *)
+    logic[3:0] _e_4739;
+    (* src = "src/sm.spade:216,29" *)
     logic[2:0] \jmp_flag ;
-    localparam[2:0] _e_6616 = 0;
-    logic _e_6615;
-    localparam[0:0] _e_4701 = 1;
-    localparam[2:0] _e_6618 = 1;
-    logic _e_6617;
-    localparam[2:0] _e_6620 = 2;
-    logic _e_6619;
+    localparam[2:0] _e_6706 = 0;
+    logic _e_6705;
+    localparam[0:0] _e_4745 = 1;
+    localparam[2:0] _e_6708 = 1;
+    logic _e_6707;
+    localparam[2:0] _e_6710 = 2;
+    logic _e_6709;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_28158;
+    logic _e_28324;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28157;
+    logic _e_28323;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_4705;
-    localparam[2:0] _e_6622 = 3;
-    logic _e_6621;
-    localparam[31:0] _e_4710 = 32'd0;
+    logic _e_4749;
+    localparam[2:0] _e_6712 = 3;
+    logic _e_6711;
+    localparam[31:0] _e_4754 = 32'd0;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_28164;
-    localparam[2:0] _e_6624 = 4;
-    logic _e_6623;
-    localparam[31:0] _e_4714 = 32'd0;
+    logic _e_4752;
+    localparam[2:0] _e_6714 = 4;
+    logic _e_6713;
+    localparam[31:0] _e_4758 = 32'd0;
     (* src = "<compiler dir>/core/ops.spade:58,9" *)
-    logic _e_4712;
-    localparam[2:0] _e_6626 = 5;
-    logic _e_6625;
+    logic _e_28332;
+    localparam[2:0] _e_6716 = 5;
+    logic _e_6715;
     (* src = "<compiler dir>/core/ops.spade:58,9" *)
-    logic _e_4716;
-    localparam[2:0] _e_6628 = 6;
-    logic _e_6627;
-    (* src = "src/sm.spade:220,17" *)
-    logic _e_4721;
-    (* src = "src/sm.spade:220,36" *)
-    logic[7:0] _e_4725;
-    (* src = "src/sm.spade:220,31" *)
-    logic _e_4724;
-    (* src = "src/sm.spade:220,68" *)
-    logic[15:0] _e_4730;
-    (* src = "src/sm.spade:220,78" *)
-    logic[3:0] _e_4732;
-    (* src = "src/sm.spade:220,62" *)
-    logic _e_4729;
-    (* src = "src/sm.spade:220,14" *)
-    logic _e_4720;
-    localparam[0:0] _e_6629 = 1;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_28172;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28171;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28170;
-    (* src = "src/sm.spade:213,21" *)
-    logic \jmp_taken ;
-    (* src = "src/sm.spade:225,32" *)
-    logic[3:0] \wait_index4 ;
-    (* src = "src/sm.spade:226,32" *)
-    logic[2:0] \wait_index3 ;
-    localparam[15:0] _e_4747 = 5;
-    (* src = "src/sm.spade:227,35" *)
-    logic[15:0] _e_4745;
-    (* src = "src/sm.spade:227,29" *)
-    logic[1:0] \wait_src ;
-    localparam[1:0] _e_6631 = 0;
-    logic _e_6630;
-    (* src = "src/sm.spade:229,25" *)
-    logic[15:0] _e_4754;
-    (* src = "src/sm.spade:229,19" *)
-    logic _e_4753;
-    (* src = "src/sm.spade:229,14" *)
-    logic[1:0] _e_4752;
-    localparam[1:0] _e_6633 = 1;
-    logic _e_6632;
-    (* src = "src/sm.spade:230,32" *)
-    logic[15:0] _e_4761;
-    (* src = "src/sm.spade:230,42" *)
-    logic[3:0] _e_4763;
-    (* src = "src/sm.spade:230,25" *)
-    logic[15:0] _e_4760;
-    (* src = "src/sm.spade:230,19" *)
-    logic _e_4759;
-    (* src = "src/sm.spade:230,14" *)
-    logic[1:0] _e_4758;
-    localparam[1:0] _e_6635 = 2;
-    logic _e_6634;
-    (* src = "src/sm.spade:231,24" *)
+    logic _e_4760;
+    localparam[2:0] _e_6718 = 6;
+    logic _e_6717;
+    (* src = "src/sm.spade:224,17" *)
+    logic _e_4765;
+    (* src = "src/sm.spade:224,36" *)
     logic[7:0] _e_4769;
-    (* src = "src/sm.spade:231,19" *)
+    (* src = "src/sm.spade:224,31" *)
     logic _e_4768;
-    (* src = "src/sm.spade:231,14" *)
-    logic[1:0] _e_4767;
-    localparam[0:0] _e_6636 = 1;
-    (* src = "src/sm.spade:232,14" *)
-    logic[1:0] _e_4773;
-    (* src = "src/sm.spade:228,22" *)
-    logic[1:0] \wait_level ;
-    (* src = "src/sm.spade:235,9" *)
-    logic \level ;
-    logic _e_6638;
-    localparam[0:0] _e_6639 = 1;
-    logic _e_6640;
+    (* src = "src/sm.spade:224,68" *)
+    logic[15:0] _e_4774;
+    (* src = "src/sm.spade:224,78" *)
+    logic[3:0] _e_4776;
+    (* src = "src/sm.spade:224,62" *)
+    logic _e_4773;
+    (* src = "src/sm.spade:224,14" *)
+    logic _e_4764;
+    localparam[0:0] _e_6719 = 1;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_28338;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_28337;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_28336;
+    (* src = "src/sm.spade:217,21" *)
+    logic \jmp_taken ;
+    (* src = "src/sm.spade:229,32" *)
+    logic[3:0] \wait_index4 ;
+    (* src = "src/sm.spade:230,32" *)
+    logic[2:0] \wait_index3 ;
+    localparam[15:0] _e_4791 = 5;
+    (* src = "src/sm.spade:231,35" *)
+    logic[15:0] _e_4789;
+    (* src = "src/sm.spade:231,29" *)
+    logic[1:0] __n2;
+    (* src = "src/sm.spade:235,26" *)
+    logic[31:0] _e_4794;
+    (* src = "src/sm.spade:235,26" *)
+    logic[31:0] \since_deadline ;
+    localparam[31:0] _e_4801 = 32'd31;
+    (* src = "src/sm.spade:236,24" *)
+    logic[31:0] _e_4799;
+    localparam[31:0] _e_4802 = 32'd0;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic \time_reached ;
+    localparam[1:0] _e_6721 = 0;
+    logic _e_6720;
+    (* src = "src/sm.spade:238,20" *)
+    logic[15:0] _e_4808;
+    (* src = "src/sm.spade:238,14" *)
+    logic _e_4807;
+    localparam[1:0] _e_6723 = 1;
+    logic _e_6722;
+    (* src = "src/sm.spade:239,27" *)
+    logic[15:0] _e_4814;
+    (* src = "src/sm.spade:239,37" *)
+    logic[3:0] _e_4816;
+    (* src = "src/sm.spade:239,20" *)
+    logic[15:0] _e_4813;
+    (* src = "src/sm.spade:239,14" *)
+    logic _e_4812;
+    localparam[1:0] _e_6725 = 2;
+    logic _e_6724;
+    (* src = "src/sm.spade:240,19" *)
+    logic[7:0] _e_4821;
+    (* src = "src/sm.spade:240,14" *)
+    logic _e_4820;
+    localparam[0:0] _e_6726 = 1;
+    (* src = "src/sm.spade:237,22" *)
+    logic \wait_level ;
     (* src = "<compiler dir>/core/ops.spade:29,9" *)
-    logic _e_28178;
-    logic _e_6642;
-    localparam[0:0] _e_4783 = 0;
-    (* src = "src/sm.spade:234,19" *)
     logic \wait_ok ;
-    (* src = "src/sm.spade:242,24" *)
-    logic _e_4786;
+    (* src = "src/sm.spade:246,37" *)
+    logic[15:0] _e_4833;
+    logic[15:0] _e_4832;
+    (* src = "src/sm.spade:246,55" *)
+    logic[7:0] _e_4837;
+    localparam[7:0] _e_4839 = 0;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_4836;
+    localparam[15:0] _e_4841 = 0;
+    localparam[15:0] _e_4843 = 1;
+    (* src = "src/sm.spade:246,51" *)
+    logic[15:0] _e_4835;
+    (* src = "src/sm.spade:246,32" *)
+    logic[16:0] \step_slack ;
+    localparam[2:0] _e_4853 = 1;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_4851;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28182;
+    logic _e_28354;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28183;
+    logic _e_28355;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28181;
+    logic _e_28353;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28352;
+    localparam[1:0] _e_4856 = 3;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_4854;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28366;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28367;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28365;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28364;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28376;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28377;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28375;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_4847;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28386;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28387;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28385;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_4846;
+    logic[31:0] _e_4861;
+    (* src = "<compiler dir>/core/ops.spade:464,9" *)
+    logic _e_4859;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28398;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28399;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28397;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic \late ;
+    (* src = "src/sm.spade:253,24" *)
+    logic _e_4865;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28408;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28409;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28407;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic \wait_expired ;
-    (* src = "src/sm.spade:245,46" *)
-    logic _e_4795;
+    (* src = "src/sm.spade:256,46" *)
+    logic _e_4874;
     (* src = "<compiler dir>/core/ops.spade:29,9" *)
-    logic _e_4798;
-    (* src = "src/sm.spade:245,43" *)
-    logic _e_4794;
-    (* src = "src/sm.spade:245,18" *)
+    logic _e_28416;
+    (* src = "src/sm.spade:256,43" *)
+    logic _e_4873;
+    (* src = "src/sm.spade:256,18" *)
     logic \rx_bit ;
-    localparam[2:0] _e_6644 = 0;
-    logic _e_6643;
-    localparam[31:0] _e_4813 = 32'd1;
-    localparam[31:0] _e_4815 = 32'd0;
-    (* src = "src/sm.spade:247,28" *)
-    logic[31:0] _e_4810;
-    (* src = "src/sm.spade:247,14" *)
-    logic[31:0] _e_4807;
-    localparam[2:0] _e_6646 = 1;
-    logic _e_6645;
-    localparam[2:0] _e_6648 = 2;
-    logic _e_6647;
-    localparam[2:0] _e_6650 = 6;
-    logic _e_6649;
-    localparam[2:0] _e_6652 = 7;
-    logic _e_6651;
-    localparam[0:0] _e_6653 = 1;
-    localparam[31:0] _e_4827 = 32'd0;
-    (* src = "src/sm.spade:246,18" *)
+    localparam[2:0] _e_6728 = 0;
+    logic _e_6727;
+    localparam[31:0] _e_4892 = 32'd1;
+    localparam[31:0] _e_4894 = 32'd0;
+    (* src = "src/sm.spade:258,28" *)
+    logic[31:0] _e_4889;
+    (* src = "src/sm.spade:258,14" *)
+    logic[31:0] _e_4886;
+    localparam[2:0] _e_6730 = 1;
+    logic _e_6729;
+    localparam[2:0] _e_6732 = 2;
+    logic _e_6731;
+    localparam[2:0] _e_6734 = 6;
+    logic _e_6733;
+    localparam[2:0] _e_6736 = 7;
+    logic _e_6735;
+    localparam[0:0] _e_6737 = 1;
+    localparam[31:0] _e_4906 = 32'd0;
+    (* src = "src/sm.spade:257,18" *)
     logic[31:0] \in_src ;
     logic[31:0] lhs_n5;
     logic[31:0] rhs_n5;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_28195;
+    logic[31:0] _e_28421;
     logic[31:0] \in_data ;
-    (* src = "src/sm.spade:255,20" *)
+    (* src = "src/sm.spade:266,20" *)
     logic[5:0] \in_count ;
-    (* src = "src/sm.spade:258,46" *)
-    logic[5:0] _e_4840;
+    (* src = "src/sm.spade:269,46" *)
+    logic[5:0] _e_4919;
     (* src = "<compiler dir>/core/ops.spade:469,9" *)
-    logic _e_28200;
-    localparam[5:0] _e_4843 = 0;
-    (* src = "src/sm.spade:258,77" *)
-    logic[5:0] _e_4846;
-    (* src = "src/sm.spade:258,77" *)
-    logic[5:0] _e_4845;
-    (* src = "src/sm.spade:258,30" *)
+    logic _e_4917;
+    localparam[5:0] _e_4922 = 0;
+    (* src = "src/sm.spade:269,77" *)
+    logic[5:0] _e_4925;
+    (* src = "src/sm.spade:269,77" *)
+    logic[5:0] _e_4924;
+    (* src = "src/sm.spade:269,30" *)
     logic[5:0] \push_need ;
-    (* src = "src/sm.spade:259,23" *)
-    logic _e_4851;
+    (* src = "src/sm.spade:270,23" *)
+    logic _e_4930;
     (* src = "<compiler dir>/core/ops.spade:469,9" *)
-    logic _e_4853;
+    logic _e_28428;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28206;
+    logic _e_28432;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28207;
+    logic _e_28433;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28205;
+    logic _e_28431;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic \in_autopush ;
-    (* src = "src/sm.spade:260,35" *)
-    logic _e_4859;
+    (* src = "src/sm.spade:271,35" *)
+    logic _e_4938;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28216;
+    logic _e_28442;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28217;
+    logic _e_28443;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28215;
+    logic _e_28441;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic \in_stall ;
-    (* src = "src/sm.spade:263,22" *)
-    logic _e_4863;
+    (* src = "src/sm.spade:274,22" *)
+    logic _e_4942;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28226;
+    logic _e_28452;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28227;
+    logic _e_28453;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28225;
+    logic _e_28451;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic \out_refill ;
-    (* src = "src/sm.spade:264,35" *)
-    logic _e_4869;
+    (* src = "src/sm.spade:275,35" *)
+    logic _e_4948;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28236;
+    logic _e_28462;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28237;
+    logic _e_28463;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28235;
+    logic _e_28461;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic \out_stall ;
-    (* src = "src/sm.spade:265,35" *)
-    logic[31:0] _e_4875;
-    (* src = "src/sm.spade:265,19" *)
+    (* src = "src/sm.spade:276,35" *)
+    logic[31:0] _e_4954;
+    (* src = "src/sm.spade:276,19" *)
     logic[31:0] \osr_src ;
-    localparam[5:0] _e_4883 = 0;
-    (* src = "src/sm.spade:266,25" *)
+    localparam[5:0] _e_4962 = 0;
+    (* src = "src/sm.spade:277,25" *)
     logic[5:0] \osr_count_src ;
-    (* src = "src/sm.spade:268,21" *)
-    logic _e_4888;
-    localparam[31:0] _e_4894 = 32'd1;
+    (* src = "src/sm.spade:279,21" *)
+    logic _e_4967;
+    localparam[31:0] _e_4973 = 32'd1;
     logic[31:0] lhs_n6;
     logic[31:0] rhs_n6;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_28247;
-    logic[31:0] _e_4892;
-    localparam[31:0] _e_4895 = 32'd1;
+    logic[31:0] _e_28473;
+    logic[31:0] _e_4971;
+    localparam[31:0] _e_4974 = 32'd1;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_4891;
-    localparam[31:0] _e_4900 = 32'd31;
-    (* src = "src/sm.spade:268,71" *)
-    logic[31:0] _e_4898;
-    localparam[31:0] _e_4901 = 32'd1;
+    logic _e_28478;
+    localparam[31:0] _e_4979 = 32'd31;
+    (* src = "src/sm.spade:279,71" *)
+    logic[31:0] _e_4977;
+    localparam[31:0] _e_4980 = 32'd1;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_28254;
-    (* src = "src/sm.spade:268,18" *)
+    logic _e_4976;
+    (* src = "src/sm.spade:279,18" *)
     logic \tx_bit ;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_28258;
+    logic _e_28484;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28257;
+    logic _e_28483;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_4906;
-    (* src = "src/sm.spade:269,48" *)
-    logic _e_4909;
+    logic _e_4985;
+    (* src = "src/sm.spade:280,48" *)
+    logic _e_4988;
     (* src = "<compiler dir>/core/ops.spade:29,9" *)
-    logic _e_28264;
-    (* src = "src/sm.spade:269,45" *)
-    logic _e_4908;
-    (* src = "src/sm.spade:269,19" *)
+    logic _e_28490;
+    (* src = "src/sm.spade:280,45" *)
+    logic _e_4987;
+    (* src = "src/sm.spade:280,19" *)
     logic \tx_line ;
-    localparam[2:0] _e_4920 = 2;
+    localparam[2:0] _e_4999 = 2;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
     logic \is_in ;
-    (* src = "src/sm.spade:276,32" *)
-    logic _e_4925;
-    (* src = "src/sm.spade:276,54" *)
-    logic _e_4928;
-    (* src = "src/sm.spade:276,21" *)
+    (* src = "src/sm.spade:287,32" *)
+    logic _e_5004;
+    (* src = "src/sm.spade:287,54" *)
+    logic _e_5007;
+    (* src = "src/sm.spade:287,21" *)
     logic \rot_right ;
-    (* src = "src/sm.spade:278,12" *)
-    logic _e_4935;
+    (* src = "src/sm.spade:289,12" *)
+    logic _e_5014;
     logic[31:0] \bits ;
     (* src = "<compiler dir>/core/ops.spade:285,34" *)
-    logic[31:0] _e_28270;
-    logic[31:0] _e_4941;
+    logic[31:0] _e_28496;
+    logic[31:0] _e_5020;
     logic[31:0] lhs_n7;
     logic[31:0] rhs_n7;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_28277;
-    logic[31:0] _e_4939;
+    logic[31:0] _e_28503;
+    logic[31:0] _e_5018;
     logic[31:0] lhs_n8;
     logic[31:0] rhs_n8;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_28285;
-    logic[31:0] _e_4938;
-    (* src = "src/sm.spade:278,9" *)
-    logic[31:0] _e_4934;
-    (* src = "src/sm.spade:280,12" *)
-    logic _e_4948;
+    logic[31:0] _e_28511;
+    logic[31:0] _e_28510;
+    (* src = "src/sm.spade:289,9" *)
+    logic[31:0] _e_5013;
+    (* src = "src/sm.spade:291,12" *)
+    logic _e_5027;
     logic[31:0] bits_n1;
     (* src = "<compiler dir>/core/ops.spade:285,34" *)
-    logic[31:0] _e_28292;
-    logic[31:0] _e_4953;
+    logic[31:0] _e_28518;
+    logic[31:0] _e_5032;
     logic[31:0] lhs_n9;
     logic[31:0] rhs_n9;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_28299;
-    logic[31:0] _e_4951;
-    (* src = "src/sm.spade:280,9" *)
-    logic[31:0] _e_4947;
-    (* src = "src/sm.spade:277,19" *)
+    logic[31:0] _e_28525;
+    logic[31:0] _e_28524;
+    (* src = "src/sm.spade:291,9" *)
+    logic[31:0] _e_5026;
+    (* src = "src/sm.spade:288,19" *)
     logic[31:0] \rot_src ;
-    localparam[4:0] _e_4964 = 0;
-    (* src = "src/sm.spade:282,59" *)
-    logic[4:0] _e_4963;
-    (* src = "src/sm.spade:282,31" *)
+    localparam[4:0] _e_5043 = 0;
+    (* src = "src/sm.spade:293,59" *)
+    logic[4:0] _e_5042;
+    (* src = "src/sm.spade:293,31" *)
     logic[4:0] \rot_amount ;
-    (* src = "src/sm.spade:283,15" *)
+    (* src = "src/sm.spade:294,15" *)
     logic[31:0] \rot ;
-    (* src = "src/sm.spade:285,21" *)
-    logic _e_4972;
+    (* src = "src/sm.spade:296,21" *)
+    logic _e_5051;
     logic[31:0] bits_n2;
     (* src = "<compiler dir>/core/ops.spade:285,34" *)
-    logic[31:0] _e_28306;
-    logic[31:0] _e_4980;
+    logic[31:0] _e_28532;
+    logic[31:0] _e_28531;
     logic[31:0] lhs_n10;
     logic[31:0] rhs_n10;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_28313;
-    logic[31:0] _e_28312;
+    logic[31:0] _e_28539;
+    logic[31:0] _e_5057;
     logic[31:0] lhs_n11;
     logic[31:0] rhs_n11;
     (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[31:0] _e_28321;
-    logic[31:0] _e_28320;
-    (* src = "src/sm.spade:285,18" *)
+    logic[31:0] _e_28547;
+    logic[31:0] _e_28546;
+    (* src = "src/sm.spade:296,18" *)
     logic[31:0] \in_isr ;
-    (* src = "src/sm.spade:289,23" *)
-    logic _e_4985;
+    (* src = "src/sm.spade:300,23" *)
+    logic _e_5064;
     logic[31:0] lhs_n12;
     logic[31:0] rhs_n12;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_28329;
-    logic[31:0] _e_4988;
-    (* src = "src/sm.spade:289,67" *)
-    logic[31:0] _e_4993;
+    logic[31:0] _e_28555;
+    logic[31:0] _e_5067;
+    (* src = "src/sm.spade:300,67" *)
+    logic[31:0] _e_5072;
     logic[31:0] lhs_n13;
     logic[31:0] rhs_n13;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_28337;
-    logic[31:0] _e_28336;
-    (* src = "src/sm.spade:289,20" *)
+    logic[31:0] _e_28563;
+    logic[31:0] _e_28562;
+    (* src = "src/sm.spade:300,20" *)
     logic[31:0] \out_data ;
-    (* src = "src/sm.spade:290,22" *)
-    logic _e_4999;
+    (* src = "src/sm.spade:301,22" *)
+    logic _e_5078;
     logic[31:0] bits_n3;
     (* src = "<compiler dir>/core/ops.spade:285,34" *)
-    logic[31:0] _e_28344;
-    logic[31:0] _e_5006;
+    logic[31:0] _e_28570;
+    logic[31:0] _e_28569;
     logic[31:0] lhs_n14;
     logic[31:0] rhs_n14;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_28351;
-    logic[31:0] _e_5004;
-    (* src = "src/sm.spade:290,19" *)
+    logic[31:0] _e_28577;
+    logic[31:0] _e_28576;
+    (* src = "src/sm.spade:301,19" *)
     logic[31:0] \out_osr ;
-    (* src = "src/sm.spade:291,21" *)
+    (* src = "src/sm.spade:302,21" *)
     logic[5:0] \out_count ;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_28358;
+    logic _e_28584;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28357;
+    logic _e_28583;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28356;
-    (* src = "src/sm.spade:295,41" *)
-    logic[5:0] _e_5020;
+    logic _e_28582;
+    (* src = "src/sm.spade:306,41" *)
+    logic[5:0] _e_5099;
     (* src = "<compiler dir>/core/ops.spade:469,9" *)
-    logic _e_5018;
+    logic _e_28590;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_28368;
+    logic _e_28594;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_28369;
+    logic _e_28595;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_28367;
+    logic _e_28593;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
     logic \push_go ;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_28378;
+    logic _e_28604;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28377;
+    logic _e_28603;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28376;
+    logic _e_5103;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_28386;
+    logic _e_28612;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_28387;
+    logic _e_28613;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_28385;
+    logic _e_28611;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
     logic \pull_go ;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28396;
+    logic _e_28622;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28397;
+    logic _e_28623;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28395;
+    logic _e_28621;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28394;
-    (* src = "src/sm.spade:297,52" *)
-    logic _e_5035;
+    logic _e_5111;
+    (* src = "src/sm.spade:308,52" *)
+    logic _e_5114;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28406;
+    logic _e_28632;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28407;
+    logic _e_28633;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28405;
+    logic _e_28631;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_5031;
+    logic _e_28630;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28416;
+    logic _e_28642;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28417;
+    logic _e_28643;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28415;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28414;
-    (* src = "src/sm.spade:297,91" *)
-    logic _e_5042;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28426;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28427;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28425;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28424;
-    (* src = "src/sm.spade:297,20" *)
-    logic \pp_stall ;
-    (* src = "src/sm.spade:302,33" *)
-    logic _e_5046;
-    (* src = "src/sm.spade:302,49" *)
-    logic[31:0] _e_5049;
-    (* src = "src/sm.spade:302,30" *)
-    logic[31:0] \crc_view ;
-    (* src = "src/sm.spade:303,32" *)
-    logic[2:0] __n2;
-    localparam[15:0] _e_5060 = 3;
-    (* src = "src/sm.spade:304,33" *)
-    logic[15:0] _e_5058;
-    (* src = "src/sm.spade:304,27" *)
-    logic[1:0] \mov_op ;
-    localparam[2:0] _e_6655 = 0;
-    logic _e_6654;
-    localparam[2:0] _e_6657 = 1;
-    logic _e_6656;
-    localparam[2:0] _e_6659 = 2;
-    logic _e_6658;
-    localparam[2:0] _e_6661 = 4;
-    logic _e_6660;
-    localparam[2:0] _e_6663 = 5;
-    logic _e_6662;
-    localparam[2:0] _e_6665 = 6;
-    logic _e_6664;
-    localparam[2:0] _e_6667 = 7;
-    logic _e_6666;
-    localparam[0:0] _e_6668 = 1;
-    localparam[31:0] _e_5079 = 32'd0;
-    (* src = "src/sm.spade:305,19" *)
-    logic[31:0] \mov_raw ;
-    localparam[1:0] _e_6670 = 1;
-    logic _e_6669;
-    logic[31:0] bits_n4;
-    (* src = "<compiler dir>/core/ops.spade:285,34" *)
-    logic[31:0] _e_28436;
-    logic[31:0] _e_28435;
-    localparam[1:0] _e_6672 = 2;
-    logic _e_6671;
-    (* src = "src/sm.spade:317,14" *)
-    logic[31:0] _e_5087;
-    localparam[0:0] _e_6673 = 1;
-    (* src = "src/sm.spade:315,19" *)
-    logic[31:0] \mov_val ;
-    localparam[2:0] _e_6675 = 1;
-    logic _e_6674;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_28442;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28441;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28440;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_28450;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28449;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_5098;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28458;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28459;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28457;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28456;
-    localparam[2:0] _e_6677 = 2;
-    logic _e_6676;
-    localparam[2:0] _e_6679 = 3;
-    logic _e_6678;
-    localparam[2:0] _e_6681 = 4;
-    logic _e_6680;
-    localparam[0:0] _e_6682 = 1;
-    localparam[0:0] _e_5107 = 0;
-    (* src = "src/sm.spade:322,20" *)
-    logic \op_stall ;
-    (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_28468;
-    (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_28469;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_28467;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_28466;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28478;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28479;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28477;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28476;
-    (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_28488;
-    (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_28489;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_28487;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic \stall ;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_28498;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28497;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28496;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28506;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28507;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28505;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic \complete ;
-    localparam[7:0] _e_5127 = 5;
-    (* src = "src/sm.spade:340,31" *)
-    logic[7:0] _e_5125;
-    (* src = "src/sm.spade:340,25" *)
-    logic[2:0] \page ;
-    (* src = "src/sm.spade:341,21" *)
-    logic[16:0] _e_5131;
-    (* src = "<compiler dir>/stdlib/option.spade:74,13" *)
-    logic[15:0] __n3;
-    logic _e_28519;
-    localparam[0:0] _e_28520 = 1;
-    logic _e_28521;
-    localparam[0:0] _e_28516 = 1;
-    logic _e_28522;
-    localparam[0:0] _e_28518 = 0;
-    (* src = "<compiler dir>/stdlib/option.spade:73,9" *)
-    logic _e_28514;
-    (* src = "src/sm.spade:341,61" *)
-    logic[7:0] _e_5138;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5136;
-    (* src = "src/sm.spade:341,76" *)
-    logic[7:0] _e_5141;
-    localparam[7:0] _e_5146 = 1;
-    (* src = "src/sm.spade:341,101" *)
-    logic[7:0] _e_5144;
-    (* src = "src/sm.spade:341,52" *)
-    logic[7:0] _e_5135;
-    (* src = "src/sm.spade:341,18" *)
-    logic[7:0] \pc_seq ;
-    (* src = "src/sm.spade:342,31" *)
-    logic[7:0] \jmp_target ;
-    (* src = "src/sm.spade:343,31" *)
-    logic[7:0] \out_target ;
-    (* src = "src/sm.spade:344,31" *)
-    logic[7:0] \mov_target ;
-    localparam[2:0] _e_5161 = 3;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5159;
-    localparam[2:0] _e_5164 = 5;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5162;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28536;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28537;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28535;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic \take_out ;
-    localparam[2:0] _e_5169 = 5;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_28544;
-    localparam[2:0] _e_5172 = 5;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_28546;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28550;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28551;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28549;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic \take_mov ;
-    localparam[2:0] _e_5177 = 0;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5175;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28562;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28563;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28561;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic \take_jmp ;
-    (* src = "src/sm.spade:352,12" *)
-    logic[7:0] _e_5188;
-    (* src = "src/sm.spade:350,12" *)
-    logic[7:0] _e_5184;
-    (* src = "src/sm.spade:348,19" *)
-    logic[7:0] \pc_next ;
-    localparam[31:0] _e_5197 = 32'd1;
-    (* src = "src/sm.spade:361,17" *)
-    logic[31:0] \x_dec ;
-    localparam[31:0] _e_5201 = 32'd1;
-    (* src = "src/sm.spade:362,17" *)
-    logic[31:0] \y_dec ;
-    logic[31:0] \set_val ;
-    localparam[2:0] _e_6684 = 0;
-    logic _e_6683;
-    localparam[2:0] _e_5213 = 2;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5211;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_28574;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28573;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28572;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28582;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28583;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28581;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_5210;
-    (* src = "src/sm.spade:365,14" *)
-    logic[31:0] _e_5209;
-    localparam[2:0] _e_6686 = 3;
-    logic _e_6685;
-    localparam[2:0] _e_5224 = 1;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5222;
-    (* src = "src/sm.spade:366,14" *)
-    logic[31:0] _e_5221;
-    localparam[2:0] _e_6688 = 5;
-    logic _e_6687;
-    localparam[2:0] _e_5233 = 1;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5231;
-    (* src = "src/sm.spade:367,14" *)
-    logic[31:0] _e_5230;
-    localparam[2:0] _e_6690 = 7;
-    logic _e_6689;
-    localparam[2:0] _e_5242 = 1;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_28594;
-    (* src = "src/sm.spade:368,14" *)
-    logic[31:0] _e_5239;
-    localparam[0:0] _e_6691 = 1;
-    (* src = "src/sm.spade:364,18" *)
-    logic[31:0] \x_next ;
-    localparam[2:0] _e_6693 = 0;
-    logic _e_6692;
-    localparam[2:0] _e_5257 = 4;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5255;
-    localparam[31:0] _e_5260 = 32'd0;
-    (* src = "<compiler dir>/core/ops.spade:58,9" *)
-    logic _e_5258;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28602;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28603;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28601;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_5254;
-    (* src = "src/sm.spade:372,14" *)
-    logic[31:0] _e_5253;
-    localparam[2:0] _e_6695 = 3;
-    logic _e_6694;
-    localparam[2:0] _e_5269 = 2;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5267;
-    (* src = "src/sm.spade:373,14" *)
-    logic[31:0] _e_5266;
-    localparam[2:0] _e_6697 = 5;
-    logic _e_6696;
-    localparam[2:0] _e_5278 = 2;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5276;
-    (* src = "src/sm.spade:374,14" *)
-    logic[31:0] _e_5275;
-    localparam[2:0] _e_6699 = 7;
-    logic _e_6698;
-    localparam[2:0] _e_5287 = 2;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_28614;
-    (* src = "src/sm.spade:375,14" *)
-    logic[31:0] _e_5284;
-    localparam[0:0] _e_6700 = 1;
-    (* src = "src/sm.spade:371,18" *)
-    logic[31:0] \y_next ;
-    localparam[2:0] _e_6702 = 2;
-    logic _e_6701;
-    localparam[31:0] _e_5302 = 32'd0;
-    localparam[5:0] _e_5303 = 0;
-    (* src = "src/sm.spade:382,43" *)
-    logic[32:0] _e_5304;
-    (* src = "src/sm.spade:382,31" *)
-    logic[70:0] _e_5301;
-    (* src = "src/sm.spade:382,85" *)
-    logic[32:0] _e_5310;
-    (* src = "src/sm.spade:382,66" *)
-    logic[70:0] _e_5307;
-    (* src = "src/sm.spade:382,14" *)
-    logic[70:0] _e_5298;
-    localparam[2:0] _e_6704 = 3;
-    logic _e_6703;
-    localparam[2:0] _e_5315 = 6;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_28616;
-    (* src = "src/sm.spade:383,46" *)
-    logic[32:0] _e_5320;
-    (* src = "src/sm.spade:383,30" *)
-    logic[70:0] _e_5317;
-    (* src = "src/sm.spade:383,78" *)
-    logic[32:0] _e_5325;
-    (* src = "src/sm.spade:383,61" *)
-    logic[70:0] _e_5322;
-    (* src = "src/sm.spade:383,14" *)
-    logic[70:0] _e_5312;
-    localparam[2:0] _e_6706 = 4;
-    logic _e_6705;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_28620;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28619;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28618;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28628;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28629;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28627;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_5328;
-    localparam[31:0] _e_5334 = 32'd0;
-    localparam[5:0] _e_5335 = 0;
-    (* src = "src/sm.spade:385,32" *)
-    logic _e_5337;
-    (* src = "src/sm.spade:385,44" *)
-    logic[32:0] _e_5340;
-    (* src = "src/sm.spade:385,58" *)
-    logic[32:0] _e_5342;
-    (* src = "src/sm.spade:385,29" *)
-    logic[32:0] _e_5336;
-    (* src = "src/sm.spade:385,17" *)
-    logic[70:0] _e_5333;
-    (* src = "src/sm.spade:387,34" *)
-    logic[32:0] _e_5348;
-    (* src = "src/sm.spade:387,17" *)
-    logic[70:0] _e_5345;
-    (* src = "src/sm.spade:384,14" *)
-    logic[70:0] _e_5327;
-    localparam[2:0] _e_6708 = 5;
-    logic _e_6707;
-    localparam[2:0] _e_5353 = 6;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5351;
-    localparam[5:0] _e_5357 = 0;
-    (* src = "src/sm.spade:389,45" *)
-    logic[32:0] _e_5358;
-    (* src = "src/sm.spade:389,30" *)
-    logic[70:0] _e_5355;
-    (* src = "src/sm.spade:389,77" *)
-    logic[32:0] _e_5363;
-    (* src = "src/sm.spade:389,60" *)
-    logic[70:0] _e_5360;
-    (* src = "src/sm.spade:389,14" *)
-    logic[70:0] _e_5350;
-    localparam[0:0] _e_6709 = 1;
-    (* src = "src/sm.spade:390,31" *)
-    logic[32:0] _e_5368;
-    (* src = "src/sm.spade:390,14" *)
-    logic[70:0] _e_5365;
-    (* src = "src/sm.spade:381,58" *)
-    logic[70:0] \isr_upd ;
-    localparam[2:0] _e_6711 = 3;
-    logic _e_6710;
-    (* src = "src/sm.spade:394,14" *)
-    logic[38:0] _e_5373;
-    localparam[2:0] _e_6713 = 4;
-    logic _e_6712;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28640;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
     logic _e_28641;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28639;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28638;
-    (* src = "src/sm.spade:396,20" *)
-    logic _e_5384;
-    localparam[5:0] _e_5389 = 0;
-    localparam[0:0] _e_5390 = 0;
-    (* src = "src/sm.spade:396,33" *)
-    logic[38:0] _e_5387;
-    (* src = "src/sm.spade:396,59" *)
-    logic[31:0] _e_5393;
-    localparam[5:0] _e_5395 = 0;
-    localparam[0:0] _e_5396 = 1;
-    (* src = "src/sm.spade:396,58" *)
-    logic[38:0] _e_5392;
-    (* src = "src/sm.spade:396,17" *)
-    logic[38:0] _e_5383;
-    localparam[0:0] _e_5401 = 0;
-    (* src = "src/sm.spade:398,17" *)
-    logic[38:0] _e_5398;
-    (* src = "src/sm.spade:395,14" *)
-    logic[38:0] _e_5378;
-    localparam[2:0] _e_6715 = 5;
-    logic _e_6714;
-    localparam[2:0] _e_5406 = 7;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5404;
-    localparam[5:0] _e_5410 = 0;
-    localparam[0:0] _e_5411 = 0;
-    (* src = "src/sm.spade:400,30" *)
-    logic[38:0] _e_5408;
-    localparam[0:0] _e_5416 = 0;
-    (* src = "src/sm.spade:400,61" *)
-    logic[38:0] _e_5413;
-    (* src = "src/sm.spade:400,14" *)
-    logic[38:0] _e_5403;
-    localparam[0:0] _e_6716 = 1;
-    localparam[0:0] _e_5421 = 0;
-    (* src = "src/sm.spade:401,14" *)
-    logic[38:0] _e_5418;
-    (* src = "src/sm.spade:393,46" *)
-    logic[38:0] \osr_upd ;
-    (* src = "src/sm.spade:409,48" *)
-    logic _e_5428;
+    logic _e_28640;
+    (* src = "src/sm.spade:308,91" *)
+    logic _e_5121;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
     logic _e_28652;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
@@ -10477,116 +10217,100 @@ module \ferisc::sm::sm  (
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_28651;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28650;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28662;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28663;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28661;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_5117;
+    (* src = "src/sm.spade:308,20" *)
+    logic \pp_stall ;
+    (* src = "src/sm.spade:313,33" *)
+    logic _e_5125;
+    (* src = "src/sm.spade:313,49" *)
+    logic[31:0] _e_5128;
+    (* src = "src/sm.spade:313,30" *)
+    logic[31:0] \crc_view ;
+    (* src = "src/sm.spade:314,32" *)
+    logic[2:0] \mov_src_sel ;
+    localparam[15:0] _e_5139 = 3;
+    (* src = "src/sm.spade:315,33" *)
+    logic[15:0] _e_5137;
+    (* src = "src/sm.spade:315,27" *)
+    logic[1:0] __n3;
+    localparam[1:0] _e_5144 = 3;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
     logic _e_28660;
-    (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_28672;
-    (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_28673;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_28671;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic \code_pins ;
-    (* src = "src/sm.spade:410,21" *)
-    logic \code_line ;
-    localparam[2:0] _e_5442 = 7;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5440;
+    (* src = "src/sm.spade:317,39" *)
+    logic[31:0] _e_5146;
+    localparam[31:0] _e_5149 = 32'd0;
+    (* src = "src/sm.spade:317,20" *)
+    logic[31:0] \mov_null ;
+    localparam[2:0] _e_6739 = 0;
+    logic _e_6738;
+    localparam[2:0] _e_6741 = 1;
+    logic _e_6740;
+    localparam[2:0] _e_6743 = 2;
+    logic _e_6742;
+    localparam[2:0] _e_6745 = 4;
+    logic _e_6744;
+    localparam[2:0] _e_6747 = 5;
+    logic _e_6746;
+    localparam[2:0] _e_6749 = 6;
+    logic _e_6748;
+    localparam[2:0] _e_6751 = 7;
+    logic _e_6750;
+    localparam[0:0] _e_6752 = 1;
+    (* src = "src/sm.spade:318,19" *)
+    logic[31:0] \mov_raw ;
+    localparam[1:0] _e_6754 = 1;
+    logic _e_6753;
+    logic[31:0] bits_n4;
+    (* src = "<compiler dir>/core/ops.spade:285,34" *)
+    logic[31:0] _e_28664;
+    logic[31:0] _e_28663;
+    localparam[1:0] _e_6756 = 2;
+    logic _e_6755;
+    (* src = "src/sm.spade:330,14" *)
+    logic[31:0] _e_5176;
+    localparam[0:0] _e_6757 = 1;
+    (* src = "src/sm.spade:328,19" *)
+    logic[31:0] \mov_val ;
+    localparam[2:0] _e_6759 = 1;
+    logic _e_6758;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_28684;
+    logic _e_28670;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28683;
+    logic _e_28669;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_5443;
+    logic _e_5185;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_28678;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_28677;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_5187;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28692;
+    logic _e_28686;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28693;
+    logic _e_28687;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28691;
+    logic _e_28685;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic \is_set ;
-    (* src = "src/sm.spade:412,32" *)
-    logic[3:0] _e_5447;
-    (* src = "src/sm.spade:412,51" *)
-    logic[2:0] _e_5450;
-    logic[4:0] _e_5449;
-    (* src = "src/sm.spade:412,21" *)
-    logic[15:0] \set_group ;
-    (* src = "src/sm.spade:413,32" *)
-    logic[3:0] _e_5454;
-    (* src = "src/sm.spade:413,46" *)
-    logic[4:0] _e_5456;
-    (* src = "src/sm.spade:413,21" *)
-    logic[15:0] \out_group ;
-    (* src = "src/sm.spade:414,21" *)
-    logic[15:0] \pin_group ;
-    localparam[15:0] _e_5470 = 1;
-    localparam[15:0] _e_5472 = 2;
-    (* src = "src/sm.spade:417,28" *)
-    logic[15:0] _e_5467;
-    (* src = "src/sm.spade:417,65" *)
-    logic[3:0] _e_5473;
-    (* src = "src/sm.spade:417,21" *)
-    logic[15:0] \code_vals ;
-    logic[15:0] _e_5477;
-    (* src = "src/sm.spade:418,38" *)
-    logic[3:0] _e_5479;
-    (* src = "src/sm.spade:418,20" *)
-    logic[15:0] \set_vals ;
-    (* src = "src/sm.spade:419,27" *)
-    logic[15:0] _e_5483;
-    (* src = "src/sm.spade:419,43" *)
-    logic[3:0] _e_5485;
-    (* src = "src/sm.spade:419,20" *)
-    logic[15:0] \mov_vals ;
-    (* src = "src/sm.spade:420,27" *)
-    logic[15:0] _e_5489;
-    (* src = "src/sm.spade:420,44" *)
-    logic[3:0] _e_5491;
-    (* src = "src/sm.spade:420,20" *)
-    logic[15:0] \out_vals ;
-    localparam[2:0] _e_5505 = 5;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5503;
-    (* src = "src/sm.spade:425,12" *)
-    logic[15:0] _e_5502;
-    (* src = "src/sm.spade:423,12" *)
-    logic[15:0] _e_5498;
-    (* src = "src/sm.spade:421,20" *)
-    logic[15:0] \pin_vals ;
-    (* src = "src/sm.spade:431,33" *)
-    logic[3:0] _e_5512;
-    logic[4:0] _e_5514;
-    (* src = "src/sm.spade:431,22" *)
-    logic[15:0] \side_group ;
-    logic[15:0] _e_5518;
-    (* src = "src/sm.spade:432,44" *)
-    logic[3:0] _e_5520;
-    (* src = "src/sm.spade:432,21" *)
-    logic[15:0] \side_vals ;
-    localparam[2:0] _e_6718 = 3;
-    logic _e_6717;
-    localparam[0:0] _e_5526 = 1;
-    localparam[2:0] _e_6720 = 5;
-    logic _e_6719;
-    localparam[2:0] _e_5530 = 0;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5528;
-    localparam[2:0] _e_6722 = 7;
-    logic _e_6721;
-    localparam[0:0] _e_5532 = 1;
-    localparam[0:0] _e_6723 = 1;
-    localparam[0:0] _e_5534 = 0;
-    (* src = "src/sm.spade:435,22" *)
-    logic \pin_dst_ok ;
+    logic _e_5184;
+    localparam[2:0] _e_6761 = 2;
+    logic _e_6760;
+    localparam[2:0] _e_6763 = 3;
+    logic _e_6762;
+    localparam[2:0] _e_6765 = 4;
+    logic _e_6764;
+    localparam[0:0] _e_6766 = 1;
+    localparam[0:0] _e_5196 = 0;
+    (* src = "src/sm.spade:335,20" *)
+    logic \op_stall ;
+    (* src = "<compiler dir>/core/ops.spade:341,28" *)
+    logic _e_28696;
+    (* src = "<compiler dir>/core/ops.spade:341,36" *)
+    logic _e_28697;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_28695;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_28694;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
     logic _e_28706;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
@@ -10594,117 +10318,128 @@ module \ferisc::sm::sm  (
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_28705;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_5537;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28716;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28717;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28715;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_5540;
+    logic _e_28704;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_28726;
+    logic _e_28716;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_28727;
+    logic _e_28717;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_28725;
+    logic _e_28715;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic \pin_write ;
+    logic \stall ;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_28736;
+    logic _e_28726;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28735;
+    logic _e_28725;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28734;
-    localparam[15:0] _e_5549 = 0;
-    localparam[15:0] _e_5550 = 0;
-    localparam[15:0] _e_5551 = 0;
-    localparam[15:0] _e_5552 = 0;
-    (* src = "src/sm.spade:443,9" *)
-    logic[63:0] _e_5548;
-    localparam[2:0] _e_6725 = 0;
-    logic _e_6724;
-    localparam[15:0] _e_5560 = 0;
-    localparam[15:0] _e_5561 = 0;
-    (* src = "src/sm.spade:446,18" *)
-    logic[63:0] _e_5557;
-    localparam[2:0] _e_6727 = 4;
-    logic _e_6726;
-    localparam[15:0] _e_5564 = 0;
-    localparam[15:0] _e_5565 = 0;
-    (* src = "src/sm.spade:447,18" *)
-    logic[63:0] _e_5563;
-    localparam[0:0] _e_6728 = 1;
-    localparam[15:0] _e_5570 = 0;
-    localparam[15:0] _e_5571 = 0;
-    localparam[15:0] _e_5572 = 0;
-    localparam[15:0] _e_5573 = 0;
-    (* src = "src/sm.spade:448,18" *)
-    logic[63:0] _e_5569;
-    (* src = "src/sm.spade:445,9" *)
-    logic[63:0] _e_5554;
-    (* src = "src/sm.spade:442,61" *)
-    logic[63:0] \pin_upd ;
-    (* src = "src/sm.spade:451,9" *)
-    logic[15:0] \instr_out_mask ;
-    (* src = "src/sm.spade:451,9" *)
-    logic[15:0] \instr_out_val ;
-    (* src = "src/sm.spade:451,9" *)
-    logic[15:0] \dir_mask ;
-    (* src = "src/sm.spade:451,9" *)
-    logic[15:0] \dir_val ;
-    localparam[15:0] _e_5586 = 0;
-    (* src = "src/sm.spade:452,21" *)
-    logic[15:0] \side_mask ;
-    logic[15:0] lhs_n15;
-    logic[15:0] rhs_n15;
-    (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[15:0] _e_28745;
-    logic[15:0] \out_mask ;
-    logic[15:0] bits_n5;
-    (* src = "<compiler dir>/core/ops.spade:285,34" *)
-    logic[15:0] _e_28752;
-    logic[15:0] _e_5596;
-    logic[15:0] lhs_n16;
-    logic[15:0] rhs_n16;
-    (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[15:0] _e_28759;
-    logic[15:0] _e_28758;
-    logic[15:0] lhs_n17;
-    logic[15:0] rhs_n17;
-    (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[15:0] _e_28767;
-    logic[15:0] _e_5598;
-    logic[15:0] lhs_n18;
-    logic[15:0] rhs_n18;
-    (* src = "<compiler dir>/core/ops.spade:373,34" *)
-    logic[15:0] _e_28775;
-    logic[15:0] _e_5593;
-    logic[15:0] lhs_n19;
-    logic[15:0] rhs_n19;
-    (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[15:0] _e_28783;
-    logic[15:0] \out_val ;
-    (* src = "src/sm.spade:457,30" *)
-    logic[2:0] \irq_index ;
-    localparam[2:0] _e_5612 = 6;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5610;
+    logic _e_28724;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28792;
+    logic _e_28734;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28793;
+    logic _e_28735;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28733;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic \complete ;
+    localparam[7:0] _e_5216 = 5;
+    (* src = "src/sm.spade:353,31" *)
+    logic[7:0] _e_5214;
+    (* src = "src/sm.spade:353,25" *)
+    logic[2:0] \page ;
+    (* src = "src/sm.spade:354,21" *)
+    logic[16:0] _e_28745;
+    (* src = "<compiler dir>/stdlib/option.spade:74,13" *)
+    logic[15:0] __n4;
+    logic _e_28747;
+    localparam[0:0] _e_28748 = 1;
+    logic _e_28749;
+    localparam[0:0] _e_28744 = 1;
+    logic _e_28750;
+    localparam[0:0] _e_28746 = 0;
+    (* src = "<compiler dir>/stdlib/option.spade:73,9" *)
+    logic _e_5219;
+    (* src = "src/sm.spade:354,61" *)
+    logic[7:0] _e_5227;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_28756;
+    (* src = "src/sm.spade:354,76" *)
+    logic[7:0] _e_5230;
+    localparam[7:0] _e_5235 = 1;
+    (* src = "src/sm.spade:354,101" *)
+    logic[7:0] _e_5233;
+    (* src = "src/sm.spade:354,52" *)
+    logic[7:0] _e_5224;
+    (* src = "src/sm.spade:354,18" *)
+    logic[7:0] \pc_seq ;
+    (* src = "src/sm.spade:355,31" *)
+    logic[7:0] \jmp_target ;
+    (* src = "src/sm.spade:356,31" *)
+    logic[7:0] \out_target ;
+    (* src = "src/sm.spade:357,31" *)
+    logic[7:0] \mov_target ;
+    localparam[2:0] _e_5250 = 3;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_28758;
+    localparam[2:0] _e_5253 = 5;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_5251;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28764;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28765;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28763;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic \take_out ;
+    localparam[2:0] _e_5258 = 5;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_5256;
+    localparam[2:0] _e_5261 = 5;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_28774;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28778;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28779;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28777;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic \take_mov ;
+    localparam[2:0] _e_5266 = 0;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_5264;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28790;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
     logic _e_28791;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_5608;
+    logic _e_28789;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic \take_jmp ;
+    (* src = "src/sm.spade:365,12" *)
+    logic[7:0] _e_5277;
+    (* src = "src/sm.spade:363,12" *)
+    logic[7:0] _e_5273;
+    (* src = "src/sm.spade:361,19" *)
+    logic[7:0] \pc_next ;
+    localparam[31:0] _e_5286 = 32'd1;
+    (* src = "src/sm.spade:374,17" *)
+    logic[31:0] \x_dec ;
+    localparam[31:0] _e_5290 = 32'd1;
+    (* src = "src/sm.spade:375,17" *)
+    logic[31:0] \y_dec ;
+    logic[31:0] \set_val ;
+    localparam[2:0] _e_6768 = 0;
+    logic _e_6767;
+    localparam[2:0] _e_5302 = 2;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_5300;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
     logic _e_28802;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
     logic _e_28801;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28800;
+    logic _e_5303;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
     logic _e_28810;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
@@ -10712,47 +10447,112 @@ module \ferisc::sm::sm  (
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_28809;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_5607;
-    (* src = "src/sm.spade:458,55" *)
-    logic[7:0] _e_5616;
-    localparam[7:0] _e_5619 = 0;
-    (* src = "src/sm.spade:458,19" *)
-    logic[7:0] \irq_set ;
-    localparam[2:0] _e_5627 = 6;
+    logic _e_5299;
+    (* src = "src/sm.spade:378,14" *)
+    logic[31:0] _e_5298;
+    localparam[2:0] _e_6770 = 3;
+    logic _e_6769;
+    localparam[2:0] _e_5313 = 1;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
     logic _e_28818;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28822;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28823;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28821;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    (* src = "src/sm.spade:379,14" *)
+    logic[31:0] _e_5310;
+    localparam[2:0] _e_6772 = 5;
+    logic _e_6771;
+    localparam[2:0] _e_5322 = 1;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
     logic _e_28820;
+    (* src = "src/sm.spade:380,14" *)
+    logic[31:0] _e_5319;
+    localparam[2:0] _e_6774 = 7;
+    logic _e_6773;
+    localparam[2:0] _e_5331 = 1;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_28822;
+    (* src = "src/sm.spade:381,14" *)
+    logic[31:0] _e_5328;
+    localparam[0:0] _e_6775 = 1;
+    (* src = "src/sm.spade:377,18" *)
+    logic[31:0] \x_next ;
+    localparam[2:0] _e_6777 = 0;
+    logic _e_6776;
+    localparam[2:0] _e_5346 = 4;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_5344;
+    localparam[31:0] _e_5349 = 32'd0;
+    (* src = "<compiler dir>/core/ops.spade:58,9" *)
+    logic _e_5347;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28832;
+    logic _e_28830;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28833;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_28831;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_5622;
-    (* src = "src/sm.spade:460,9" *)
-    logic[7:0] _e_5630;
-    localparam[2:0] _e_5640 = 1;
+    logic _e_28829;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28828;
+    (* src = "src/sm.spade:385,14" *)
+    logic[31:0] _e_5342;
+    localparam[2:0] _e_6779 = 3;
+    logic _e_6778;
+    localparam[2:0] _e_5358 = 2;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_28838;
+    (* src = "src/sm.spade:386,14" *)
+    logic[31:0] _e_5355;
+    localparam[2:0] _e_6781 = 5;
+    logic _e_6780;
+    localparam[2:0] _e_5367 = 2;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
     logic _e_28840;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28844;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28845;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28843;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28842;
-    localparam[1:0] _e_5643 = 2;
+    (* src = "src/sm.spade:387,14" *)
+    logic[31:0] _e_5364;
+    localparam[2:0] _e_6783 = 7;
+    logic _e_6782;
+    localparam[2:0] _e_5376 = 2;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_28852;
+    logic _e_5374;
+    (* src = "src/sm.spade:388,14" *)
+    logic[31:0] _e_5373;
+    localparam[0:0] _e_6784 = 1;
+    (* src = "src/sm.spade:384,18" *)
+    logic[31:0] \y_next ;
+    localparam[2:0] _e_6786 = 2;
+    logic _e_6785;
+    localparam[31:0] _e_5391 = 32'd0;
+    localparam[5:0] _e_5392 = 0;
+    (* src = "src/sm.spade:395,43" *)
+    logic[32:0] _e_5393;
+    (* src = "src/sm.spade:395,31" *)
+    logic[70:0] _e_5390;
+    (* src = "src/sm.spade:395,85" *)
+    logic[32:0] _e_5399;
+    (* src = "src/sm.spade:395,66" *)
+    logic[70:0] _e_5396;
+    (* src = "src/sm.spade:395,14" *)
+    logic[70:0] _e_5387;
+    localparam[2:0] _e_6788 = 3;
+    logic _e_6787;
+    localparam[2:0] _e_5404 = 6;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_28844;
+    (* src = "src/sm.spade:396,46" *)
+    logic[32:0] _e_5409;
+    (* src = "src/sm.spade:396,30" *)
+    logic[70:0] _e_5406;
+    (* src = "src/sm.spade:396,78" *)
+    logic[32:0] _e_5414;
+    (* src = "src/sm.spade:396,61" *)
+    logic[70:0] _e_5411;
+    (* src = "src/sm.spade:396,14" *)
+    logic[70:0] _e_5401;
+    localparam[2:0] _e_6790 = 4;
+    logic _e_6789;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_28848;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_28847;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_5418;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
     logic _e_28856;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
@@ -10760,312 +10560,362 @@ module \ferisc::sm::sm  (
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_28855;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28854;
+    logic _e_5417;
+    localparam[31:0] _e_5423 = 32'd0;
+    localparam[5:0] _e_5424 = 0;
+    (* src = "src/sm.spade:398,32" *)
+    logic _e_5426;
+    (* src = "src/sm.spade:398,44" *)
+    logic[32:0] _e_5429;
+    (* src = "src/sm.spade:398,58" *)
+    logic[32:0] _e_5431;
+    (* src = "src/sm.spade:398,29" *)
+    logic[32:0] _e_5425;
+    (* src = "src/sm.spade:398,17" *)
+    logic[70:0] _e_5422;
+    (* src = "src/sm.spade:400,34" *)
+    logic[32:0] _e_5437;
+    (* src = "src/sm.spade:400,17" *)
+    logic[70:0] _e_5434;
+    (* src = "src/sm.spade:397,14" *)
+    logic[70:0] _e_5416;
+    localparam[2:0] _e_6792 = 5;
+    logic _e_6791;
+    localparam[2:0] _e_5442 = 6;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_28864;
+    localparam[5:0] _e_5446 = 0;
+    (* src = "src/sm.spade:402,45" *)
+    logic[32:0] _e_5447;
+    (* src = "src/sm.spade:402,30" *)
+    logic[70:0] _e_5444;
+    (* src = "src/sm.spade:402,77" *)
+    logic[32:0] _e_5452;
+    (* src = "src/sm.spade:402,60" *)
+    logic[70:0] _e_5449;
+    (* src = "src/sm.spade:402,14" *)
+    logic[70:0] _e_5439;
+    localparam[0:0] _e_6793 = 1;
+    (* src = "src/sm.spade:403,31" *)
+    logic[32:0] _e_5457;
+    (* src = "src/sm.spade:403,14" *)
+    logic[70:0] _e_5454;
+    (* src = "src/sm.spade:394,58" *)
+    logic[70:0] \isr_upd ;
+    localparam[2:0] _e_6795 = 3;
+    logic _e_6794;
+    (* src = "src/sm.spade:407,14" *)
+    logic[38:0] _e_5462;
+    localparam[2:0] _e_6797 = 4;
+    logic _e_6796;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28866;
+    logic _e_28868;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28869;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_28867;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28865;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28864;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_28876;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28875;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_5645;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28884;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28885;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28883;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_5633;
-    (* src = "src/sm.spade:462,9" *)
-    logic[7:0] _e_5648;
-    localparam[2:0] _e_5658 = 0;
+    logic _e_5468;
+    (* src = "src/sm.spade:409,20" *)
+    logic _e_5473;
+    localparam[5:0] _e_5478 = 0;
+    localparam[0:0] _e_5479 = 0;
+    (* src = "src/sm.spade:409,33" *)
+    logic[38:0] _e_5476;
+    (* src = "src/sm.spade:409,59" *)
+    logic[31:0] _e_5482;
+    localparam[5:0] _e_5484 = 0;
+    localparam[0:0] _e_5485 = 1;
+    (* src = "src/sm.spade:409,58" *)
+    logic[38:0] _e_5481;
+    (* src = "src/sm.spade:409,17" *)
+    logic[38:0] _e_5472;
+    localparam[0:0] _e_5490 = 0;
+    (* src = "src/sm.spade:411,17" *)
+    logic[38:0] _e_5487;
+    (* src = "src/sm.spade:408,14" *)
+    logic[38:0] _e_5467;
+    localparam[2:0] _e_6799 = 5;
+    logic _e_6798;
+    localparam[2:0] _e_5495 = 7;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5656;
+    logic _e_5493;
+    localparam[5:0] _e_5499 = 0;
+    localparam[0:0] _e_5500 = 0;
+    (* src = "src/sm.spade:413,30" *)
+    logic[38:0] _e_5497;
+    localparam[0:0] _e_5505 = 0;
+    (* src = "src/sm.spade:413,61" *)
+    logic[38:0] _e_5502;
+    (* src = "src/sm.spade:413,14" *)
+    logic[38:0] _e_5492;
+    localparam[0:0] _e_6800 = 1;
+    localparam[0:0] _e_5510 = 0;
+    (* src = "src/sm.spade:414,14" *)
+    logic[38:0] _e_5507;
+    (* src = "src/sm.spade:406,46" *)
+    logic[38:0] \osr_upd ;
+    (* src = "src/sm.spade:422,48" *)
+    logic _e_5517;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28896;
+    logic _e_28880;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28897;
+    logic _e_28881;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28895;
+    logic _e_28879;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_5654;
-    localparam[2:0] _e_5661 = 6;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_28904;
+    logic _e_5515;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_28890;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28891;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_28889;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_5514;
+    (* src = "<compiler dir>/core/ops.spade:341,28" *)
+    logic _e_28900;
+    (* src = "<compiler dir>/core/ops.spade:341,36" *)
+    logic _e_28901;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_28899;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic \code_pins ;
+    (* src = "src/sm.spade:423,21" *)
+    logic \code_line ;
+    localparam[2:0] _e_5531 = 7;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
     logic _e_28908;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28909;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28907;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_5653;
-    (* src = "src/sm.spade:463,54" *)
-    logic _e_5662;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_28912;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_28911;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_28910;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28918;
+    logic _e_28920;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_28921;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_28919;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28917;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_5652;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28928;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28929;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28927;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_5651;
-    (* src = "src/sm.spade:464,9" *)
-    logic[7:0] _e_5666;
-    localparam[7:0] _e_5669 = 0;
-    (* src = "src/sm.spade:463,12" *)
-    logic[7:0] _e_5650;
-    (* src = "src/sm.spade:461,12" *)
-    logic[7:0] _e_5632;
-    (* src = "src/sm.spade:459,19" *)
-    logic[7:0] \irq_clr ;
-    (* src = "src/sm.spade:470,9" *)
-    logic[31:0] \isr_n ;
-    (* src = "src/sm.spade:470,9" *)
-    logic[5:0] \isr_count_n ;
-    (* src = "src/sm.spade:470,9" *)
-    logic[32:0] \rx_word ;
-    (* src = "src/sm.spade:471,9" *)
-    logic[31:0] \osr_n ;
-    (* src = "src/sm.spade:471,9" *)
-    logic[5:0] \osr_count_n ;
-    (* src = "src/sm.spade:471,9" *)
-    logic \popped ;
-    (* src = "src/sm.spade:473,25" *)
-    logic _e_5682;
-    localparam[7:0] _e_5685 = 0;
-    (* src = "src/sm.spade:473,48" *)
-    logic[7:0] _e_5686;
-    (* src = "src/sm.spade:473,22" *)
-    logic[7:0] \fetch_addr ;
-    localparam[7:0] _e_5696 = 0;
-    (* src = "src/sm.spade:474,14" *)
-    reg[7:0] \pc ;
-    localparam[2:0] _e_5705 = 1;
+    logic \is_set ;
+    (* src = "src/sm.spade:425,32" *)
+    logic[3:0] _e_5536;
+    (* src = "src/sm.spade:425,51" *)
+    logic[2:0] _e_5539;
+    logic[4:0] _e_5538;
+    (* src = "src/sm.spade:425,21" *)
+    logic[15:0] \set_group ;
+    (* src = "src/sm.spade:426,32" *)
+    logic[3:0] _e_5543;
+    (* src = "src/sm.spade:426,46" *)
+    logic[4:0] _e_5545;
+    (* src = "src/sm.spade:426,21" *)
+    logic[15:0] \out_group ;
+    (* src = "src/sm.spade:427,21" *)
+    logic[15:0] \pin_group ;
+    localparam[15:0] _e_5559 = 1;
+    localparam[15:0] _e_5561 = 2;
+    (* src = "src/sm.spade:430,28" *)
+    logic[15:0] _e_5556;
+    (* src = "src/sm.spade:430,65" *)
+    logic[3:0] _e_5562;
+    (* src = "src/sm.spade:430,21" *)
+    logic[15:0] \code_vals ;
+    logic[15:0] _e_5566;
+    (* src = "src/sm.spade:431,38" *)
+    logic[3:0] _e_5568;
+    (* src = "src/sm.spade:431,20" *)
+    logic[15:0] \set_vals ;
+    (* src = "src/sm.spade:432,27" *)
+    logic[15:0] _e_5572;
+    (* src = "src/sm.spade:432,43" *)
+    logic[3:0] _e_5574;
+    (* src = "src/sm.spade:432,20" *)
+    logic[15:0] \mov_vals ;
+    (* src = "src/sm.spade:433,27" *)
+    logic[15:0] _e_5578;
+    (* src = "src/sm.spade:433,44" *)
+    logic[3:0] _e_5580;
+    (* src = "src/sm.spade:433,20" *)
+    logic[15:0] \out_vals ;
+    localparam[2:0] _e_5594 = 5;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5703;
+    logic _e_5592;
+    (* src = "src/sm.spade:438,12" *)
+    logic[15:0] _e_5591;
+    (* src = "src/sm.spade:436,12" *)
+    logic[15:0] _e_5587;
+    (* src = "src/sm.spade:434,20" *)
+    logic[15:0] \pin_vals ;
+    (* src = "src/sm.spade:444,33" *)
+    logic[3:0] _e_5601;
+    logic[4:0] _e_5603;
+    (* src = "src/sm.spade:444,22" *)
+    logic[15:0] \side_group ;
+    logic[15:0] _e_5607;
+    (* src = "src/sm.spade:445,44" *)
+    logic[3:0] _e_5609;
+    (* src = "src/sm.spade:445,21" *)
+    logic[15:0] \side_vals ;
+    localparam[2:0] _e_6802 = 3;
+    logic _e_6801;
+    localparam[0:0] _e_5615 = 1;
+    localparam[2:0] _e_6804 = 5;
+    logic _e_6803;
+    localparam[2:0] _e_5619 = 0;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_5617;
+    localparam[2:0] _e_6806 = 7;
+    logic _e_6805;
+    localparam[0:0] _e_5621 = 1;
+    localparam[0:0] _e_6807 = 1;
+    localparam[0:0] _e_5623 = 0;
+    (* src = "src/sm.spade:448,22" *)
+    logic \pin_dst_ok ;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28940;
+    logic _e_28934;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28941;
+    logic _e_28935;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28939;
+    logic _e_28933;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_5701;
-    (* src = "src/sm.spade:476,44" *)
-    logic _e_5706;
+    logic _e_28932;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28950;
+    logic _e_28944;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28951;
+    logic _e_28945;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28949;
+    logic _e_28943;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_5700;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_28960;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28959;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28958;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28968;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28969;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28967;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_5699;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_28978;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_28977;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_5710;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28986;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28987;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28985;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic \wait_count ;
-    localparam[31:0] _e_5716 = 32'd0;
-    (* src = "src/sm.spade:478,12" *)
-    logic _e_5718;
-    localparam[31:0] _e_5721 = 32'd0;
-    (* src = "src/sm.spade:478,64" *)
-    logic[31:0] _e_5726;
-    (* src = "src/sm.spade:478,36" *)
-    logic[31:0] _e_5722;
-    (* src = "src/sm.spade:478,9" *)
-    logic[31:0] _e_5717;
-    (* src = "src/sm.spade:477,14" *)
-    reg[31:0] \x ;
-    localparam[31:0] _e_5735 = 32'd0;
-    (* src = "src/sm.spade:480,12" *)
-    logic _e_5737;
-    localparam[31:0] _e_5740 = 32'd0;
-    (* src = "src/sm.spade:480,36" *)
-    logic[31:0] _e_5741;
-    (* src = "src/sm.spade:480,9" *)
-    logic[31:0] _e_5736;
-    (* src = "src/sm.spade:479,14" *)
-    reg[31:0] \y ;
-    localparam[31:0] _e_5750 = 32'd0;
-    (* src = "src/sm.spade:482,12" *)
-    logic _e_5752;
-    localparam[31:0] _e_5755 = 32'd0;
-    (* src = "src/sm.spade:482,36" *)
-    logic[31:0] _e_5756;
-    (* src = "src/sm.spade:482,9" *)
-    logic[31:0] _e_5751;
-    (* src = "src/sm.spade:481,14" *)
-    reg[31:0] \isr ;
-    localparam[5:0] _e_5765 = 0;
-    (* src = "src/sm.spade:484,12" *)
-    logic _e_5767;
-    localparam[5:0] _e_5770 = 0;
-    (* src = "src/sm.spade:484,35" *)
-    logic[5:0] _e_5771;
-    (* src = "src/sm.spade:484,9" *)
-    logic[5:0] _e_5766;
-    (* src = "src/sm.spade:483,14" *)
-    reg[5:0] \isr_count ;
-    localparam[31:0] _e_5780 = 32'd0;
-    (* src = "src/sm.spade:486,12" *)
-    logic _e_5782;
-    localparam[31:0] _e_5785 = 32'd0;
-    (* src = "src/sm.spade:486,36" *)
-    logic[31:0] _e_5786;
-    (* src = "src/sm.spade:486,9" *)
-    logic[31:0] _e_5781;
-    (* src = "src/sm.spade:485,14" *)
-    reg[31:0] \osr ;
-    localparam[5:0] _e_5795 = 32;
-    (* src = "src/sm.spade:488,12" *)
-    logic _e_5797;
-    localparam[5:0] _e_5800 = 32;
-    (* src = "src/sm.spade:488,36" *)
-    logic[5:0] _e_5801;
-    (* src = "src/sm.spade:488,9" *)
-    logic[5:0] _e_5796;
-    (* src = "src/sm.spade:487,14" *)
-    reg[5:0] \osr_count ;
-    localparam[4:0] _e_5810 = 0;
-    (* src = "src/sm.spade:490,12" *)
-    logic _e_5812;
-    localparam[4:0] _e_5815 = 0;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_28996;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_28997;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28995;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_28994;
-    localparam[4:0] _e_5823 = 1;
-    (* src = "src/sm.spade:493,13" *)
-    logic[4:0] _e_5821;
-    (* src = "src/sm.spade:494,16" *)
-    logic[4:0] _e_5824;
-    (* src = "src/sm.spade:492,16" *)
-    logic[4:0] _e_5816;
-    (* src = "src/sm.spade:490,9" *)
-    logic[4:0] _e_5811;
-    (* src = "src/sm.spade:489,14" *)
-    reg[4:0] \delay ;
+    logic _e_5629;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_29006;
+    logic _e_28954;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_29007;
+    logic _e_28955;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_29005;
+    logic _e_28953;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_5832;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29016;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29017;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29015;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic \code_done ;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29026;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29027;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29025;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic \set_done ;
-    (* src = "src/sm.spade:503,20" *)
-    logic \code_bit ;
-    (* src = "src/sm.spade:504,22" *)
-    logic \code_level ;
-    localparam[2:0] _e_5857 = 1;
-    (* src = "src/sm.spade:505,34" *)
-    logic[3:0] _e_5855;
-    (* src = "src/sm.spade:505,28" *)
-    logic[2:0] \run_inc ;
-    (* src = "src/sm.spade:506,32" *)
-    logic _e_5860;
-    localparam[2:0] _e_5868 = 0;
-    (* src = "src/sm.spade:507,9" *)
-    logic[2:0] _e_5863;
-    (* src = "<compiler dir>/core/ops.spade:29,9" *)
-    logic _e_29034;
-    localparam[2:0] _e_5877 = 1;
-    (* src = "src/sm.spade:509,9" *)
-    logic[2:0] _e_5870;
-    (* src = "src/sm.spade:506,29" *)
-    logic[2:0] \run_data ;
-    (* src = "src/sm.spade:511,37" *)
-    logic _e_5880;
-    (* src = "src/sm.spade:511,53" *)
-    logic[31:0] _e_5883;
-    (* src = "src/sm.spade:511,34" *)
-    logic[31:0] \crc_load_raw ;
-    (* src = "src/sm.spade:512,35" *)
-    logic[31:0] _e_5890;
-    logic[31:0] lhs_n20;
-    logic[31:0] rhs_n20;
+    logic \pin_write ;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_28964;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_28963;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_28962;
+    localparam[15:0] _e_5638 = 0;
+    localparam[15:0] _e_5639 = 0;
+    localparam[15:0] _e_5640 = 0;
+    localparam[15:0] _e_5641 = 0;
+    (* src = "src/sm.spade:456,9" *)
+    logic[63:0] _e_5637;
+    localparam[2:0] _e_6809 = 0;
+    logic _e_6808;
+    localparam[15:0] _e_5649 = 0;
+    localparam[15:0] _e_5650 = 0;
+    (* src = "src/sm.spade:459,18" *)
+    logic[63:0] _e_5646;
+    localparam[2:0] _e_6811 = 4;
+    logic _e_6810;
+    localparam[15:0] _e_5653 = 0;
+    localparam[15:0] _e_5654 = 0;
+    (* src = "src/sm.spade:460,18" *)
+    logic[63:0] _e_5652;
+    localparam[0:0] _e_6812 = 1;
+    localparam[15:0] _e_5659 = 0;
+    localparam[15:0] _e_5660 = 0;
+    localparam[15:0] _e_5661 = 0;
+    localparam[15:0] _e_5662 = 0;
+    (* src = "src/sm.spade:461,18" *)
+    logic[63:0] _e_5658;
+    (* src = "src/sm.spade:458,9" *)
+    logic[63:0] _e_5643;
+    (* src = "src/sm.spade:455,61" *)
+    logic[63:0] \pin_upd ;
+    (* src = "src/sm.spade:464,9" *)
+    logic[15:0] \instr_out_mask ;
+    (* src = "src/sm.spade:464,9" *)
+    logic[15:0] \instr_out_val ;
+    (* src = "src/sm.spade:464,9" *)
+    logic[15:0] \dir_mask ;
+    (* src = "src/sm.spade:464,9" *)
+    logic[15:0] \dir_val ;
+    localparam[15:0] _e_5675 = 0;
+    (* src = "src/sm.spade:465,21" *)
+    logic[15:0] \side_mask ;
+    logic[15:0] lhs_n15;
+    logic[15:0] rhs_n15;
+    (* src = "<compiler dir>/core/ops.spade:373,34" *)
+    logic[15:0] _e_28973;
+    logic[15:0] \out_mask ;
+    logic[15:0] bits_n5;
+    (* src = "<compiler dir>/core/ops.spade:285,34" *)
+    logic[15:0] _e_28980;
+    logic[15:0] _e_28979;
+    logic[15:0] lhs_n16;
+    logic[15:0] rhs_n16;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[31:0] _e_29039;
-    logic[31:0] \crc_load ;
-    localparam[31:0] _e_5896 = 32'd0;
-    (* src = "src/sm.spade:514,12" *)
-    logic _e_5898;
-    localparam[31:0] _e_5901 = 32'd0;
-    localparam[2:0] _e_5908 = 5;
+    logic[15:0] _e_28987;
+    logic[15:0] _e_28986;
+    logic[15:0] lhs_n17;
+    logic[15:0] rhs_n17;
+    (* src = "<compiler dir>/core/ops.spade:329,34" *)
+    logic[15:0] _e_28995;
+    logic[15:0] _e_28994;
+    logic[15:0] lhs_n18;
+    logic[15:0] rhs_n18;
+    (* src = "<compiler dir>/core/ops.spade:373,34" *)
+    logic[15:0] _e_29003;
+    logic[15:0] _e_29002;
+    logic[15:0] lhs_n19;
+    logic[15:0] rhs_n19;
+    (* src = "<compiler dir>/core/ops.spade:329,34" *)
+    logic[15:0] _e_29011;
+    logic[15:0] \out_val ;
+    (* src = "src/sm.spade:470,30" *)
+    logic[2:0] \irq_index ;
+    localparam[2:0] _e_5701 = 6;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_29044;
+    logic _e_29016;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29048;
+    logic _e_29020;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29021;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29019;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_5697;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_29030;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_29029;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_5702;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29038;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29039;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29037;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29036;
+    (* src = "src/sm.spade:471,55" *)
+    logic[7:0] _e_5705;
+    localparam[7:0] _e_5708 = 0;
+    (* src = "src/sm.spade:471,19" *)
+    logic[7:0] \irq_set ;
+    localparam[2:0] _e_5716 = 6;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_5714;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29050;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29051;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_29049;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29047;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29046;
-    localparam[2:0] _e_5911 = 3;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5909;
+    logic _e_5712;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
     logic _e_29060;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
@@ -11073,1038 +10923,1399 @@ module \ferisc::sm::sm  (
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_29059;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_5903;
-    (* src = "src/sm.spade:519,27" *)
-    logic[31:0] _e_5919;
-    (* src = "src/sm.spade:519,13" *)
-    logic[31:0] _e_5917;
-    (* src = "src/sm.spade:518,16" *)
-    logic[31:0] _e_5914;
-    (* src = "src/sm.spade:516,16" *)
-    logic[31:0] _e_5902;
-    (* src = "src/sm.spade:514,9" *)
-    logic[31:0] _e_5897;
-    (* src = "src/sm.spade:513,14" *)
-    reg[31:0] \crc ;
-    localparam[2:0] _e_5927 = 0;
-    (* src = "src/sm.spade:524,12" *)
-    logic _e_5930;
-    (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_29070;
-    (* src = "<compiler dir>/core/ops.spade:341,36" *)
+    logic _e_5711;
+    (* src = "src/sm.spade:473,9" *)
+    logic[7:0] _e_5719;
+    localparam[2:0] _e_5729 = 1;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_5727;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29072;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29073;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
     logic _e_29071;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_5725;
+    localparam[1:0] _e_5732 = 2;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_29080;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29084;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29085;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29083;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_5724;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29094;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29095;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29093;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_5723;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_29104;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_29103;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_5734;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29112;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29113;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29111;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29110;
+    (* src = "src/sm.spade:475,9" *)
+    logic[7:0] _e_5737;
+    localparam[2:0] _e_5747 = 0;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_29120;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29124;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29125;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29123;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29122;
+    localparam[2:0] _e_5750 = 6;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_5748;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29136;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29137;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29135;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29134;
+    (* src = "src/sm.spade:476,54" *)
+    logic _e_5751;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29146;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29147;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29145;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29144;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29156;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29157;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29155;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29154;
+    (* src = "src/sm.spade:477,9" *)
+    logic[7:0] _e_5755;
+    localparam[7:0] _e_5758 = 0;
+    (* src = "src/sm.spade:476,12" *)
+    logic[7:0] _e_5739;
+    (* src = "src/sm.spade:474,12" *)
+    logic[7:0] _e_5721;
+    (* src = "src/sm.spade:472,19" *)
+    logic[7:0] \irq_clr ;
+    (* src = "src/sm.spade:483,9" *)
+    logic[31:0] \isr_n ;
+    (* src = "src/sm.spade:483,9" *)
+    logic[5:0] \isr_count_n ;
+    (* src = "src/sm.spade:483,9" *)
+    logic[32:0] \rx_word ;
+    (* src = "src/sm.spade:484,9" *)
+    logic[31:0] \osr_n ;
+    (* src = "src/sm.spade:484,9" *)
+    logic[5:0] \osr_count_n ;
+    (* src = "src/sm.spade:484,9" *)
+    logic \popped ;
+    (* src = "src/sm.spade:486,25" *)
+    logic _e_5771;
+    localparam[7:0] _e_5774 = 0;
+    (* src = "src/sm.spade:486,48" *)
+    logic[7:0] _e_5775;
+    (* src = "src/sm.spade:486,22" *)
+    logic[7:0] \fetch_addr ;
+    localparam[7:0] _e_5785 = 0;
+    (* src = "src/sm.spade:487,14" *)
+    reg[7:0] \pc ;
+    localparam[2:0] _e_5794 = 1;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_5792;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29168;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29169;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29167;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29166;
+    (* src = "src/sm.spade:489,44" *)
+    logic _e_5795;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29178;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29179;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29177;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29176;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_29188;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_29187;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_5797;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29196;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29197;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29195;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29194;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_29206;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_29205;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_29204;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29214;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29215;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29213;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic \wait_count ;
+    localparam[31:0] _e_5805 = 32'd0;
+    (* src = "src/sm.spade:491,12" *)
+    logic _e_5807;
+    localparam[31:0] _e_5810 = 32'd0;
+    (* src = "src/sm.spade:491,64" *)
+    logic[31:0] _e_5815;
+    (* src = "src/sm.spade:491,36" *)
+    logic[31:0] _e_5811;
+    (* src = "src/sm.spade:491,9" *)
+    logic[31:0] _e_5806;
+    (* src = "src/sm.spade:490,14" *)
+    reg[31:0] \x ;
+    localparam[31:0] _e_5824 = 32'd0;
+    (* src = "src/sm.spade:493,12" *)
+    logic _e_5826;
+    localparam[31:0] _e_5829 = 32'd0;
+    (* src = "src/sm.spade:493,36" *)
+    logic[31:0] _e_5830;
+    (* src = "src/sm.spade:493,9" *)
+    logic[31:0] _e_5825;
+    (* src = "src/sm.spade:492,14" *)
+    reg[31:0] \y ;
+    localparam[31:0] _e_5839 = 32'd0;
+    (* src = "src/sm.spade:495,12" *)
+    logic _e_5841;
+    localparam[31:0] _e_5844 = 32'd0;
+    (* src = "src/sm.spade:495,36" *)
+    logic[31:0] _e_5845;
+    (* src = "src/sm.spade:495,9" *)
+    logic[31:0] _e_5840;
+    (* src = "src/sm.spade:494,14" *)
+    reg[31:0] \isr ;
+    localparam[5:0] _e_5854 = 0;
+    (* src = "src/sm.spade:497,12" *)
+    logic _e_5856;
+    localparam[5:0] _e_5859 = 0;
+    (* src = "src/sm.spade:497,35" *)
+    logic[5:0] _e_5860;
+    (* src = "src/sm.spade:497,9" *)
+    logic[5:0] _e_5855;
+    (* src = "src/sm.spade:496,14" *)
+    reg[5:0] \isr_count ;
+    localparam[31:0] _e_5869 = 32'd0;
+    (* src = "src/sm.spade:499,12" *)
+    logic _e_5871;
+    localparam[31:0] _e_5874 = 32'd0;
+    (* src = "src/sm.spade:499,36" *)
+    logic[31:0] _e_5875;
+    (* src = "src/sm.spade:499,9" *)
+    logic[31:0] _e_5870;
+    (* src = "src/sm.spade:498,14" *)
+    reg[31:0] \osr ;
+    localparam[5:0] _e_5884 = 32;
+    (* src = "src/sm.spade:501,12" *)
+    logic _e_5886;
+    localparam[5:0] _e_5889 = 32;
+    (* src = "src/sm.spade:501,36" *)
+    logic[5:0] _e_5890;
+    (* src = "src/sm.spade:501,9" *)
+    logic[5:0] _e_5885;
+    (* src = "src/sm.spade:500,14" *)
+    reg[5:0] \osr_count ;
+    localparam[4:0] _e_5899 = 0;
+    (* src = "src/sm.spade:503,12" *)
+    logic _e_5901;
+    localparam[4:0] _e_5904 = 0;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29224;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29225;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29223;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29222;
+    localparam[4:0] _e_5912 = 1;
+    (* src = "src/sm.spade:506,13" *)
+    logic[4:0] _e_5910;
+    (* src = "src/sm.spade:507,16" *)
+    logic[4:0] _e_5913;
+    (* src = "src/sm.spade:505,16" *)
+    logic[4:0] _e_5905;
+    (* src = "src/sm.spade:503,9" *)
+    logic[4:0] _e_5900;
+    (* src = "src/sm.spade:502,14" *)
+    reg[4:0] \delay ;
+    (* src = "<compiler dir>/core/ops.spade:341,28" *)
+    logic _e_29234;
+    (* src = "<compiler dir>/core/ops.spade:341,36" *)
+    logic _e_29235;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_29069;
+    logic _e_29233;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_29068;
-    localparam[2:0] _e_5934 = 0;
-    (* src = "src/sm.spade:527,16" *)
-    logic _e_5939;
-    localparam[2:0] _e_5942 = 0;
-    localparam[2:0] _e_5944 = 1;
-    (* src = "src/sm.spade:527,13" *)
-    logic[2:0] _e_5938;
-    (* src = "src/sm.spade:528,16" *)
-    logic[2:0] _e_5945;
-    (* src = "src/sm.spade:526,16" *)
-    logic[2:0] _e_5935;
-    (* src = "src/sm.spade:524,9" *)
-    logic[2:0] _e_5928;
-    (* src = "src/sm.spade:523,14" *)
+    logic _e_5921;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29244;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29245;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29243;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic \code_done ;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29254;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29255;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29253;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic \set_done ;
+    (* src = "src/sm.spade:516,20" *)
+    logic \code_bit ;
+    (* src = "src/sm.spade:517,22" *)
+    logic \code_level ;
+    localparam[2:0] _e_5946 = 1;
+    (* src = "src/sm.spade:518,34" *)
+    logic[3:0] _e_5944;
+    (* src = "src/sm.spade:518,28" *)
+    logic[2:0] \run_inc ;
+    (* src = "src/sm.spade:519,32" *)
+    logic _e_5949;
+    localparam[2:0] _e_5957 = 0;
+    (* src = "src/sm.spade:520,9" *)
+    logic[2:0] _e_5952;
+    (* src = "<compiler dir>/core/ops.spade:29,9" *)
+    logic _e_5960;
+    localparam[2:0] _e_5966 = 1;
+    (* src = "src/sm.spade:522,9" *)
+    logic[2:0] _e_5959;
+    (* src = "src/sm.spade:519,29" *)
+    logic[2:0] \run_data ;
+    (* src = "src/sm.spade:524,37" *)
+    logic _e_5969;
+    (* src = "src/sm.spade:524,53" *)
+    logic[31:0] _e_5972;
+    (* src = "src/sm.spade:524,34" *)
+    logic[31:0] \crc_load_raw ;
+    (* src = "src/sm.spade:525,35" *)
+    logic[31:0] _e_5979;
+    logic[31:0] lhs_n20;
+    logic[31:0] rhs_n20;
+    (* src = "<compiler dir>/core/ops.spade:329,34" *)
+    logic[31:0] _e_29267;
+    logic[31:0] \crc_load ;
+    localparam[31:0] _e_5985 = 32'd0;
+    (* src = "src/sm.spade:527,12" *)
+    logic _e_5987;
+    localparam[31:0] _e_5990 = 32'd0;
+    localparam[2:0] _e_5997 = 5;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_5995;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29276;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29277;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29275;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29274;
+    localparam[2:0] _e_6000 = 3;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_29284;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29288;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29289;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29287;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29286;
+    (* src = "src/sm.spade:532,27" *)
+    logic[31:0] _e_6008;
+    (* src = "src/sm.spade:532,13" *)
+    logic[31:0] _e_6006;
+    (* src = "src/sm.spade:531,16" *)
+    logic[31:0] _e_6003;
+    (* src = "src/sm.spade:529,16" *)
+    logic[31:0] _e_5991;
+    (* src = "src/sm.spade:527,9" *)
+    logic[31:0] _e_5986;
+    (* src = "src/sm.spade:526,14" *)
+    reg[31:0] \crc ;
+    localparam[2:0] _e_6016 = 0;
+    (* src = "src/sm.spade:537,12" *)
+    logic _e_6019;
+    (* src = "<compiler dir>/core/ops.spade:341,28" *)
+    logic _e_29298;
+    (* src = "<compiler dir>/core/ops.spade:341,36" *)
+    logic _e_29299;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_29297;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_6018;
+    localparam[2:0] _e_6023 = 0;
+    (* src = "src/sm.spade:540,16" *)
+    logic _e_6028;
+    localparam[2:0] _e_6031 = 0;
+    localparam[2:0] _e_6033 = 1;
+    (* src = "src/sm.spade:540,13" *)
+    logic[2:0] _e_6027;
+    (* src = "src/sm.spade:541,16" *)
+    logic[2:0] _e_6034;
+    (* src = "src/sm.spade:539,16" *)
+    logic[2:0] _e_6024;
+    (* src = "src/sm.spade:537,9" *)
+    logic[2:0] _e_6017;
+    (* src = "src/sm.spade:536,14" *)
     reg[2:0] \run ;
-    localparam[0:0] _e_5954 = 0;
-    (* src = "src/sm.spade:534,12" *)
-    logic _e_5956;
-    localparam[0:0] _e_5959 = 0;
-    (* src = "src/sm.spade:537,13" *)
-    logic _e_5963;
-    localparam[4:0] _e_5975 = 1;
+    localparam[0:0] _e_6043 = 0;
+    (* src = "src/sm.spade:547,12" *)
+    logic _e_6045;
+    localparam[0:0] _e_6048 = 0;
+    (* src = "src/sm.spade:550,13" *)
+    logic _e_6052;
+    localparam[4:0] _e_6064 = 1;
     logic[4:0] lhs_n21;
     logic[4:0] rhs_n21;
     (* src = "<compiler dir>/core/ops.spade:329,34" *)
-    logic[4:0] _e_29081;
-    logic[4:0] _e_5973;
-    localparam[4:0] _e_5976 = 1;
+    logic[4:0] _e_29309;
+    logic[4:0] _e_29308;
+    localparam[4:0] _e_6065 = 1;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_5972;
+    logic _e_6061;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29090;
+    logic _e_29318;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29091;
+    logic _e_29319;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29089;
+    logic _e_29317;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29088;
-    (* src = "src/sm.spade:542,13" *)
-    logic _e_5980;
-    (* src = "src/sm.spade:540,16" *)
-    logic _e_5977;
-    (* src = "src/sm.spade:538,16" *)
-    logic _e_5969;
-    (* src = "src/sm.spade:536,16" *)
-    logic _e_5960;
-    (* src = "src/sm.spade:534,9" *)
-    logic _e_5955;
-    (* src = "src/sm.spade:533,14" *)
-    reg level_n1;
-    localparam[0:0] _e_5993 = 0;
-    (* src = "src/sm.spade:548,12" *)
-    logic _e_5996;
-    (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_29100;
-    (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_29101;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_29099;
-    (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_5995;
-    localparam[0:0] _e_6000 = 0;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29110;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29111;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29109;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29108;
-    (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_29120;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_29119;
-    (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_6006;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29128;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29129;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29127;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_6009;
-    (* src = "src/sm.spade:552,16" *)
-    logic _e_6008;
-    (* src = "src/sm.spade:550,16" *)
-    logic _e_6001;
-    (* src = "src/sm.spade:548,9" *)
-    logic _e_5994;
-    (* src = "src/sm.spade:547,14" *)
-    reg \half ;
-    localparam[0:0] _e_6019 = 0;
-    (* src = "src/sm.spade:558,12" *)
-    logic _e_6021;
-    localparam[0:0] _e_6024 = 0;
-    (* src = "src/sm.spade:558,37" *)
-    logic _e_6025;
-    (* src = "src/sm.spade:558,9" *)
-    logic _e_6020;
-    (* src = "src/sm.spade:557,14" *)
-    reg \last ;
-    (* src = "src/sm.spade:567,35" *)
-    logic[4:0] _e_6033;
-    localparam[4:0] _e_6035 = 0;
-    (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_6032;
-    localparam[4:0] _e_6037 = 0;
-    (* src = "src/sm.spade:567,72" *)
-    logic[4:0] _e_6041;
-    localparam[4:0] _e_6043 = 1;
-    (* src = "src/sm.spade:567,71" *)
-    logic[4:0] _e_6040;
-    localparam[4:0] _e_6044 = 1;
-    (* src = "src/sm.spade:567,71" *)
-    logic[4:0] _e_6039;
-    (* src = "src/sm.spade:567,32" *)
-    logic[4:0] \half_period ;
-    (* src = "src/sm.spade:568,45" *)
-    logic[4:0] _e_6050;
-    localparam[4:0] _e_6052 = 31;
-    (* src = "<compiler dir>/core/ops.spade:58,9" *)
+    logic _e_29316;
+    (* src = "src/sm.spade:555,13" *)
+    logic _e_6069;
+    (* src = "src/sm.spade:553,16" *)
+    logic _e_6066;
+    (* src = "src/sm.spade:551,16" *)
+    logic _e_6058;
+    (* src = "src/sm.spade:549,16" *)
     logic _e_6049;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29142;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29143;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29141;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29140;
-    (* src = "src/sm.spade:568,75" *)
-    logic[4:0] _e_6056;
-    localparam[4:0] _e_6058 = 1;
-    (* src = "src/sm.spade:568,75" *)
-    logic[5:0] _e_6055;
-    (* src = "src/sm.spade:568,69" *)
-    logic[4:0] _e_6054;
-    (* src = "src/sm.spade:568,105" *)
-    logic[4:0] _e_6060;
-    (* src = "src/sm.spade:568,34" *)
-    logic[4:0] \period_nudged ;
-    localparam[4:0] _e_6066 = 0;
-    (* src = "src/sm.spade:570,12" *)
-    logic _e_6068;
-    localparam[4:0] _e_6071 = 0;
-    (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29152;
-    (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29153;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29151;
-    (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_6075;
+    (* src = "src/sm.spade:547,9" *)
+    logic _e_6044;
+    (* src = "src/sm.spade:546,14" *)
+    reg \level ;
+    localparam[0:0] _e_6082 = 0;
+    (* src = "src/sm.spade:561,12" *)
+    logic _e_6085;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_29162;
+    logic _e_29328;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_29163;
+    logic _e_29329;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_29161;
+    logic _e_29327;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_6073;
+    logic _e_6084;
+    localparam[0:0] _e_6089 = 0;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29172;
+    logic _e_29338;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29173;
+    logic _e_29339;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29171;
+    logic _e_29337;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29170;
-    localparam[4:0] _e_6091 = 1;
-    (* src = "src/sm.spade:577,13" *)
-    logic[4:0] _e_6089;
-    (* src = "src/sm.spade:576,16" *)
-    logic[4:0] _e_6084;
-    (* src = "src/sm.spade:574,16" *)
-    logic[4:0] _e_6080;
-    (* src = "src/sm.spade:572,16" *)
-    logic[4:0] _e_6072;
-    (* src = "src/sm.spade:570,9" *)
-    logic[4:0] _e_6067;
-    (* src = "src/sm.spade:569,14" *)
+    logic _e_6091;
+    (* src = "<compiler dir>/core/ops.spade:255,29" *)
+    logic _e_29348;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_29347;
+    (* src = "<compiler dir>/core/ops.spade:255,9" *)
+    logic _e_29346;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29356;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29357;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29355;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_6098;
+    (* src = "src/sm.spade:565,16" *)
+    logic _e_6097;
+    (* src = "src/sm.spade:563,16" *)
+    logic _e_6090;
+    (* src = "src/sm.spade:561,9" *)
+    logic _e_6083;
+    (* src = "src/sm.spade:560,14" *)
+    reg \half ;
+    localparam[0:0] _e_6108 = 0;
+    (* src = "src/sm.spade:571,12" *)
+    logic _e_6110;
+    localparam[0:0] _e_6113 = 0;
+    (* src = "src/sm.spade:571,37" *)
+    logic _e_6114;
+    (* src = "src/sm.spade:571,9" *)
+    logic _e_6109;
+    (* src = "src/sm.spade:570,14" *)
+    reg \last ;
+    (* src = "src/sm.spade:580,35" *)
+    logic[4:0] _e_6122;
+    localparam[4:0] _e_6124 = 0;
+    (* src = "<compiler dir>/core/ops.spade:53,9" *)
+    logic _e_6121;
+    localparam[4:0] _e_6126 = 0;
+    (* src = "src/sm.spade:580,72" *)
+    logic[4:0] _e_6130;
+    localparam[4:0] _e_6132 = 1;
+    (* src = "src/sm.spade:580,71" *)
+    logic[4:0] _e_6129;
+    localparam[4:0] _e_6133 = 1;
+    (* src = "src/sm.spade:580,71" *)
+    logic[4:0] _e_6128;
+    (* src = "src/sm.spade:580,32" *)
+    logic[4:0] \half_period ;
+    (* src = "src/sm.spade:581,45" *)
+    logic[4:0] _e_6139;
+    localparam[4:0] _e_6141 = 31;
+    (* src = "<compiler dir>/core/ops.spade:58,9" *)
+    logic _e_6138;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29370;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29371;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29369;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_6136;
+    (* src = "src/sm.spade:581,75" *)
+    logic[4:0] _e_6145;
+    localparam[4:0] _e_6147 = 1;
+    (* src = "src/sm.spade:581,75" *)
+    logic[5:0] _e_6144;
+    (* src = "src/sm.spade:581,69" *)
+    logic[4:0] _e_6143;
+    (* src = "src/sm.spade:581,105" *)
+    logic[4:0] _e_6149;
+    (* src = "src/sm.spade:581,34" *)
+    logic[4:0] \period_nudged ;
+    localparam[4:0] _e_6155 = 0;
+    (* src = "src/sm.spade:583,12" *)
+    logic _e_6157;
+    localparam[4:0] _e_6160 = 0;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29380;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29381;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29379;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29378;
+    (* src = "<compiler dir>/core/ops.spade:341,28" *)
+    logic _e_29390;
+    (* src = "<compiler dir>/core/ops.spade:341,36" *)
+    logic _e_29391;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_29389;
+    (* src = "<compiler dir>/core/ops.spade:341,9" *)
+    logic _e_29388;
+    (* src = "<compiler dir>/core/ops.spade:297,29" *)
+    logic _e_29400;
+    (* src = "<compiler dir>/core/ops.spade:297,37" *)
+    logic _e_29401;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29399;
+    (* src = "<compiler dir>/core/ops.spade:297,9" *)
+    logic _e_29398;
+    localparam[4:0] _e_6180 = 1;
+    (* src = "src/sm.spade:590,13" *)
+    logic[4:0] _e_6178;
+    (* src = "src/sm.spade:589,16" *)
+    logic[4:0] _e_6173;
+    (* src = "src/sm.spade:587,16" *)
+    logic[4:0] _e_6169;
+    (* src = "src/sm.spade:585,16" *)
+    logic[4:0] _e_6161;
+    (* src = "src/sm.spade:583,9" *)
+    logic[4:0] _e_6156;
+    (* src = "src/sm.spade:582,14" *)
     reg[4:0] \pace ;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29182;
+    logic _e_29410;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29183;
+    logic _e_29411;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29181;
+    logic _e_29409;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_6101;
-    (* src = "src/sm.spade:590,49" *)
-    logic[32:0] _e_6109;
-    (* src = "src/sm.spade:590,18" *)
-    logic[32:0] _e_6104;
-    (* src = "src/sm.spade:593,34" *)
-    logic[16:0] _e_29191;
+    logic _e_6191;
+    (* src = "src/sm.spade:604,49" *)
+    logic[32:0] _e_6199;
+    (* src = "src/sm.spade:604,18" *)
+    logic[32:0] _e_6194;
+    (* src = "src/sm.spade:607,34" *)
+    logic[16:0] _e_29421;
     (* src = "<compiler dir>/stdlib/option.spade:74,13" *)
-    logic[15:0] __n4;
-    logic _e_29195;
-    localparam[0:0] _e_29196 = 1;
-    logic _e_29197;
-    localparam[0:0] _e_29192 = 1;
-    logic _e_29198;
-    localparam[0:0] _e_29194 = 0;
+    logic[15:0] __n5;
+    logic _e_29423;
+    localparam[0:0] _e_29424 = 1;
+    logic _e_29425;
+    localparam[0:0] _e_29420 = 1;
+    logic _e_29426;
+    localparam[0:0] _e_29422 = 0;
     (* src = "<compiler dir>/stdlib/option.spade:73,9" *)
-    logic _e_6114;
+    logic _e_6204;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29206;
+    logic _e_29434;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29207;
+    logic _e_29435;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29205;
+    logic _e_29433;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29204;
-    localparam[2:0] _e_6124 = 2;
+    logic _e_6202;
+    localparam[2:0] _e_6214 = 2;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_6122;
+    logic _e_6212;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29218;
+    logic _e_29446;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29219;
+    logic _e_29447;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29217;
+    logic _e_29445;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29216;
-    localparam[2:0] _e_6131 = 4;
+    logic _e_29444;
+    localparam[2:0] _e_6221 = 4;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_29226;
+    logic _e_6219;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
-    logic _e_29230;
+    logic _e_29458;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_29229;
+    logic _e_29457;
     (* src = "<compiler dir>/core/ops.spade:255,9" *)
-    logic _e_29228;
+    logic _e_29456;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29238;
+    logic _e_29466;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29239;
+    logic _e_29467;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29237;
+    logic _e_29465;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29236;
+    logic _e_6218;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29248;
+    logic _e_29476;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29249;
+    logic _e_29477;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29247;
+    logic _e_29475;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29246;
-    (* src = "src/sm.spade:595,93" *)
-    logic _e_6135;
+    logic _e_29474;
+    (* src = "src/sm.spade:609,93" *)
+    logic _e_6225;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29258;
+    logic _e_29486;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29259;
+    logic _e_29487;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29257;
+    logic _e_29485;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_6126;
+    logic _e_6216;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_29268;
+    logic _e_29496;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_29269;
+    logic _e_29497;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_29267;
+    logic _e_29495;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_6120;
+    logic _e_29494;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29278;
+    logic _e_29506;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29279;
+    logic _e_29507;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29277;
+    logic _e_29505;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_6118;
-    localparam[2:0] _e_6143 = 3;
+    logic _e_6208;
+    localparam[2:0] _e_6233 = 3;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_29286;
+    logic _e_6231;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29290;
+    logic _e_29518;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29291;
+    logic _e_29519;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29289;
+    logic _e_29517;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29288;
-    localparam[2:0] _e_6151 = 4;
+    logic _e_6230;
+    localparam[2:0] _e_6241 = 4;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_6149;
+    logic _e_6239;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29302;
+    logic _e_29530;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29303;
+    logic _e_29531;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29301;
+    logic _e_29529;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_6148;
+    logic _e_6238;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29312;
+    logic _e_29540;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29313;
+    logic _e_29541;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29311;
+    logic _e_29539;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29310;
+    logic _e_6237;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29322;
+    logic _e_29550;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29323;
+    logic _e_29551;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29321;
+    logic _e_29549;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29320;
-    (* src = "src/sm.spade:596,101" *)
-    logic _e_6155;
+    logic _e_6236;
+    (* src = "src/sm.spade:610,101" *)
+    logic _e_6245;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29332;
+    logic _e_29560;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29333;
+    logic _e_29561;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29331;
+    logic _e_29559;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_6145;
+    logic _e_29558;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_29342;
+    logic _e_29570;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_29343;
+    logic _e_29571;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_29341;
+    logic _e_29569;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_29340;
+    logic _e_29568;
     (* src = "<compiler dir>/core/ops.spade:297,29" *)
-    logic _e_29352;
+    logic _e_29580;
     (* src = "<compiler dir>/core/ops.spade:297,37" *)
-    logic _e_29353;
+    logic _e_29581;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_29351;
+    logic _e_29579;
     (* src = "<compiler dir>/core/ops.spade:297,9" *)
-    logic _e_6137;
-    (* src = "src/sm.spade:582,5" *)
-    logic[133:0] _e_6094;
-    logic[2:0] __n5;
+    logic _e_6227;
+    (* src = "src/sm.spade:595,5" *)
+    logic[134:0] _e_6183;
     logic[2:0] __n6;
     logic[2:0] __n7;
     logic[2:0] __n8;
     logic[2:0] __n9;
-    logic[2:0] \op ;
     logic[2:0] __n10;
-    logic[2:0] \dst ;
+    logic[2:0] \op ;
     logic[2:0] __n11;
     logic[2:0] __n12;
-    logic \bit7 ;
-    logic[1:0] __n13;
-    logic[2:0] \mov_src_sel ;
-    logic[1:0] __n14;
-    assign _e_4329 = \i [93];
-    assign _e_27577 = \i [74:58];
-    assign \_  = _e_27577[15:0];
-    assign _e_27579 = _e_27577[16] == 1'd1;
-    assign _e_27581 = _e_27579 && _e_27580;
-    assign _e_27582 = _e_27577[16] == 1'd0;
+    logic[2:0] \hi3 ;
+    logic[2:0] __n13;
+    logic \is_pull ;
+    logic[1:0] \wait_src ;
+    logic[2:0] __n14;
+    logic[1:0] \mov_op ;
+    assign _e_4373 = \i [93];
+    assign _e_4376 = \i [74:58];
+    assign \_  = _e_4376[15:0];
+    assign _e_27745 = _e_4376[16] == 1'd1;
+    assign _e_27747 = _e_27745 && _e_27746;
+    assign _e_27748 = _e_4376[16] == 1'd0;
     always_comb begin
-        priority casez ({_e_27581, _e_27582})
-            2'b1?: _e_4331 = _e_27576;
-            2'b01: _e_4331 = _e_27578;
-            2'b?: _e_4331 = 1'dx;
+        priority casez ({_e_27747, _e_27748})
+            2'b1?: _e_4375 = _e_27742;
+            2'b01: _e_4375 = _e_27744;
+            2'b?: _e_4375 = 1'dx;
         endcase
     end
-    assign _e_27590 = {_e_4329};
-    assign _e_27591 = {_e_4331};
-    assign _e_27589 = _e_27590 | _e_27591;
-    assign \running  = _e_27589;
-    assign \tick  = \div_counter  == _e_4337;
-    assign _e_4340 = \div_frac ;
-    assign _e_4343 = \cfg [150:143];
-    assign _e_4342 = _e_4343;
-    assign \frac_sum  = _e_4340 + _e_4342;
-    assign _e_4347 = \frac_sum  >> _e_4349;
-    assign \frac_carry  = {8'b0, _e_4347};
-    assign _e_4356 = \i [92];
-    assign _e_4361 = \i [75];
-    assign _e_4371 = \cfg [166:151];
-    assign _e_4370 = {1'b0, _e_4371};
-    assign _e_4369 = _e_4370 + \frac_carry ;
-    assign _e_4368 = _e_4369[16:0];
-    (* src = "src/sm.spade:143,13" *)
+    assign _e_27756 = {_e_4373};
+    assign _e_27757 = {_e_4375};
+    assign _e_27755 = _e_27756 | _e_27757;
+    assign \running  = _e_27755;
+    assign \tick  = \div_counter  == _e_4381;
+    assign _e_4384 = \div_frac ;
+    assign _e_4387 = \cfg [150:143];
+    assign _e_4386 = _e_4387;
+    assign \frac_sum  = _e_4384 + _e_4386;
+    assign _e_4391 = \frac_sum  >> _e_4393;
+    assign \frac_carry  = {8'b0, _e_4391};
+    assign _e_4400 = \i [92];
+    assign _e_4405 = \i [75];
+    assign _e_4415 = \cfg [166:151];
+    assign _e_4414 = {1'b0, _e_4415};
+    assign _e_4413 = _e_4414 + \frac_carry ;
+    assign _e_4412 = _e_4413[16:0];
+    (* src = "src/sm.spade:147,13" *)
     
-    \core::ops::impl#81::wrapping_sub[2240]  \wrapping_sub_0 (.self_i(\div_counter ), .rhs_i(_e_4377), .output__(_e_4375));
-    assign _e_4365 = \tick  ? _e_4368 : _e_4375;
-    assign _e_4360 = _e_4361 ? \div_counter  : _e_4365;
-    assign _e_4355 = _e_4356 ? _e_4359 : _e_4360;
+    \core::ops::impl#81::wrapping_sub[2248]  \wrapping_sub_0 (.self_i(\div_counter ), .rhs_i(_e_4421), .output__(_e_4419));
+    assign _e_4409 = \tick  ? _e_4412 : _e_4419;
+    assign _e_4404 = _e_4405 ? \div_counter  : _e_4409;
+    assign _e_4399 = _e_4400 ? _e_4403 : _e_4404;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \div_counter  <= _e_4354;
+            \div_counter  <= _e_4398;
         end
         else begin
-            \div_counter  <= _e_4355;
+            \div_counter  <= _e_4399;
         end
     end
-    assign _e_4383 = \i [92];
-    assign _e_4389 = \i [75];
-    assign _e_27602 = {\tick };
-    assign _e_27601 = ~_e_27602;
-    assign _e_27600 = _e_27601;
-    assign _e_27610 = {_e_4389};
-    assign _e_27611 = {_e_27600};
-    assign _e_27609 = _e_27610 | _e_27611;
-    assign _e_4388 = _e_27609;
-    assign _e_4396 = \frac_sum [7:0];
-    assign _e_4387 = _e_4388 ? \div_frac  : _e_4396;
-    assign _e_4382 = _e_4383 ? _e_4386 : _e_4387;
+    assign _e_4427 = \i [92];
+    assign _e_4433 = \i [75];
+    assign _e_27768 = {\tick };
+    assign _e_27767 = ~_e_27768;
+    assign _e_4435 = _e_27767;
+    assign _e_27776 = {_e_4433};
+    assign _e_27777 = {_e_4435};
+    assign _e_27775 = _e_27776 | _e_27777;
+    assign _e_27774 = _e_27775;
+    assign _e_4440 = \frac_sum [7:0];
+    assign _e_4431 = _e_27774 ? \div_frac  : _e_4440;
+    assign _e_4426 = _e_4427 ? _e_4430 : _e_4431;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \div_frac  <= _e_4381;
+            \div_frac  <= _e_4425;
         end
         else begin
-            \div_frac  <= _e_4382;
+            \div_frac  <= _e_4426;
         end
     end
-    assign _e_27620 = {\tick };
-    assign _e_27621 = {\running };
-    assign _e_27619 = _e_27620 & _e_27621;
-    assign _e_4400 = _e_27619;
-    assign _e_4404 = \i [92];
-    assign _e_27630 = {_e_4404};
-    assign _e_27629 = ~_e_27630;
-    assign _e_27628 = _e_27629;
-    assign _e_27638 = {_e_4400};
-    assign _e_27639 = {_e_27628};
-    assign _e_27637 = _e_27638 & _e_27639;
-    assign _e_4399 = _e_27637;
-    assign _e_4407 = \i [75];
-    assign _e_27648 = {_e_4407};
-    assign _e_27647 = ~_e_27648;
-    assign _e_4406 = _e_27647;
-    assign _e_27656 = {_e_4399};
-    assign _e_27657 = {_e_4406};
-    assign _e_27655 = _e_27656 & _e_27657;
-    assign \step  = _e_27655;
-    assign \in_delay  = \delay  != _e_4412;
-    assign _e_27668 = {\in_delay };
-    assign _e_27667 = ~_e_27668;
-    assign _e_27666 = _e_27667;
-    assign _e_27676 = {\step };
-    assign _e_27677 = {_e_27666};
-    assign _e_27675 = _e_27676 & _e_27677;
-    assign \issue  = _e_27675;
-    assign _e_4420 = \i [74:58];
-    assign \f  = _e_4420[15:0];
-    assign _e_6610 = _e_4420[16] == 1'd1;
-    assign _e_6612 = _e_6610 && _e_6611;
-    assign _e_6614 = _e_4420[16] == 1'd0;
-    assign _e_4426 = \i [91:76];
+    assign _e_27786 = {\tick };
+    assign _e_27787 = {\running };
+    assign _e_27785 = _e_27786 & _e_27787;
+    assign _e_27784 = _e_27785;
+    assign _e_4448 = \i [92];
+    assign _e_27796 = {_e_4448};
+    assign _e_27795 = ~_e_27796;
+    assign _e_4447 = _e_27795;
+    assign _e_27804 = {_e_27784};
+    assign _e_27805 = {_e_4447};
+    assign _e_27803 = _e_27804 & _e_27805;
+    assign _e_4443 = _e_27803;
+    assign _e_4451 = \i [75];
+    assign _e_27814 = {_e_4451};
+    assign _e_27813 = ~_e_27814;
+    assign _e_27812 = _e_27813;
+    assign _e_27822 = {_e_4443};
+    assign _e_27823 = {_e_27812};
+    assign _e_27821 = _e_27822 & _e_27823;
+    assign \step  = _e_27821;
+    assign \in_delay  = \delay  != _e_4456;
+    assign _e_27834 = {\in_delay };
+    assign _e_27833 = ~_e_27834;
+    assign _e_4460 = _e_27833;
+    assign _e_27842 = {\step };
+    assign _e_27843 = {_e_4460};
+    assign _e_27841 = _e_27842 & _e_27843;
+    assign \issue  = _e_27841;
+    assign _e_4464 = \i [74:58];
+    assign \f  = _e_4464[15:0];
+    assign _e_6700 = _e_4464[16] == 1'd1;
+    assign _e_6702 = _e_6700 && _e_6701;
+    assign _e_6704 = _e_4464[16] == 1'd0;
+    assign _e_4470 = \i [91:76];
     always_comb begin
-        priority casez ({_e_6612, _e_6614})
+        priority casez ({_e_6702, _e_6704})
             2'b1?: \instr  = \f ;
-            2'b01: \instr  = _e_4426;
+            2'b01: \instr  = _e_4470;
             2'b?: \instr  = 16'dx;
         endcase
     end
-    assign _e_4430 = \instr  >> _e_4432;
-    assign __n1 = _e_4430[2:0];
-    assign _e_4435 = \instr  >> _e_4437;
-    assign \sd  = _e_4435[4:0];
-    assign _e_4440 = \instr  >> _e_4442;
-    assign \hi3  = _e_4440[2:0];
+    assign _e_4474 = \instr  >> _e_4476;
+    assign __n1 = _e_4474[2:0];
+    assign _e_4479 = \instr  >> _e_4481;
+    assign \sd  = _e_4479[4:0];
+    assign _e_4484 = \instr  >> _e_4486;
+    assign \dst  = _e_4484[2:0];
     assign \lo5  = \instr [4:0];
-    assign _e_4449 = \instr  >> _e_4451;
-    assign \lhs  = _e_4449;
-    assign \rhs  = _e_4452;
-    assign _e_27687 = \lhs  & \rhs ;
-    assign _e_4448 = _e_27687;
-    assign \is_pull  = _e_4448 == _e_4453;
-    assign _e_4457 = \instr  >> _e_4459;
-    assign lhs_n1 = _e_4457;
-    assign rhs_n1 = _e_4460;
-    assign _e_27697 = lhs_n1 & rhs_n1;
-    assign _e_4456 = _e_27697;
-    assign \bit6  = _e_4456 == _e_4461;
-    assign _e_4465 = \instr  >> _e_4467;
-    assign lhs_n2 = _e_4465;
-    assign rhs_n2 = _e_4468;
-    assign _e_27707 = lhs_n2 & rhs_n2;
-    assign _e_4464 = _e_27707;
-    assign \bit5  = _e_4464 == _e_4469;
-    assign _e_4473 = \cfg [84:82];
-    assign _e_4472 = _e_4473 > _e_4475;
-    assign _e_4479 = \cfg [84:82];
-    assign \side_bits  = _e_4472 ? _e_4477 : _e_4479;
-    (* src = "src/sm.spade:169,31" *)
+    assign _e_4493 = \instr  >> _e_4495;
+    assign \lhs  = _e_4493;
+    assign \rhs  = _e_4496;
+    assign _e_27853 = \lhs  & \rhs ;
+    assign _e_4492 = _e_27853;
+    assign \bit7  = _e_4492 == _e_4497;
+    assign _e_4501 = \instr  >> _e_4503;
+    assign lhs_n1 = _e_4501;
+    assign rhs_n1 = _e_4504;
+    assign _e_27863 = lhs_n1 & rhs_n1;
+    assign _e_4500 = _e_27863;
+    assign \bit6  = _e_4500 == _e_4505;
+    assign _e_4509 = \instr  >> _e_4511;
+    assign lhs_n2 = _e_4509;
+    assign rhs_n2 = _e_4512;
+    assign _e_27873 = lhs_n2 & rhs_n2;
+    assign _e_27872 = _e_27873;
+    assign \bit5  = _e_27872 == _e_4513;
+    assign _e_4517 = \cfg [84:82];
+    assign _e_4516 = _e_4517 > _e_4519;
+    assign _e_4523 = \cfg [84:82];
+    assign \side_bits  = _e_4516 ? _e_4521 : _e_4523;
+    (* src = "src/sm.spade:173,31" *)
     
-    \core::ops::impl#81::wrapping_sub[2243]  \wrapping_sub_1 (.self_i(_e_4483), .rhs_i(\side_bits ), .output__(\delay_bits ));
-    assign _e_4488 = {1'b0, \sd };
-    assign _e_4490 = {3'b0, \delay_bits };
-    assign _e_4487 = _e_4488 >> _e_4490;
-    assign \side_val  = _e_4487[4:0];
-    assign _e_4497 = {3'b0, \delay_bits };
-    (* src = "src/sm.spade:171,41" *)
+    \core::ops::impl#81::wrapping_sub[2251]  \wrapping_sub_1 (.self_i(_e_4527), .rhs_i(\side_bits ), .output__(\delay_bits ));
+    assign _e_4532 = {1'b0, \sd };
+    assign _e_4534 = {3'b0, \delay_bits };
+    assign _e_4531 = _e_4532 >> _e_4534;
+    assign \side_val  = _e_4531[4:0];
+    assign _e_4541 = {3'b0, \delay_bits };
+    (* src = "src/sm.spade:175,41" *)
     
-    \ferisc::bits::low_mask32  \low_mask32_0 (.n_i(_e_4497), .output__(_e_4496));
-    assign _e_4495 = _e_4496[4:0];
+    \ferisc::bits::low_mask32  \low_mask32_0 (.n_i(_e_4541), .output__(_e_4540));
+    assign _e_4539 = _e_4540[4:0];
     assign lhs_n3 = \sd ;
-    assign rhs_n3 = _e_4495;
-    assign _e_27719 = lhs_n3 & rhs_n3;
-    assign \delay_val  = _e_27719;
-    (* src = "src/sm.spade:173,15" *)
+    assign rhs_n3 = _e_4539;
+    assign _e_27885 = lhs_n3 & rhs_n3;
+    assign \delay_val  = _e_27885;
+    (* src = "src/sm.spade:177,15" *)
     
     \ferisc::sm::count_of  \count_of_0 (.field_i(\lo5 ), .output__(\cnt ));
-    (* src = "src/sm.spade:174,20" *)
+    (* src = "src/sm.spade:178,20" *)
     
     \ferisc::bits::count_mask32  \count_mask32_0 (.field_i(\lo5 ), .output__(\cnt_mask ));
-    assign _e_4508 = \i [57:42];
-    assign _e_4510 = \cfg [81:78];
-    (* src = "src/sm.spade:175,34" *)
+    assign _e_4552 = \i [57:42];
+    assign _e_4554 = \cfg [81:78];
+    (* src = "src/sm.spade:179,34" *)
     
-    \ferisc::bits::rotr16  \rotr16_0 (.v_i(_e_4508), .s_i(_e_4510), .output__(_e_4507));
-    assign \in_pins  = {16'b0, _e_4507};
-    assign _e_4515 = \cfg [110:105];
-    assign \osr_exhausted  = \osr_count  >= _e_4515;
-    assign _e_4519 = \i [1];
-    assign \status  = _e_4519 ? _e_4522 : _e_4524;
-    assign _e_4528 = \cfg [77];
-    assign _e_4530 = __n1 == _e_4532;
-    assign _e_27730 = {_e_4528};
-    assign _e_27731 = {_e_4530};
-    assign _e_27729 = _e_27730 & _e_27731;
-    assign _e_4527 = _e_27729;
-    assign _e_27738 = \hi3  == _e_4535;
-    assign _e_27742 = {_e_4527};
-    assign _e_27743 = {_e_27738};
-    assign _e_27741 = _e_27742 & _e_27743;
-    assign \coded_out  = _e_27741;
-    assign _e_4539 = \cfg [76];
-    assign _e_4541 = __n1 == _e_4543;
-    assign _e_27754 = {_e_4539};
-    assign _e_27755 = {_e_4541};
-    assign _e_27753 = _e_27754 & _e_27755;
-    assign _e_4538 = _e_27753;
-    assign _e_27762 = \hi3  == _e_4546;
-    assign _e_27766 = {_e_4538};
-    assign _e_27767 = {_e_27762};
-    assign _e_27765 = _e_27766 & _e_27767;
-    assign \coded_in  = _e_27765;
-    assign _e_4551 = \cfg [77];
-    assign _e_4553 = \cfg [76];
-    assign _e_27776 = {_e_4551};
-    assign _e_27777 = {_e_4553};
-    assign _e_27775 = _e_27776 | _e_27777;
-    assign _e_27774 = _e_27775;
-    assign _e_27784 = __n1 == _e_4557;
-    assign _e_27788 = {_e_27774};
-    assign _e_27789 = {_e_27784};
-    assign _e_27787 = _e_27788 & _e_27789;
-    assign _e_4549 = _e_27787;
-    assign _e_27796 = \hi3  == _e_4560;
-    assign _e_27800 = {_e_4549};
-    assign _e_27801 = {_e_27796};
-    assign _e_27799 = _e_27800 & _e_27801;
-    assign \coded_set  = _e_27799;
-    assign _e_27810 = {\coded_out };
-    assign _e_27811 = {\coded_in };
-    assign _e_27809 = _e_27810 | _e_27811;
-    assign _e_27808 = _e_27809;
-    assign _e_27820 = {_e_27808};
-    assign _e_27821 = {\coded_set };
-    assign _e_27819 = _e_27820 | _e_27821;
-    assign \coded  = _e_27819;
-    assign \manch  = \cfg [72];
-    assign _e_27830 = {\manch };
-    assign _e_27829 = ~_e_27830;
-    assign _e_4573 = _e_27829;
-    assign _e_4576 = \cfg [71:69];
-    assign _e_4575 = _e_4576 != _e_4578;
-    assign _e_27840 = {_e_4573};
-    assign _e_27841 = {_e_4575};
-    assign _e_27839 = _e_27840 & _e_27841;
-    assign _e_4572 = _e_27839;
-    assign _e_4581 = \cfg [71:69];
-    assign _e_27848 = \run  >= _e_4581;
-    assign _e_27852 = {_e_4572};
-    assign _e_27853 = {_e_27848};
-    assign _e_27851 = _e_27852 & _e_27853;
-    assign \stuff_due  = _e_27851;
-    assign _e_27862 = {\half };
-    assign _e_27861 = ~_e_27862;
-    assign _e_4589 = _e_27861;
-    assign _e_4586 = \coded_in  ? _e_4589 : \half ;
-    assign _e_27870 = {\manch };
-    assign _e_27871 = {_e_4586};
-    assign _e_27869 = _e_27870 & _e_27871;
-    assign \manch_due  = _e_27869;
-    assign _e_27880 = {\stuff_due };
-    assign _e_27881 = {\manch_due };
-    assign _e_27879 = _e_27880 | _e_27881;
-    assign \extra_due  = _e_27879;
-    assign \pace_wait  = \pace  != _e_4600;
-    assign _e_27892 = {\issue };
-    assign _e_27893 = {\coded };
-    assign _e_27891 = _e_27892 & _e_27893;
-    assign _e_27890 = _e_27891;
-    assign _e_27902 = {\pace_wait };
-    assign _e_27901 = ~_e_27902;
-    assign _e_27900 = _e_27901;
-    assign _e_27910 = {_e_27890};
-    assign _e_27911 = {_e_27900};
-    assign _e_27909 = _e_27910 & _e_27911;
-    assign _e_27908 = _e_27909;
-    assign _e_27920 = {_e_27908};
-    assign _e_27921 = {\extra_due };
+    \ferisc::bits::rotr16  \rotr16_0 (.v_i(_e_4552), .s_i(_e_4554), .output__(_e_4551));
+    assign \in_pins  = {16'b0, _e_4551};
+    assign _e_4559 = \cfg [110:105];
+    assign \osr_exhausted  = \osr_count  >= _e_4559;
+    assign _e_4563 = \i [1];
+    assign \status  = _e_4563 ? _e_4566 : _e_4568;
+    assign _e_4572 = \cfg [77];
+    assign _e_4574 = __n1 == _e_4576;
+    assign _e_27896 = {_e_4572};
+    assign _e_27897 = {_e_4574};
+    assign _e_27895 = _e_27896 & _e_27897;
+    assign _e_4571 = _e_27895;
+    assign _e_4577 = \dst  == _e_4579;
+    assign _e_27908 = {_e_4571};
+    assign _e_27909 = {_e_4577};
+    assign _e_27907 = _e_27908 & _e_27909;
+    assign \coded_out  = _e_27907;
+    assign _e_4583 = \cfg [76];
+    assign _e_4585 = __n1 == _e_4587;
+    assign _e_27920 = {_e_4583};
+    assign _e_27921 = {_e_4585};
     assign _e_27919 = _e_27920 & _e_27921;
-    assign \slot  = _e_27919;
-    assign _e_4615 = \cfg [77];
-    assign _e_27930 = {\coded_set };
-    assign _e_27931 = {_e_4615};
-    assign _e_27929 = _e_27930 & _e_27931;
-    assign _e_4613 = _e_27929;
-    assign _e_27940 = {\coded_out };
-    assign _e_27941 = {_e_4613};
-    assign _e_27939 = _e_27940 | _e_27941;
-    assign \slot_drives  = _e_27939;
-    assign _e_4622 = \cfg [76];
-    assign _e_27950 = {\coded_set };
-    assign _e_27951 = {_e_4622};
-    assign _e_27949 = _e_27950 & _e_27951;
-    assign _e_27948 = _e_27949;
-    assign _e_27960 = {\coded_in };
-    assign _e_27961 = {_e_27948};
-    assign _e_27959 = _e_27960 | _e_27961;
-    assign \slot_checks  = _e_27959;
-    assign lhs_n4 = \in_pins ;
-    assign rhs_n4 = _e_4628;
-    assign _e_27971 = lhs_n4 & rhs_n4;
-    assign _e_27970 = _e_27971;
-    assign \sample  = _e_27970 == _e_4629;
-    assign _e_4632 = \cfg [74];
-    assign _e_4636 = \cfg [75];
-    assign _e_27980 = {level_n1};
-    assign _e_27979 = ~_e_27980;
-    assign _e_27978 = _e_27979;
-    assign _e_27988 = {_e_4636};
-    assign _e_27989 = {_e_27978};
-    assign _e_27987 = _e_27988 & _e_27989;
-    assign _e_4635 = _e_27987;
-    assign _e_27998 = {level_n1};
-    assign _e_27997 = ~_e_27998;
-    assign _e_27996 = _e_27997;
-    assign \stuff_line  = _e_4632 ? _e_4635 : _e_27996;
-    assign \extra_line  = \manch  ? level_n1 : \stuff_line ;
-    assign _e_28006 = {\slot };
-    assign _e_28007 = {\slot_checks };
+    assign _e_4582 = _e_27919;
+    assign _e_4588 = \dst  == _e_4590;
+    assign _e_27932 = {_e_4582};
+    assign _e_27933 = {_e_4588};
+    assign _e_27931 = _e_27932 & _e_27933;
+    assign \coded_in  = _e_27931;
+    assign _e_4595 = \cfg [77];
+    assign _e_4597 = \cfg [76];
+    assign _e_27942 = {_e_4595};
+    assign _e_27943 = {_e_4597};
+    assign _e_27941 = _e_27942 | _e_27943;
+    assign _e_4594 = _e_27941;
+    assign _e_4599 = __n1 == _e_4601;
+    assign _e_27954 = {_e_4594};
+    assign _e_27955 = {_e_4599};
+    assign _e_27953 = _e_27954 & _e_27955;
+    assign _e_4593 = _e_27953;
+    assign _e_27962 = \dst  == _e_4604;
+    assign _e_27966 = {_e_4593};
+    assign _e_27967 = {_e_27962};
+    assign _e_27965 = _e_27966 & _e_27967;
+    assign \coded_set  = _e_27965;
+    assign _e_27976 = {\coded_out };
+    assign _e_27977 = {\coded_in };
+    assign _e_27975 = _e_27976 | _e_27977;
+    assign _e_4607 = _e_27975;
+    assign _e_27986 = {_e_4607};
+    assign _e_27987 = {\coded_set };
+    assign _e_27985 = _e_27986 | _e_27987;
+    assign \coded  = _e_27985;
+    assign \manch  = \cfg [72];
+    assign _e_27996 = {\manch };
+    assign _e_27995 = ~_e_27996;
+    assign _e_27994 = _e_27995;
+    assign _e_4620 = \cfg [71:69];
+    assign _e_4619 = _e_4620 != _e_4622;
+    assign _e_28006 = {_e_27994};
+    assign _e_28007 = {_e_4619};
     assign _e_28005 = _e_28006 & _e_28007;
     assign _e_28004 = _e_28005;
-    assign _e_28016 = {\manch };
-    assign _e_28015 = ~_e_28016;
-    assign _e_4657 = _e_28015;
-    assign _e_28024 = {_e_28004};
-    assign _e_28025 = {_e_4657};
-    assign _e_28023 = _e_28024 & _e_28025;
-    assign _e_4653 = _e_28023;
-    assign _e_4659 = \sample  != \stuff_line ;
-    assign _e_28036 = {_e_4653};
-    assign _e_28037 = {_e_4659};
+    assign _e_4625 = \cfg [71:69];
+    assign _e_4623 = \run  >= _e_4625;
+    assign _e_28018 = {_e_28004};
+    assign _e_28019 = {_e_4623};
+    assign _e_28017 = _e_28018 & _e_28019;
+    assign \stuff_due  = _e_28017;
+    assign _e_28028 = {\half };
+    assign _e_28027 = ~_e_28028;
+    assign _e_4633 = _e_28027;
+    assign _e_4630 = \coded_in  ? _e_4633 : \half ;
+    assign _e_28036 = {\manch };
+    assign _e_28037 = {_e_4630};
     assign _e_28035 = _e_28036 & _e_28037;
-    assign _e_4652 = _e_28035;
-    assign _e_28046 = {\issue };
-    assign _e_28047 = {\coded_in };
-    assign _e_28045 = _e_28046 & _e_28047;
-    assign _e_4666 = _e_28045;
-    assign _e_28056 = {\pace_wait };
-    assign _e_28055 = ~_e_28056;
-    assign _e_4669 = _e_28055;
-    assign _e_28064 = {_e_4666};
-    assign _e_28065 = {_e_4669};
-    assign _e_28063 = _e_28064 & _e_28065;
-    assign _e_28062 = _e_28063;
-    assign _e_28074 = {\extra_due };
-    assign _e_28073 = ~_e_28074;
-    assign _e_4671 = _e_28073;
-    assign _e_28082 = {_e_28062};
-    assign _e_28083 = {_e_4671};
-    assign _e_28081 = _e_28082 & _e_28083;
-    assign _e_4664 = _e_28081;
-    assign _e_28092 = {_e_4664};
-    assign _e_28093 = {\manch };
-    assign _e_28091 = _e_28092 & _e_28093;
-    assign _e_28090 = _e_28091;
-    assign _e_28100 = \sample  == level_n1;
-    assign _e_28104 = {_e_28090};
-    assign _e_28105 = {_e_28100};
-    assign _e_28103 = _e_28104 & _e_28105;
-    assign _e_28102 = _e_28103;
-    assign _e_28114 = {_e_4652};
-    assign _e_28115 = {_e_28102};
-    assign _e_28113 = _e_28114 | _e_28115;
-    assign \stuff_err  = _e_28113;
-    assign _e_4682 = \cfg [76];
-    assign _e_28124 = {\step };
-    assign _e_28125 = {_e_4682};
-    assign _e_28123 = _e_28124 & _e_28125;
-    assign _e_4680 = _e_28123;
-    assign _e_4684 = \cfg [73];
-    assign _e_28134 = {_e_4680};
-    assign _e_28135 = {_e_4684};
-    assign _e_28133 = _e_28134 & _e_28135;
-    assign _e_4679 = _e_28133;
-    assign _e_28142 = \sample  != \last ;
-    assign _e_28146 = {_e_4679};
-    assign _e_28147 = {_e_28142};
-    assign _e_28145 = _e_28146 & _e_28147;
-    assign \edge  = _e_28145;
-    assign \x_zero  = \x  == _e_4692;
-    assign _e_4695 = \cfg [126:123];
-    assign \jmp_flag  = _e_4695[2:0];
-    assign _e_6615 = \hi3  == _e_6616;
-    assign _e_6617 = \hi3  == _e_6618;
-    assign _e_6619 = \hi3  == _e_6620;
-    assign _e_28158 = {\x_zero };
-    assign _e_28157 = ~_e_28158;
-    assign _e_4705 = _e_28157;
-    assign _e_6621 = \hi3  == _e_6622;
-    assign _e_28164 = \y  == _e_4710;
-    assign _e_6623 = \hi3  == _e_6624;
-    assign _e_4712 = \y  != _e_4714;
-    assign _e_6625 = \hi3  == _e_6626;
-    assign _e_4716 = \x  != \y ;
-    assign _e_6627 = \hi3  == _e_6628;
-    assign _e_4721 = \cfg [122];
-    assign _e_4725 = \i [41:34];
-    (* src = "src/sm.spade:220,31" *)
-    
-    \ferisc::bits::bit8  \bit8_0 (.v_i(_e_4725), .i_i(\jmp_flag ), .output__(_e_4724));
-    assign _e_4730 = \i [57:42];
-    assign _e_4732 = \cfg [126:123];
-    (* src = "src/sm.spade:220,62" *)
-    
-    \ferisc::bits::bit16  \bit16_0 (.v_i(_e_4730), .i_i(_e_4732), .output__(_e_4729));
-    assign _e_4720 = _e_4721 ? _e_4724 : _e_4729;
-    assign _e_28172 = {\osr_exhausted };
-    assign _e_28171 = ~_e_28172;
+    assign \manch_due  = _e_28035;
+    assign _e_28046 = {\stuff_due };
+    assign _e_28047 = {\manch_due };
+    assign _e_28045 = _e_28046 | _e_28047;
+    assign \extra_due  = _e_28045;
+    assign \pace_wait  = \pace  != _e_4644;
+    assign _e_28058 = {\issue };
+    assign _e_28059 = {\coded };
+    assign _e_28057 = _e_28058 & _e_28059;
+    assign _e_4648 = _e_28057;
+    assign _e_28068 = {\pace_wait };
+    assign _e_28067 = ~_e_28068;
+    assign _e_28066 = _e_28067;
+    assign _e_28076 = {_e_4648};
+    assign _e_28077 = {_e_28066};
+    assign _e_28075 = _e_28076 & _e_28077;
+    assign _e_4647 = _e_28075;
+    assign _e_28086 = {_e_4647};
+    assign _e_28087 = {\extra_due };
+    assign _e_28085 = _e_28086 & _e_28087;
+    assign \slot  = _e_28085;
+    assign _e_4659 = \cfg [77];
+    assign _e_28096 = {\coded_set };
+    assign _e_28097 = {_e_4659};
+    assign _e_28095 = _e_28096 & _e_28097;
+    assign _e_4657 = _e_28095;
+    assign _e_28106 = {\coded_out };
+    assign _e_28107 = {_e_4657};
+    assign _e_28105 = _e_28106 | _e_28107;
+    assign \slot_drives  = _e_28105;
+    assign _e_4666 = \cfg [76];
+    assign _e_28116 = {\coded_set };
+    assign _e_28117 = {_e_4666};
+    assign _e_28115 = _e_28116 & _e_28117;
+    assign _e_28114 = _e_28115;
+    assign _e_28126 = {\coded_in };
+    assign _e_28127 = {_e_28114};
+    assign _e_28125 = _e_28126 | _e_28127;
+    assign \slot_checks  = _e_28125;
+    assign lhs_n4 = \in_pins ;
+    assign rhs_n4 = _e_4672;
+    assign _e_28137 = lhs_n4 & rhs_n4;
+    assign _e_4670 = _e_28137;
+    assign \sample  = _e_4670 == _e_4673;
+    assign _e_4676 = \cfg [74];
+    assign _e_4680 = \cfg [75];
+    assign _e_28146 = {\level };
+    assign _e_28145 = ~_e_28146;
+    assign _e_4682 = _e_28145;
+    assign _e_28154 = {_e_4680};
+    assign _e_28155 = {_e_4682};
+    assign _e_28153 = _e_28154 & _e_28155;
+    assign _e_4679 = _e_28153;
+    assign _e_28164 = {\level };
+    assign _e_28163 = ~_e_28164;
+    assign _e_28162 = _e_28163;
+    assign \stuff_line  = _e_4676 ? _e_4679 : _e_28162;
+    assign \extra_line  = \manch  ? \level  : \stuff_line ;
+    assign _e_28172 = {\slot };
+    assign _e_28173 = {\slot_checks };
+    assign _e_28171 = _e_28172 & _e_28173;
     assign _e_28170 = _e_28171;
+    assign _e_28182 = {\manch };
+    assign _e_28181 = ~_e_28182;
+    assign _e_28180 = _e_28181;
+    assign _e_28190 = {_e_28170};
+    assign _e_28191 = {_e_28180};
+    assign _e_28189 = _e_28190 & _e_28191;
+    assign _e_28188 = _e_28189;
+    assign _e_4703 = \sample  != \stuff_line ;
+    assign _e_28202 = {_e_28188};
+    assign _e_28203 = {_e_4703};
+    assign _e_28201 = _e_28202 & _e_28203;
+    assign _e_28200 = _e_28201;
+    assign _e_28212 = {\issue };
+    assign _e_28213 = {\coded_in };
+    assign _e_28211 = _e_28212 & _e_28213;
+    assign _e_4710 = _e_28211;
+    assign _e_28222 = {\pace_wait };
+    assign _e_28221 = ~_e_28222;
+    assign _e_4713 = _e_28221;
+    assign _e_28230 = {_e_4710};
+    assign _e_28231 = {_e_4713};
+    assign _e_28229 = _e_28230 & _e_28231;
+    assign _e_28228 = _e_28229;
+    assign _e_28240 = {\extra_due };
+    assign _e_28239 = ~_e_28240;
+    assign _e_4715 = _e_28239;
+    assign _e_28248 = {_e_28228};
+    assign _e_28249 = {_e_4715};
+    assign _e_28247 = _e_28248 & _e_28249;
+    assign _e_28246 = _e_28247;
+    assign _e_28258 = {_e_28246};
+    assign _e_28259 = {\manch };
+    assign _e_28257 = _e_28258 & _e_28259;
+    assign _e_4707 = _e_28257;
+    assign _e_4718 = \sample  == \level ;
+    assign _e_28270 = {_e_4707};
+    assign _e_28271 = {_e_4718};
+    assign _e_28269 = _e_28270 & _e_28271;
+    assign _e_4706 = _e_28269;
+    assign _e_28280 = {_e_28200};
+    assign _e_28281 = {_e_4706};
+    assign _e_28279 = _e_28280 | _e_28281;
+    assign \stuff_err  = _e_28279;
+    assign _e_4726 = \cfg [76];
+    assign _e_28290 = {\step };
+    assign _e_28291 = {_e_4726};
+    assign _e_28289 = _e_28290 & _e_28291;
+    assign _e_28288 = _e_28289;
+    assign _e_4728 = \cfg [73];
+    assign _e_28300 = {_e_28288};
+    assign _e_28301 = {_e_4728};
+    assign _e_28299 = _e_28300 & _e_28301;
+    assign _e_28298 = _e_28299;
+    assign _e_4730 = \sample  != \last ;
+    assign _e_28312 = {_e_28298};
+    assign _e_28313 = {_e_4730};
+    assign _e_28311 = _e_28312 & _e_28313;
+    assign \edge  = _e_28311;
+    assign \x_zero  = \x  == _e_4736;
+    assign _e_4739 = \cfg [126:123];
+    assign \jmp_flag  = _e_4739[2:0];
+    assign _e_6705 = \dst  == _e_6706;
+    assign _e_6707 = \dst  == _e_6708;
+    assign _e_6709 = \dst  == _e_6710;
+    assign _e_28324 = {\x_zero };
+    assign _e_28323 = ~_e_28324;
+    assign _e_4749 = _e_28323;
+    assign _e_6711 = \dst  == _e_6712;
+    assign _e_4752 = \y  == _e_4754;
+    assign _e_6713 = \dst  == _e_6714;
+    assign _e_28332 = \y  != _e_4758;
+    assign _e_6715 = \dst  == _e_6716;
+    assign _e_4760 = \x  != \y ;
+    assign _e_6717 = \dst  == _e_6718;
+    assign _e_4765 = \cfg [122];
+    assign _e_4769 = \i [41:34];
+    (* src = "src/sm.spade:224,31" *)
+    
+    \ferisc::bits::bit8  \bit8_0 (.v_i(_e_4769), .i_i(\jmp_flag ), .output__(_e_4768));
+    assign _e_4774 = \i [57:42];
+    assign _e_4776 = \cfg [126:123];
+    (* src = "src/sm.spade:224,62" *)
+    
+    \ferisc::bits::bit16  \bit16_0 (.v_i(_e_4774), .i_i(_e_4776), .output__(_e_4773));
+    assign _e_4764 = _e_4765 ? _e_4768 : _e_4773;
+    assign _e_28338 = {\osr_exhausted };
+    assign _e_28337 = ~_e_28338;
+    assign _e_28336 = _e_28337;
     always_comb begin
-        priority casez ({_e_6615, _e_6617, _e_6619, _e_6621, _e_6623, _e_6625, _e_6627, _e_6629})
-            8'b1???????: \jmp_taken  = _e_4701;
+        priority casez ({_e_6705, _e_6707, _e_6709, _e_6711, _e_6713, _e_6715, _e_6717, _e_6719})
+            8'b1???????: \jmp_taken  = _e_4745;
             8'b01??????: \jmp_taken  = \x_zero ;
-            8'b001?????: \jmp_taken  = _e_4705;
-            8'b0001????: \jmp_taken  = _e_28164;
-            8'b00001???: \jmp_taken  = _e_4712;
-            8'b000001??: \jmp_taken  = _e_4716;
-            8'b0000001?: \jmp_taken  = _e_4720;
-            8'b00000001: \jmp_taken  = _e_28170;
+            8'b001?????: \jmp_taken  = _e_4749;
+            8'b0001????: \jmp_taken  = _e_4752;
+            8'b00001???: \jmp_taken  = _e_28332;
+            8'b000001??: \jmp_taken  = _e_4760;
+            8'b0000001?: \jmp_taken  = _e_4764;
+            8'b00000001: \jmp_taken  = _e_28336;
             8'b?: \jmp_taken  = 1'dx;
         endcase
     end
     assign \wait_index4  = \lo5 [3:0];
     assign \wait_index3  = \lo5 [2:0];
-    assign _e_4745 = \instr  >> _e_4747;
-    assign \wait_src  = _e_4745[1:0];
-    assign _e_6630 = \wait_src  == _e_6631;
-    assign _e_4754 = \i [57:42];
-    (* src = "src/sm.spade:229,19" *)
+    assign _e_4789 = \instr  >> _e_4791;
+    assign __n2 = _e_4789[1:0];
+    assign _e_4794 = \i [125:94];
+    (* src = "src/sm.spade:235,26" *)
     
-    \ferisc::bits::bit16  \bit16_1 (.v_i(_e_4754), .i_i(\wait_index4 ), .output__(_e_4753));
-    assign _e_4752 = {1'd1, _e_4753};
-    assign _e_6632 = \wait_src  == _e_6633;
-    assign _e_4761 = \i [57:42];
-    assign _e_4763 = \cfg [81:78];
-    (* src = "src/sm.spade:230,25" *)
+    \core::ops::impl#81::wrapping_sub[2255]  \wrapping_sub_2 (.self_i(_e_4794), .rhs_i(\y ), .output__(\since_deadline ));
+    assign _e_4799 = \since_deadline  >> _e_4801;
+    assign \time_reached  = _e_4799 == _e_4802;
+    assign _e_6720 = __n2 == _e_6721;
+    assign _e_4808 = \i [57:42];
+    (* src = "src/sm.spade:238,14" *)
     
-    \ferisc::bits::rotr16  \rotr16_1 (.v_i(_e_4761), .s_i(_e_4763), .output__(_e_4760));
-    (* src = "src/sm.spade:230,19" *)
+    \ferisc::bits::bit16  \bit16_1 (.v_i(_e_4808), .i_i(\wait_index4 ), .output__(_e_4807));
+    assign _e_6722 = __n2 == _e_6723;
+    assign _e_4814 = \i [57:42];
+    assign _e_4816 = \cfg [81:78];
+    (* src = "src/sm.spade:239,20" *)
     
-    \ferisc::bits::bit16  \bit16_2 (.v_i(_e_4760), .i_i(\wait_index4 ), .output__(_e_4759));
-    assign _e_4758 = {1'd1, _e_4759};
-    assign _e_6634 = \wait_src  == _e_6635;
-    assign _e_4769 = \i [41:34];
-    (* src = "src/sm.spade:231,19" *)
+    \ferisc::bits::rotr16  \rotr16_1 (.v_i(_e_4814), .s_i(_e_4816), .output__(_e_4813));
+    (* src = "src/sm.spade:239,14" *)
     
-    \ferisc::bits::bit8  \bit8_1 (.v_i(_e_4769), .i_i(\wait_index3 ), .output__(_e_4768));
-    assign _e_4767 = {1'd1, _e_4768};
-    assign _e_4773 = {1'd0, 1'bX};
+    \ferisc::bits::bit16  \bit16_2 (.v_i(_e_4813), .i_i(\wait_index4 ), .output__(_e_4812));
+    assign _e_6724 = __n2 == _e_6725;
+    assign _e_4821 = \i [41:34];
+    (* src = "src/sm.spade:240,14" *)
+    
+    \ferisc::bits::bit8  \bit8_1 (.v_i(_e_4821), .i_i(\wait_index3 ), .output__(_e_4820));
     always_comb begin
-        priority casez ({_e_6630, _e_6632, _e_6634, _e_6636})
-            4'b1???: \wait_level  = _e_4752;
-            4'b01??: \wait_level  = _e_4758;
-            4'b001?: \wait_level  = _e_4767;
-            4'b0001: \wait_level  = _e_4773;
-            4'b?: \wait_level  = 2'dx;
+        priority casez ({_e_6720, _e_6722, _e_6724, _e_6726})
+            4'b1???: \wait_level  = _e_4807;
+            4'b01??: \wait_level  = _e_4812;
+            4'b001?: \wait_level  = _e_4820;
+            4'b0001: \wait_level  = \time_reached ;
+            4'b?: \wait_level  = 1'dx;
         endcase
     end
-    assign \level  = \wait_level [0:0];
-    assign _e_6638 = \wait_level [1] == 1'd1;
-    assign _e_6640 = _e_6638 && _e_6639;
-    assign _e_28178 = \level  == \is_pull ;
-    assign _e_6642 = \wait_level [1] == 1'd0;
+    assign \wait_ok  = \wait_level  == \bit7 ;
+    assign _e_4833 = \cfg [166:151];
+    assign _e_4832 = _e_4833;
+    assign _e_4837 = \cfg [150:143];
+    assign _e_4836 = _e_4837 == _e_4839;
+    assign _e_4835 = _e_4836 ? _e_4841 : _e_4843;
+    assign \step_slack  = _e_4832 + _e_4835;
+    assign _e_4851 = __n1 == _e_4853;
+    assign _e_28354 = {\issue };
+    assign _e_28355 = {_e_4851};
+    assign _e_28353 = _e_28354 & _e_28355;
+    assign _e_28352 = _e_28353;
+    assign _e_4854 = __n2 == _e_4856;
+    assign _e_28366 = {_e_28352};
+    assign _e_28367 = {_e_4854};
+    assign _e_28365 = _e_28366 & _e_28367;
+    assign _e_28364 = _e_28365;
+    assign _e_28376 = {_e_28364};
+    assign _e_28377 = {\bit7 };
+    assign _e_28375 = _e_28376 & _e_28377;
+    assign _e_4847 = _e_28375;
+    assign _e_28386 = {_e_4847};
+    assign _e_28387 = {\time_reached };
+    assign _e_28385 = _e_28386 & _e_28387;
+    assign _e_4846 = _e_28385;
+    assign _e_4861 = {15'b0, \step_slack };
+    assign _e_4859 = \since_deadline  > _e_4861;
+    assign _e_28398 = {_e_4846};
+    assign _e_28399 = {_e_4859};
+    assign _e_28397 = _e_28398 & _e_28399;
+    assign \late  = _e_28397;
+    assign _e_4865 = \cfg [121];
+    assign _e_28408 = {_e_4865};
+    assign _e_28409 = {\x_zero };
+    assign _e_28407 = _e_28408 & _e_28409;
+    assign \wait_expired  = _e_28407;
+    assign _e_4874 = \cfg [75];
+    assign _e_28416 = \sample  == \level ;
+    assign _e_4873 = _e_4874 ? _e_28416 : \sample ;
+    assign \rx_bit  = \manch  ? \sample  : _e_4873;
+    assign _e_6727 = \dst  == _e_6728;
+    assign _e_4889 = \rx_bit  ? _e_4892 : _e_4894;
+    assign _e_4886 = \coded_in  ? _e_4889 : \in_pins ;
+    assign _e_6729 = \dst  == _e_6730;
+    assign _e_6731 = \dst  == _e_6732;
+    assign _e_6733 = \dst  == _e_6734;
+    assign _e_6735 = \dst  == _e_6736;
     always_comb begin
-        priority casez ({_e_6640, _e_6642})
-            2'b1?: \wait_ok  = _e_28178;
-            2'b01: \wait_ok  = _e_4783;
-            2'b?: \wait_ok  = 1'dx;
-        endcase
-    end
-    assign _e_4786 = \cfg [121];
-    assign _e_28182 = {_e_4786};
-    assign _e_28183 = {\x_zero };
-    assign _e_28181 = _e_28182 & _e_28183;
-    assign \wait_expired  = _e_28181;
-    assign _e_4795 = \cfg [75];
-    assign _e_4798 = \sample  == level_n1;
-    assign _e_4794 = _e_4795 ? _e_4798 : \sample ;
-    assign \rx_bit  = \manch  ? \sample  : _e_4794;
-    assign _e_6643 = \hi3  == _e_6644;
-    assign _e_4810 = \rx_bit  ? _e_4813 : _e_4815;
-    assign _e_4807 = \coded_in  ? _e_4810 : \in_pins ;
-    assign _e_6645 = \hi3  == _e_6646;
-    assign _e_6647 = \hi3  == _e_6648;
-    assign _e_6649 = \hi3  == _e_6650;
-    assign _e_6651 = \hi3  == _e_6652;
-    always_comb begin
-        priority casez ({_e_6643, _e_6645, _e_6647, _e_6649, _e_6651, _e_6653})
-            6'b1?????: \in_src  = _e_4807;
+        priority casez ({_e_6727, _e_6729, _e_6731, _e_6733, _e_6735, _e_6737})
+            6'b1?????: \in_src  = _e_4886;
             6'b01????: \in_src  = \x ;
             6'b001???: \in_src  = \y ;
             6'b0001??: \in_src  = \isr ;
             6'b00001?: \in_src  = \osr ;
-            6'b000001: \in_src  = _e_4827;
+            6'b000001: \in_src  = _e_4906;
             6'b?: \in_src  = 32'dx;
         endcase
     end
     assign lhs_n5 = \in_src ;
     assign rhs_n5 = \cnt_mask ;
-    assign _e_28195 = lhs_n5 & rhs_n5;
-    assign \in_data  = _e_28195;
-    (* src = "src/sm.spade:255,20" *)
+    assign _e_28421 = lhs_n5 & rhs_n5;
+    assign \in_data  = _e_28421;
+    (* src = "src/sm.spade:266,20" *)
     
     \ferisc::bits::sat_add32  \sat_add32_0 (.a_i(\isr_count ), .b_i(\cnt ), .output__(\in_count ));
-    assign _e_4840 = \cfg [116:111];
-    assign _e_28200 = \isr_count  >= _e_4840;
-    assign _e_4846 = \cfg [116:111];
-    (* src = "src/sm.spade:258,77" *)
+    assign _e_4919 = \cfg [116:111];
+    assign _e_4917 = \isr_count  >= _e_4919;
+    assign _e_4925 = \cfg [116:111];
+    (* src = "src/sm.spade:269,77" *)
     
-    \core::ops::impl#81::wrapping_sub[2247]  \wrapping_sub_2 (.self_i(_e_4846), .rhs_i(\isr_count ), .output__(_e_4845));
-    assign \push_need  = _e_28200 ? _e_4843 : _e_4845;
-    assign _e_4851 = \cfg [120];
-    assign _e_4853 = \cnt  >= \push_need ;
-    assign _e_28206 = {_e_4851};
-    assign _e_28207 = {_e_4853};
-    assign _e_28205 = _e_28206 & _e_28207;
-    assign \in_autopush  = _e_28205;
-    assign _e_4859 = \i [0];
-    assign _e_28216 = {\in_autopush };
-    assign _e_28217 = {_e_4859};
-    assign _e_28215 = _e_28216 & _e_28217;
-    assign \in_stall  = _e_28215;
-    assign _e_4863 = \cfg [119];
-    assign _e_28226 = {_e_4863};
-    assign _e_28227 = {\osr_exhausted };
-    assign _e_28225 = _e_28226 & _e_28227;
-    assign \out_refill  = _e_28225;
-    assign _e_4869 = \i [1];
-    assign _e_28236 = {\out_refill };
-    assign _e_28237 = {_e_4869};
-    assign _e_28235 = _e_28236 & _e_28237;
-    assign \out_stall  = _e_28235;
-    assign _e_4875 = \i [33:2];
-    assign \osr_src  = \out_refill  ? _e_4875 : \osr ;
-    assign \osr_count_src  = \out_refill  ? _e_4883 : \osr_count ;
-    assign _e_4888 = \cfg [117];
+    \core::ops::impl#81::wrapping_sub[2257]  \wrapping_sub_3 (.self_i(_e_4925), .rhs_i(\isr_count ), .output__(_e_4924));
+    assign \push_need  = _e_4917 ? _e_4922 : _e_4924;
+    assign _e_4930 = \cfg [120];
+    assign _e_28428 = \cnt  >= \push_need ;
+    assign _e_28432 = {_e_4930};
+    assign _e_28433 = {_e_28428};
+    assign _e_28431 = _e_28432 & _e_28433;
+    assign \in_autopush  = _e_28431;
+    assign _e_4938 = \i [0];
+    assign _e_28442 = {\in_autopush };
+    assign _e_28443 = {_e_4938};
+    assign _e_28441 = _e_28442 & _e_28443;
+    assign \in_stall  = _e_28441;
+    assign _e_4942 = \cfg [119];
+    assign _e_28452 = {_e_4942};
+    assign _e_28453 = {\osr_exhausted };
+    assign _e_28451 = _e_28452 & _e_28453;
+    assign \out_refill  = _e_28451;
+    assign _e_4948 = \i [1];
+    assign _e_28462 = {\out_refill };
+    assign _e_28463 = {_e_4948};
+    assign _e_28461 = _e_28462 & _e_28463;
+    assign \out_stall  = _e_28461;
+    assign _e_4954 = \i [33:2];
+    assign \osr_src  = \out_refill  ? _e_4954 : \osr ;
+    assign \osr_count_src  = \out_refill  ? _e_4962 : \osr_count ;
+    assign _e_4967 = \cfg [117];
     assign lhs_n6 = \osr_src ;
-    assign rhs_n6 = _e_4894;
-    assign _e_28247 = lhs_n6 & rhs_n6;
-    assign _e_4892 = _e_28247;
-    assign _e_4891 = _e_4892 == _e_4895;
-    assign _e_4898 = \osr_src  >> _e_4900;
-    assign _e_28254 = _e_4898 == _e_4901;
-    assign \tx_bit  = _e_4888 ? _e_4891 : _e_28254;
-    assign _e_28258 = {\tx_bit };
-    assign _e_28257 = ~_e_28258;
-    assign _e_4906 = _e_28257;
-    assign _e_4909 = \cfg [75];
-    assign _e_28264 = \tx_bit  == level_n1;
-    assign _e_4908 = _e_4909 ? _e_28264 : \tx_bit ;
-    assign \tx_line  = \manch  ? _e_4906 : _e_4908;
-    assign \is_in  = __n1 == _e_4920;
-    assign _e_4925 = \cfg [118];
-    assign _e_4928 = \cfg [117];
-    assign \rot_right  = \is_in  ? _e_4925 : _e_4928;
-    assign _e_4935 = \cfg [118];
+    assign rhs_n6 = _e_4973;
+    assign _e_28473 = lhs_n6 & rhs_n6;
+    assign _e_4971 = _e_28473;
+    assign _e_28478 = _e_4971 == _e_4974;
+    assign _e_4977 = \osr_src  >> _e_4979;
+    assign _e_4976 = _e_4977 == _e_4980;
+    assign \tx_bit  = _e_4967 ? _e_28478 : _e_4976;
+    assign _e_28484 = {\tx_bit };
+    assign _e_28483 = ~_e_28484;
+    assign _e_4985 = _e_28483;
+    assign _e_4988 = \cfg [75];
+    assign _e_28490 = \tx_bit  == \level ;
+    assign _e_4987 = _e_4988 ? _e_28490 : \tx_bit ;
+    assign \tx_line  = \manch  ? _e_4985 : _e_4987;
+    assign \is_in  = __n1 == _e_4999;
+    assign _e_5004 = \cfg [118];
+    assign _e_5007 = \cfg [117];
+    assign \rot_right  = \is_in  ? _e_5004 : _e_5007;
+    assign _e_5014 = \cfg [118];
     assign \bits  = \cnt_mask ;
-    assign _e_28270 = ~\bits ;
-    assign _e_4941 = _e_28270;
+    assign _e_28496 = ~\bits ;
+    assign _e_5020 = _e_28496;
     assign lhs_n7 = \isr ;
-    assign rhs_n7 = _e_4941;
-    assign _e_28277 = lhs_n7 & rhs_n7;
-    assign _e_4939 = _e_28277;
-    assign lhs_n8 = _e_4939;
+    assign rhs_n7 = _e_5020;
+    assign _e_28503 = lhs_n7 & rhs_n7;
+    assign _e_5018 = _e_28503;
+    assign lhs_n8 = _e_5018;
     assign rhs_n8 = \in_data ;
-    assign _e_28285 = lhs_n8 | rhs_n8;
-    assign _e_4938 = _e_28285;
-    assign _e_4934 = _e_4935 ? _e_4938 : \isr ;
-    assign _e_4948 = \cfg [117];
+    assign _e_28511 = lhs_n8 | rhs_n8;
+    assign _e_28510 = _e_28511;
+    assign _e_5013 = _e_5014 ? _e_28510 : \isr ;
+    assign _e_5027 = \cfg [117];
     assign bits_n1 = \cnt_mask ;
-    assign _e_28292 = ~bits_n1;
-    assign _e_4953 = _e_28292;
+    assign _e_28518 = ~bits_n1;
+    assign _e_5032 = _e_28518;
     assign lhs_n9 = \osr_src ;
-    assign rhs_n9 = _e_4953;
-    assign _e_28299 = lhs_n9 & rhs_n9;
-    assign _e_4951 = _e_28299;
-    assign _e_4947 = _e_4948 ? _e_4951 : \osr_src ;
-    assign \rot_src  = \is_in  ? _e_4934 : _e_4947;
-    (* src = "src/sm.spade:282,59" *)
+    assign rhs_n9 = _e_5032;
+    assign _e_28525 = lhs_n9 & rhs_n9;
+    assign _e_28524 = _e_28525;
+    assign _e_5026 = _e_5027 ? _e_28524 : \osr_src ;
+    assign \rot_src  = \is_in  ? _e_5013 : _e_5026;
+    (* src = "src/sm.spade:293,59" *)
     
-    \core::ops::impl#81::wrapping_sub[2248]  \wrapping_sub_3 (.self_i(_e_4964), .rhs_i(\lo5 ), .output__(_e_4963));
-    assign \rot_amount  = \rot_right  ? \lo5  : _e_4963;
-    (* src = "src/sm.spade:283,15" *)
+    \core::ops::impl#81::wrapping_sub[2258]  \wrapping_sub_4 (.self_i(_e_5043), .rhs_i(\lo5 ), .output__(_e_5042));
+    assign \rot_amount  = \rot_right  ? \lo5  : _e_5042;
+    (* src = "src/sm.spade:294,15" *)
     
     \ferisc::bits::rotr32  \rotr32_0 (.v_i(\rot_src ), .s_i(\rot_amount ), .output__(\rot ));
-    assign _e_4972 = \cfg [118];
+    assign _e_5051 = \cfg [118];
     assign bits_n2 = \cnt_mask ;
-    assign _e_28306 = ~bits_n2;
-    assign _e_4980 = _e_28306;
+    assign _e_28532 = ~bits_n2;
+    assign _e_28531 = _e_28532;
     assign lhs_n10 = \rot ;
-    assign rhs_n10 = _e_4980;
-    assign _e_28313 = lhs_n10 & rhs_n10;
-    assign _e_28312 = _e_28313;
-    assign lhs_n11 = _e_28312;
+    assign rhs_n10 = _e_28531;
+    assign _e_28539 = lhs_n10 & rhs_n10;
+    assign _e_5057 = _e_28539;
+    assign lhs_n11 = _e_5057;
     assign rhs_n11 = \in_data ;
-    assign _e_28321 = lhs_n11 | rhs_n11;
-    assign _e_28320 = _e_28321;
-    assign \in_isr  = _e_4972 ? \rot  : _e_28320;
-    assign _e_4985 = \cfg [117];
+    assign _e_28547 = lhs_n11 | rhs_n11;
+    assign _e_28546 = _e_28547;
+    assign \in_isr  = _e_5051 ? \rot  : _e_28546;
+    assign _e_5064 = \cfg [117];
     assign lhs_n12 = \osr_src ;
     assign rhs_n12 = \cnt_mask ;
-    assign _e_28329 = lhs_n12 & rhs_n12;
-    assign _e_4988 = _e_28329;
-    (* src = "src/sm.spade:289,67" *)
+    assign _e_28555 = lhs_n12 & rhs_n12;
+    assign _e_5067 = _e_28555;
+    (* src = "src/sm.spade:300,67" *)
     
-    \ferisc::bits::rotl32  \rotl32_0 (.v_i(\osr_src ), .s_i(\lo5 ), .output__(_e_4993));
-    assign lhs_n13 = _e_4993;
+    \ferisc::bits::rotl32  \rotl32_0 (.v_i(\osr_src ), .s_i(\lo5 ), .output__(_e_5072));
+    assign lhs_n13 = _e_5072;
     assign rhs_n13 = \cnt_mask ;
-    assign _e_28337 = lhs_n13 & rhs_n13;
-    assign _e_28336 = _e_28337;
-    assign \out_data  = _e_4985 ? _e_4988 : _e_28336;
-    assign _e_4999 = \cfg [117];
+    assign _e_28563 = lhs_n13 & rhs_n13;
+    assign _e_28562 = _e_28563;
+    assign \out_data  = _e_5064 ? _e_5067 : _e_28562;
+    assign _e_5078 = \cfg [117];
     assign bits_n3 = \cnt_mask ;
-    assign _e_28344 = ~bits_n3;
-    assign _e_5006 = _e_28344;
+    assign _e_28570 = ~bits_n3;
+    assign _e_28569 = _e_28570;
     assign lhs_n14 = \rot ;
-    assign rhs_n14 = _e_5006;
-    assign _e_28351 = lhs_n14 & rhs_n14;
-    assign _e_5004 = _e_28351;
-    assign \out_osr  = _e_4999 ? \rot  : _e_5004;
-    (* src = "src/sm.spade:291,21" *)
+    assign rhs_n14 = _e_28569;
+    assign _e_28577 = lhs_n14 & rhs_n14;
+    assign _e_28576 = _e_28577;
+    assign \out_osr  = _e_5078 ? \rot  : _e_28576;
+    (* src = "src/sm.spade:302,21" *)
     
     \ferisc::bits::sat_add32  \sat_add32_1 (.a_i(\osr_count_src ), .b_i(\cnt ), .output__(\out_count ));
-    assign _e_28358 = {\bit6 };
-    assign _e_28357 = ~_e_28358;
-    assign _e_28356 = _e_28357;
-    assign _e_5020 = \cfg [116:111];
-    assign _e_5018 = \isr_count  >= _e_5020;
-    assign _e_28368 = {_e_28356};
-    assign _e_28369 = {_e_5018};
-    assign _e_28367 = _e_28368 | _e_28369;
-    assign \push_go  = _e_28367;
-    assign _e_28378 = {\bit6 };
-    assign _e_28377 = ~_e_28378;
-    assign _e_28376 = _e_28377;
-    assign _e_28386 = {_e_28376};
-    assign _e_28387 = {\osr_exhausted };
-    assign _e_28385 = _e_28386 | _e_28387;
-    assign \pull_go  = _e_28385;
-    assign _e_28396 = {\pull_go };
-    assign _e_28397 = {\bit5 };
-    assign _e_28395 = _e_28396 & _e_28397;
-    assign _e_28394 = _e_28395;
-    assign _e_5035 = \i [1];
-    assign _e_28406 = {_e_28394};
-    assign _e_28407 = {_e_5035};
-    assign _e_28405 = _e_28406 & _e_28407;
-    assign _e_5031 = _e_28405;
-    assign _e_28416 = {\push_go };
-    assign _e_28417 = {\bit5 };
-    assign _e_28415 = _e_28416 & _e_28417;
-    assign _e_28414 = _e_28415;
-    assign _e_5042 = \i [0];
-    assign _e_28426 = {_e_28414};
-    assign _e_28427 = {_e_5042};
-    assign _e_28425 = _e_28426 & _e_28427;
-    assign _e_28424 = _e_28425;
-    assign \pp_stall  = \is_pull  ? _e_5031 : _e_28424;
-    assign _e_5046 = \cfg [117];
-    (* src = "src/sm.spade:302,49" *)
+    assign _e_28584 = {\bit6 };
+    assign _e_28583 = ~_e_28584;
+    assign _e_28582 = _e_28583;
+    assign _e_5099 = \cfg [116:111];
+    assign _e_28590 = \isr_count  >= _e_5099;
+    assign _e_28594 = {_e_28582};
+    assign _e_28595 = {_e_28590};
+    assign _e_28593 = _e_28594 | _e_28595;
+    assign \push_go  = _e_28593;
+    assign _e_28604 = {\bit6 };
+    assign _e_28603 = ~_e_28604;
+    assign _e_5103 = _e_28603;
+    assign _e_28612 = {_e_5103};
+    assign _e_28613 = {\osr_exhausted };
+    assign _e_28611 = _e_28612 | _e_28613;
+    assign \pull_go  = _e_28611;
+    assign _e_28622 = {\pull_go };
+    assign _e_28623 = {\bit5 };
+    assign _e_28621 = _e_28622 & _e_28623;
+    assign _e_5111 = _e_28621;
+    assign _e_5114 = \i [1];
+    assign _e_28632 = {_e_5111};
+    assign _e_28633 = {_e_5114};
+    assign _e_28631 = _e_28632 & _e_28633;
+    assign _e_28630 = _e_28631;
+    assign _e_28642 = {\push_go };
+    assign _e_28643 = {\bit5 };
+    assign _e_28641 = _e_28642 & _e_28643;
+    assign _e_28640 = _e_28641;
+    assign _e_5121 = \i [0];
+    assign _e_28652 = {_e_28640};
+    assign _e_28653 = {_e_5121};
+    assign _e_28651 = _e_28652 & _e_28653;
+    assign _e_5117 = _e_28651;
+    assign \pp_stall  = \bit7  ? _e_28630 : _e_5117;
+    assign _e_5125 = \cfg [117];
+    (* src = "src/sm.spade:313,49" *)
     
-    \ferisc::bits::reverse32  \reverse32_0 (.v_i(\crc ), .output__(_e_5049));
-    assign \crc_view  = _e_5046 ? _e_5049 : \crc ;
-    assign __n2 = \instr [2:0];
-    assign _e_5058 = \instr  >> _e_5060;
-    assign \mov_op  = _e_5058[1:0];
-    assign _e_6654 = __n2 == _e_6655;
-    assign _e_6656 = __n2 == _e_6657;
-    assign _e_6658 = __n2 == _e_6659;
-    assign _e_6660 = __n2 == _e_6661;
-    assign _e_6662 = __n2 == _e_6663;
-    assign _e_6664 = __n2 == _e_6665;
-    assign _e_6666 = __n2 == _e_6667;
+    \ferisc::bits::reverse32  \reverse32_0 (.v_i(\crc ), .output__(_e_5128));
+    assign \crc_view  = _e_5125 ? _e_5128 : \crc ;
+    assign \mov_src_sel  = \instr [2:0];
+    assign _e_5137 = \instr  >> _e_5139;
+    assign __n3 = _e_5137[1:0];
+    assign _e_28660 = __n3 == _e_5144;
+    assign _e_5146 = \i [125:94];
+    assign \mov_null  = _e_28660 ? _e_5146 : _e_5149;
+    assign _e_6738 = \mov_src_sel  == _e_6739;
+    assign _e_6740 = \mov_src_sel  == _e_6741;
+    assign _e_6742 = \mov_src_sel  == _e_6743;
+    assign _e_6744 = \mov_src_sel  == _e_6745;
+    assign _e_6746 = \mov_src_sel  == _e_6747;
+    assign _e_6748 = \mov_src_sel  == _e_6749;
+    assign _e_6750 = \mov_src_sel  == _e_6751;
     always_comb begin
-        priority casez ({_e_6654, _e_6656, _e_6658, _e_6660, _e_6662, _e_6664, _e_6666, _e_6668})
+        priority casez ({_e_6738, _e_6740, _e_6742, _e_6744, _e_6746, _e_6748, _e_6750, _e_6752})
             8'b1???????: \mov_raw  = \in_pins ;
             8'b01??????: \mov_raw  = \x ;
             8'b001?????: \mov_raw  = \y ;
@@ -12112,892 +12323,892 @@ module \ferisc::sm::sm  (
             8'b00001???: \mov_raw  = \status ;
             8'b000001??: \mov_raw  = \isr ;
             8'b0000001?: \mov_raw  = \osr ;
-            8'b00000001: \mov_raw  = _e_5079;
+            8'b00000001: \mov_raw  = \mov_null ;
             8'b?: \mov_raw  = 32'dx;
         endcase
     end
-    assign _e_6669 = \mov_op  == _e_6670;
+    assign _e_6753 = __n3 == _e_6754;
     assign bits_n4 = \mov_raw ;
-    assign _e_28436 = ~bits_n4;
-    assign _e_28435 = _e_28436;
-    assign _e_6671 = \mov_op  == _e_6672;
-    (* src = "src/sm.spade:317,14" *)
+    assign _e_28664 = ~bits_n4;
+    assign _e_28663 = _e_28664;
+    assign _e_6755 = __n3 == _e_6756;
+    (* src = "src/sm.spade:330,14" *)
     
-    \ferisc::bits::reverse32  \reverse32_1 (.v_i(\mov_raw ), .output__(_e_5087));
+    \ferisc::bits::reverse32  \reverse32_1 (.v_i(\mov_raw ), .output__(_e_5176));
     always_comb begin
-        priority casez ({_e_6669, _e_6671, _e_6673})
-            3'b1??: \mov_val  = _e_28435;
-            3'b01?: \mov_val  = _e_5087;
+        priority casez ({_e_6753, _e_6755, _e_6757})
+            3'b1??: \mov_val  = _e_28663;
+            3'b01?: \mov_val  = _e_5176;
             3'b001: \mov_val  = \mov_raw ;
             3'b?: \mov_val  = 32'dx;
         endcase
     end
-    assign _e_6674 = __n1 == _e_6675;
-    assign _e_28442 = {\wait_ok };
-    assign _e_28441 = ~_e_28442;
-    assign _e_28440 = _e_28441;
-    assign _e_28450 = {\wait_expired };
-    assign _e_28449 = ~_e_28450;
-    assign _e_5098 = _e_28449;
-    assign _e_28458 = {_e_28440};
-    assign _e_28459 = {_e_5098};
-    assign _e_28457 = _e_28458 & _e_28459;
-    assign _e_28456 = _e_28457;
-    assign _e_6676 = __n1 == _e_6677;
-    assign _e_6678 = __n1 == _e_6679;
-    assign _e_6680 = __n1 == _e_6681;
+    assign _e_6758 = __n1 == _e_6759;
+    assign _e_28670 = {\wait_ok };
+    assign _e_28669 = ~_e_28670;
+    assign _e_5185 = _e_28669;
+    assign _e_28678 = {\wait_expired };
+    assign _e_28677 = ~_e_28678;
+    assign _e_5187 = _e_28677;
+    assign _e_28686 = {_e_5185};
+    assign _e_28687 = {_e_5187};
+    assign _e_28685 = _e_28686 & _e_28687;
+    assign _e_5184 = _e_28685;
+    assign _e_6760 = __n1 == _e_6761;
+    assign _e_6762 = __n1 == _e_6763;
+    assign _e_6764 = __n1 == _e_6765;
     always_comb begin
-        priority casez ({_e_6674, _e_6676, _e_6678, _e_6680, _e_6682})
-            5'b1????: \op_stall  = _e_28456;
+        priority casez ({_e_6758, _e_6760, _e_6762, _e_6764, _e_6766})
+            5'b1????: \op_stall  = _e_5184;
             5'b01???: \op_stall  = \in_stall ;
             5'b001??: \op_stall  = \out_stall ;
             5'b0001?: \op_stall  = \pp_stall ;
-            5'b00001: \op_stall  = _e_5107;
+            5'b00001: \op_stall  = _e_5196;
             5'b?: \op_stall  = 1'dx;
         endcase
     end
-    assign _e_28468 = {\pace_wait };
-    assign _e_28469 = {\extra_due };
-    assign _e_28467 = _e_28468 | _e_28469;
-    assign _e_28466 = _e_28467;
-    assign _e_28478 = {\coded };
-    assign _e_28479 = {_e_28466};
-    assign _e_28477 = _e_28478 & _e_28479;
-    assign _e_28476 = _e_28477;
-    assign _e_28488 = {\op_stall };
-    assign _e_28489 = {_e_28476};
-    assign _e_28487 = _e_28488 | _e_28489;
-    assign \stall  = _e_28487;
-    assign _e_28498 = {\stall };
-    assign _e_28497 = ~_e_28498;
-    assign _e_28496 = _e_28497;
-    assign _e_28506 = {\issue };
-    assign _e_28507 = {_e_28496};
-    assign _e_28505 = _e_28506 & _e_28507;
-    assign \complete  = _e_28505;
-    assign _e_5125 = \pc  >> _e_5127;
-    assign \page  = _e_5125[2:0];
-    assign _e_5131 = \i [74:58];
-    assign __n3 = _e_5131[15:0];
-    assign _e_28519 = _e_5131[16] == 1'd1;
-    assign _e_28521 = _e_28519 && _e_28520;
-    assign _e_28522 = _e_5131[16] == 1'd0;
+    assign _e_28696 = {\pace_wait };
+    assign _e_28697 = {\extra_due };
+    assign _e_28695 = _e_28696 | _e_28697;
+    assign _e_28694 = _e_28695;
+    assign _e_28706 = {\coded };
+    assign _e_28707 = {_e_28694};
+    assign _e_28705 = _e_28706 & _e_28707;
+    assign _e_28704 = _e_28705;
+    assign _e_28716 = {\op_stall };
+    assign _e_28717 = {_e_28704};
+    assign _e_28715 = _e_28716 | _e_28717;
+    assign \stall  = _e_28715;
+    assign _e_28726 = {\stall };
+    assign _e_28725 = ~_e_28726;
+    assign _e_28724 = _e_28725;
+    assign _e_28734 = {\issue };
+    assign _e_28735 = {_e_28724};
+    assign _e_28733 = _e_28734 & _e_28735;
+    assign \complete  = _e_28733;
+    assign _e_5214 = \pc  >> _e_5216;
+    assign \page  = _e_5214[2:0];
+    assign _e_28745 = \i [74:58];
+    assign __n4 = _e_28745[15:0];
+    assign _e_28747 = _e_28745[16] == 1'd1;
+    assign _e_28749 = _e_28747 && _e_28748;
+    assign _e_28750 = _e_28745[16] == 1'd0;
     always_comb begin
-        priority casez ({_e_28521, _e_28522})
-            2'b1?: _e_28514 = _e_28516;
-            2'b01: _e_28514 = _e_28518;
-            2'b?: _e_28514 = 1'dx;
+        priority casez ({_e_28749, _e_28750})
+            2'b1?: _e_5219 = _e_28744;
+            2'b01: _e_5219 = _e_28746;
+            2'b?: _e_5219 = 1'dx;
         endcase
     end
-    assign _e_5138 = \cfg [134:127];
-    assign _e_5136 = \pc  == _e_5138;
-    assign _e_5141 = \cfg [142:135];
-    (* src = "src/sm.spade:341,101" *)
+    assign _e_5227 = \cfg [134:127];
+    assign _e_28756 = \pc  == _e_5227;
+    assign _e_5230 = \cfg [142:135];
+    (* src = "src/sm.spade:354,101" *)
     
-    \core::ops::impl#79::wrapping_add[2249]  \wrapping_add_0 (.self_i(\pc ), .rhs_i(_e_5146), .output__(_e_5144));
-    assign _e_5135 = _e_5136 ? _e_5141 : _e_5144;
-    assign \pc_seq  = _e_28514 ? \pc  : _e_5135;
-    (* src = "src/sm.spade:342,31" *)
+    \core::ops::impl#79::wrapping_add[2259]  \wrapping_add_0 (.self_i(\pc ), .rhs_i(_e_5235), .output__(_e_5233));
+    assign _e_5224 = _e_28756 ? _e_5230 : _e_5233;
+    assign \pc_seq  = _e_5219 ? \pc  : _e_5224;
+    (* src = "src/sm.spade:355,31" *)
     
-    \std::num::impl#32::concat[2224]  \concat_0 (.self_i(\page ), .other_i(\lo5 ), .output__(\jmp_target ));
+    \std::num::impl#32::concat[2231]  \concat_0 (.self_i(\page ), .other_i(\lo5 ), .output__(\jmp_target ));
     assign \out_target  = \out_data [7:0];
     assign \mov_target  = \mov_val [7:0];
-    assign _e_5159 = __n1 == _e_5161;
-    assign _e_5162 = \hi3  == _e_5164;
-    assign _e_28536 = {_e_5159};
-    assign _e_28537 = {_e_5162};
-    assign _e_28535 = _e_28536 & _e_28537;
-    assign \take_out  = _e_28535;
-    assign _e_28544 = __n1 == _e_5169;
-    assign _e_28546 = \hi3  == _e_5172;
-    assign _e_28550 = {_e_28544};
-    assign _e_28551 = {_e_28546};
-    assign _e_28549 = _e_28550 & _e_28551;
-    assign \take_mov  = _e_28549;
-    assign _e_5175 = __n1 == _e_5177;
-    assign _e_28562 = {_e_5175};
-    assign _e_28563 = {\jmp_taken };
-    assign _e_28561 = _e_28562 & _e_28563;
-    assign \take_jmp  = _e_28561;
-    assign _e_5188 = \take_jmp  ? \jmp_target  : \pc_seq ;
-    assign _e_5184 = \take_mov  ? \mov_target  : _e_5188;
-    assign \pc_next  = \take_out  ? \out_target  : _e_5184;
-    (* src = "src/sm.spade:361,17" *)
+    assign _e_28758 = __n1 == _e_5250;
+    assign _e_5251 = \dst  == _e_5253;
+    assign _e_28764 = {_e_28758};
+    assign _e_28765 = {_e_5251};
+    assign _e_28763 = _e_28764 & _e_28765;
+    assign \take_out  = _e_28763;
+    assign _e_5256 = __n1 == _e_5258;
+    assign _e_28774 = \dst  == _e_5261;
+    assign _e_28778 = {_e_5256};
+    assign _e_28779 = {_e_28774};
+    assign _e_28777 = _e_28778 & _e_28779;
+    assign \take_mov  = _e_28777;
+    assign _e_5264 = __n1 == _e_5266;
+    assign _e_28790 = {_e_5264};
+    assign _e_28791 = {\jmp_taken };
+    assign _e_28789 = _e_28790 & _e_28791;
+    assign \take_jmp  = _e_28789;
+    assign _e_5277 = \take_jmp  ? \jmp_target  : \pc_seq ;
+    assign _e_5273 = \take_mov  ? \mov_target  : _e_5277;
+    assign \pc_next  = \take_out  ? \out_target  : _e_5273;
+    (* src = "src/sm.spade:374,17" *)
     
-    \core::ops::impl#81::wrapping_sub[2250]  \wrapping_sub_4 (.self_i(\x ), .rhs_i(_e_5197), .output__(\x_dec ));
-    (* src = "src/sm.spade:362,17" *)
+    \core::ops::impl#81::wrapping_sub[2255]  \wrapping_sub_5 (.self_i(\x ), .rhs_i(_e_5286), .output__(\x_dec ));
+    (* src = "src/sm.spade:375,17" *)
     
-    \core::ops::impl#81::wrapping_sub[2250]  \wrapping_sub_5 (.self_i(\y ), .rhs_i(_e_5201), .output__(\y_dec ));
+    \core::ops::impl#81::wrapping_sub[2255]  \wrapping_sub_6 (.self_i(\y ), .rhs_i(_e_5290), .output__(\y_dec ));
     assign \set_val  = {27'b0, \lo5 };
-    assign _e_6683 = __n1 == _e_6684;
-    assign _e_5211 = \hi3  == _e_5213;
-    assign _e_28574 = {\x_zero };
-    assign _e_28573 = ~_e_28574;
-    assign _e_28572 = _e_28573;
-    assign _e_28582 = {_e_5211};
-    assign _e_28583 = {_e_28572};
-    assign _e_28581 = _e_28582 & _e_28583;
-    assign _e_5210 = _e_28581;
-    assign _e_5209 = _e_5210 ? \x_dec  : \x ;
-    assign _e_6685 = __n1 == _e_6686;
-    assign _e_5222 = \hi3  == _e_5224;
-    assign _e_5221 = _e_5222 ? \out_data  : \x ;
-    assign _e_6687 = __n1 == _e_6688;
-    assign _e_5231 = \hi3  == _e_5233;
-    assign _e_5230 = _e_5231 ? \mov_val  : \x ;
-    assign _e_6689 = __n1 == _e_6690;
-    assign _e_28594 = \hi3  == _e_5242;
-    assign _e_5239 = _e_28594 ? \set_val  : \x ;
+    assign _e_6767 = __n1 == _e_6768;
+    assign _e_5300 = \dst  == _e_5302;
+    assign _e_28802 = {\x_zero };
+    assign _e_28801 = ~_e_28802;
+    assign _e_5303 = _e_28801;
+    assign _e_28810 = {_e_5300};
+    assign _e_28811 = {_e_5303};
+    assign _e_28809 = _e_28810 & _e_28811;
+    assign _e_5299 = _e_28809;
+    assign _e_5298 = _e_5299 ? \x_dec  : \x ;
+    assign _e_6769 = __n1 == _e_6770;
+    assign _e_28818 = \dst  == _e_5313;
+    assign _e_5310 = _e_28818 ? \out_data  : \x ;
+    assign _e_6771 = __n1 == _e_6772;
+    assign _e_28820 = \dst  == _e_5322;
+    assign _e_5319 = _e_28820 ? \mov_val  : \x ;
+    assign _e_6773 = __n1 == _e_6774;
+    assign _e_28822 = \dst  == _e_5331;
+    assign _e_5328 = _e_28822 ? \set_val  : \x ;
     always_comb begin
-        priority casez ({_e_6683, _e_6685, _e_6687, _e_6689, _e_6691})
-            5'b1????: \x_next  = _e_5209;
-            5'b01???: \x_next  = _e_5221;
-            5'b001??: \x_next  = _e_5230;
-            5'b0001?: \x_next  = _e_5239;
+        priority casez ({_e_6767, _e_6769, _e_6771, _e_6773, _e_6775})
+            5'b1????: \x_next  = _e_5298;
+            5'b01???: \x_next  = _e_5310;
+            5'b001??: \x_next  = _e_5319;
+            5'b0001?: \x_next  = _e_5328;
             5'b00001: \x_next  = \x ;
             5'b?: \x_next  = 32'dx;
         endcase
     end
-    assign _e_6692 = __n1 == _e_6693;
-    assign _e_5255 = \hi3  == _e_5257;
-    assign _e_5258 = \y  != _e_5260;
-    assign _e_28602 = {_e_5255};
-    assign _e_28603 = {_e_5258};
-    assign _e_28601 = _e_28602 & _e_28603;
-    assign _e_5254 = _e_28601;
-    assign _e_5253 = _e_5254 ? \y_dec  : \y ;
-    assign _e_6694 = __n1 == _e_6695;
-    assign _e_5267 = \hi3  == _e_5269;
-    assign _e_5266 = _e_5267 ? \out_data  : \y ;
-    assign _e_6696 = __n1 == _e_6697;
-    assign _e_5276 = \hi3  == _e_5278;
-    assign _e_5275 = _e_5276 ? \mov_val  : \y ;
-    assign _e_6698 = __n1 == _e_6699;
-    assign _e_28614 = \hi3  == _e_5287;
-    assign _e_5284 = _e_28614 ? \set_val  : \y ;
+    assign _e_6776 = __n1 == _e_6777;
+    assign _e_5344 = \dst  == _e_5346;
+    assign _e_5347 = \y  != _e_5349;
+    assign _e_28830 = {_e_5344};
+    assign _e_28831 = {_e_5347};
+    assign _e_28829 = _e_28830 & _e_28831;
+    assign _e_28828 = _e_28829;
+    assign _e_5342 = _e_28828 ? \y_dec  : \y ;
+    assign _e_6778 = __n1 == _e_6779;
+    assign _e_28838 = \dst  == _e_5358;
+    assign _e_5355 = _e_28838 ? \out_data  : \y ;
+    assign _e_6780 = __n1 == _e_6781;
+    assign _e_28840 = \dst  == _e_5367;
+    assign _e_5364 = _e_28840 ? \mov_val  : \y ;
+    assign _e_6782 = __n1 == _e_6783;
+    assign _e_5374 = \dst  == _e_5376;
+    assign _e_5373 = _e_5374 ? \set_val  : \y ;
     always_comb begin
-        priority casez ({_e_6692, _e_6694, _e_6696, _e_6698, _e_6700})
-            5'b1????: \y_next  = _e_5253;
-            5'b01???: \y_next  = _e_5266;
-            5'b001??: \y_next  = _e_5275;
-            5'b0001?: \y_next  = _e_5284;
+        priority casez ({_e_6776, _e_6778, _e_6780, _e_6782, _e_6784})
+            5'b1????: \y_next  = _e_5342;
+            5'b01???: \y_next  = _e_5355;
+            5'b001??: \y_next  = _e_5364;
+            5'b0001?: \y_next  = _e_5373;
             5'b00001: \y_next  = \y ;
             5'b?: \y_next  = 32'dx;
         endcase
     end
-    assign _e_6701 = __n1 == _e_6702;
-    assign _e_5304 = {1'd1, \in_isr };
-    assign _e_5301 = {_e_5302, _e_5303, _e_5304};
-    assign _e_5310 = {1'd0, 32'bX};
-    assign _e_5307 = {\in_isr , \in_count , _e_5310};
-    assign _e_5298 = \in_autopush  ? _e_5301 : _e_5307;
-    assign _e_6703 = __n1 == _e_6704;
-    assign _e_28616 = \hi3  == _e_5315;
-    assign _e_5320 = {1'd0, 32'bX};
-    assign _e_5317 = {\out_data , \cnt , _e_5320};
-    assign _e_5325 = {1'd0, 32'bX};
-    assign _e_5322 = {\isr , \isr_count , _e_5325};
-    assign _e_5312 = _e_28616 ? _e_5317 : _e_5322;
-    assign _e_6705 = __n1 == _e_6706;
-    assign _e_28620 = {\is_pull };
-    assign _e_28619 = ~_e_28620;
-    assign _e_28618 = _e_28619;
-    assign _e_28628 = {_e_28618};
-    assign _e_28629 = {\push_go };
-    assign _e_28627 = _e_28628 & _e_28629;
-    assign _e_5328 = _e_28627;
-    assign _e_5337 = \i [0];
-    assign _e_5340 = {1'd0, 32'bX};
-    assign _e_5342 = {1'd1, \isr };
-    assign _e_5336 = _e_5337 ? _e_5340 : _e_5342;
-    assign _e_5333 = {_e_5334, _e_5335, _e_5336};
-    assign _e_5348 = {1'd0, 32'bX};
-    assign _e_5345 = {\isr , \isr_count , _e_5348};
-    assign _e_5327 = _e_5328 ? _e_5333 : _e_5345;
-    assign _e_6707 = __n1 == _e_6708;
-    assign _e_5351 = \hi3  == _e_5353;
-    assign _e_5358 = {1'd0, 32'bX};
-    assign _e_5355 = {\mov_val , _e_5357, _e_5358};
-    assign _e_5363 = {1'd0, 32'bX};
-    assign _e_5360 = {\isr , \isr_count , _e_5363};
-    assign _e_5350 = _e_5351 ? _e_5355 : _e_5360;
-    assign _e_5368 = {1'd0, 32'bX};
-    assign _e_5365 = {\isr , \isr_count , _e_5368};
+    assign _e_6785 = __n1 == _e_6786;
+    assign _e_5393 = {1'd1, \in_isr };
+    assign _e_5390 = {_e_5391, _e_5392, _e_5393};
+    assign _e_5399 = {1'd0, 32'bX};
+    assign _e_5396 = {\in_isr , \in_count , _e_5399};
+    assign _e_5387 = \in_autopush  ? _e_5390 : _e_5396;
+    assign _e_6787 = __n1 == _e_6788;
+    assign _e_28844 = \dst  == _e_5404;
+    assign _e_5409 = {1'd0, 32'bX};
+    assign _e_5406 = {\out_data , \cnt , _e_5409};
+    assign _e_5414 = {1'd0, 32'bX};
+    assign _e_5411 = {\isr , \isr_count , _e_5414};
+    assign _e_5401 = _e_28844 ? _e_5406 : _e_5411;
+    assign _e_6789 = __n1 == _e_6790;
+    assign _e_28848 = {\bit7 };
+    assign _e_28847 = ~_e_28848;
+    assign _e_5418 = _e_28847;
+    assign _e_28856 = {_e_5418};
+    assign _e_28857 = {\push_go };
+    assign _e_28855 = _e_28856 & _e_28857;
+    assign _e_5417 = _e_28855;
+    assign _e_5426 = \i [0];
+    assign _e_5429 = {1'd0, 32'bX};
+    assign _e_5431 = {1'd1, \isr };
+    assign _e_5425 = _e_5426 ? _e_5429 : _e_5431;
+    assign _e_5422 = {_e_5423, _e_5424, _e_5425};
+    assign _e_5437 = {1'd0, 32'bX};
+    assign _e_5434 = {\isr , \isr_count , _e_5437};
+    assign _e_5416 = _e_5417 ? _e_5422 : _e_5434;
+    assign _e_6791 = __n1 == _e_6792;
+    assign _e_28864 = \dst  == _e_5442;
+    assign _e_5447 = {1'd0, 32'bX};
+    assign _e_5444 = {\mov_val , _e_5446, _e_5447};
+    assign _e_5452 = {1'd0, 32'bX};
+    assign _e_5449 = {\isr , \isr_count , _e_5452};
+    assign _e_5439 = _e_28864 ? _e_5444 : _e_5449;
+    assign _e_5457 = {1'd0, 32'bX};
+    assign _e_5454 = {\isr , \isr_count , _e_5457};
     always_comb begin
-        priority casez ({_e_6701, _e_6703, _e_6705, _e_6707, _e_6709})
-            5'b1????: \isr_upd  = _e_5298;
-            5'b01???: \isr_upd  = _e_5312;
-            5'b001??: \isr_upd  = _e_5327;
-            5'b0001?: \isr_upd  = _e_5350;
-            5'b00001: \isr_upd  = _e_5365;
+        priority casez ({_e_6785, _e_6787, _e_6789, _e_6791, _e_6793})
+            5'b1????: \isr_upd  = _e_5387;
+            5'b01???: \isr_upd  = _e_5401;
+            5'b001??: \isr_upd  = _e_5416;
+            5'b0001?: \isr_upd  = _e_5439;
+            5'b00001: \isr_upd  = _e_5454;
             5'b?: \isr_upd  = 71'dx;
         endcase
     end
-    assign _e_6710 = __n1 == _e_6711;
-    assign _e_5373 = {\out_osr , \out_count , \out_refill };
-    assign _e_6712 = __n1 == _e_6713;
-    assign _e_28640 = {\is_pull };
-    assign _e_28641 = {\pull_go };
-    assign _e_28639 = _e_28640 & _e_28641;
-    assign _e_28638 = _e_28639;
-    assign _e_5384 = \i [1];
-    assign _e_5387 = {\x , _e_5389, _e_5390};
-    assign _e_5393 = \i [33:2];
-    assign _e_5392 = {_e_5393, _e_5395, _e_5396};
-    assign _e_5383 = _e_5384 ? _e_5387 : _e_5392;
-    assign _e_5398 = {\osr , \osr_count , _e_5401};
-    assign _e_5378 = _e_28638 ? _e_5383 : _e_5398;
-    assign _e_6714 = __n1 == _e_6715;
-    assign _e_5404 = \hi3  == _e_5406;
-    assign _e_5408 = {\mov_val , _e_5410, _e_5411};
-    assign _e_5413 = {\osr , \osr_count , _e_5416};
-    assign _e_5403 = _e_5404 ? _e_5408 : _e_5413;
-    assign _e_5418 = {\osr , \osr_count , _e_5421};
+    assign _e_6794 = __n1 == _e_6795;
+    assign _e_5462 = {\out_osr , \out_count , \out_refill };
+    assign _e_6796 = __n1 == _e_6797;
+    assign _e_28868 = {\bit7 };
+    assign _e_28869 = {\pull_go };
+    assign _e_28867 = _e_28868 & _e_28869;
+    assign _e_5468 = _e_28867;
+    assign _e_5473 = \i [1];
+    assign _e_5476 = {\x , _e_5478, _e_5479};
+    assign _e_5482 = \i [33:2];
+    assign _e_5481 = {_e_5482, _e_5484, _e_5485};
+    assign _e_5472 = _e_5473 ? _e_5476 : _e_5481;
+    assign _e_5487 = {\osr , \osr_count , _e_5490};
+    assign _e_5467 = _e_5468 ? _e_5472 : _e_5487;
+    assign _e_6798 = __n1 == _e_6799;
+    assign _e_5493 = \dst  == _e_5495;
+    assign _e_5497 = {\mov_val , _e_5499, _e_5500};
+    assign _e_5502 = {\osr , \osr_count , _e_5505};
+    assign _e_5492 = _e_5493 ? _e_5497 : _e_5502;
+    assign _e_5507 = {\osr , \osr_count , _e_5510};
     always_comb begin
-        priority casez ({_e_6710, _e_6712, _e_6714, _e_6716})
-            4'b1???: \osr_upd  = _e_5373;
-            4'b01??: \osr_upd  = _e_5378;
-            4'b001?: \osr_upd  = _e_5403;
-            4'b0001: \osr_upd  = _e_5418;
+        priority casez ({_e_6794, _e_6796, _e_6798, _e_6800})
+            4'b1???: \osr_upd  = _e_5462;
+            4'b01??: \osr_upd  = _e_5467;
+            4'b001?: \osr_upd  = _e_5492;
+            4'b0001: \osr_upd  = _e_5507;
             4'b?: \osr_upd  = 39'dx;
         endcase
     end
-    assign _e_5428 = \cfg [77];
-    assign _e_28652 = {\coded_set };
-    assign _e_28653 = {_e_5428};
-    assign _e_28651 = _e_28652 & _e_28653;
-    assign _e_28650 = _e_28651;
-    assign _e_28662 = {_e_28650};
-    assign _e_28663 = {\extra_due };
-    assign _e_28661 = _e_28662 & _e_28663;
-    assign _e_28660 = _e_28661;
-    assign _e_28672 = {\coded_out };
-    assign _e_28673 = {_e_28660};
-    assign _e_28671 = _e_28672 | _e_28673;
-    assign \code_pins  = _e_28671;
+    assign _e_5517 = \cfg [77];
+    assign _e_28880 = {\coded_set };
+    assign _e_28881 = {_e_5517};
+    assign _e_28879 = _e_28880 & _e_28881;
+    assign _e_5515 = _e_28879;
+    assign _e_28890 = {_e_5515};
+    assign _e_28891 = {\extra_due };
+    assign _e_28889 = _e_28890 & _e_28891;
+    assign _e_5514 = _e_28889;
+    assign _e_28900 = {\coded_out };
+    assign _e_28901 = {_e_5514};
+    assign _e_28899 = _e_28900 | _e_28901;
+    assign \code_pins  = _e_28899;
     assign \code_line  = \extra_due  ? \extra_line  : \tx_line ;
-    assign _e_5440 = __n1 == _e_5442;
-    assign _e_28684 = {\code_pins };
-    assign _e_28683 = ~_e_28684;
-    assign _e_5443 = _e_28683;
-    assign _e_28692 = {_e_5440};
-    assign _e_28693 = {_e_5443};
-    assign _e_28691 = _e_28692 & _e_28693;
-    assign \is_set  = _e_28691;
-    assign _e_5447 = \cfg [95:92];
-    assign _e_5450 = \cfg [91:89];
-    assign _e_5449 = {2'b0, _e_5450};
-    (* src = "src/sm.spade:412,21" *)
+    assign _e_28908 = __n1 == _e_5531;
+    assign _e_28912 = {\code_pins };
+    assign _e_28911 = ~_e_28912;
+    assign _e_28910 = _e_28911;
+    assign _e_28920 = {_e_28908};
+    assign _e_28921 = {_e_28910};
+    assign _e_28919 = _e_28920 & _e_28921;
+    assign \is_set  = _e_28919;
+    assign _e_5536 = \cfg [95:92];
+    assign _e_5539 = \cfg [91:89];
+    assign _e_5538 = {2'b0, _e_5539};
+    (* src = "src/sm.spade:425,21" *)
     
-    \ferisc::bits::group_mask  \group_mask_0 (.base_i(_e_5447), .count_i(_e_5449), .output__(\set_group ));
-    assign _e_5454 = \cfg [104:101];
-    assign _e_5456 = \cfg [100:96];
-    (* src = "src/sm.spade:413,21" *)
+    \ferisc::bits::group_mask  \group_mask_0 (.base_i(_e_5536), .count_i(_e_5538), .output__(\set_group ));
+    assign _e_5543 = \cfg [104:101];
+    assign _e_5545 = \cfg [100:96];
+    (* src = "src/sm.spade:426,21" *)
     
-    \ferisc::bits::group_mask  \group_mask_1 (.base_i(_e_5454), .count_i(_e_5456), .output__(\out_group ));
+    \ferisc::bits::group_mask  \group_mask_1 (.base_i(_e_5543), .count_i(_e_5545), .output__(\out_group ));
     assign \pin_group  = \is_set  ? \set_group  : \out_group ;
-    assign _e_5467 = \code_line  ? _e_5470 : _e_5472;
-    assign _e_5473 = \cfg [104:101];
-    (* src = "src/sm.spade:417,21" *)
+    assign _e_5556 = \code_line  ? _e_5559 : _e_5561;
+    assign _e_5562 = \cfg [104:101];
+    (* src = "src/sm.spade:430,21" *)
     
-    \ferisc::bits::rotl16  \rotl16_0 (.v_i(_e_5467), .s_i(_e_5473), .output__(\code_vals ));
-    assign _e_5477 = {11'b0, \lo5 };
-    assign _e_5479 = \cfg [95:92];
-    (* src = "src/sm.spade:418,20" *)
+    \ferisc::bits::rotl16  \rotl16_0 (.v_i(_e_5556), .s_i(_e_5562), .output__(\code_vals ));
+    assign _e_5566 = {11'b0, \lo5 };
+    assign _e_5568 = \cfg [95:92];
+    (* src = "src/sm.spade:431,20" *)
     
-    \ferisc::bits::rotl16  \rotl16_1 (.v_i(_e_5477), .s_i(_e_5479), .output__(\set_vals ));
-    assign _e_5483 = \mov_val [15:0];
-    assign _e_5485 = \cfg [104:101];
-    (* src = "src/sm.spade:419,20" *)
+    \ferisc::bits::rotl16  \rotl16_1 (.v_i(_e_5566), .s_i(_e_5568), .output__(\set_vals ));
+    assign _e_5572 = \mov_val [15:0];
+    assign _e_5574 = \cfg [104:101];
+    (* src = "src/sm.spade:432,20" *)
     
-    \ferisc::bits::rotl16  \rotl16_2 (.v_i(_e_5483), .s_i(_e_5485), .output__(\mov_vals ));
-    assign _e_5489 = \out_data [15:0];
-    assign _e_5491 = \cfg [104:101];
-    (* src = "src/sm.spade:420,20" *)
+    \ferisc::bits::rotl16  \rotl16_2 (.v_i(_e_5572), .s_i(_e_5574), .output__(\mov_vals ));
+    assign _e_5578 = \out_data [15:0];
+    assign _e_5580 = \cfg [104:101];
+    (* src = "src/sm.spade:433,20" *)
     
-    \ferisc::bits::rotl16  \rotl16_3 (.v_i(_e_5489), .s_i(_e_5491), .output__(\out_vals ));
-    assign _e_5503 = __n1 == _e_5505;
-    assign _e_5502 = _e_5503 ? \mov_vals  : \out_vals ;
-    assign _e_5498 = \is_set  ? \set_vals  : _e_5502;
-    assign \pin_vals  = \code_pins  ? \code_vals  : _e_5498;
-    assign _e_5512 = \cfg [88:85];
-    assign _e_5514 = {2'b0, \side_bits };
-    (* src = "src/sm.spade:431,22" *)
+    \ferisc::bits::rotl16  \rotl16_3 (.v_i(_e_5578), .s_i(_e_5580), .output__(\out_vals ));
+    assign _e_5592 = __n1 == _e_5594;
+    assign _e_5591 = _e_5592 ? \mov_vals  : \out_vals ;
+    assign _e_5587 = \is_set  ? \set_vals  : _e_5591;
+    assign \pin_vals  = \code_pins  ? \code_vals  : _e_5587;
+    assign _e_5601 = \cfg [88:85];
+    assign _e_5603 = {2'b0, \side_bits };
+    (* src = "src/sm.spade:444,22" *)
     
-    \ferisc::bits::group_mask  \group_mask_2 (.base_i(_e_5512), .count_i(_e_5514), .output__(\side_group ));
-    assign _e_5518 = {11'b0, \side_val };
-    assign _e_5520 = \cfg [88:85];
-    (* src = "src/sm.spade:432,21" *)
+    \ferisc::bits::group_mask  \group_mask_2 (.base_i(_e_5601), .count_i(_e_5603), .output__(\side_group ));
+    assign _e_5607 = {11'b0, \side_val };
+    assign _e_5609 = \cfg [88:85];
+    (* src = "src/sm.spade:445,21" *)
     
-    \ferisc::bits::rotl16  \rotl16_4 (.v_i(_e_5518), .s_i(_e_5520), .output__(\side_vals ));
-    assign _e_6717 = __n1 == _e_6718;
-    assign _e_6719 = __n1 == _e_6720;
-    assign _e_5528 = \hi3  == _e_5530;
-    assign _e_6721 = __n1 == _e_6722;
+    \ferisc::bits::rotl16  \rotl16_4 (.v_i(_e_5607), .s_i(_e_5609), .output__(\side_vals ));
+    assign _e_6801 = __n1 == _e_6802;
+    assign _e_6803 = __n1 == _e_6804;
+    assign _e_5617 = \dst  == _e_5619;
+    assign _e_6805 = __n1 == _e_6806;
     always_comb begin
-        priority casez ({_e_6717, _e_6719, _e_6721, _e_6723})
-            4'b1???: \pin_dst_ok  = _e_5526;
-            4'b01??: \pin_dst_ok  = _e_5528;
-            4'b001?: \pin_dst_ok  = _e_5532;
-            4'b0001: \pin_dst_ok  = _e_5534;
+        priority casez ({_e_6801, _e_6803, _e_6805, _e_6807})
+            4'b1???: \pin_dst_ok  = _e_5615;
+            4'b01??: \pin_dst_ok  = _e_5617;
+            4'b001?: \pin_dst_ok  = _e_5621;
+            4'b0001: \pin_dst_ok  = _e_5623;
             4'b?: \pin_dst_ok  = 1'dx;
         endcase
     end
-    assign _e_28706 = {\complete };
-    assign _e_28707 = {\pin_dst_ok };
-    assign _e_28705 = _e_28706 & _e_28707;
-    assign _e_5537 = _e_28705;
-    assign _e_28716 = {\slot };
-    assign _e_28717 = {\slot_drives };
-    assign _e_28715 = _e_28716 & _e_28717;
-    assign _e_5540 = _e_28715;
-    assign _e_28726 = {_e_5537};
-    assign _e_28727 = {_e_5540};
-    assign _e_28725 = _e_28726 | _e_28727;
-    assign \pin_write  = _e_28725;
-    assign _e_28736 = {\pin_write };
-    assign _e_28735 = ~_e_28736;
-    assign _e_28734 = _e_28735;
-    assign _e_5548 = {_e_5549, _e_5550, _e_5551, _e_5552};
-    assign _e_6724 = \hi3  == _e_6725;
-    assign _e_5557 = {\pin_group , \pin_vals , _e_5560, _e_5561};
-    assign _e_6726 = \hi3  == _e_6727;
-    assign _e_5563 = {_e_5564, _e_5565, \pin_group , \pin_vals };
-    assign _e_5569 = {_e_5570, _e_5571, _e_5572, _e_5573};
+    assign _e_28934 = {\complete };
+    assign _e_28935 = {\pin_dst_ok };
+    assign _e_28933 = _e_28934 & _e_28935;
+    assign _e_28932 = _e_28933;
+    assign _e_28944 = {\slot };
+    assign _e_28945 = {\slot_drives };
+    assign _e_28943 = _e_28944 & _e_28945;
+    assign _e_5629 = _e_28943;
+    assign _e_28954 = {_e_28932};
+    assign _e_28955 = {_e_5629};
+    assign _e_28953 = _e_28954 | _e_28955;
+    assign \pin_write  = _e_28953;
+    assign _e_28964 = {\pin_write };
+    assign _e_28963 = ~_e_28964;
+    assign _e_28962 = _e_28963;
+    assign _e_5637 = {_e_5638, _e_5639, _e_5640, _e_5641};
+    assign _e_6808 = \dst  == _e_6809;
+    assign _e_5646 = {\pin_group , \pin_vals , _e_5649, _e_5650};
+    assign _e_6810 = \dst  == _e_6811;
+    assign _e_5652 = {_e_5653, _e_5654, \pin_group , \pin_vals };
+    assign _e_5658 = {_e_5659, _e_5660, _e_5661, _e_5662};
     always_comb begin
-        priority casez ({_e_6724, _e_6726, _e_6728})
-            3'b1??: _e_5554 = _e_5557;
-            3'b01?: _e_5554 = _e_5563;
-            3'b001: _e_5554 = _e_5569;
-            3'b?: _e_5554 = 64'dx;
+        priority casez ({_e_6808, _e_6810, _e_6812})
+            3'b1??: _e_5643 = _e_5646;
+            3'b01?: _e_5643 = _e_5652;
+            3'b001: _e_5643 = _e_5658;
+            3'b?: _e_5643 = 64'dx;
         endcase
     end
-    assign \pin_upd  = _e_28734 ? _e_5548 : _e_5554;
+    assign \pin_upd  = _e_28962 ? _e_5637 : _e_5643;
     assign \instr_out_mask  = \pin_upd [63:48];
     assign \instr_out_val  = \pin_upd [47:32];
     assign \dir_mask  = \pin_upd [31:16];
     assign \dir_val  = \pin_upd [15:0];
-    assign \side_mask  = \issue  ? \side_group  : _e_5586;
+    assign \side_mask  = \issue  ? \side_group  : _e_5675;
     assign lhs_n15 = \instr_out_mask ;
     assign rhs_n15 = \side_mask ;
-    assign _e_28745 = lhs_n15 | rhs_n15;
-    assign \out_mask  = _e_28745;
+    assign _e_28973 = lhs_n15 | rhs_n15;
+    assign \out_mask  = _e_28973;
     assign bits_n5 = \side_mask ;
-    assign _e_28752 = ~bits_n5;
-    assign _e_5596 = _e_28752;
+    assign _e_28980 = ~bits_n5;
+    assign _e_28979 = _e_28980;
     assign lhs_n16 = \instr_out_val ;
-    assign rhs_n16 = _e_5596;
-    assign _e_28759 = lhs_n16 & rhs_n16;
-    assign _e_28758 = _e_28759;
+    assign rhs_n16 = _e_28979;
+    assign _e_28987 = lhs_n16 & rhs_n16;
+    assign _e_28986 = _e_28987;
     assign lhs_n17 = \side_vals ;
     assign rhs_n17 = \side_mask ;
-    assign _e_28767 = lhs_n17 & rhs_n17;
-    assign _e_5598 = _e_28767;
-    assign lhs_n18 = _e_28758;
-    assign rhs_n18 = _e_5598;
-    assign _e_28775 = lhs_n18 | rhs_n18;
-    assign _e_5593 = _e_28775;
-    assign lhs_n19 = _e_5593;
+    assign _e_28995 = lhs_n17 & rhs_n17;
+    assign _e_28994 = _e_28995;
+    assign lhs_n18 = _e_28986;
+    assign rhs_n18 = _e_28994;
+    assign _e_29003 = lhs_n18 | rhs_n18;
+    assign _e_29002 = _e_29003;
+    assign lhs_n19 = _e_29002;
     assign rhs_n19 = \out_mask ;
-    assign _e_28783 = lhs_n19 & rhs_n19;
-    assign \out_val  = _e_28783;
+    assign _e_29011 = lhs_n19 & rhs_n19;
+    assign \out_val  = _e_29011;
     assign \irq_index  = \instr [2:0];
-    assign _e_5610 = __n1 == _e_5612;
-    assign _e_28792 = {\complete };
-    assign _e_28793 = {_e_5610};
-    assign _e_28791 = _e_28792 & _e_28793;
-    assign _e_5608 = _e_28791;
-    assign _e_28802 = {\bit6 };
-    assign _e_28801 = ~_e_28802;
-    assign _e_28800 = _e_28801;
-    assign _e_28810 = {_e_5608};
-    assign _e_28811 = {_e_28800};
-    assign _e_28809 = _e_28810 & _e_28811;
-    assign _e_5607 = _e_28809;
-    (* src = "src/sm.spade:458,55" *)
+    assign _e_29016 = __n1 == _e_5701;
+    assign _e_29020 = {\complete };
+    assign _e_29021 = {_e_29016};
+    assign _e_29019 = _e_29020 & _e_29021;
+    assign _e_5697 = _e_29019;
+    assign _e_29030 = {\bit6 };
+    assign _e_29029 = ~_e_29030;
+    assign _e_5702 = _e_29029;
+    assign _e_29038 = {_e_5697};
+    assign _e_29039 = {_e_5702};
+    assign _e_29037 = _e_29038 & _e_29039;
+    assign _e_29036 = _e_29037;
+    (* src = "src/sm.spade:471,55" *)
     
-    \ferisc::bits::onehot8  \onehot8_0 (.i_i(\irq_index ), .output__(_e_5616));
-    assign \irq_set  = _e_5607 ? _e_5616 : _e_5619;
-    assign _e_28818 = __n1 == _e_5627;
-    assign _e_28822 = {\complete };
-    assign _e_28823 = {_e_28818};
-    assign _e_28821 = _e_28822 & _e_28823;
-    assign _e_28820 = _e_28821;
-    assign _e_28832 = {_e_28820};
-    assign _e_28833 = {\bit6 };
-    assign _e_28831 = _e_28832 & _e_28833;
-    assign _e_5622 = _e_28831;
-    (* src = "src/sm.spade:460,9" *)
+    \ferisc::bits::onehot8  \onehot8_0 (.i_i(\irq_index ), .output__(_e_5705));
+    assign \irq_set  = _e_29036 ? _e_5705 : _e_5708;
+    assign _e_5714 = __n1 == _e_5716;
+    assign _e_29050 = {\complete };
+    assign _e_29051 = {_e_5714};
+    assign _e_29049 = _e_29050 & _e_29051;
+    assign _e_5712 = _e_29049;
+    assign _e_29060 = {_e_5712};
+    assign _e_29061 = {\bit6 };
+    assign _e_29059 = _e_29060 & _e_29061;
+    assign _e_5711 = _e_29059;
+    (* src = "src/sm.spade:473,9" *)
     
-    \ferisc::bits::onehot8  \onehot8_1 (.i_i(\irq_index ), .output__(_e_5630));
-    assign _e_28840 = __n1 == _e_5640;
-    assign _e_28844 = {\complete };
-    assign _e_28845 = {_e_28840};
-    assign _e_28843 = _e_28844 & _e_28845;
-    assign _e_28842 = _e_28843;
-    assign _e_28852 = \wait_src  == _e_5643;
-    assign _e_28856 = {_e_28842};
-    assign _e_28857 = {_e_28852};
-    assign _e_28855 = _e_28856 & _e_28857;
-    assign _e_28854 = _e_28855;
-    assign _e_28866 = {_e_28854};
-    assign _e_28867 = {\is_pull };
-    assign _e_28865 = _e_28866 & _e_28867;
-    assign _e_28864 = _e_28865;
-    assign _e_28876 = {\wait_expired };
-    assign _e_28875 = ~_e_28876;
-    assign _e_5645 = _e_28875;
-    assign _e_28884 = {_e_28864};
-    assign _e_28885 = {_e_5645};
-    assign _e_28883 = _e_28884 & _e_28885;
-    assign _e_5633 = _e_28883;
-    (* src = "src/sm.spade:462,9" *)
+    \ferisc::bits::onehot8  \onehot8_1 (.i_i(\irq_index ), .output__(_e_5719));
+    assign _e_5727 = __n1 == _e_5729;
+    assign _e_29072 = {\complete };
+    assign _e_29073 = {_e_5727};
+    assign _e_29071 = _e_29072 & _e_29073;
+    assign _e_5725 = _e_29071;
+    assign _e_29080 = __n2 == _e_5732;
+    assign _e_29084 = {_e_5725};
+    assign _e_29085 = {_e_29080};
+    assign _e_29083 = _e_29084 & _e_29085;
+    assign _e_5724 = _e_29083;
+    assign _e_29094 = {_e_5724};
+    assign _e_29095 = {\bit7 };
+    assign _e_29093 = _e_29094 & _e_29095;
+    assign _e_5723 = _e_29093;
+    assign _e_29104 = {\wait_expired };
+    assign _e_29103 = ~_e_29104;
+    assign _e_5734 = _e_29103;
+    assign _e_29112 = {_e_5723};
+    assign _e_29113 = {_e_5734};
+    assign _e_29111 = _e_29112 & _e_29113;
+    assign _e_29110 = _e_29111;
+    (* src = "src/sm.spade:475,9" *)
     
-    \ferisc::bits::onehot8  \onehot8_2 (.i_i(\wait_index3 ), .output__(_e_5648));
-    assign _e_5656 = __n1 == _e_5658;
-    assign _e_28896 = {\complete };
-    assign _e_28897 = {_e_5656};
-    assign _e_28895 = _e_28896 & _e_28897;
-    assign _e_5654 = _e_28895;
-    assign _e_28904 = \hi3  == _e_5661;
-    assign _e_28908 = {_e_5654};
-    assign _e_28909 = {_e_28904};
-    assign _e_28907 = _e_28908 & _e_28909;
-    assign _e_5653 = _e_28907;
-    assign _e_5662 = \cfg [122];
-    assign _e_28918 = {_e_5653};
-    assign _e_28919 = {_e_5662};
-    assign _e_28917 = _e_28918 & _e_28919;
-    assign _e_5652 = _e_28917;
-    assign _e_28928 = {_e_5652};
-    assign _e_28929 = {\jmp_taken };
-    assign _e_28927 = _e_28928 & _e_28929;
-    assign _e_5651 = _e_28927;
-    (* src = "src/sm.spade:464,9" *)
+    \ferisc::bits::onehot8  \onehot8_2 (.i_i(\wait_index3 ), .output__(_e_5737));
+    assign _e_29120 = __n1 == _e_5747;
+    assign _e_29124 = {\complete };
+    assign _e_29125 = {_e_29120};
+    assign _e_29123 = _e_29124 & _e_29125;
+    assign _e_29122 = _e_29123;
+    assign _e_5748 = \dst  == _e_5750;
+    assign _e_29136 = {_e_29122};
+    assign _e_29137 = {_e_5748};
+    assign _e_29135 = _e_29136 & _e_29137;
+    assign _e_29134 = _e_29135;
+    assign _e_5751 = \cfg [122];
+    assign _e_29146 = {_e_29134};
+    assign _e_29147 = {_e_5751};
+    assign _e_29145 = _e_29146 & _e_29147;
+    assign _e_29144 = _e_29145;
+    assign _e_29156 = {_e_29144};
+    assign _e_29157 = {\jmp_taken };
+    assign _e_29155 = _e_29156 & _e_29157;
+    assign _e_29154 = _e_29155;
+    (* src = "src/sm.spade:477,9" *)
     
-    \ferisc::bits::onehot8  \onehot8_3 (.i_i(\jmp_flag ), .output__(_e_5666));
-    assign _e_5650 = _e_5651 ? _e_5666 : _e_5669;
-    assign _e_5632 = _e_5633 ? _e_5648 : _e_5650;
-    assign \irq_clr  = _e_5622 ? _e_5630 : _e_5632;
+    \ferisc::bits::onehot8  \onehot8_3 (.i_i(\jmp_flag ), .output__(_e_5755));
+    assign _e_5739 = _e_29154 ? _e_5755 : _e_5758;
+    assign _e_5721 = _e_29110 ? _e_5737 : _e_5739;
+    assign \irq_clr  = _e_5711 ? _e_5719 : _e_5721;
     assign \isr_n  = \isr_upd [70:39];
     assign \isr_count_n  = \isr_upd [38:33];
     assign \rx_word  = \isr_upd [32:0];
     assign \osr_n  = \osr_upd [38:7];
     assign \osr_count_n  = \osr_upd [6:1];
     assign \popped  = \osr_upd [0];
-    assign _e_5682 = \i [92];
-    assign _e_5686 = \complete  ? \pc_next  : \pc ;
-    assign \fetch_addr  = _e_5682 ? _e_5685 : _e_5686;
+    assign _e_5771 = \i [92];
+    assign _e_5775 = \complete  ? \pc_next  : \pc ;
+    assign \fetch_addr  = _e_5771 ? _e_5774 : _e_5775;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \pc  <= _e_5696;
+            \pc  <= _e_5785;
         end
         else begin
             \pc  <= \fetch_addr ;
         end
     end
-    assign _e_5703 = __n1 == _e_5705;
-    assign _e_28940 = {\issue };
-    assign _e_28941 = {_e_5703};
-    assign _e_28939 = _e_28940 & _e_28941;
-    assign _e_5701 = _e_28939;
-    assign _e_5706 = \cfg [121];
-    assign _e_28950 = {_e_5701};
-    assign _e_28951 = {_e_5706};
-    assign _e_28949 = _e_28950 & _e_28951;
-    assign _e_5700 = _e_28949;
-    assign _e_28960 = {\wait_ok };
-    assign _e_28959 = ~_e_28960;
-    assign _e_28958 = _e_28959;
-    assign _e_28968 = {_e_5700};
-    assign _e_28969 = {_e_28958};
-    assign _e_28967 = _e_28968 & _e_28969;
-    assign _e_5699 = _e_28967;
-    assign _e_28978 = {\x_zero };
-    assign _e_28977 = ~_e_28978;
-    assign _e_5710 = _e_28977;
-    assign _e_28986 = {_e_5699};
-    assign _e_28987 = {_e_5710};
-    assign _e_28985 = _e_28986 & _e_28987;
-    assign \wait_count  = _e_28985;
-    assign _e_5718 = \i [92];
-    assign _e_5726 = \wait_count  ? \x_dec  : \x ;
-    assign _e_5722 = \complete  ? \x_next  : _e_5726;
-    assign _e_5717 = _e_5718 ? _e_5721 : _e_5722;
+    assign _e_5792 = __n1 == _e_5794;
+    assign _e_29168 = {\issue };
+    assign _e_29169 = {_e_5792};
+    assign _e_29167 = _e_29168 & _e_29169;
+    assign _e_29166 = _e_29167;
+    assign _e_5795 = \cfg [121];
+    assign _e_29178 = {_e_29166};
+    assign _e_29179 = {_e_5795};
+    assign _e_29177 = _e_29178 & _e_29179;
+    assign _e_29176 = _e_29177;
+    assign _e_29188 = {\wait_ok };
+    assign _e_29187 = ~_e_29188;
+    assign _e_5797 = _e_29187;
+    assign _e_29196 = {_e_29176};
+    assign _e_29197 = {_e_5797};
+    assign _e_29195 = _e_29196 & _e_29197;
+    assign _e_29194 = _e_29195;
+    assign _e_29206 = {\x_zero };
+    assign _e_29205 = ~_e_29206;
+    assign _e_29204 = _e_29205;
+    assign _e_29214 = {_e_29194};
+    assign _e_29215 = {_e_29204};
+    assign _e_29213 = _e_29214 & _e_29215;
+    assign \wait_count  = _e_29213;
+    assign _e_5807 = \i [92];
+    assign _e_5815 = \wait_count  ? \x_dec  : \x ;
+    assign _e_5811 = \complete  ? \x_next  : _e_5815;
+    assign _e_5806 = _e_5807 ? _e_5810 : _e_5811;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \x  <= _e_5716;
+            \x  <= _e_5805;
         end
         else begin
-            \x  <= _e_5717;
+            \x  <= _e_5806;
         end
     end
-    assign _e_5737 = \i [92];
-    assign _e_5741 = \complete  ? \y_next  : \y ;
-    assign _e_5736 = _e_5737 ? _e_5740 : _e_5741;
+    assign _e_5826 = \i [92];
+    assign _e_5830 = \complete  ? \y_next  : \y ;
+    assign _e_5825 = _e_5826 ? _e_5829 : _e_5830;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \y  <= _e_5735;
+            \y  <= _e_5824;
         end
         else begin
-            \y  <= _e_5736;
+            \y  <= _e_5825;
         end
     end
-    assign _e_5752 = \i [92];
-    assign _e_5756 = \complete  ? \isr_n  : \isr ;
-    assign _e_5751 = _e_5752 ? _e_5755 : _e_5756;
+    assign _e_5841 = \i [92];
+    assign _e_5845 = \complete  ? \isr_n  : \isr ;
+    assign _e_5840 = _e_5841 ? _e_5844 : _e_5845;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \isr  <= _e_5750;
+            \isr  <= _e_5839;
         end
         else begin
-            \isr  <= _e_5751;
+            \isr  <= _e_5840;
         end
     end
-    assign _e_5767 = \i [92];
-    assign _e_5771 = \complete  ? \isr_count_n  : \isr_count ;
-    assign _e_5766 = _e_5767 ? _e_5770 : _e_5771;
+    assign _e_5856 = \i [92];
+    assign _e_5860 = \complete  ? \isr_count_n  : \isr_count ;
+    assign _e_5855 = _e_5856 ? _e_5859 : _e_5860;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \isr_count  <= _e_5765;
+            \isr_count  <= _e_5854;
         end
         else begin
-            \isr_count  <= _e_5766;
+            \isr_count  <= _e_5855;
         end
     end
-    assign _e_5782 = \i [92];
-    assign _e_5786 = \complete  ? \osr_n  : \osr ;
-    assign _e_5781 = _e_5782 ? _e_5785 : _e_5786;
+    assign _e_5871 = \i [92];
+    assign _e_5875 = \complete  ? \osr_n  : \osr ;
+    assign _e_5870 = _e_5871 ? _e_5874 : _e_5875;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \osr  <= _e_5780;
+            \osr  <= _e_5869;
         end
         else begin
-            \osr  <= _e_5781;
+            \osr  <= _e_5870;
         end
     end
-    assign _e_5797 = \i [92];
-    assign _e_5801 = \complete  ? \osr_count_n  : \osr_count ;
-    assign _e_5796 = _e_5797 ? _e_5800 : _e_5801;
+    assign _e_5886 = \i [92];
+    assign _e_5890 = \complete  ? \osr_count_n  : \osr_count ;
+    assign _e_5885 = _e_5886 ? _e_5889 : _e_5890;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \osr_count  <= _e_5795;
+            \osr_count  <= _e_5884;
         end
         else begin
-            \osr_count  <= _e_5796;
+            \osr_count  <= _e_5885;
         end
     end
-    assign _e_5812 = \i [92];
-    assign _e_28996 = {\step };
-    assign _e_28997 = {\in_delay };
-    assign _e_28995 = _e_28996 & _e_28997;
-    assign _e_28994 = _e_28995;
-    (* src = "src/sm.spade:493,13" *)
+    assign _e_5901 = \i [92];
+    assign _e_29224 = {\step };
+    assign _e_29225 = {\in_delay };
+    assign _e_29223 = _e_29224 & _e_29225;
+    assign _e_29222 = _e_29223;
+    (* src = "src/sm.spade:506,13" *)
     
-    \core::ops::impl#81::wrapping_sub[2248]  \wrapping_sub_6 (.self_i(\delay ), .rhs_i(_e_5823), .output__(_e_5821));
-    assign _e_5824 = \complete  ? \delay_val  : \delay ;
-    assign _e_5816 = _e_28994 ? _e_5821 : _e_5824;
-    assign _e_5811 = _e_5812 ? _e_5815 : _e_5816;
+    \core::ops::impl#81::wrapping_sub[2258]  \wrapping_sub_7 (.self_i(\delay ), .rhs_i(_e_5912), .output__(_e_5910));
+    assign _e_5913 = \complete  ? \delay_val  : \delay ;
+    assign _e_5905 = _e_29222 ? _e_5910 : _e_5913;
+    assign _e_5900 = _e_5901 ? _e_5904 : _e_5905;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \delay  <= _e_5810;
+            \delay  <= _e_5899;
         end
         else begin
-            \delay  <= _e_5811;
+            \delay  <= _e_5900;
         end
     end
-    assign _e_29006 = {\coded_out };
-    assign _e_29007 = {\coded_in };
-    assign _e_29005 = _e_29006 | _e_29007;
-    assign _e_5832 = _e_29005;
-    assign _e_29016 = {\complete };
-    assign _e_29017 = {_e_5832};
-    assign _e_29015 = _e_29016 & _e_29017;
-    assign \code_done  = _e_29015;
-    assign _e_29026 = {\complete };
-    assign _e_29027 = {\coded_set };
-    assign _e_29025 = _e_29026 & _e_29027;
-    assign \set_done  = _e_29025;
+    assign _e_29234 = {\coded_out };
+    assign _e_29235 = {\coded_in };
+    assign _e_29233 = _e_29234 | _e_29235;
+    assign _e_5921 = _e_29233;
+    assign _e_29244 = {\complete };
+    assign _e_29245 = {_e_5921};
+    assign _e_29243 = _e_29244 & _e_29245;
+    assign \code_done  = _e_29243;
+    assign _e_29254 = {\complete };
+    assign _e_29255 = {\coded_set };
+    assign _e_29253 = _e_29254 & _e_29255;
+    assign \set_done  = _e_29253;
     assign \code_bit  = \coded_out  ? \tx_bit  : \rx_bit ;
     assign \code_level  = \coded_out  ? \tx_line  : \sample ;
-    assign _e_5855 = \run  + _e_5857;
-    assign \run_inc  = _e_5855[2:0];
-    assign _e_5860 = \cfg [74];
-    assign _e_5863 = \code_bit  ? \run_inc  : _e_5868;
-    assign _e_29034 = \code_level  == level_n1;
-    assign _e_5870 = _e_29034 ? \run_inc  : _e_5877;
-    assign \run_data  = _e_5860 ? _e_5863 : _e_5870;
-    assign _e_5880 = \cfg [117];
-    (* src = "src/sm.spade:511,53" *)
+    assign _e_5944 = \run  + _e_5946;
+    assign \run_inc  = _e_5944[2:0];
+    assign _e_5949 = \cfg [74];
+    assign _e_5952 = \code_bit  ? \run_inc  : _e_5957;
+    assign _e_5960 = \code_level  == \level ;
+    assign _e_5959 = _e_5960 ? \run_inc  : _e_5966;
+    assign \run_data  = _e_5949 ? _e_5952 : _e_5959;
+    assign _e_5969 = \cfg [117];
+    (* src = "src/sm.spade:524,53" *)
     
-    \ferisc::bits::reverse32  \reverse32_2 (.v_i(\mov_val ), .output__(_e_5883));
-    assign \crc_load_raw  = _e_5880 ? _e_5883 : \mov_val ;
-    assign _e_5890 = \cfg [31:0];
+    \ferisc::bits::reverse32  \reverse32_2 (.v_i(\mov_val ), .output__(_e_5972));
+    assign \crc_load_raw  = _e_5969 ? _e_5972 : \mov_val ;
+    assign _e_5979 = \cfg [31:0];
     assign lhs_n20 = \crc_load_raw ;
-    assign rhs_n20 = _e_5890;
-    assign _e_29039 = lhs_n20 & rhs_n20;
-    assign \crc_load  = _e_29039;
-    assign _e_5898 = \i [92];
-    assign _e_29044 = __n1 == _e_5908;
-    assign _e_29048 = {\complete };
-    assign _e_29049 = {_e_29044};
-    assign _e_29047 = _e_29048 & _e_29049;
-    assign _e_29046 = _e_29047;
-    assign _e_5909 = \hi3  == _e_5911;
-    assign _e_29060 = {_e_29046};
-    assign _e_29061 = {_e_5909};
-    assign _e_29059 = _e_29060 & _e_29061;
-    assign _e_5903 = _e_29059;
-    assign _e_5919 = \cfg [63:32];
-    (* src = "src/sm.spade:519,13" *)
+    assign rhs_n20 = _e_5979;
+    assign _e_29267 = lhs_n20 & rhs_n20;
+    assign \crc_load  = _e_29267;
+    assign _e_5987 = \i [92];
+    assign _e_5995 = __n1 == _e_5997;
+    assign _e_29276 = {\complete };
+    assign _e_29277 = {_e_5995};
+    assign _e_29275 = _e_29276 & _e_29277;
+    assign _e_29274 = _e_29275;
+    assign _e_29284 = \dst  == _e_6000;
+    assign _e_29288 = {_e_29274};
+    assign _e_29289 = {_e_29284};
+    assign _e_29287 = _e_29288 & _e_29289;
+    assign _e_29286 = _e_29287;
+    assign _e_6008 = \cfg [63:32];
+    (* src = "src/sm.spade:532,13" *)
     
-    \ferisc::sm::crc_step  \crc_step_0 (.crc_i(\crc ), .poly_i(_e_5919), .d_i(\code_bit ), .output__(_e_5917));
-    assign _e_5914 = \code_done  ? _e_5917 : \crc ;
-    assign _e_5902 = _e_5903 ? \crc_load  : _e_5914;
-    assign _e_5897 = _e_5898 ? _e_5901 : _e_5902;
+    \ferisc::sm::crc_step  \crc_step_0 (.crc_i(\crc ), .poly_i(_e_6008), .d_i(\code_bit ), .output__(_e_6006));
+    assign _e_6003 = \code_done  ? _e_6006 : \crc ;
+    assign _e_5991 = _e_29286 ? \crc_load  : _e_6003;
+    assign _e_5986 = _e_5987 ? _e_5990 : _e_5991;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \crc  <= _e_5896;
+            \crc  <= _e_5985;
         end
         else begin
-            \crc  <= _e_5897;
+            \crc  <= _e_5986;
         end
     end
-    assign _e_5930 = \i [92];
-    assign _e_29070 = {_e_5930};
-    assign _e_29071 = {\set_done };
-    assign _e_29069 = _e_29070 | _e_29071;
-    assign _e_29068 = _e_29069;
-    assign _e_5939 = \cfg [74];
-    assign _e_5938 = _e_5939 ? _e_5942 : _e_5944;
-    assign _e_5945 = \code_done  ? \run_data  : \run ;
-    assign _e_5935 = \slot  ? _e_5938 : _e_5945;
-    assign _e_5928 = _e_29068 ? _e_5934 : _e_5935;
+    assign _e_6019 = \i [92];
+    assign _e_29298 = {_e_6019};
+    assign _e_29299 = {\set_done };
+    assign _e_29297 = _e_29298 | _e_29299;
+    assign _e_6018 = _e_29297;
+    assign _e_6028 = \cfg [74];
+    assign _e_6027 = _e_6028 ? _e_6031 : _e_6033;
+    assign _e_6034 = \code_done  ? \run_data  : \run ;
+    assign _e_6024 = \slot  ? _e_6027 : _e_6034;
+    assign _e_6017 = _e_6018 ? _e_6023 : _e_6024;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \run  <= _e_5927;
+            \run  <= _e_6016;
         end
         else begin
-            \run  <= _e_5928;
+            \run  <= _e_6017;
         end
     end
-    assign _e_5956 = \i [92];
-    assign _e_5963 = \coded_in  ? \sample  : \extra_line ;
+    assign _e_6045 = \i [92];
+    assign _e_6052 = \coded_in  ? \sample  : \extra_line ;
     assign lhs_n21 = \lo5 ;
-    assign rhs_n21 = _e_5975;
-    assign _e_29081 = lhs_n21 & rhs_n21;
-    assign _e_5973 = _e_29081;
-    assign _e_5972 = _e_5973 == _e_5976;
-    assign _e_29090 = {\manch };
-    assign _e_29091 = {\coded_out };
-    assign _e_29089 = _e_29090 & _e_29091;
-    assign _e_29088 = _e_29089;
-    assign _e_5980 = _e_29088 ? \tx_bit  : \code_level ;
-    assign _e_5977 = \code_done  ? _e_5980 : level_n1;
-    assign _e_5969 = \set_done  ? _e_5972 : _e_5977;
-    assign _e_5960 = \slot  ? _e_5963 : _e_5969;
-    assign _e_5955 = _e_5956 ? _e_5959 : _e_5960;
+    assign rhs_n21 = _e_6064;
+    assign _e_29309 = lhs_n21 & rhs_n21;
+    assign _e_29308 = _e_29309;
+    assign _e_6061 = _e_29308 == _e_6065;
+    assign _e_29318 = {\manch };
+    assign _e_29319 = {\coded_out };
+    assign _e_29317 = _e_29318 & _e_29319;
+    assign _e_29316 = _e_29317;
+    assign _e_6069 = _e_29316 ? \tx_bit  : \code_level ;
+    assign _e_6066 = \code_done  ? _e_6069 : \level ;
+    assign _e_6058 = \set_done  ? _e_6061 : _e_6066;
+    assign _e_6049 = \slot  ? _e_6052 : _e_6058;
+    assign _e_6044 = _e_6045 ? _e_6048 : _e_6049;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            level_n1 <= _e_5954;
+            \level  <= _e_6043;
         end
         else begin
-            level_n1 <= _e_5955;
+            \level  <= _e_6044;
         end
     end
-    assign _e_5996 = \i [92];
-    assign _e_29100 = {_e_5996};
-    assign _e_29101 = {\set_done };
-    assign _e_29099 = _e_29100 | _e_29101;
-    assign _e_5995 = _e_29099;
-    assign _e_29110 = {\slot };
-    assign _e_29111 = {\manch };
-    assign _e_29109 = _e_29110 & _e_29111;
-    assign _e_29108 = _e_29109;
-    assign _e_29120 = {\half };
-    assign _e_29119 = ~_e_29120;
-    assign _e_6006 = _e_29119;
-    assign _e_29128 = {\code_done };
-    assign _e_29129 = {\manch };
-    assign _e_29127 = _e_29128 & _e_29129;
-    assign _e_6009 = _e_29127;
-    assign _e_6008 = _e_6009 ? \coded_out  : \half ;
-    assign _e_6001 = _e_29108 ? _e_6006 : _e_6008;
-    assign _e_5994 = _e_5995 ? _e_6000 : _e_6001;
+    assign _e_6085 = \i [92];
+    assign _e_29328 = {_e_6085};
+    assign _e_29329 = {\set_done };
+    assign _e_29327 = _e_29328 | _e_29329;
+    assign _e_6084 = _e_29327;
+    assign _e_29338 = {\slot };
+    assign _e_29339 = {\manch };
+    assign _e_29337 = _e_29338 & _e_29339;
+    assign _e_6091 = _e_29337;
+    assign _e_29348 = {\half };
+    assign _e_29347 = ~_e_29348;
+    assign _e_29346 = _e_29347;
+    assign _e_29356 = {\code_done };
+    assign _e_29357 = {\manch };
+    assign _e_29355 = _e_29356 & _e_29357;
+    assign _e_6098 = _e_29355;
+    assign _e_6097 = _e_6098 ? \coded_out  : \half ;
+    assign _e_6090 = _e_6091 ? _e_29346 : _e_6097;
+    assign _e_6083 = _e_6084 ? _e_6089 : _e_6090;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \half  <= _e_5993;
+            \half  <= _e_6082;
         end
         else begin
-            \half  <= _e_5994;
+            \half  <= _e_6083;
         end
     end
-    assign _e_6021 = \i [92];
-    assign _e_6025 = \step  ? \sample  : \last ;
-    assign _e_6020 = _e_6021 ? _e_6024 : _e_6025;
+    assign _e_6110 = \i [92];
+    assign _e_6114 = \step  ? \sample  : \last ;
+    assign _e_6109 = _e_6110 ? _e_6113 : _e_6114;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \last  <= _e_6019;
+            \last  <= _e_6108;
         end
         else begin
-            \last  <= _e_6020;
+            \last  <= _e_6109;
         end
     end
-    assign _e_6033 = \cfg [68:64];
-    assign _e_6032 = _e_6033 == _e_6035;
-    assign _e_6041 = \cfg [68:64];
-    (* src = "src/sm.spade:567,71" *)
+    assign _e_6122 = \cfg [68:64];
+    assign _e_6121 = _e_6122 == _e_6124;
+    assign _e_6130 = \cfg [68:64];
+    (* src = "src/sm.spade:580,71" *)
     
-    \core::ops::impl#81::wrapping_sub[2248]  \wrapping_sub_7 (.self_i(_e_6041), .rhs_i(_e_6043), .output__(_e_6040));
-    assign _e_6039 = _e_6040 >> _e_6044;
-    assign \half_period  = _e_6032 ? _e_6037 : _e_6039;
-    assign _e_6050 = \cfg [68:64];
-    assign _e_6049 = _e_6050 != _e_6052;
-    assign _e_29142 = {\edge };
-    assign _e_29143 = {_e_6049};
-    assign _e_29141 = _e_29142 & _e_29143;
-    assign _e_29140 = _e_29141;
-    assign _e_6056 = \cfg [68:64];
-    assign _e_6055 = _e_6056 + _e_6058;
-    assign _e_6054 = _e_6055[4:0];
-    assign _e_6060 = \cfg [68:64];
-    assign \period_nudged  = _e_29140 ? _e_6054 : _e_6060;
-    assign _e_6068 = \i [92];
-    assign _e_29152 = {\complete };
-    assign _e_29153 = {\coded };
-    assign _e_29151 = _e_29152 & _e_29153;
-    assign _e_6075 = _e_29151;
-    assign _e_29162 = {\slot };
-    assign _e_29163 = {_e_6075};
-    assign _e_29161 = _e_29162 | _e_29163;
-    assign _e_6073 = _e_29161;
-    assign _e_29172 = {\step };
-    assign _e_29173 = {\pace_wait };
-    assign _e_29171 = _e_29172 & _e_29173;
-    assign _e_29170 = _e_29171;
-    (* src = "src/sm.spade:577,13" *)
+    \core::ops::impl#81::wrapping_sub[2258]  \wrapping_sub_8 (.self_i(_e_6130), .rhs_i(_e_6132), .output__(_e_6129));
+    assign _e_6128 = _e_6129 >> _e_6133;
+    assign \half_period  = _e_6121 ? _e_6126 : _e_6128;
+    assign _e_6139 = \cfg [68:64];
+    assign _e_6138 = _e_6139 != _e_6141;
+    assign _e_29370 = {\edge };
+    assign _e_29371 = {_e_6138};
+    assign _e_29369 = _e_29370 & _e_29371;
+    assign _e_6136 = _e_29369;
+    assign _e_6145 = \cfg [68:64];
+    assign _e_6144 = _e_6145 + _e_6147;
+    assign _e_6143 = _e_6144[4:0];
+    assign _e_6149 = \cfg [68:64];
+    assign \period_nudged  = _e_6136 ? _e_6143 : _e_6149;
+    assign _e_6157 = \i [92];
+    assign _e_29380 = {\complete };
+    assign _e_29381 = {\coded };
+    assign _e_29379 = _e_29380 & _e_29381;
+    assign _e_29378 = _e_29379;
+    assign _e_29390 = {\slot };
+    assign _e_29391 = {_e_29378};
+    assign _e_29389 = _e_29390 | _e_29391;
+    assign _e_29388 = _e_29389;
+    assign _e_29400 = {\step };
+    assign _e_29401 = {\pace_wait };
+    assign _e_29399 = _e_29400 & _e_29401;
+    assign _e_29398 = _e_29399;
+    (* src = "src/sm.spade:590,13" *)
     
-    \core::ops::impl#81::wrapping_sub[2248]  \wrapping_sub_8 (.self_i(\pace ), .rhs_i(_e_6091), .output__(_e_6089));
-    assign _e_6084 = _e_29170 ? _e_6089 : \pace ;
-    assign _e_6080 = \edge  ? \half_period  : _e_6084;
-    assign _e_6072 = _e_6073 ? \period_nudged  : _e_6080;
-    assign _e_6067 = _e_6068 ? _e_6071 : _e_6072;
+    \core::ops::impl#81::wrapping_sub[2258]  \wrapping_sub_9 (.self_i(\pace ), .rhs_i(_e_6180), .output__(_e_6178));
+    assign _e_6173 = _e_29398 ? _e_6178 : \pace ;
+    assign _e_6169 = \edge  ? \half_period  : _e_6173;
+    assign _e_6161 = _e_29388 ? \period_nudged  : _e_6169;
+    assign _e_6156 = _e_6157 ? _e_6160 : _e_6161;
     always @(posedge \clk ) begin
         if (\rst ) begin
-            \pace  <= _e_6066;
+            \pace  <= _e_6155;
         end
         else begin
-            \pace  <= _e_6067;
+            \pace  <= _e_6156;
         end
     end
-    assign _e_29182 = {\complete };
-    assign _e_29183 = {\popped };
-    assign _e_29181 = _e_29182 & _e_29183;
-    assign _e_6101 = _e_29181;
-    assign _e_6109 = {1'd0, 32'bX};
-    assign _e_6104 = \complete  ? \rx_word  : _e_6109;
-    assign _e_29191 = \i [74:58];
-    assign __n4 = _e_29191[15:0];
-    assign _e_29195 = _e_29191[16] == 1'd1;
-    assign _e_29197 = _e_29195 && _e_29196;
-    assign _e_29198 = _e_29191[16] == 1'd0;
+    assign _e_29410 = {\complete };
+    assign _e_29411 = {\popped };
+    assign _e_29409 = _e_29410 & _e_29411;
+    assign _e_6191 = _e_29409;
+    assign _e_6199 = {1'd0, 32'bX};
+    assign _e_6194 = \complete  ? \rx_word  : _e_6199;
+    assign _e_29421 = \i [74:58];
+    assign __n5 = _e_29421[15:0];
+    assign _e_29423 = _e_29421[16] == 1'd1;
+    assign _e_29425 = _e_29423 && _e_29424;
+    assign _e_29426 = _e_29421[16] == 1'd0;
     always_comb begin
-        priority casez ({_e_29197, _e_29198})
-            2'b1?: _e_6114 = _e_29192;
-            2'b01: _e_6114 = _e_29194;
-            2'b?: _e_6114 = 1'dx;
+        priority casez ({_e_29425, _e_29426})
+            2'b1?: _e_6204 = _e_29420;
+            2'b01: _e_6204 = _e_29422;
+            2'b?: _e_6204 = 1'dx;
         endcase
     end
-    assign _e_29206 = {\complete };
-    assign _e_29207 = {_e_6114};
-    assign _e_29205 = _e_29206 & _e_29207;
-    assign _e_29204 = _e_29205;
-    assign _e_6122 = __n1 == _e_6124;
-    assign _e_29218 = {_e_6122};
-    assign _e_29219 = {\in_stall };
-    assign _e_29217 = _e_29218 & _e_29219;
-    assign _e_29216 = _e_29217;
-    assign _e_29226 = __n1 == _e_6131;
-    assign _e_29230 = {\is_pull };
-    assign _e_29229 = ~_e_29230;
-    assign _e_29228 = _e_29229;
-    assign _e_29238 = {_e_29226};
-    assign _e_29239 = {_e_29228};
-    assign _e_29237 = _e_29238 & _e_29239;
-    assign _e_29236 = _e_29237;
-    assign _e_29248 = {_e_29236};
-    assign _e_29249 = {\push_go };
-    assign _e_29247 = _e_29248 & _e_29249;
-    assign _e_29246 = _e_29247;
-    assign _e_6135 = \i [0];
-    assign _e_29258 = {_e_29246};
-    assign _e_29259 = {_e_6135};
-    assign _e_29257 = _e_29258 & _e_29259;
-    assign _e_6126 = _e_29257;
-    assign _e_29268 = {_e_29216};
-    assign _e_29269 = {_e_6126};
-    assign _e_29267 = _e_29268 | _e_29269;
-    assign _e_6120 = _e_29267;
-    assign _e_29278 = {\issue };
-    assign _e_29279 = {_e_6120};
-    assign _e_29277 = _e_29278 & _e_29279;
-    assign _e_6118 = _e_29277;
-    assign _e_29286 = __n1 == _e_6143;
-    assign _e_29290 = {_e_29286};
-    assign _e_29291 = {\out_stall };
-    assign _e_29289 = _e_29290 & _e_29291;
-    assign _e_29288 = _e_29289;
-    assign _e_6149 = __n1 == _e_6151;
-    assign _e_29302 = {_e_6149};
-    assign _e_29303 = {\is_pull };
-    assign _e_29301 = _e_29302 & _e_29303;
-    assign _e_6148 = _e_29301;
-    assign _e_29312 = {_e_6148};
-    assign _e_29313 = {\pull_go };
-    assign _e_29311 = _e_29312 & _e_29313;
-    assign _e_29310 = _e_29311;
-    assign _e_29322 = {_e_29310};
-    assign _e_29323 = {\bit5 };
-    assign _e_29321 = _e_29322 & _e_29323;
-    assign _e_29320 = _e_29321;
-    assign _e_6155 = \i [1];
-    assign _e_29332 = {_e_29320};
-    assign _e_29333 = {_e_6155};
-    assign _e_29331 = _e_29332 & _e_29333;
-    assign _e_6145 = _e_29331;
-    assign _e_29342 = {_e_29288};
-    assign _e_29343 = {_e_6145};
-    assign _e_29341 = _e_29342 | _e_29343;
-    assign _e_29340 = _e_29341;
-    assign _e_29352 = {\issue };
-    assign _e_29353 = {_e_29340};
-    assign _e_29351 = _e_29352 & _e_29353;
-    assign _e_6137 = _e_29351;
-    assign _e_6094 = {\pc , \fetch_addr , \out_mask , \out_val , \dir_mask , \dir_val , _e_6101, _e_6104, \irq_set , \irq_clr , _e_29204, \stuff_err , _e_6118, _e_6137};
-    assign __n5 = __n1;
+    assign _e_29434 = {\complete };
+    assign _e_29435 = {_e_6204};
+    assign _e_29433 = _e_29434 & _e_29435;
+    assign _e_6202 = _e_29433;
+    assign _e_6212 = __n1 == _e_6214;
+    assign _e_29446 = {_e_6212};
+    assign _e_29447 = {\in_stall };
+    assign _e_29445 = _e_29446 & _e_29447;
+    assign _e_29444 = _e_29445;
+    assign _e_6219 = __n1 == _e_6221;
+    assign _e_29458 = {\bit7 };
+    assign _e_29457 = ~_e_29458;
+    assign _e_29456 = _e_29457;
+    assign _e_29466 = {_e_6219};
+    assign _e_29467 = {_e_29456};
+    assign _e_29465 = _e_29466 & _e_29467;
+    assign _e_6218 = _e_29465;
+    assign _e_29476 = {_e_6218};
+    assign _e_29477 = {\push_go };
+    assign _e_29475 = _e_29476 & _e_29477;
+    assign _e_29474 = _e_29475;
+    assign _e_6225 = \i [0];
+    assign _e_29486 = {_e_29474};
+    assign _e_29487 = {_e_6225};
+    assign _e_29485 = _e_29486 & _e_29487;
+    assign _e_6216 = _e_29485;
+    assign _e_29496 = {_e_29444};
+    assign _e_29497 = {_e_6216};
+    assign _e_29495 = _e_29496 | _e_29497;
+    assign _e_29494 = _e_29495;
+    assign _e_29506 = {\issue };
+    assign _e_29507 = {_e_29494};
+    assign _e_29505 = _e_29506 & _e_29507;
+    assign _e_6208 = _e_29505;
+    assign _e_6231 = __n1 == _e_6233;
+    assign _e_29518 = {_e_6231};
+    assign _e_29519 = {\out_stall };
+    assign _e_29517 = _e_29518 & _e_29519;
+    assign _e_6230 = _e_29517;
+    assign _e_6239 = __n1 == _e_6241;
+    assign _e_29530 = {_e_6239};
+    assign _e_29531 = {\bit7 };
+    assign _e_29529 = _e_29530 & _e_29531;
+    assign _e_6238 = _e_29529;
+    assign _e_29540 = {_e_6238};
+    assign _e_29541 = {\pull_go };
+    assign _e_29539 = _e_29540 & _e_29541;
+    assign _e_6237 = _e_29539;
+    assign _e_29550 = {_e_6237};
+    assign _e_29551 = {\bit5 };
+    assign _e_29549 = _e_29550 & _e_29551;
+    assign _e_6236 = _e_29549;
+    assign _e_6245 = \i [1];
+    assign _e_29560 = {_e_6236};
+    assign _e_29561 = {_e_6245};
+    assign _e_29559 = _e_29560 & _e_29561;
+    assign _e_29558 = _e_29559;
+    assign _e_29570 = {_e_6230};
+    assign _e_29571 = {_e_29558};
+    assign _e_29569 = _e_29570 | _e_29571;
+    assign _e_29568 = _e_29569;
+    assign _e_29580 = {\issue };
+    assign _e_29581 = {_e_29568};
+    assign _e_29579 = _e_29580 & _e_29581;
+    assign _e_6227 = _e_29579;
+    assign _e_6183 = {\late , \pc , \fetch_addr , \out_mask , \out_val , \dir_mask , \dir_val , _e_6191, _e_6194, \irq_set , \irq_clr , _e_6202, \stuff_err , _e_6208, _e_6227};
     assign __n6 = __n1;
     assign __n7 = __n1;
     assign __n8 = __n1;
     assign __n9 = __n1;
+    assign __n10 = __n1;
     assign \op  = __n1;
-    assign __n10 = \hi3 ;
-    assign \dst  = \hi3 ;
-    assign __n11 = \hi3 ;
-    assign __n12 = \hi3 ;
-    assign \bit7  = \is_pull ;
-    assign __n13 = \wait_src ;
-    assign \mov_src_sel  = __n2;
-    assign __n14 = \mov_op ;
-    assign output__ = _e_6094;
+    assign __n11 = \dst ;
+    assign __n12 = \dst ;
+    assign \hi3  = \dst ;
+    assign __n13 = \dst ;
+    assign \is_pull  = \bit7 ;
+    assign \wait_src  = __n2;
+    assign __n14 = \mov_src_sel ;
+    assign \mov_op  = __n3;
+    assign output__ = _e_6183;
 endmodule
 
 
-module \std::array::impl#0::concat[2297]  (
+module \std::array::impl#0::concat[2306]  (
         input self_i,
         input other_i,
         output[1:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::concat[2297] )
+    `COCOTB_CODE( std::array::impl#0::concat[2306] )
     logic \self ;
     assign \self  = self_i;
     logic \other ;
@@ -13011,12 +13222,12 @@ module \std::array::impl#0::concat[2297]  (
 endmodule
 
 
-module \std::array::impl#0::concat[2289]  (
+module \std::array::impl#0::concat[2298]  (
         input[1:0] self_i,
         input[1:0] other_i,
         output[3:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::concat[2289] )
+    `COCOTB_CODE( std::array::impl#0::concat[2298] )
     logic[1:0] \self ;
     assign \self  = self_i;
     logic[1:0] \other ;
@@ -13030,12 +13241,12 @@ module \std::array::impl#0::concat[2289]  (
 endmodule
 
 
-module \std::array::impl#0::concat[2279]  (
+module \std::array::impl#0::concat[2288]  (
         input[3:0] self_i,
         input[3:0] other_i,
         output[7:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::concat[2279] )
+    `COCOTB_CODE( std::array::impl#0::concat[2288] )
     logic[3:0] \self ;
     assign \self  = self_i;
     logic[3:0] \other ;
@@ -13049,12 +13260,12 @@ module \std::array::impl#0::concat[2279]  (
 endmodule
 
 
-module \std::array::impl#0::concat[2263]  (
+module \std::array::impl#0::concat[2272]  (
         input[7:0] self_i,
         input[7:0] other_i,
         output[15:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::concat[2263] )
+    `COCOTB_CODE( std::array::impl#0::concat[2272] )
     logic[7:0] \self ;
     assign \self  = self_i;
     logic[7:0] \other ;
@@ -13068,12 +13279,12 @@ module \std::array::impl#0::concat[2263]  (
 endmodule
 
 
-module \std::array::impl#0::concat[2260]  (
+module \std::array::impl#0::concat[2269]  (
         input[15:0] self_i,
         input[15:0] other_i,
         output[31:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::concat[2260] )
+    `COCOTB_CODE( std::array::impl#0::concat[2269] )
     logic[15:0] \self ;
     assign \self  = self_i;
     logic[15:0] \other ;
@@ -13087,11 +13298,11 @@ module \std::array::impl#0::concat[2260]  (
 endmodule
 
 
-module \std::array::impl#0::split_at[2295]  (
+module \std::array::impl#0::split_at[2304]  (
         input[1:0] self_i,
         output[1:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::split_at[2295] )
+    `COCOTB_CODE( std::array::impl#0::split_at[2304] )
     logic[1:0] \self ;
     assign \self  = self_i;
     logic[1:0] _e_282;
@@ -13109,11 +13320,11 @@ module \std::array::impl#0::split_at[2295]  (
 endmodule
 
 
-module \std::array::impl#0::split_at[2309]  (
+module \std::array::impl#0::split_at[2318]  (
         input[7:0] self_i,
         output[7:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::split_at[2309] )
+    `COCOTB_CODE( std::array::impl#0::split_at[2318] )
     logic[7:0] \self ;
     assign \self  = self_i;
     logic[7:0] _e_282;
@@ -13131,11 +13342,11 @@ module \std::array::impl#0::split_at[2309]  (
 endmodule
 
 
-module \std::array::impl#0::split_at[2315]  (
+module \std::array::impl#0::split_at[2324]  (
         input[9:0] self_i,
         output[9:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::split_at[2315] )
+    `COCOTB_CODE( std::array::impl#0::split_at[2324] )
     logic[9:0] \self ;
     assign \self  = self_i;
     logic[9:0] _e_282;
@@ -13153,11 +13364,11 @@ module \std::array::impl#0::split_at[2315]  (
 endmodule
 
 
-module \std::array::impl#0::split_at[2287]  (
+module \std::array::impl#0::split_at[2296]  (
         input[3:0] self_i,
         output[3:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::split_at[2287] )
+    `COCOTB_CODE( std::array::impl#0::split_at[2296] )
     logic[3:0] \self ;
     assign \self  = self_i;
     logic[3:0] _e_282;
@@ -13175,11 +13386,11 @@ module \std::array::impl#0::split_at[2287]  (
 endmodule
 
 
-module \std::array::impl#0::split_at[2300]  (
+module \std::array::impl#0::split_at[2309]  (
         input[15:0] self_i,
         output[15:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::split_at[2300] )
+    `COCOTB_CODE( std::array::impl#0::split_at[2309] )
     logic[15:0] \self ;
     assign \self  = self_i;
     logic[15:0] _e_282;
@@ -13197,11 +13408,11 @@ module \std::array::impl#0::split_at[2300]  (
 endmodule
 
 
-module \std::array::impl#0::split_at[2307]  (
+module \std::array::impl#0::split_at[2316]  (
         input[19:0] self_i,
         output[19:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::split_at[2307] )
+    `COCOTB_CODE( std::array::impl#0::split_at[2316] )
     logic[19:0] \self ;
     assign \self  = self_i;
     logic[19:0] _e_282;
@@ -13219,11 +13430,11 @@ module \std::array::impl#0::split_at[2307]  (
 endmodule
 
 
-module \std::array::impl#0::split_at[2277]  (
+module \std::array::impl#0::split_at[2286]  (
         input[7:0] self_i,
         output[7:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::split_at[2277] )
+    `COCOTB_CODE( std::array::impl#0::split_at[2286] )
     logic[7:0] \self ;
     assign \self  = self_i;
     logic[7:0] _e_282;
@@ -13241,11 +13452,11 @@ module \std::array::impl#0::split_at[2277]  (
 endmodule
 
 
-module \std::array::impl#0::split_at[2285]  (
+module \std::array::impl#0::split_at[2294]  (
         input[31:0] self_i,
         output[31:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::split_at[2285] )
+    `COCOTB_CODE( std::array::impl#0::split_at[2294] )
     logic[31:0] \self ;
     assign \self  = self_i;
     logic[31:0] _e_282;
@@ -13263,11 +13474,11 @@ module \std::array::impl#0::split_at[2285]  (
 endmodule
 
 
-module \std::array::impl#0::split_at[2298]  (
+module \std::array::impl#0::split_at[2307]  (
         input[39:0] self_i,
         output[39:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::split_at[2298] )
+    `COCOTB_CODE( std::array::impl#0::split_at[2307] )
     logic[39:0] \self ;
     assign \self  = self_i;
     logic[39:0] _e_282;
@@ -13285,11 +13496,11 @@ module \std::array::impl#0::split_at[2298]  (
 endmodule
 
 
-module \std::array::impl#0::split_at[2261]  (
+module \std::array::impl#0::split_at[2270]  (
         input[15:0] self_i,
         output[15:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::split_at[2261] )
+    `COCOTB_CODE( std::array::impl#0::split_at[2270] )
     logic[15:0] \self ;
     assign \self  = self_i;
     logic[15:0] _e_282;
@@ -13307,11 +13518,11 @@ module \std::array::impl#0::split_at[2261]  (
 endmodule
 
 
-module \std::array::impl#0::split_at[2271]  (
+module \std::array::impl#0::split_at[2280]  (
         input[63:0] self_i,
         output[63:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::split_at[2271] )
+    `COCOTB_CODE( std::array::impl#0::split_at[2280] )
     logic[63:0] \self ;
     assign \self  = self_i;
     logic[63:0] _e_282;
@@ -13329,11 +13540,11 @@ module \std::array::impl#0::split_at[2271]  (
 endmodule
 
 
-module \std::array::impl#0::split_at[2283]  (
+module \std::array::impl#0::split_at[2292]  (
         input[79:0] self_i,
         output[79:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::split_at[2283] )
+    `COCOTB_CODE( std::array::impl#0::split_at[2292] )
     logic[79:0] \self ;
     assign \self  = self_i;
     logic[79:0] _e_282;
@@ -13351,11 +13562,11 @@ module \std::array::impl#0::split_at[2283]  (
 endmodule
 
 
-module \std::array::impl#0::split_at[2259]  (
+module \std::array::impl#0::split_at[2268]  (
         input[31:0] self_i,
         output[31:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::split_at[2259] )
+    `COCOTB_CODE( std::array::impl#0::split_at[2268] )
     logic[31:0] \self ;
     assign \self  = self_i;
     logic[31:0] _e_282;
@@ -13373,11 +13584,11 @@ module \std::array::impl#0::split_at[2259]  (
 endmodule
 
 
-module \std::array::impl#0::split_at[2269]  (
+module \std::array::impl#0::split_at[2278]  (
         input[159:0] self_i,
         output[159:0] output__
     );
-    `COCOTB_CODE( std::array::impl#0::split_at[2269] )
+    `COCOTB_CODE( std::array::impl#0::split_at[2278] )
     logic[159:0] \self ;
     assign \self  = self_i;
     logic[159:0] _e_282;
@@ -13395,11 +13606,11 @@ module \std::array::impl#0::split_at[2269]  (
 endmodule
 
 
-module \std::conv::impl#9::as_uint[2207]  (
+module \std::conv::impl#9::as_uint[2214]  (
         input[15:0] self_i,
         output[15:0] output__
     );
-    `COCOTB_CODE( std::conv::impl#9::as_uint[2207] )
+    `COCOTB_CODE( std::conv::impl#9::as_uint[2214] )
     logic[15:0] \self ;
     assign \self  = self_i;
     logic[15:0] _e_860;
@@ -13408,11 +13619,11 @@ module \std::conv::impl#9::as_uint[2207]  (
 endmodule
 
 
-module \std::conv::impl#9::as_uint[2200]  (
+module \std::conv::impl#9::as_uint[2207]  (
         input[31:0] self_i,
         output[31:0] output__
     );
-    `COCOTB_CODE( std::conv::impl#9::as_uint[2200] )
+    `COCOTB_CODE( std::conv::impl#9::as_uint[2207] )
     logic[31:0] \self ;
     assign \self  = self_i;
     logic[31:0] _e_860;
@@ -13473,11 +13684,11 @@ module \std::conv::impl#12::as_bool  (
 endmodule
 
 
-module \std::conv::impl#14::as_bits[2210]  (
+module \std::conv::impl#14::as_bits[2217]  (
         input[15:0] self_i,
         output[15:0] output__
     );
-    `COCOTB_CODE( std::conv::impl#14::as_bits[2210] )
+    `COCOTB_CODE( std::conv::impl#14::as_bits[2217] )
     logic[15:0] \self ;
     assign \self  = self_i;
     logic[15:0] _e_915;
@@ -13486,11 +13697,11 @@ module \std::conv::impl#14::as_bits[2210]  (
 endmodule
 
 
-module \std::conv::impl#14::as_bits[2208]  (
+module \std::conv::impl#14::as_bits[2215]  (
         input[31:0] self_i,
         output[31:0] output__
     );
-    `COCOTB_CODE( std::conv::impl#14::as_bits[2208] )
+    `COCOTB_CODE( std::conv::impl#14::as_bits[2215] )
     logic[31:0] \self ;
     assign \self  = self_i;
     logic[31:0] _e_915;
@@ -13516,12 +13727,12 @@ module \std::default::impl#18::default  (
 endmodule
 
 
-module \std::num::impl#32::concat[2189]  (
+module \std::num::impl#32::concat[2196]  (
         input[2:0] self_i,
         input[3:0] other_i,
         output[6:0] output__
     );
-    `COCOTB_CODE( std::num::impl#32::concat[2189] )
+    `COCOTB_CODE( std::num::impl#32::concat[2196] )
     logic[2:0] \self ;
     assign \self  = self_i;
     logic[3:0] \other ;
@@ -13533,12 +13744,12 @@ module \std::num::impl#32::concat[2189]  (
 endmodule
 
 
-module \std::num::impl#32::concat[2224]  (
+module \std::num::impl#32::concat[2231]  (
         input[2:0] self_i,
         input[4:0] other_i,
         output[7:0] output__
     );
-    `COCOTB_CODE( std::num::impl#32::concat[2224] )
+    `COCOTB_CODE( std::num::impl#32::concat[2231] )
     logic[2:0] \self ;
     assign \self  = self_i;
     logic[4:0] \other ;
@@ -13550,12 +13761,12 @@ module \std::num::impl#32::concat[2224]  (
 endmodule
 
 
-module \std::num::impl#32::concat[2190]  (
+module \std::num::impl#32::concat[2197]  (
         input self_i,
         input[6:0] other_i,
         output[7:0] output__
     );
-    `COCOTB_CODE( std::num::impl#32::concat[2190] )
+    `COCOTB_CODE( std::num::impl#32::concat[2197] )
     logic \self ;
     assign \self  = self_i;
     logic[6:0] \other ;
@@ -13567,12 +13778,12 @@ module \std::num::impl#32::concat[2190]  (
 endmodule
 
 
-module \std::num::impl#32::concat[2186]  (
+module \std::num::impl#32::concat[2193]  (
         input[4:0] self_i,
         input[7:0] other_i,
         output[12:0] output__
     );
-    `COCOTB_CODE( std::num::impl#32::concat[2186] )
+    `COCOTB_CODE( std::num::impl#32::concat[2193] )
     logic[4:0] \self ;
     assign \self  = self_i;
     logic[7:0] \other ;
@@ -13584,12 +13795,12 @@ module \std::num::impl#32::concat[2186]  (
 endmodule
 
 
-module \std::num::impl#32::concat[2202]  (
+module \std::num::impl#32::concat[2209]  (
         input[15:0] self_i,
         input[15:0] other_i,
         output[31:0] output__
     );
-    `COCOTB_CODE( std::num::impl#32::concat[2202] )
+    `COCOTB_CODE( std::num::impl#32::concat[2209] )
     logic[15:0] \self ;
     assign \self  = self_i;
     logic[15:0] \other ;
@@ -13601,30 +13812,30 @@ module \std::num::impl#32::concat[2202]  (
 endmodule
 
 
-module \std::option::impl#40::unwrap_or[2225]  (
+module \std::option::impl#40::unwrap_or[2232]  (
         input[7:0] self_i,
         input[6:0] default_i,
         output[6:0] output__
     );
-    `COCOTB_CODE( std::option::impl#40::unwrap_or[2225] )
+    `COCOTB_CODE( std::option::impl#40::unwrap_or[2232] )
     logic[7:0] \self ;
     assign \self  = self_i;
     logic[6:0] \default ;
     assign \default  = default_i;
     (* src = "<compiler dir>/stdlib/option.spade:104,13" *)
     logic[6:0] \val ;
-    logic _e_6770;
-    localparam[0:0] _e_6771 = 1;
-    logic _e_6772;
-    logic _e_6774;
+    logic _e_6854;
+    localparam[0:0] _e_6855 = 1;
+    logic _e_6856;
+    logic _e_6858;
     (* src = "<compiler dir>/stdlib/option.spade:103,9" *)
     logic[6:0] _e_1567;
     assign \val  = \self [6:0];
-    assign _e_6770 = \self [7] == 1'd1;
-    assign _e_6772 = _e_6770 && _e_6771;
-    assign _e_6774 = \self [7] == 1'd0;
+    assign _e_6854 = \self [7] == 1'd1;
+    assign _e_6856 = _e_6854 && _e_6855;
+    assign _e_6858 = \self [7] == 1'd0;
     always_comb begin
-        priority casez ({_e_6772, _e_6774})
+        priority casez ({_e_6856, _e_6858})
             2'b1?: _e_1567 = \val ;
             2'b01: _e_1567 = \default ;
             2'b?: _e_1567 = 7'dx;
@@ -13634,30 +13845,30 @@ module \std::option::impl#40::unwrap_or[2225]  (
 endmodule
 
 
-module \std::option::impl#40::unwrap_or[2266]  (
+module \std::option::impl#40::unwrap_or[2275]  (
         input[32:0] self_i,
         input[31:0] default_i,
         output[31:0] output__
     );
-    `COCOTB_CODE( std::option::impl#40::unwrap_or[2266] )
+    `COCOTB_CODE( std::option::impl#40::unwrap_or[2275] )
     logic[32:0] \self ;
     assign \self  = self_i;
     logic[31:0] \default ;
     assign \default  = default_i;
     (* src = "<compiler dir>/stdlib/option.spade:104,13" *)
     logic[31:0] \val ;
-    logic _e_6808;
-    localparam[0:0] _e_6809 = 1;
-    logic _e_6810;
-    logic _e_6812;
+    logic _e_6892;
+    localparam[0:0] _e_6893 = 1;
+    logic _e_6894;
+    logic _e_6896;
     (* src = "<compiler dir>/stdlib/option.spade:103,9" *)
     logic[31:0] _e_1567;
     assign \val  = \self [31:0];
-    assign _e_6808 = \self [32] == 1'd1;
-    assign _e_6810 = _e_6808 && _e_6809;
-    assign _e_6812 = \self [32] == 1'd0;
+    assign _e_6892 = \self [32] == 1'd1;
+    assign _e_6894 = _e_6892 && _e_6893;
+    assign _e_6896 = \self [32] == 1'd0;
     always_comb begin
-        priority casez ({_e_6810, _e_6812})
+        priority casez ({_e_6894, _e_6896})
             2'b1?: _e_1567 = \val ;
             2'b01: _e_1567 = \default ;
             2'b?: _e_1567 = 32'dx;
@@ -13667,12 +13878,12 @@ module \std::option::impl#40::unwrap_or[2266]  (
 endmodule
 
 
-module \std::option::impl#42::eq[2223]  (
+module \std::option::impl#42::eq[2230]  (
         input[7:0] self_i,
         input[7:0] rhs_i,
         output output__
     );
-    `COCOTB_CODE( std::option::impl#42::eq[2223] )
+    `COCOTB_CODE( std::option::impl#42::eq[2230] )
     logic[7:0] \self ;
     assign \self  = self_i;
     logic[7:0] \rhs ;
@@ -13687,13 +13898,13 @@ module \std::option::impl#42::eq[2223]  (
     logic[7:0] _e_1724;
     (* src = "<compiler dir>/stdlib/option.spade:260,25" *)
     logic[6:0] rhs_n1;
-    logic _e_6739;
-    localparam[0:0] _e_6740 = 1;
-    logic _e_6741;
-    logic _e_6743;
-    localparam[0:0] _e_6744 = 1;
-    logic _e_6745;
-    logic _e_6746;
+    logic _e_6823;
+    localparam[0:0] _e_6824 = 1;
+    logic _e_6825;
+    logic _e_6827;
+    localparam[0:0] _e_6828 = 1;
+    logic _e_6829;
+    logic _e_6830;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
     logic _e_1726;
     (* src = "<compiler dir>/stdlib/option.spade:261,13" *)
@@ -13702,11 +13913,11 @@ module \std::option::impl#42::eq[2223]  (
     logic[6:0] \_ ;
     (* src = "<compiler dir>/stdlib/option.spade:261,13" *)
     logic[7:0] _e_1731;
-    logic _e_6749;
-    localparam[0:0] _e_6750 = 1;
-    logic _e_6751;
-    logic _e_6753;
-    logic _e_6754;
+    logic _e_6833;
+    localparam[0:0] _e_6834 = 1;
+    logic _e_6835;
+    logic _e_6837;
+    logic _e_6838;
     localparam[0:0] _e_1733 = 0;
     (* src = "<compiler dir>/stdlib/option.spade:262,13" *)
     logic[7:0] _e_1734;
@@ -13714,19 +13925,19 @@ module \std::option::impl#42::eq[2223]  (
     logic[7:0] _e_1736;
     (* src = "<compiler dir>/stdlib/option.spade:262,20" *)
     logic[6:0] __n1;
-    logic _e_6757;
-    logic _e_6759;
-    localparam[0:0] _e_6760 = 1;
-    logic _e_6761;
-    logic _e_6762;
+    logic _e_6841;
+    logic _e_6843;
+    localparam[0:0] _e_6844 = 1;
+    logic _e_6845;
+    logic _e_6846;
     localparam[0:0] _e_1738 = 0;
     (* src = "<compiler dir>/stdlib/option.spade:263,13" *)
     logic[7:0] _e_1739;
     (* src = "<compiler dir>/stdlib/option.spade:263,13" *)
     logic[7:0] _e_1740;
-    logic _e_6765;
-    logic _e_6767;
-    logic _e_6768;
+    logic _e_6849;
+    logic _e_6851;
+    logic _e_6852;
     localparam[0:0] _e_1742 = 1;
     (* src = "<compiler dir>/stdlib/option.spade:259,9" *)
     logic _e_1717;
@@ -13735,33 +13946,33 @@ module \std::option::impl#42::eq[2223]  (
     assign \lhs  = _e_1722[6:0];
     assign _e_1724 = _e_1737[7:0];
     assign rhs_n1 = _e_1724[6:0];
-    assign _e_6739 = _e_1722[7] == 1'd1;
-    assign _e_6741 = _e_6739 && _e_6740;
-    assign _e_6743 = _e_1724[7] == 1'd1;
-    assign _e_6745 = _e_6743 && _e_6744;
-    assign _e_6746 = _e_6741 && _e_6745;
+    assign _e_6823 = _e_1722[7] == 1'd1;
+    assign _e_6825 = _e_6823 && _e_6824;
+    assign _e_6827 = _e_1724[7] == 1'd1;
+    assign _e_6829 = _e_6827 && _e_6828;
+    assign _e_6830 = _e_6825 && _e_6829;
     assign _e_1726 = \lhs  == rhs_n1;
     assign _e_1730 = _e_1737[15:8];
     assign \_  = _e_1730[6:0];
     assign _e_1731 = _e_1737[7:0];
-    assign _e_6749 = _e_1730[7] == 1'd1;
-    assign _e_6751 = _e_6749 && _e_6750;
-    assign _e_6753 = _e_1731[7] == 1'd0;
-    assign _e_6754 = _e_6751 && _e_6753;
+    assign _e_6833 = _e_1730[7] == 1'd1;
+    assign _e_6835 = _e_6833 && _e_6834;
+    assign _e_6837 = _e_1731[7] == 1'd0;
+    assign _e_6838 = _e_6835 && _e_6837;
     assign _e_1734 = _e_1737[15:8];
     assign _e_1736 = _e_1737[7:0];
     assign __n1 = _e_1736[6:0];
-    assign _e_6757 = _e_1734[7] == 1'd0;
-    assign _e_6759 = _e_1736[7] == 1'd1;
-    assign _e_6761 = _e_6759 && _e_6760;
-    assign _e_6762 = _e_6757 && _e_6761;
+    assign _e_6841 = _e_1734[7] == 1'd0;
+    assign _e_6843 = _e_1736[7] == 1'd1;
+    assign _e_6845 = _e_6843 && _e_6844;
+    assign _e_6846 = _e_6841 && _e_6845;
     assign _e_1739 = _e_1737[15:8];
     assign _e_1740 = _e_1737[7:0];
-    assign _e_6765 = _e_1739[7] == 1'd0;
-    assign _e_6767 = _e_1740[7] == 1'd0;
-    assign _e_6768 = _e_6765 && _e_6767;
+    assign _e_6849 = _e_1739[7] == 1'd0;
+    assign _e_6851 = _e_1740[7] == 1'd0;
+    assign _e_6852 = _e_6849 && _e_6851;
     always_comb begin
-        priority casez ({_e_6746, _e_6754, _e_6762, _e_6768})
+        priority casez ({_e_6830, _e_6838, _e_6846, _e_6852})
             4'b1???: _e_1717 = _e_1726;
             4'b01??: _e_1717 = _e_1733;
             4'b001?: _e_1717 = _e_1738;
@@ -13773,12 +13984,12 @@ module \std::option::impl#42::eq[2223]  (
 endmodule
 
 
-module \ferisc::bits::impl#44::call[2321]  (
+module \ferisc::bits::impl#44::call[2330]  (
         input[4:0] self_i,
         input[4:0] args_i,
         output output__
     );
-    `COCOTB_CODE( ferisc::bits::impl#44::call[2321] )
+    `COCOTB_CODE( ferisc::bits::impl#44::call[2330] )
     logic[4:0] \self ;
     assign \self  = self_i;
     logic[4:0] \args ;
@@ -13789,35 +14000,35 @@ module \ferisc::bits::impl#44::call[2321]  (
     logic[4:0] \field ;
     localparam[4:0] _e_2166 = 0;
     (* src = "<compiler dir>/core/ops.spade:53,9" *)
-    logic _e_2164;
+    logic _e_29590;
     (* src = "<compiler dir>/core/ops.spade:454,9" *)
-    logic _e_2167;
+    logic _e_29592;
     (* src = "<compiler dir>/core/ops.spade:341,28" *)
-    logic _e_29368;
+    logic _e_29596;
     (* src = "<compiler dir>/core/ops.spade:341,36" *)
-    logic _e_29369;
+    logic _e_29597;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_29367;
+    logic _e_29595;
     (* src = "<compiler dir>/core/ops.spade:341,9" *)
-    logic _e_29366;
+    logic _e_29594;
     assign \i  = \args [4:0];
     assign \field  = \self [4:0];
-    assign _e_2164 = \field  == _e_2166;
-    assign _e_2167 = \i  < \field ;
-    assign _e_29368 = {_e_2164};
-    assign _e_29369 = {_e_2167};
-    assign _e_29367 = _e_29368 | _e_29369;
-    assign _e_29366 = _e_29367;
-    assign output__ = _e_29366;
+    assign _e_29590 = \field  == _e_2166;
+    assign _e_29592 = \i  < \field ;
+    assign _e_29596 = {_e_29590};
+    assign _e_29597 = {_e_29592};
+    assign _e_29595 = _e_29596 | _e_29597;
+    assign _e_29594 = _e_29595;
+    assign output__ = _e_29594;
 endmodule
 
 
-module \ferisc::bits::impl#45::call[2317]  (
+module \ferisc::bits::impl#45::call[2326]  (
         input[8:0] self_i,
         input[3:0] args_i,
         output output__
     );
-    `COCOTB_CODE( ferisc::bits::impl#45::call[2317] )
+    `COCOTB_CODE( ferisc::bits::impl#45::call[2326] )
     logic[8:0] \self ;
     assign \self  = self_i;
     logic[3:0] \args ;
@@ -13832,232 +14043,256 @@ module \ferisc::bits::impl#45::call[2317]  (
     logic[3:0] _e_2392;
     logic[4:0] _e_2391;
     (* src = "<compiler dir>/core/ops.spade:454,9" *)
-    logic _e_2390;
+    logic _e_29604;
     assign \i  = \args [3:0];
     assign \base  = \self [8:5];
     assign \count  = \self [4:0];
     (* src = "src/bits.spade:73,34" *)
     
-    \core::ops::impl#81::wrapping_sub[2264]  \wrapping_sub_0 (.self_i(\i ), .rhs_i(\base ), .output__(_e_2392));
+    \core::ops::impl#81::wrapping_sub[2273]  \wrapping_sub_0 (.self_i(\i ), .rhs_i(\base ), .output__(_e_2392));
     assign _e_2391 = {1'b0, _e_2392};
-    assign _e_2390 = _e_2391 < \count ;
-    assign output__ = _e_2390;
+    assign _e_29604 = _e_2391 < \count ;
+    assign output__ = _e_29604;
 endmodule
 
 
-module \core::ops::impl#79::wrapping_add[2265]  (
+module \core::ops::impl#79::wrapping_add[2274]  (
         input[3:0] self_i,
         input[3:0] rhs_i,
         output[3:0] output__
     );
-    `COCOTB_CODE( core::ops::impl#79::wrapping_add[2265] )
+    `COCOTB_CODE( core::ops::impl#79::wrapping_add[2274] )
     logic[3:0] \self ;
     assign \self  = self_i;
     logic[3:0] \rhs ;
     assign \rhs  = rhs_i;
     (* src = "<compiler dir>/core/ops.spade:166,62" *)
-    logic[4:0] _e_6297;
+    logic[4:0] _e_6387;
     logic[4:0] \bits ;
     (* src = "<compiler dir>/core/ops.spade:167,34" *)
-    logic[3:0] _e_6302;
-    logic[3:0] _e_6301;
-    assign _e_6297 = \self  + \rhs ;
-    assign \bits  = _e_6297;
-    assign _e_6302 = \bits [3-:4];
-    assign _e_6301 = _e_6302;
-    assign output__ = _e_6301;
+    logic[3:0] _e_6392;
+    logic[3:0] _e_6391;
+    assign _e_6387 = \self  + \rhs ;
+    assign \bits  = _e_6387;
+    assign _e_6392 = \bits [3-:4];
+    assign _e_6391 = _e_6392;
+    assign output__ = _e_6391;
 endmodule
 
 
-module \core::ops::impl#79::wrapping_add[2197]  (
+module \core::ops::impl#79::wrapping_add[2204]  (
         input[6:0] self_i,
         input[6:0] rhs_i,
         output[6:0] output__
     );
-    `COCOTB_CODE( core::ops::impl#79::wrapping_add[2197] )
+    `COCOTB_CODE( core::ops::impl#79::wrapping_add[2204] )
     logic[6:0] \self ;
     assign \self  = self_i;
     logic[6:0] \rhs ;
     assign \rhs  = rhs_i;
     (* src = "<compiler dir>/core/ops.spade:166,62" *)
-    logic[7:0] _e_6297;
+    logic[7:0] _e_6387;
     logic[7:0] \bits ;
     (* src = "<compiler dir>/core/ops.spade:167,34" *)
-    logic[6:0] _e_6302;
-    logic[6:0] _e_6301;
-    assign _e_6297 = \self  + \rhs ;
-    assign \bits  = _e_6297;
-    assign _e_6302 = \bits [6-:7];
-    assign _e_6301 = _e_6302;
-    assign output__ = _e_6301;
+    logic[6:0] _e_6392;
+    logic[6:0] _e_6391;
+    assign _e_6387 = \self  + \rhs ;
+    assign \bits  = _e_6387;
+    assign _e_6392 = \bits [6-:7];
+    assign _e_6391 = _e_6392;
+    assign output__ = _e_6391;
 endmodule
 
 
-module \core::ops::impl#79::wrapping_add[2249]  (
+module \core::ops::impl#79::wrapping_add[2259]  (
         input[7:0] self_i,
         input[7:0] rhs_i,
         output[7:0] output__
     );
-    `COCOTB_CODE( core::ops::impl#79::wrapping_add[2249] )
+    `COCOTB_CODE( core::ops::impl#79::wrapping_add[2259] )
     logic[7:0] \self ;
     assign \self  = self_i;
     logic[7:0] \rhs ;
     assign \rhs  = rhs_i;
     (* src = "<compiler dir>/core/ops.spade:166,62" *)
-    logic[8:0] _e_6297;
+    logic[8:0] _e_6387;
     logic[8:0] \bits ;
     (* src = "<compiler dir>/core/ops.spade:167,34" *)
-    logic[7:0] _e_6302;
-    logic[7:0] _e_6301;
-    assign _e_6297 = \self  + \rhs ;
-    assign \bits  = _e_6297;
-    assign _e_6302 = \bits [7-:8];
-    assign _e_6301 = _e_6302;
-    assign output__ = _e_6301;
+    logic[7:0] _e_6392;
+    logic[7:0] _e_6391;
+    assign _e_6387 = \self  + \rhs ;
+    assign \bits  = _e_6387;
+    assign _e_6392 = \bits [7-:8];
+    assign _e_6391 = _e_6392;
+    assign output__ = _e_6391;
 endmodule
 
 
-module \core::ops::impl#81::wrapping_sub[2243]  (
+module \core::ops::impl#79::wrapping_add[2234]  (
+        input[31:0] self_i,
+        input[31:0] rhs_i,
+        output[31:0] output__
+    );
+    `COCOTB_CODE( core::ops::impl#79::wrapping_add[2234] )
+    logic[31:0] \self ;
+    assign \self  = self_i;
+    logic[31:0] \rhs ;
+    assign \rhs  = rhs_i;
+    (* src = "<compiler dir>/core/ops.spade:166,62" *)
+    logic[32:0] _e_6387;
+    logic[32:0] \bits ;
+    (* src = "<compiler dir>/core/ops.spade:167,34" *)
+    logic[31:0] _e_6392;
+    logic[31:0] _e_6391;
+    assign _e_6387 = \self  + \rhs ;
+    assign \bits  = _e_6387;
+    assign _e_6392 = \bits [31-:32];
+    assign _e_6391 = _e_6392;
+    assign output__ = _e_6391;
+endmodule
+
+
+module \core::ops::impl#81::wrapping_sub[2251]  (
         input[2:0] self_i,
         input[2:0] rhs_i,
         output[2:0] output__
     );
-    `COCOTB_CODE( core::ops::impl#81::wrapping_sub[2243] )
+    `COCOTB_CODE( core::ops::impl#81::wrapping_sub[2251] )
     logic[2:0] \self ;
     assign \self  = self_i;
     logic[2:0] \rhs ;
     assign \rhs  = rhs_i;
     (* src = "<compiler dir>/core/ops.spade:188,62" *)
-    logic[3:0] _e_6319;
+    logic[3:0] _e_6409;
     logic[3:0] \bits ;
     (* src = "<compiler dir>/core/ops.spade:189,34" *)
-    logic[2:0] _e_6324;
-    logic[2:0] _e_6323;
-    assign _e_6319 = \self  - \rhs ;
-    assign \bits  = _e_6319;
-    assign _e_6324 = \bits [2-:3];
-    assign _e_6323 = _e_6324;
-    assign output__ = _e_6323;
+    logic[2:0] _e_6414;
+    logic[2:0] _e_6413;
+    assign _e_6409 = \self  - \rhs ;
+    assign \bits  = _e_6409;
+    assign _e_6414 = \bits [2-:3];
+    assign _e_6413 = _e_6414;
+    assign output__ = _e_6413;
 endmodule
 
 
-module \core::ops::impl#81::wrapping_sub[2264]  (
+module \core::ops::impl#81::wrapping_sub[2273]  (
         input[3:0] self_i,
         input[3:0] rhs_i,
         output[3:0] output__
     );
-    `COCOTB_CODE( core::ops::impl#81::wrapping_sub[2264] )
+    `COCOTB_CODE( core::ops::impl#81::wrapping_sub[2273] )
     logic[3:0] \self ;
     assign \self  = self_i;
     logic[3:0] \rhs ;
     assign \rhs  = rhs_i;
     (* src = "<compiler dir>/core/ops.spade:188,62" *)
-    logic[4:0] _e_6319;
+    logic[4:0] _e_6409;
     logic[4:0] \bits ;
     (* src = "<compiler dir>/core/ops.spade:189,34" *)
-    logic[3:0] _e_6324;
-    logic[3:0] _e_6323;
-    assign _e_6319 = \self  - \rhs ;
-    assign \bits  = _e_6319;
-    assign _e_6324 = \bits [3-:4];
-    assign _e_6323 = _e_6324;
-    assign output__ = _e_6323;
+    logic[3:0] _e_6414;
+    logic[3:0] _e_6413;
+    assign _e_6409 = \self  - \rhs ;
+    assign \bits  = _e_6409;
+    assign _e_6414 = \bits [3-:4];
+    assign _e_6413 = _e_6414;
+    assign output__ = _e_6413;
 endmodule
 
 
-module \core::ops::impl#81::wrapping_sub[2248]  (
+module \core::ops::impl#81::wrapping_sub[2258]  (
         input[4:0] self_i,
         input[4:0] rhs_i,
         output[4:0] output__
     );
-    `COCOTB_CODE( core::ops::impl#81::wrapping_sub[2248] )
+    `COCOTB_CODE( core::ops::impl#81::wrapping_sub[2258] )
     logic[4:0] \self ;
     assign \self  = self_i;
     logic[4:0] \rhs ;
     assign \rhs  = rhs_i;
     (* src = "<compiler dir>/core/ops.spade:188,62" *)
-    logic[5:0] _e_6319;
+    logic[5:0] _e_6409;
     logic[5:0] \bits ;
     (* src = "<compiler dir>/core/ops.spade:189,34" *)
-    logic[4:0] _e_6324;
-    logic[4:0] _e_6323;
-    assign _e_6319 = \self  - \rhs ;
-    assign \bits  = _e_6319;
-    assign _e_6324 = \bits [4-:5];
-    assign _e_6323 = _e_6324;
-    assign output__ = _e_6323;
+    logic[4:0] _e_6414;
+    logic[4:0] _e_6413;
+    assign _e_6409 = \self  - \rhs ;
+    assign \bits  = _e_6409;
+    assign _e_6414 = \bits [4-:5];
+    assign _e_6413 = _e_6414;
+    assign output__ = _e_6413;
 endmodule
 
 
-module \core::ops::impl#81::wrapping_sub[2247]  (
+module \core::ops::impl#81::wrapping_sub[2257]  (
         input[5:0] self_i,
         input[5:0] rhs_i,
         output[5:0] output__
     );
-    `COCOTB_CODE( core::ops::impl#81::wrapping_sub[2247] )
+    `COCOTB_CODE( core::ops::impl#81::wrapping_sub[2257] )
     logic[5:0] \self ;
     assign \self  = self_i;
     logic[5:0] \rhs ;
     assign \rhs  = rhs_i;
     (* src = "<compiler dir>/core/ops.spade:188,62" *)
-    logic[6:0] _e_6319;
+    logic[6:0] _e_6409;
     logic[6:0] \bits ;
     (* src = "<compiler dir>/core/ops.spade:189,34" *)
-    logic[5:0] _e_6324;
-    logic[5:0] _e_6323;
-    assign _e_6319 = \self  - \rhs ;
-    assign \bits  = _e_6319;
-    assign _e_6324 = \bits [5-:6];
-    assign _e_6323 = _e_6324;
-    assign output__ = _e_6323;
+    logic[5:0] _e_6414;
+    logic[5:0] _e_6413;
+    assign _e_6409 = \self  - \rhs ;
+    assign \bits  = _e_6409;
+    assign _e_6414 = \bits [5-:6];
+    assign _e_6413 = _e_6414;
+    assign output__ = _e_6413;
 endmodule
 
 
-module \core::ops::impl#81::wrapping_sub[2240]  (
+module \core::ops::impl#81::wrapping_sub[2248]  (
         input[16:0] self_i,
         input[16:0] rhs_i,
         output[16:0] output__
     );
-    `COCOTB_CODE( core::ops::impl#81::wrapping_sub[2240] )
+    `COCOTB_CODE( core::ops::impl#81::wrapping_sub[2248] )
     logic[16:0] \self ;
     assign \self  = self_i;
     logic[16:0] \rhs ;
     assign \rhs  = rhs_i;
     (* src = "<compiler dir>/core/ops.spade:188,62" *)
-    logic[17:0] _e_6319;
+    logic[17:0] _e_6409;
     logic[17:0] \bits ;
     (* src = "<compiler dir>/core/ops.spade:189,34" *)
-    logic[16:0] _e_6324;
-    logic[16:0] _e_6323;
-    assign _e_6319 = \self  - \rhs ;
-    assign \bits  = _e_6319;
-    assign _e_6324 = \bits [16-:17];
-    assign _e_6323 = _e_6324;
-    assign output__ = _e_6323;
+    logic[16:0] _e_6414;
+    logic[16:0] _e_6413;
+    assign _e_6409 = \self  - \rhs ;
+    assign \bits  = _e_6409;
+    assign _e_6414 = \bits [16-:17];
+    assign _e_6413 = _e_6414;
+    assign output__ = _e_6413;
 endmodule
 
 
-module \core::ops::impl#81::wrapping_sub[2250]  (
+module \core::ops::impl#81::wrapping_sub[2255]  (
         input[31:0] self_i,
         input[31:0] rhs_i,
         output[31:0] output__
     );
-    `COCOTB_CODE( core::ops::impl#81::wrapping_sub[2250] )
+    `COCOTB_CODE( core::ops::impl#81::wrapping_sub[2255] )
     logic[31:0] \self ;
     assign \self  = self_i;
     logic[31:0] \rhs ;
     assign \rhs  = rhs_i;
     (* src = "<compiler dir>/core/ops.spade:188,62" *)
-    logic[32:0] _e_6319;
+    logic[32:0] _e_6409;
     logic[32:0] \bits ;
     (* src = "<compiler dir>/core/ops.spade:189,34" *)
-    logic[31:0] _e_6324;
-    logic[31:0] _e_6323;
-    assign _e_6319 = \self  - \rhs ;
-    assign \bits  = _e_6319;
-    assign _e_6324 = \bits [31-:32];
-    assign _e_6323 = _e_6324;
-    assign output__ = _e_6323;
+    logic[31:0] _e_6414;
+    logic[31:0] _e_6413;
+    assign _e_6409 = \self  - \rhs ;
+    assign \bits  = _e_6409;
+    assign _e_6414 = \bits [31-:32];
+    assign _e_6413 = _e_6414;
+    assign output__ = _e_6413;
 endmodule
 
 `default_nettype none
