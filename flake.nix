@@ -50,6 +50,21 @@
         SIGROK_SCIPY = "${pkgs.python3.withPackages (ps: [ ps.scipy ])}/${pkgs.python3.sitePackages}";
       };
 
+      # The browser simulator (web/): emscripten and Node besides Verilator.
+      # `nix develop .#web -c make -C web`
+      devShells.x86_64-linux.web = pkgs.mkShell {
+        packages = with pkgs; [
+          cargo
+          rustc
+          lld
+          gnumake
+          verilator
+          emscripten
+          nodejs
+          python3
+        ];
+      };
+
       devShells.x86_64-linux.default = librelane.devShells.x86_64-linux.default.override {
         extra-python-packages = ps: with ps; [
           chevron pyyaml gitpython python-frontmatter mistune cairosvg

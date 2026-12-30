@@ -14,8 +14,28 @@
 //!     jmp x-- label
 //! .wrap                ; previous instruction is wrap_top
 //! ```
+//!
+//! The other program options of `#[program(...)]` are directives too, with
+//! the same names; flags are bare names, `name=false` clears one, and
+//! `.shift` and `.coder` start from the reset value like `shift(..)` and
+//! `coder(..)`:
+//!
+//! ```text
+//! .out_count 1
+//! .set_count 2
+//! .jmp_irq 3
+//! .wait_timeout
+//! .shift autopull pull_threshold=8 tx_link=1
+//! .coder tx rx nrzi stuff_len=6 bit_steps=4 crc_poly=0x8005
+//! ; or, for a CRC of up to 32 bits (here CRC-32C):
+//! .coder rx crc32 crc_poly32=0x1edc6f41
+//! ```
+//!
+//! [`listing`] prints a program with these directives, so that its text
+//! assembles to the same program and settings.
 
 use crate::Program;
+use crate::config::{Coder, Config, Shift};
 use crate::isa::{
     Cond, InSource, Instr, MovDest, MovOp, MovSource, Op, OutDest, SetDest, WaitSource,
 };
@@ -44,6 +64,7 @@ pub fn assemble(source: &str) -> Result<Program, AsmError> {
     let mut statements = Vec::new();
     let mut wrap_bottom = None;
     let mut wrap_top = None;
+    let mut config = Config::default();
 
     for (index, raw) in source.lines().enumerate() {
         let line = index + 1;
@@ -88,7 +109,11 @@ pub fn assemble(source: &str) -> Result<Program, AsmError> {
                     }
                     wrap_top = Some(statements.len() as u8 - 1);
                 }
-                other => return Err(err(format!("unknown directive {other:?}"))),
+                Some(name) => {
+                    let rest: Vec<&str> = words.collect();
+                    config_directive(&mut config, name, &rest).map_err(err)?;
+                }
+                None => return Err(err("empty directive".into())),
             }
             continue;
         }
@@ -120,8 +145,193 @@ pub fn assemble(source: &str) -> Result<Program, AsmError> {
         side_count,
         labels,
         origin: 0,
-        config: Default::default(),
+        config,
     })
+}
+
+/// The listing of a program with the directives of its settings, at
+/// address 0: [`assemble`] gives the same program and [`Config`] back.
+pub fn listing(program: &Program) -> String {
+    let mut text = String::new();
+    let config = &program.config;
+    let defaults = Config::default();
+    if config.out_count != 0 {
+        text += &format!(".out_count {}\n", config.out_count);
+    }
+    if config.set_count != 0 {
+        text += &format!(".set_count {}\n", config.set_count);
+    }
+    if let Some(flag) = config.jmp_irq {
+        text += &format!(".jmp_irq {flag}\n");
+    }
+    if config.wait_timeout {
+        text += ".wait_timeout\n";
+    }
+    if config.shift != defaults.shift {
+        let s = config.shift;
+        let d = Shift::default();
+        let mut fields = Vec::new();
+        for (name, value, default) in [
+            ("autopush", s.autopush, d.autopush),
+            ("autopull", s.autopull, d.autopull),
+            ("in_right", s.in_right, d.in_right),
+            ("out_right", s.out_right, d.out_right),
+        ] {
+            if value != default {
+                fields.push(if value { name.to_string() } else { format!("{name}=false") });
+            }
+        }
+        if s.push_threshold != d.push_threshold {
+            fields.push(format!("push_threshold={}", s.push_threshold));
+        }
+        if s.pull_threshold != d.pull_threshold {
+            fields.push(format!("pull_threshold={}", s.pull_threshold));
+        }
+        if let Some(source) = s.tx_link {
+            fields.push(format!("tx_link={source}"));
+        }
+        text += &format!(".shift {}\n", fields.join(" "));
+    }
+    if config.coder != defaults.coder {
+        let c = config.coder;
+        let mut fields = Vec::new();
+        for (name, value) in [
+            ("tx", c.tx),
+            ("rx", c.rx),
+            ("nrzi", c.nrzi),
+            ("stuff_ones", c.stuff_ones),
+            ("resync", c.resync),
+            ("manchester", c.manchester),
+            ("crc32", c.crc32),
+        ] {
+            if value {
+                fields.push(name.to_string());
+            }
+        }
+        if c.stuff_len != 0 {
+            fields.push(format!("stuff_len={}", c.stuff_len));
+        }
+        if c.bit_steps != 0 {
+            fields.push(format!("bit_steps={}", c.bit_steps));
+        }
+        if c.crc_poly != 0 {
+            fields.push(format!("crc_poly={:#06x}", c.crc_poly));
+        }
+        if c.crc_poly32 != 0 {
+            fields.push(format!("crc_poly32={:#010x}", c.crc_poly32));
+        }
+        text += &format!(".coder {}\n", fields.join(" "));
+    }
+    text + &program.to_string()
+}
+
+/// A settings directive: `name` and the words after it.
+fn config_directive(config: &mut Config, name: &str, words: &[&str]) -> Result<(), String> {
+    let one = || -> Result<&str, String> {
+        match words {
+            [value] => Ok(*value),
+            _ => Err(format!(".{name} takes one value")),
+        }
+    };
+    match name {
+        "out_count" => config.out_count = ranged(one()?, 16, "out_count")?,
+        "set_count" => config.set_count = ranged(one()?, 5, "set_count")?,
+        "jmp_irq" => config.jmp_irq = Some(ranged(one()?, 7, "jmp_irq")?),
+        "wait_timeout" => {
+            config.wait_timeout = match words {
+                [] => true,
+                [value] => flag(value)?,
+                _ => return Err(".wait_timeout takes at most one value".into()),
+            }
+        }
+        "shift" => {
+            let mut shift = Shift::default();
+            for (field, value) in fields(words) {
+                match field {
+                    "autopush" => shift.autopush = flag_or_true(value)?,
+                    "autopull" => shift.autopull = flag_or_true(value)?,
+                    "in_right" => shift.in_right = flag_or_true(value)?,
+                    "out_right" => shift.out_right = flag_or_true(value)?,
+                    "push_threshold" => {
+                        shift.push_threshold = threshold(needs(field, value)?)?;
+                    }
+                    "pull_threshold" => {
+                        shift.pull_threshold = threshold(needs(field, value)?)?;
+                    }
+                    "tx_link" => shift.tx_link = Some(ranged(needs(field, value)?, 3, "tx_link")?),
+                    other => return Err(format!("unknown shift field `{other}`")),
+                }
+            }
+            config.shift = shift;
+        }
+        "coder" => {
+            let mut coder = Coder::default();
+            for (field, value) in fields(words) {
+                match field {
+                    "tx" => coder.tx = flag_or_true(value)?,
+                    "rx" => coder.rx = flag_or_true(value)?,
+                    "nrzi" => coder.nrzi = flag_or_true(value)?,
+                    "stuff_ones" => coder.stuff_ones = flag_or_true(value)?,
+                    "resync" => coder.resync = flag_or_true(value)?,
+                    "manchester" => coder.manchester = flag_or_true(value)?,
+                    "crc32" => coder.crc32 = flag_or_true(value)?,
+                    "stuff_len" => coder.stuff_len = ranged(needs(field, value)?, 7, "stuff_len")?,
+                    "bit_steps" => {
+                        let n = ranged(needs(field, value)?, 32, "bit_steps")?;
+                        if n == 0 {
+                            return Err("bit_steps must be 1 to 32".into());
+                        }
+                        coder.bit_steps = n;
+                    }
+                    "crc_poly" => {
+                        let n = parse_number(needs(field, value)?)?;
+                        coder.crc_poly =
+                            u16::try_from(n).map_err(|_| format!("crc_poly must fit 16 bits, got {n:#x}"))?;
+                    }
+                    "crc_poly32" => coder.crc_poly32 = parse_number(needs(field, value)?)?,
+                    other => return Err(format!("unknown coder field `{other}`")),
+                }
+            }
+            config.coder = coder;
+        }
+        other => return Err(format!("unknown directive `.{other}`")),
+    }
+    Ok(())
+}
+
+/// `name` or `name=value` words.
+fn fields<'a>(words: &[&'a str]) -> Vec<(&'a str, Option<&'a str>)> {
+    words
+        .iter()
+        .map(|word| match word.split_once('=') {
+            Some((name, value)) => (name.trim(), Some(value.trim())),
+            None => (word.trim(), None),
+        })
+        .collect()
+}
+
+fn needs<'a>(field: &str, value: Option<&'a str>) -> Result<&'a str, String> {
+    value.ok_or_else(|| format!("`{field}` takes a value: `{field}=n`"))
+}
+
+fn flag(text: &str) -> Result<bool, String> {
+    match text {
+        "true" | "1" => Ok(true),
+        "false" | "0" => Ok(false),
+        other => Err(format!("expected true or false, got `{other}`")),
+    }
+}
+
+fn flag_or_true(value: Option<&str>) -> Result<bool, String> {
+    value.map_or(Ok(true), flag)
+}
+
+fn threshold(text: &str) -> Result<u8, String> {
+    let n = parse_number(text)?;
+    if !(1..=32).contains(&n) {
+        return Err(format!("threshold must be 1 to 32, got {n}"));
+    }
+    Ok(n as u8)
 }
 
 fn parse_number(text: &str) -> Result<u32, String> {
@@ -375,6 +585,54 @@ mod tests {
         assert_eq!(p.instructions[40], 0b000_00000_010_01000, "page offset 8");
         assert_eq!(p.instructions[41], 0b000_00000_000_01000);
         assert!(assemble(&"nop\n".repeat(257)).is_err());
+    }
+
+    #[test]
+    fn settings_directives() {
+        let p = assemble(
+            ".out_count 2\n.set_count 1\n.jmp_irq 3\n.wait_timeout\n\
+             .shift autopull out_right=false pull_threshold=8 tx_link=1\n\
+             .coder tx rx nrzi stuff_len=6 bit_steps=4 crc_poly=0x8005\nnop",
+        )
+        .unwrap();
+        let c = p.config;
+        assert_eq!((c.out_count, c.set_count, c.jmp_irq, c.wait_timeout), (2, 1, Some(3), true));
+        assert!(c.shift.autopull && !c.shift.out_right && c.shift.in_right);
+        assert_eq!((c.shift.pull_threshold, c.shift.push_threshold, c.shift.tx_link), (8, 32, Some(1)));
+        assert!(c.coder.tx && c.coder.rx && c.coder.nrzi && !c.coder.manchester);
+        assert_eq!((c.coder.stuff_len, c.coder.bit_steps, c.coder.crc_poly), (6, 4, 0x8005));
+        let p = assemble(".coder rx crc32 crc_poly32=0x1edc6f41\nnop").unwrap();
+        assert!(p.config.coder.crc32);
+        assert_eq!(p.config.coder.crc_poly32, 0x1EDC_6F41);
+        assert!(assemble(".shift sideways\nnop").is_err());
+        assert!(assemble(".coder bit_steps=0\nnop").is_err());
+    }
+
+    #[test]
+    fn listings_assemble_back() {
+        use crate::programs::*;
+        for program in [
+            uart::tx(8),
+            uart::rx(8, 0),
+            spi::master(2, 2, 8),
+            can::rx(1),
+            ethernet::tx(),
+            ethernet::rx(1, 0),
+            i2c::controller(2),
+            i2c::target(0x42, 0),
+            ws2812::tx(3, 4, 3),
+            ps2::rx(),
+            quadrature::counter(),
+            usb::half_duplex(10, 3, 2),
+            mil1553::rx(10),
+        ] {
+            let text = listing(&program);
+            let back = assemble(&text).unwrap_or_else(|e| panic!("{e}\n{text}"));
+            assert_eq!(back.instructions, program.instructions, "{text}");
+            assert_eq!(back.config, program.config, "{text}");
+            assert_eq!(back.side_count, program.side_count, "{text}");
+            assert_eq!((back.wrap_bottom, back.wrap_top), (program.wrap_bottom, program.wrap_top), "{text}");
+        }
     }
 
     #[test]

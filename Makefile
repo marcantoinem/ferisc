@@ -3,7 +3,7 @@ VIVADO ?= vivado
 CARGO ?= cargo
 SURFER ?= surfer
 
-.PHONY: all build test host-test formal waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gl-sdf gl-equiv replay gds gds-check clean
+.PHONY: all build test host-test formal waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gl-sdf gl-equiv replay gds gds-check web web-test clean
 all: bitstream
 
 # One thread for the Spade compiler: it numbers the modules it generates in the
@@ -77,6 +77,13 @@ gds-check:
 	@test -n "$(RUN_DIR)" || { echo 'Usage: make gds-check RUN_DIR=runs/<tag>' >&2; exit 1; }
 	bash scripts/precheck.sh "$(RUN_DIR)"
 	$(MAKE) -C test GATES=yes
+
+# Browser simulator of the real RTL: web/dist (see web/README.md).
+web: tt-sources
+	$(MAKE) -C web
+
+web-test: tt-sources
+	$(MAKE) -C web test
 
 waveform: test
 	$(SURFER) build/ferisc.vcd

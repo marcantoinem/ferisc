@@ -1,0 +1,15 @@
+# Written by ferisc-web-server: the crate a page's Rust program is built in.
+[package]
+name = "ferisc-user"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+ferisc = { path = "@REPO@/crates/ferisc" }
+ferisc-web = { path = "@REPO@/web/core" }
+
+[profile.dev]
+debug = 0
