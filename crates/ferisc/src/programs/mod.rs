@@ -49,6 +49,7 @@ pub mod jtag;
 pub mod kline;
 pub mod lfast;
 pub mod lin;
+pub mod listen;
 pub mod ltc;
 pub mod manchester;
 pub mod maple;

@@ -577,6 +577,35 @@ fn contracts_are_checked_at_compile_time() {
     assert_eq!(checked.len(), 108);
 }
 
+/// The passive listeners of `host/identify.py`: they drive nothing, so
+/// their contract is where they sample. The UART one reads the first bit
+/// 1.5 bits after the start bit's edge, the 1-Wire one 15 us after the bus
+/// falls; the others follow a clock line or the line coder.
+#[test]
+fn listeners() {
+    check("listen::relay", &listen::relay(0), &[], &[], false);
+    check("listen::changes", &listen::changes(), &[3, 4], &[], false);
+    for bits in 7..=9 {
+        check("listen::uart", &listen::uart(bits, 0), &[2, 3, 4, 8, 12], &[12], false);
+    }
+    for offset in 1..=15 {
+        check("listen::i2c", &listen::i2c(offset, 0), &[1], &[1], false);
+        check("listen::spi", &listen::spi(true, offset, 16 - offset), &[1], &[1], false);
+        check("listen::spi", &listen::spi(false, offset, 16 - offset), &[1], &[1], false);
+    }
+    // SCK must stay 7 steps at each level to be seen.
+    check("listen::spi_frames", &listen::spi_frames(false), &[1, 2, 3, 4, 5, 6], &[], false);
+    check("listen::spi_frames", &listen::spi_frames(true), &[1, 2, 3, 4, 6, 7], &[], false);
+    check("listen::onewire", &listen::onewire(), &[3, 4, 5, 60], &[60], false);
+    for sm in 0..=3 {
+        check("listen::can", &listen::can(sm), &[1, 2, 4, 5], &[2], false);
+    }
+    // None of them has a pin to drive.
+    for program in [listen::relay(0), listen::changes(), listen::uart(8, 0), listen::i2c(1, 0), listen::spi(true, 1, 2), listen::spi_frames(true), listen::onewire(), listen::can(0)] {
+        assert_eq!((program.config.out_count, program.config.set_count, program.side_count), (0, 0, 0), "{program}");
+    }
+}
+
 /// A program built with values the macro did not sweep is still checked
 /// against its contract, when it is built.
 #[test]

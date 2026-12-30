@@ -89,6 +89,7 @@ jobs:
           nix develop .#sim -c make test
           nix develop .#sim -c make tt-test
           nix develop .#sim -c make host-test
+          nix develop .#sim -c make identify-test
           nix develop .#sim -c make tt-lockstep
           nix develop .#sim -c make formal
       - name: Upload waveforms and test results
