@@ -151,6 +151,7 @@ template, grouped by the problem they solve.
 | `DESIGN_REPAIR_REMOVE_BUFFERS` | removes the synthesis buffers before repair. CTS used them as sub-roots in front of the FIFO clock gates and never moved them; one ended 660 µm from its gates and the word latch writes missed hold |
 | `DESIGN_REPAIR_MAX_WIRE_LENGTH` 500 (and `GRT_`) | buffers nets longer than 500 µm: on one setup path a single NAND drove 1 mm of wire |
 | `PL_` / `GRT_RESIZER_SETUP_SLACK_MARGIN` 1.5 / 0.75 | hold repair reuses the setup margin; at 0 it buffered paths that became setup critical once routed |
+| `GRT_ADJUSTMENT` 0.20 | global routing keeps 20 % of each tile's routing capacity in reserve instead of 30 %. With 30 %, the last global routing (after hold repair, with no timing repair after it) sent short nets on long detours to stay out of the reserve: under LibreLane 3.1.0 one net of 1,373 µm joined cells 175 µm apart and 14 paths from an SRAM missed setup by up to 0.376 ns. At 0.20 global routing ends with no overflow and the design signs off under both 3.1.0 and 3.1.0.dev4 (below) |
 | `PL_` / `GRT_RESIZER_HOLD_SLACK_MARGIN` 0.15 / 0.5 | hold margin for the gap between estimated and routed wires. Runs at 0.55 and above added so many hold buffers that routing failed |
 | `MACROS` instances | the four SRAMs along the bottom edge, 472 µm (7 power stripe pitches) apart, so that detailed routing does not have to cross them |
 | `PDN_MACRO_CONNECTIONS`, `meta.substituting_steps` | the SRAMs' two supply pairs, and the SRAM power stripe step of the Tiny Tapeout example in place of the default power grid step |
@@ -207,6 +208,29 @@ it the power grid check reports the SRAM false short described above, so
 a local run needs `RUN_IRDROP_REPORT` set to false. Signoff otherwise
 closes under dev8 too (same RTL and settings: 63.6 % utilisation, hold
 +0.177 ns at the fast corner).
+
+### Under LibreLane 3.1.0
+
+Since 23 December 2026 the `ttihp27a` action installs LibreLane 3.1.0 by
+default ("must be >= 3.1.0 for ihp-sg13cmos5l"). The CI keeps dev4, with
+the IR-drop report, but the same RTL and settings also sign off under
+3.1.0 (same PDK, `RUN_IRDROP_REPORT` false because of the SRAM false
+short), so a rebuild with the action's default gives a working chip:
+
+| | 3.1.0 | 3.1.0.dev4 |
+| --- | --- | --- |
+| Global routing overflow, detailed routing violations | 0, 0 | 0, 0 |
+| Setup | no violation (slow corner, outside latches: +1.64 ns) | no violation (+1.36 ns) |
+| Hold, fast / typical / slow | +0.291 / +0.578 / +1.097 ns | +0.254 / +0.545 / +1.040 ns |
+| Max slew / max cap | 0 / 0 | 0 / 0 |
+| DRC / LVS / antenna | 0 / 0 / 0 | 0 / 0 / 0 |
+| Utilisation, wire length | 61.4 %, 2.44 m | 61.8 %, 2.54 m |
+| IR drop | not run (false short) | VPWR 0.50 mV |
+| Precheck, gate-level cocotb, lockstep (8 seeds), netlist = RTL | pass | pass |
+
+With the earlier global routing reserve (30 %) the 3.1.0 build failed
+setup by 0.376 ns; the thread count (4 or 24) gives the same layout to
+the via.
 
 `scripts/precheck.sh` runs the Tiny Tapeout precheck with KLayout's deep
 mode; the precheck's default flat mode spends hours in connectivity setup
