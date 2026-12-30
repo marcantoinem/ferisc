@@ -1,9 +1,9 @@
 # Identification of an unknown bus (host/identify.py) on the RTL
-# (src/ferisc.sv): `make identify-test` from the root, docs/identify.md.
+# (rtl/sv/ferisc.sv): `make identify-test` from the root, docs/identify.md.
 #
 # With the flip-flop version of the FIFO memories, which simulates twice as
 # fast; `make tt-lockstep` checks that both behave the same.
-RTL = $(addprefix ../../src/,ferisc.sv ferisc_ram.sv ferisc_spi.sv)
+RTL = $(addprefix ../../rtl/sv/,ferisc.sv ferisc_ram.sv ferisc_spi.sv)
 SERVER = sim_build/server
 
 .PHONY: all test server clean

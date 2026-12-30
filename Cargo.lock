@@ -167,15 +167,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ferisc-test"
-version = "0.1.0"
-dependencies = [
- "ferisc",
- "ferisc-harness",
- "marlin",
-]
-
-[[package]]
 name = "file-guard"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

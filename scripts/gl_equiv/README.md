@@ -2,24 +2,24 @@
 
     make gl-equiv NETLIST=runs/<tag>/final/nl/tt_um_marcantoinem_ferisc.nl.v \
                   LIBERTY=$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib \
-                  RTL_DIR=<the src/ of that run>
+                  RTL_DIR=<the rtl/sv/ of that run>
 
 proves that the routed netlist of a hardening run computes the same next
-state and the same outputs as `src/ferisc.sv`, for every state and every
+state and the same outputs as `rtl/sv/ferisc.sv`, for every state and every
 input: not on the cases a simulation happens to run (that is
 `make gl-lockstep`), but on all of them. It takes about 8 minutes and
 6 GB of memory, with Yosys and Python only (no commercial tool), in
 `nix develop .#sim`. It prints `EQUIVALENT` and exits 0, or names the
 compare points it could not prove (`build/gl_equiv/status.txt`).
 
-Give it the `ferisc.sv` that was hardened (`RTL_DIR`, the run's `src/`):
+Give it the `ferisc.sv` that was hardened (`RTL_DIR`, the run's `rtl/sv/`):
 Spade numbers its internal nets differently on each build, so the names
 of a fresh build do not match an older netlist.
 
 ## How
 
 1. Both designs are read into Yosys: the RTL as the flow reads it (with the
-   IHP delay cells of `src/ferisc_ram.sv`), the netlist with each standard
+   IHP delay cells of `rtl/sv/ferisc_ram.sv`), the netlist with each standard
    cell replaced by its function from the liberty file. Hold buffers,
    clock tree buffers, delay cells, tie cells and fillers become wires or
    constants; the latches of the FIFO memories become registers that keep

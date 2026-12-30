@@ -1,5 +1,5 @@
-// Formal check of the CRC datapath of a state machine (src/sm.spade
-// crc_step, src/core.spade crc_mask), for every polynomial of every width
+// Formal check of the CRC datapath of a state machine (rtl/spade/sm.spade
+// crc_step, rtl/spade/core.spade crc_mask), for every polynomial of every width
 // from 1 to 32 bits, every state and every input bit, against a textbook
 // w-bit CRC written here independently.
 //

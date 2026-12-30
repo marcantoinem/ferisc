@@ -1,0 +1,48 @@
+mod bits;
+mod ram;
+mod fifo;
+mod sm;
+mod host;
+mod core;
+mod fpga;
+
+use core::ferisc_core;
+
+/// Tiny Tapeout wrapper. Pinout: docs/architecture.md#pins.
+#[no_mangle(all)]
+pub entity tt_um_marcantoinem_ferisc(
+    ui_in: uint<8>,
+    uo_out: inv uint<8>,
+    uio_in: uint<8>,
+    uio_out: inv uint<8>,
+    uio_oe: inv uint<8>,
+    ena: bool,
+    clk: clock,
+    rst_n: bool,
+) {
+    // Synchronous reset, registered once so the pad drives a single flop.
+    reg(clk) rst initial(true) = !rst_n;
+
+    let general_in: uint<5> = trunc(ui_in >> 3u8);
+    // The general inputs are asynchronous to the clock: two flops bring them
+    // into the clock domain before any state machine or the host samples them.
+    reg(clk) in_meta: uint<16> = zext(general_in.concat(uio_in));
+    reg(clk) in_vec: uint<16> = in_meta;
+    let sck = (ui_in & 1u8) == 1u8;
+    let csn = (ui_in & 2u8) == 2u8;
+    // MOSI and, in quad mode, lanes 3..1 on ui[5:3]: sampled by SCK.
+    let host_din: uint<4> = trunc(ui_in >> 2u8);
+
+    let pads = inst ferisc_core(clk, rst, in_vec, sck, csn, host_din);
+
+    let gpio_hi: uint<7> = trunc(pads.out >> 8u16);
+    // Host quad mode takes uo[6:4] (GPIO12..14) for MISO lanes 3..1.
+    let gpio_lo: uint<4> = trunc(gpio_hi);
+    let lanes_out: uint<3> = trunc(pads.miso >> 1u4);
+    let uo_low: uint<7> = if pads.quad { lanes_out.concat(gpio_lo) } else { gpio_hi };
+    let miso: uint<1> = trunc(pads.miso);
+    set uo_out = miso.concat(uo_low);
+    set uio_out = trunc(pads.out);
+    set uio_oe = trunc(pads.dir);
+    let _unused = ena;
+}

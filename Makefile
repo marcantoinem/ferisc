@@ -10,9 +10,9 @@ all: bitstream
 # order its threads ask for them, so with several threads every build of the
 # same sources gives another ferisc.sv, and another layout. With one the file
 # is the same byte for byte on one machine, for about 0.05 s more. It still
-# depends on the order the file system lists src/*.spade in, so another
+# depends on the order the file system lists rtl/spade/*.spade in, so another
 # machine can number the modules differently (the same logic, another
-# layout): src/ferisc.sv is committed, as hardened, and the CI hardens that
+# layout): rtl/sv/ferisc.sv is committed, as hardened, and the CI hardens that
 # file. `make tt-sources` rewrites it; `make rtl-check` says whether the
 # committed file is the one this machine builds.
 build:
@@ -22,12 +22,12 @@ test: build
 	$(CARGO) test --workspace
 
 tt-sources: build
-	cp build/spade.sv src/ferisc.sv
+	cp build/spade.sv rtl/sv/ferisc.sv
 
 .PHONY: rtl-check
 rtl-check: build
-	@if cmp -s build/spade.sv src/ferisc.sv; then echo "src/ferisc.sv is what this machine builds"; \
-	else echo "src/ferisc.sv differs from this machine's build (module numbering can differ between machines; compare with make gl-equiv or a Yosys equivalence before hardening it)"; fi
+	@if cmp -s build/spade.sv rtl/sv/ferisc.sv; then echo "rtl/sv/ferisc.sv is what this machine builds"; \
+	else echo "rtl/sv/ferisc.sv differs from this machine's build (module numbering can differ between machines; compare with make gl-equiv or a Yosys equivalence before hardening it)"; fi
 
 tt-test: tt-sources
 	$(MAKE) -C test
@@ -56,9 +56,9 @@ gl-sdf: tt-sources
 
 # The routed netlist against the RTL, formally (scripts/gl_equiv/README.md):
 # NETLIST=.../final/nl/....nl.v LIBERTY=.../sg13cmos5l_stdcell_typ_1p20V_25C.lib
-# [RTL_DIR=the src/ of the hardening run (ferisc.sv as hardened)]
+# [RTL_DIR=the rtl/sv/ of the hardening run (ferisc.sv as hardened)]
 gl-equiv:
-	@test -n "$(NETLIST)" -a -n "$(LIBERTY)" || { echo 'Usage: make gl-equiv NETLIST=... LIBERTY=... [RTL_DIR=run/src]' >&2; exit 1; }
+	@test -n "$(NETLIST)" -a -n "$(LIBERTY)" || { echo 'Usage: make gl-equiv NETLIST=... LIBERTY=... [RTL_DIR=run/rtl/sv]' >&2; exit 1; }
 	RTL_DIR="$(RTL_DIR)" bash scripts/gl_equiv/run.sh "$(NETLIST)" "$(LIBERTY)"
 
 # Every claim of the documentation, replayed with one line of result each
@@ -71,7 +71,7 @@ replay:
 # (Spade numbers the FIFO module after its generics: formal/fifo_held.vh
 # names it for formal/fifo.sv.)
 formal: tt-sources
-	grep -o 'module \\ferisc::fifo::fifo_held\[[0-9]*\]' src/ferisc.sv | head -n 1 \
+	grep -o 'module \\ferisc::fifo::fifo_held\[[0-9]*\]' rtl/sv/ferisc.sv | head -n 1 \
 		| sed 's/^module /`define FIFO_HELD /' > formal/fifo_held.vh
 	cd formal && for proof in bits clkdiv coder coder_rx core crc deadline fifo fifo_latch host hostlink imem isa slot spare spi_front timing top; do sby -f $$proof.sby || exit 1; done
 

@@ -43,7 +43,7 @@
     "*"
   ],
   "LINTER_VLTS": [
-    "dir::spade.vlt"
+    "dir::../rtl/sv/spade.vlt"
   ],
   "OPENROAD_THREADS": 4,
   "SYNTH_CORNER": "nom_slow_1p08V_125C",
@@ -85,7 +85,7 @@
         "pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_256x16_c2_bm_bist.gds"
       ],
       "vh": [
-        "dir::sram_blackbox.v"
+        "dir::../rtl/sv/sram_blackbox.v"
       ],
       "lef": [
         "pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_256x16_c2_bm_bist.lef"
@@ -142,9 +142,9 @@
   ],
   "PDN_VSPACING": 3.52,
   "PDN_VOFFSET": 17.39,
-  "PDN_CFG": "dir::pdn_cfg.tcl",
-  "PNR_SDC_FILE": "dir::ferisc_pnr.sdc",
-  "SIGNOFF_SDC_FILE": "dir::ferisc_pnr.sdc",
+  "PDN_CFG": "dir::../scripts/pdn_cfg.tcl",
+  "PNR_SDC_FILE": "dir::../constraints/ferisc_pnr.sdc",
+  "SIGNOFF_SDC_FILE": "dir::../constraints/ferisc_pnr.sdc",
   "PL_RESIZER_SETUP_SLACK_MARGIN": 1.5,
   "GRT_RESIZER_SETUP_SLACK_MARGIN": 0.75,
   "RUN_MAGIC_DRC": false

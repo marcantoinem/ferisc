@@ -30,5 +30,5 @@ runs:
     - uses: actions/cache@v4
       with:
         path: target
-        key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'flake.lock') }}-${{ hashFiles('src/**') }}
+        key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'flake.lock') }}-${{ hashFiles('rtl/**') }}
         restore-keys: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'flake.lock') }}-

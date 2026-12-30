@@ -26,5 +26,5 @@ cd ..
 opt_clean
 
 [files]
-../src/ferisc_spi.sv
+../rtl/sv/ferisc_spi.sv
 spi_front.sv

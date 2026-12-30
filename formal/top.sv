@@ -1,5 +1,5 @@
 // Formal check of the Tiny Tapeout wrapper (tt_um_marcantoinem_ferisc in
-// src/main.spade) against the pin tables of docs/architecture.md, with the
+// rtl/spade/main.spade) against the pin tables of docs/architecture.md, with the
 // core cut out (its outputs free), for every input sequence:
 //   - host SPI: SCK is ui[0], CS ui[1], MOSI ui[2] and, for quad mode, lanes
 //     3 to 1 on ui[5:3]; MISO is uo[7] and, in quad mode, lanes 3 to 1 are

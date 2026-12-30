@@ -4,8 +4,8 @@ set out [file join $root build vivado]
 set inputs [file join $out inputs]
 set sources [list \
     [file join $root build spade.sv] \
-    [file join $root src ferisc_ram.sv] \
-    [file join $root src ferisc_spi.sv] \
+    [file join $root rtl sv ferisc_ram.sv] \
+    [file join $root rtl sv ferisc_spi.sv] \
     [file join $root constraints pynq_z2.xdc] \
     [file normalize [info script]]]
 

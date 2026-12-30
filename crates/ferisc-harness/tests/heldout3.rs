@@ -634,7 +634,7 @@ judged!(judge_lanc, lanc::judge, broken_lanc::reference, [("13 us before the bit
 
 // The authors' hand-ins, as handed in (heldout/round3/handin/). Each test
 // prints the judge's verdict; the first run of each is the score (RESULTS.md).
-#[path = "../heldout/round3/handin/rgb_led_spi.rs"]
+#[path = "../../../heldout/round3/handin/rgb_led_spi.rs"]
 #[allow(dead_code)]
 mod h_rgb_led_spi;
 #[test]
@@ -643,7 +643,7 @@ fn handin_rgb_led_spi() {
     println!("verdict rgb_led_spi: {v:?}");
     assert_eq!(v, Ok(()));
 }
-#[path = "../heldout/round3/handin/seven_segment.rs"]
+#[path = "../../../heldout/round3/handin/seven_segment.rs"]
 #[allow(dead_code)]
 mod h_seven_segment;
 #[test]
@@ -652,7 +652,7 @@ fn handin_seven_segment() {
     println!("verdict seven_segment: {v:?}");
     assert_eq!(v, Ok(()));
 }
-#[path = "../heldout/round3/handin/kansas_city.rs"]
+#[path = "../../../heldout/round3/handin/kansas_city.rs"]
 #[allow(dead_code)]
 mod h_kansas_city;
 #[test]
@@ -662,7 +662,7 @@ fn handin_kansas_city() {
     // Failed as handed in (RESULTS.md); see corrected_kansas_city.
     assert!(v.is_err());
 }
-#[path = "../heldout/round3/handin/mfm.rs"]
+#[path = "../../../heldout/round3/handin/mfm.rs"]
 #[allow(dead_code)]
 mod h_mfm;
 #[test]
@@ -671,7 +671,7 @@ fn handin_mfm() {
     println!("verdict mfm: {v:?}");
     assert_eq!(v, Ok(()));
 }
-#[path = "../heldout/round3/handin/centronics.rs"]
+#[path = "../../../heldout/round3/handin/centronics.rs"]
 #[allow(dead_code)]
 mod h_centronics;
 #[test]
@@ -680,7 +680,7 @@ fn handin_centronics() {
     println!("verdict centronics: {v:?}");
     assert_eq!(v, Ok(()));
 }
-#[path = "../heldout/round3/handin/ieee488.rs"]
+#[path = "../../../heldout/round3/handin/ieee488.rs"]
 #[allow(dead_code)]
 mod h_ieee488;
 #[test]
@@ -689,7 +689,7 @@ fn handin_ieee488() {
     println!("verdict ieee488: {v:?}");
     assert_eq!(v, Ok(()));
 }
-#[path = "../heldout/round3/handin/hdq.rs"]
+#[path = "../../../heldout/round3/handin/hdq.rs"]
 #[allow(dead_code)]
 mod h_hdq;
 #[test]
@@ -698,7 +698,7 @@ fn handin_hdq() {
     println!("verdict hdq: {v:?}");
     assert_eq!(v, Ok(()));
 }
-#[path = "../heldout/round3/handin/sht1x.rs"]
+#[path = "../../../heldout/round3/handin/sht1x.rs"]
 #[allow(dead_code)]
 mod h_sht1x;
 #[test]
@@ -707,7 +707,7 @@ fn handin_sht1x() {
     println!("verdict sht1x: {v:?}");
     assert_eq!(v, Ok(()));
 }
-#[path = "../heldout/round3/handin/adns5020.rs"]
+#[path = "../../../heldout/round3/handin/adns5020.rs"]
 #[allow(dead_code)]
 mod h_adns5020;
 #[test]
@@ -716,7 +716,7 @@ fn handin_adns5020() {
     println!("verdict adns5020: {v:?}");
     assert_eq!(v, Ok(()));
 }
-#[path = "../heldout/round3/handin/lanc.rs"]
+#[path = "../../../heldout/round3/handin/lanc.rs"]
 #[allow(dead_code)]
 mod h_lanc;
 #[test]
@@ -726,7 +726,7 @@ fn handin_lanc() {
     // Failed as handed in (RESULTS.md); see corrected_lanc.
     assert!(v.is_err());
 }
-#[path = "../heldout/round3/handin/c64_tape.rs"]
+#[path = "../../../heldout/round3/handin/c64_tape.rs"]
 #[allow(dead_code)]
 mod h_c64_tape;
 #[test]
@@ -735,7 +735,7 @@ fn handin_c64_tape() {
     println!("verdict c64_tape: {v:?}");
     assert_eq!(v, Ok(()));
 }
-#[path = "../heldout/round3/handin/j1850_pwm.rs"]
+#[path = "../../../heldout/round3/handin/j1850_pwm.rs"]
 #[allow(dead_code)]
 mod h_j1850_pwm;
 #[test]
@@ -744,7 +744,7 @@ fn handin_j1850_pwm() {
     println!("verdict j1850_pwm: {v:?}");
     assert_eq!(v, Ok(()));
 }
-#[path = "../heldout/round3/handin/arm_tpiu.rs"]
+#[path = "../../../heldout/round3/handin/arm_tpiu.rs"]
 #[allow(dead_code)]
 mod h_arm_tpiu;
 #[test]
@@ -753,7 +753,7 @@ fn handin_arm_tpiu() {
     println!("verdict arm_tpiu: {v:?}");
     assert_eq!(v, Ok(()));
 }
-#[path = "../heldout/round3/handin/sle44xx.rs"]
+#[path = "../../../heldout/round3/handin/sle44xx.rs"]
 #[allow(dead_code)]
 mod h_sle44xx;
 #[test]
@@ -763,7 +763,7 @@ fn handin_sle44xx() {
     // Failed as handed in (RESULTS.md); see corrected_sle44xx.
     assert!(v.is_err());
 }
-#[path = "../heldout/round3/handin/unio.rs"]
+#[path = "../../../heldout/round3/handin/unio.rs"]
 #[allow(dead_code)]
 mod h_unio;
 #[test]
@@ -772,7 +772,7 @@ fn handin_unio() {
     println!("verdict unio: {v:?}");
     assert_eq!(v, Ok(()));
 }
-#[path = "../heldout/round3/handin/cjtag.rs"]
+#[path = "../../../heldout/round3/handin/cjtag.rs"]
 #[allow(dead_code)]
 mod h_cjtag;
 #[test]
@@ -782,7 +782,7 @@ fn handin_cjtag() {
     // Failed as handed in (RESULTS.md); see corrected_cjtag.
     assert!(v.is_err());
 }
-#[path = "../heldout/round3/handin/updi.rs"]
+#[path = "../../../heldout/round3/handin/updi.rs"]
 #[allow(dead_code)]
 mod h_updi;
 #[test]
@@ -791,7 +791,7 @@ fn handin_updi() {
     println!("verdict updi: {v:?}");
     assert_eq!(v, Ok(()));
 }
-#[path = "../heldout/round3/handin/adb.rs"]
+#[path = "../../../heldout/round3/handin/adb.rs"]
 #[allow(dead_code)]
 mod h_adb;
 #[test]
@@ -803,7 +803,7 @@ fn handin_adb() {
 
 // Hand-ins corrected by their authors with the judge's message in hand
 // (heldout/round3/handin/corrected/), listed as corrected in RESULTS.md.
-#[path = "../heldout/round3/handin/corrected/kansas_city.rs"]
+#[path = "../../../heldout/round3/handin/corrected/kansas_city.rs"]
 #[allow(dead_code)]
 mod c_kansas_city;
 #[test]
@@ -812,7 +812,7 @@ fn corrected_kansas_city() {
     println!("verdict kansas_city (corrected): {v:?}");
     assert_eq!(v, Ok(()));
 }
-#[path = "../heldout/round3/handin/corrected/lanc.rs"]
+#[path = "../../../heldout/round3/handin/corrected/lanc.rs"]
 #[allow(dead_code)]
 mod c_lanc;
 #[test]
@@ -821,7 +821,7 @@ fn corrected_lanc() {
     println!("verdict lanc (corrected): {v:?}");
     assert_eq!(v, Ok(()));
 }
-#[path = "../heldout/round3/handin/corrected/cjtag.rs"]
+#[path = "../../../heldout/round3/handin/corrected/cjtag.rs"]
 #[allow(dead_code)]
 mod c_cjtag;
 #[test]
@@ -830,7 +830,7 @@ fn corrected_cjtag() {
     println!("verdict cjtag (corrected): {v:?}");
     assert_eq!(v, Ok(()));
 }
-#[path = "../heldout/round3/handin/corrected/sle44xx.rs"]
+#[path = "../../../heldout/round3/handin/corrected/sle44xx.rs"]
 #[allow(dead_code)]
 mod c_sle44xx;
 #[test]

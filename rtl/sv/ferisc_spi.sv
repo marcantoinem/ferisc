@@ -2,7 +2,7 @@
 //
 // Every flop here is clocked by the rising edge of SCK, so the port runs as
 // fast as the host clocks it, up to the frequency of the system clock. The
-// system clock domain (host_spi in src/host.spade) is told what happened
+// system clock domain (host_spi in rtl/spade/host.spade) is told what happened
 // with three toggles, each of which it brings over with two flops:
 //
 //   cmd_t   the command byte is in `cmd` ([7] write, [6:0] address);

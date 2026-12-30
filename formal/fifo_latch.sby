@@ -17,7 +17,7 @@ read_verilog -sv -formal -DSYNTHESIS ferisc.sv ferisc_ram.sv ferisc_spi.sv
 read_verilog -sv -formal -DLATCH_CLOCK fifo.sv
 # The probes are driven only once the design is flat (connect below).
 logger -nowarn "Wire fifo_formal..p_[a-z]+( .[0-9]+.)? is used but has no driver"
-# The latch RAM is built from latches on purpose (src/ferisc_ram.sv).
+# The latch RAM is built from latches on purpose (rtl/sv/ferisc_ram.sv).
 logger -nowarn "Latch inferred for signal .*ferisc_latch_ram"
 prep -top fifo_formal
 flatten
@@ -30,8 +30,8 @@ cd ..
 opt_clean
 
 [files]
-../src/ferisc.sv
-../src/ferisc_ram.sv
-../src/ferisc_spi.sv
+../rtl/sv/ferisc.sv
+../rtl/sv/ferisc_ram.sv
+../rtl/sv/ferisc_spi.sv
 fifo.sv
 fifo_held.vh

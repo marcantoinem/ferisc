@@ -5,7 +5,7 @@
 #
 #   nix develop .#sim -c make replay
 #   nix develop .#sim -c make replay BLIND_SEED=<public random value> BLIND_ROUNDS=50
-#   nix develop .#sim -c make replay NETLIST=.../final/nl/x.nl.v LIBERTY=.../typ.lib RTL_DIR=.../src
+#   nix develop .#sim -c make replay NETLIST=.../final/nl/x.nl.v LIBERTY=.../typ.lib RTL_DIR=.../rtl/sv
 #   nix develop .#sim -c make replay RUN_DIR=runs/<tag>   (adds gl-sdf, ~1 h)
 #
 # Steps: the held-out draw (hashes and seed), the whole-chip and unit tests,
@@ -24,7 +24,7 @@ declare -a lines
 status=0
 
 # The proofs and the web read the generated Verilog: build it if missing.
-[ -f src/ferisc.sv ] || make tt-sources >"$LOG/tt-sources.log" 2>&1 || { echo "make tt-sources failed, see $LOG/tt-sources.log" >&2; exit 1; }
+[ -f rtl/sv/ferisc.sv ] || make tt-sources >"$LOG/tt-sources.log" 2>&1 || { echo "make tt-sources failed, see $LOG/tt-sources.log" >&2; exit 1; }
 
 # step NAME COMMAND...: runs COMMAND, its output to build/replay/NAME.log.
 step() {
@@ -52,9 +52,9 @@ heldout_draw() {
     # The drawn names must be the 8 tests of the round's test file.
     diff <(awk '{print $2}' "$LOG/$(basename "$tests" .rs)-draw.txt" | sort) <(grep -A1 '^#\[test\]' "$tests" | grep -o 'fn [a-z0-9_]*' | cut -c4- | sort)
 }
-step draw heldout_draw heldout tests/heldout.rs
+step draw heldout_draw heldout crates/ferisc-harness/tests/heldout.rs
 record draw "round 1 pool and draw.py match their sealed hashes; seed $(grep -o '[0-9a-f]\{40\}' heldout/RESULTS.md | head -1 | cut -c1-7) draws: $(awk '{printf "%s ", $2}' "$LOG/heldout-draw.txt" 2>/dev/null)"
-step draw2 heldout_draw heldout/round2 tests/heldout2.rs
+step draw2 heldout_draw heldout/round2 crates/ferisc-harness/tests/heldout2.rs
 record draw2 "round 2 pool and draw.py match their sealed hashes; seed $(grep -o 'Seed: `[0-9a-f]*`' heldout/round2/RESULTS.md | grep -o '[0-9a-f]\{40\}' | cut -c1-7) draws: $(awk '{printf "%s ", $2}' "$LOG/heldout2-draw.txt" 2>/dev/null)"
 
 # 2. Every test of the workspace (whole chip, units, sigrok, held-out, contracts).
@@ -63,9 +63,9 @@ record tests "workspace tests: $(passed "$LOG/tests.log")"
 
 # 3. The held-out protocols, each judged by its sigrok decoder.
 step heldout "$CARGO" test --release --test heldout
-record heldout "held-out protocols read by sigrok: $(grep -c '^test .* ok$' "$LOG/heldout.log") of $(grep -c '^#\[test\]' tests/heldout.rs)"
+record heldout "held-out protocols read by sigrok: $(grep -c '^test .* ok$' "$LOG/heldout.log") of $(grep -c '^#\[test\]' crates/ferisc-harness/tests/heldout.rs)"
 step heldout2 "$CARGO" test --release --test heldout2
-record heldout2 "held-out round 2 read by sigrok: $(grep -c '^test .* ok$' "$LOG/heldout2.log") of $(grep -c '^#\[test\]' tests/heldout2.rs)"
+record heldout2 "held-out round 2 read by sigrok: $(grep -c '^test .* ok$' "$LOG/heldout2.log") of $(grep -c '^#\[test\]' crates/ferisc-harness/tests/heldout2.rs)"
 # Round 3: the draw names the 18 judges; the judges, the hand-ins as handed
 # in (failures recorded as failures) and the corrected ones.
 draw3() {
@@ -73,7 +73,7 @@ draw3() {
     grep -q "$(sha256sum heldout/round3/pool.txt | cut -d' ' -f1)" heldout/round3/README.md || return 1
     grep -q "$(sha256sum heldout/round3/draw.py | cut -d' ' -f1)" heldout/round3/README.md || return 1
     python3 heldout/round3/draw.py "$seed" | tee "$LOG/heldout3-draw.txt"
-    diff <(awk '{print $2}' "$LOG/heldout3-draw.txt" | sort) <(grep -oE '(fn |judged!\()judge_[a-z0-9_]+' tests/heldout3.rs | sed 's/.*judge_//' | sort)
+    diff <(awk '{print $2}' "$LOG/heldout3-draw.txt" | sort) <(grep -oE '(fn |judged!\()judge_[a-z0-9_]+' crates/ferisc-harness/tests/heldout3.rs | sed 's/.*judge_//' | sort)
 }
 step draw3 draw3
 record draw3 "round 3 pool and draw.py match their sealed hashes; 18 judges for the 18 draws"
@@ -94,9 +94,9 @@ step contracts "$CARGO" test --release --test timing_contracts -- --nocapture
 sets=$(grep 'parameter sets' "$LOG/contracts.log" | awk '{s += $(NF-2)} END {print s + 0}')
 record contracts "contracts: $(passed "$LOG/contracts.log") (incl. late programs refused), $sets parameter sets"
 
-# 6. The formal proofs, on the generated RTL in src/.
+# 6. The formal proofs, on the generated RTL in rtl/sv/.
 proofs() {
-    grep -o 'module \\ferisc::fifo::fifo_held\[[0-9]*\]' src/ferisc.sv | head -n 1 \
+    grep -o 'module \\ferisc::fifo::fifo_held\[[0-9]*\]' rtl/sv/ferisc.sv | head -n 1 \
         | sed 's/^module /`define FIFO_HELD /' >formal/fifo_held.vh
     local ok=0 n=0
     for sby in formal/*.sby; do

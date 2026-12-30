@@ -1,4 +1,4 @@
-// Formal check of the bit helpers of src/bits.spade (rotators, masks,
+// Formal check of the bit helpers of rtl/spade/bits.spade (rotators, masks,
 // reversal, saturating add) that the state machines use for shifts, pin
 // groups and counters: for every input, each one equals a plain
 // definition written here.

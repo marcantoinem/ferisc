@@ -42,7 +42,7 @@ MODEL_SRC := $(PDK_LIBS)/sg13cmos5l_stdcell/verilog/sg13cmos5l_udp.v \
 # round every SDF delay to 10 ps). Nothing else changes. No FUNCTIONAL: the
 # SRAM model then has its specify block (A_CLK -> A_DOUT).
 MODELS := $(addprefix build/models/,$(notdir $(MODEL_SRC)))
-SRC := $(abspath ../../src)
+SRC := $(abspath ../../rtl/sv)
 
 .PHONY: corner all prep txn cocotb clean
 corner: txn cocotb

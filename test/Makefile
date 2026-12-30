@@ -18,9 +18,9 @@ VERILOG_SOURCES += $(PDK_ROOT)/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/verilog/R
 VERILOG_SOURCES += $(PDK_ROOT)/ihp-sg13cmos5l/libs.ref/sg13cmos5l_sram/verilog/RM_IHPSG13_1P_256x16_c2_bm_bist.v
 SIM_BUILD = sim_build/gl
 else
-VERILOG_SOURCES += $(abspath ../src/ferisc.sv)
-VERILOG_SOURCES += $(abspath ../src/ferisc_ram.sv)
-VERILOG_SOURCES += $(abspath ../src/ferisc_spi.sv)
+VERILOG_SOURCES += $(abspath ../rtl/sv/ferisc.sv)
+VERILOG_SOURCES += $(abspath ../rtl/sv/ferisc_ram.sv)
+VERILOG_SOURCES += $(abspath ../rtl/sv/ferisc_spi.sv)
 SIM_BUILD = sim_build/rtl
 endif
 

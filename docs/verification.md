@@ -5,19 +5,19 @@ short version:
 
 | Claim | Evidence | Strength | Where |
 | --- | --- | --- | --- |
-| Each instruction, register and FIFO does what [isa.md](isa.md) and [host-interface.md](host-interface.md) say | 34 whole-chip tests through the pads and the SPI port | tested | `tests/integration.rs` |
-| The line coder follows its reference model | 11 tests against `crates/ferisc-harness/src/line/` (CAN, USB framing, both directions) | tested | `tests/coder.rs` |
-| The 108 protocol programs work | whole-chip tests against device and bus models | tested | `tests/protocols/` (one module per family), `tests/ethernet.rs`, `tests/heldout.rs`, `tests/heldout2.rs` |
-| ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 78 of the 108 programs, every one that sigrok has a working decoder for; 11 measuring or reading programs checked against sigrok's `timing`, `parallel`, `uart`, `spi` and `em4100`; 17 more read by Wireshark's `tshark` and community sigrok decoders at pinned commits: 106 of 108 | tested, independent | `tests/sigrok.rs`, `tests/protocols/`, `tests/heldout.rs`, `tests/heldout2.rs`, `tests/outside_judges.rs`, `tests/protocols/judged.rs`, `tests/ethernet.rs` |
-| Their timing is what the protocol needs, on every path | static timing contracts on all 108 programs, for every parameter value the programs accept | checked on all paths | `tests/timing_contracts.rs` |
-| A program that breaks its timing does not compile, and is never loaded | each program declares its contract in `#[program(timing(..))]`; the macro walks every path of the program for the parameter values it accepts and makes a late path a compile error at its statement (105 of the 108 programs checked while compiling, 16,277 parameter sets); every build checks the contract again, and the loader (`Contract::certify`, `Harness::load_certified`) refuses any interval a contract does not allow, saying which path | checked on all paths | `tests/timing_contracts.rs`, `crates/ferisc/src/refusals.rs` |
+| Each instruction, register and FIFO does what [isa.md](isa.md) and [host-interface.md](host-interface.md) say | 34 whole-chip tests through the pads and the SPI port | tested | `crates/ferisc-harness/tests/integration.rs` |
+| The line coder follows its reference model | 11 tests against `crates/ferisc-harness/src/line/` (CAN, USB framing, both directions) | tested | `crates/ferisc-harness/tests/coder.rs` |
+| The 108 protocol programs work | whole-chip tests against device and bus models | tested | `crates/ferisc-harness/tests/protocols/` (one module per family), `crates/ferisc-harness/tests/ethernet.rs`, `crates/ferisc-harness/tests/heldout.rs`, `crates/ferisc-harness/tests/heldout2.rs` |
+| ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 78 of the 108 programs, every one that sigrok has a working decoder for; 11 measuring or reading programs checked against sigrok's `timing`, `parallel`, `uart`, `spi` and `em4100`; 17 more read by Wireshark's `tshark` and community sigrok decoders at pinned commits: 106 of 108 | tested, independent | `crates/ferisc-harness/tests/sigrok.rs`, `crates/ferisc-harness/tests/protocols/`, `crates/ferisc-harness/tests/heldout.rs`, `crates/ferisc-harness/tests/heldout2.rs`, `crates/ferisc-harness/tests/outside_judges.rs`, `crates/ferisc-harness/tests/protocols/judged.rs`, `crates/ferisc-harness/tests/ethernet.rs` |
+| Their timing is what the protocol needs, on every path | static timing contracts on all 108 programs, for every parameter value the programs accept | checked on all paths | `crates/ferisc-harness/tests/timing_contracts.rs` |
+| A program that breaks its timing does not compile, and is never loaded | each program declares its contract in `#[program(timing(..))]`; the macro walks every path of the program for the parameter values it accepts and makes a late path a compile error at its statement (105 of the 108 programs checked while compiling, 16,277 parameter sets); every build checks the contract again, and the loader (`Contract::certify`, `Harness::load_certified`) refuses any interval a contract does not allow, saying which path | checked on all paths | `crates/ferisc-harness/tests/timing_contracts.rs`, `crates/ferisc/src/refusals.rs` |
 | No edge of any program is late without the chip saying so | the step of every pin event is the sum of 1 + delay along the path (`timing.sby`, any program), steps come at floor(k * P) cycles (`clkdiv.sby`), and an instruction is held back only by a `wait`, the line coder's bit clock, or a FIFO, which raises the FDEBUG stall flag | proved | `formal/timing.sby` |
 | Every instruction does what isa.md says from any state, the line coder sends and receives what line-coder.md says, the FIFOs never lose, duplicate or reorder a word (flop and latch versions), the CRC is the textbook CRC for every polynomial of 1 to 32 bits, the fractional clock divider never drifts, the bit helpers are exact; the core, the registers each state machine sees, the program memory path, the host port on each side of its clock crossing and across it, and the pins match the register map and pin tables | 16 of the 17 SymbiYosys proofs on the generated Verilog (15 unbounded, the clock crossing bounded) | proved | `formal/` |
-| A program goes on when the state machine that runs it stops | with a [spare copy](spare-copy.md): main copy or spare stopped at every clock of a message (UART, CAN, SPI, I2C; every 13th clock for 10BASE-T), 9,684 stops, pads identical clock for clock and no received byte lost (another 600 stops) | tested | `tests/spare.rs` |
+| A program goes on when the state machine that runs it stops | with a [spare copy](spare-copy.md): main copy or spare stopped at every clock of a message (UART, CAN, SPI, I2C; every 13th clock for 10BASE-T), 9,684 stops, pads identical clock for clock and no received byte lost (another 600 stops) | tested | `crates/ferisc-harness/tests/spare.rs` |
 | ...for any program | two state machines restarted together stay in the same state, and when one stops the pins, directions and IRQ flags do not change | proved | `formal/spare.sby` |
-| ...on protocols nobody chose | two held-out rounds: each time 8 protocols drawn from a pool of 24 sealed by hash before a public seed existed, written after the RTL freeze with no RTL change; 8 of 8 read correctly by sigrok in each round | tested, held out | `heldout/`, `tests/heldout.rs`, `tests/heldout2.rs` |
-| ...when someone else writes the programs | round 3: 18 drawn protocols written by six fresh AI agents from the documentation alone (no RTL, no simulator), judged by sigrok or device models sealed before they started: 13 of 18 on the first run, 14 of 18 once three judge errors were corrected, 18 of 18 after one correction each | tested, held out | `heldout/round3/`, `tests/heldout3.rs` |
-| ...on frames nobody chose | blind round: frames drawn at random from a seed given at run time (a public beacon for a held-out round), 12 protocols, decoded by sigrok | tested, blind | `tests/sigrok.rs` (`blind_*`) |
+| ...on protocols nobody chose | two held-out rounds: each time 8 protocols drawn from a pool of 24 sealed by hash before a public seed existed, written after the RTL freeze with no RTL change; 8 of 8 read correctly by sigrok in each round | tested, held out | `heldout/`, `crates/ferisc-harness/tests/heldout.rs`, `crates/ferisc-harness/tests/heldout2.rs` |
+| ...when someone else writes the programs | round 3: 18 drawn protocols written by six fresh AI agents from the documentation alone (no RTL, no simulator), judged by sigrok or device models sealed before they started: 13 of 18 on the first run, 14 of 18 once three judge errors were corrected, 18 of 18 after one correction each | tested, held out | `heldout/round3/`, `crates/ferisc-harness/tests/heldout3.rs` |
+| ...on frames nobody chose | blind round: frames drawn at random from a seed given at run time (a public beacon for a held-out round), 12 protocols, decoded by sigrok | tested, blind | `crates/ferisc-harness/tests/sigrok.rs` (`blind_*`) |
 | The tests would notice a bug | mutation testing on the final RTL: 147 of 149 mutants killed by the whole suite (134 by the script's own tests, 89.9 %), the 2 others equivalent | measured | `scripts/mutate.py`, [formal/README.md](../formal/README.md) |
 | The latch memories of the chip behave like flop memories | random-traffic lockstep, every output every cycle | tested | `make tt-lockstep` |
 | The routed netlist computes what the RTL does | formal equivalence by key points (every register, latch and SRAM pin, the clock tree included): 6,802 of 6,802 points on the netlist of the reference layout (each of the two layouts LibreLane 3.1.0.dev4 can give) ([physical-design.md](physical-design.md#at-a-glance)) | proved | `make gl-equiv` |
@@ -68,11 +68,11 @@ protocol decoders, which share no code or assumptions with ferisc, and
 compare every annotation (bytes, fields, ACKs, CRC and parity verdicts,
 warnings) with what was sent. The capture's sample rate is chosen so that
 the test's step rate becomes the protocol's real rate, so the decoders check
-the timing too. `tests/sigrok.rs` holds 49 tests written for sigrok; 44
-more tests in `tests/protocols/` also hand their pins to it, receivers
+the timing too. `crates/ferisc-harness/tests/sigrok.rs` holds 49 tests written for sigrok; 44
+more tests in `crates/ferisc-harness/tests/protocols/` also hand their pins to it, receivers
 included (sigrok then reads the line the receiver decoded). **78 of the 108
 programs** are read by a sigrok decoder (the 6 of the first held-out round in
-`tests/heldout.rs`, the 2 new ones of the second in `tests/heldout2.rs`); the other 30 have none that
+`crates/ferisc-harness/tests/heldout.rs`, the 2 new ones of the second in `crates/ferisc-harness/tests/heldout2.rs`); the other 30 have none that
 sigrok ships, or none that reads them correctly. The list, program by
 program, is in [programs.md](programs.md#independent-decoders). The
 captures stay in `target/tmp/sigrok/` to open in PulseView.
@@ -80,10 +80,10 @@ captures stay in `target/tmp/sigrok/` to open in PulseView.
 For 13 of those 30 another outside judge exists. Wireshark's `tshark`
 (in the sim shell) reads the 10BASE-T frames that `ethernet::tx` sends
 and that `ethernet::rx` receives, as a pcap, and checks the Ethernet FCS
-and the IPv4 and UDP checksums (`tests/ethernet.rs`). Community sigrok
+and the IPv4 and UDP checksums (`crates/ferisc-harness/tests/ethernet.rs`). Community sigrok
 decoders read DShot, DCC, SENT, PPM, MIL-STD-1553, Joybus, HDLC, ISO 7816,
 ARINC 429 and HX711, and SpaceWire, which runs on `parallel::out`
-(`tests/outside_judges.rs`). They are other people's
+(`crates/ferisc-harness/tests/outside_judges.rs`). They are other people's
 code: `scripts/outside_decoders.sh` fetches each at a pinned commit into
 `target/outside-decoders` (the tests run it if that is missing); it only
 renames each decoder's id to its directory and two annotation rows whose
@@ -96,7 +96,7 @@ so. The programs that measure or read (pulse widths, densities, keys, a
 logic analyser, an SSI encoder, a Manchester reader) are checked the other
 way round: sigrok measures or decodes the same pins with `timing`,
 `parallel`, `uart`, `spi` or `em4100`, and the program's numbers must agree
-with sigrok's (`tests/protocols/judged.rs`). **106 of the 108 programs**
+with sigrok's (`crates/ferisc-harness/tests/protocols/judged.rs`). **106 of the 108 programs**
 are then read or measured by an outside implementation; 2 are not
 (`quadrature::counter` and `biss::read`, with no decoder anywhere).
 
@@ -111,7 +111,7 @@ commit after 2026-12-13T16:15Z. Eight were drawn
 ([heldout/RESULTS.md](../heldout/RESULTS.md)): PJDL (PJON), AVR PDI, TI
 SDQ, SDA 2506 EEPROM, EM4305 and T55x7 RFID writes, Gray-code encoders and
 digital calipers. Each was then written for the frozen RTL and judged by
-sigrok on the whole chip's pads (`tests/heldout.rs`): **8 of 8 read
+sigrok on the whole chip's pads (`crates/ferisc-harness/tests/heldout.rs`): **8 of 8 read
 exactly**, and the new programs have timing contracts like the others.
 The round found one limit, met in the programs and not the RTL: with a
 side-set pin an instruction has at most 15 steps of delay, so the clocked
@@ -123,7 +123,7 @@ A second round ran the same way on 2026-12-19 with a new pool of 24
 commit after 21:45Z. Drawn: DS28EA00 1-Wire thermometer, AVR in-system
 programming, 24xx I2C EEPROM, SIPI over LFAST, STM32 JTAG debug port,
 X2444M NOVRAM, Z80 bus cycles, 93xx Microwire EEPROM. **8 of 8 read
-exactly** (`tests/heldout2.rs`), with two new programs (`z80::bus`,
+exactly** (`crates/ferisc-harness/tests/heldout2.rs`), with two new programs (`z80::bus`,
 `microwire::master`) and host helpers for the rest; no RTL change. The
 results list the decoder limits the tests had to work around, and a slip
 in the pool: four of its protocols ran on existing generic programs.
@@ -139,14 +139,14 @@ no RTL, no simulator. **13 of 18 passed on the first run**; three judge
 errors were then found and corrected in labelled commits (two of them had
 failed a correct hand-in or correction), giving **14 of 18 right as handed
 in**, and the other four passed after one correction each by their
-authors with the judge's message in hand (`tests/heldout3.rs`). The
+authors with the judge's message in hand (`crates/ferisc-harness/tests/heldout3.rs`). The
 authors' notes on what the documentation left out are published with the
 results.
 
 ### Blind round
 
 The frames of the tests above were chosen by whoever wrote them. The
-`blind_*` tests of `tests/sigrok.rs` draw them at random instead (lengths,
+`blind_*` tests of `crates/ferisc-harness/tests/sigrok.rs` draw them at random instead (lengths,
 bytes, addresses, identifiers, SPI mode and word size, UART baud rate,
 FlexRay sync and cycle fields, Modbus registers, ...), from a seed given
 at run time, and check that sigrok reads back exactly what was drawn. 12
@@ -166,7 +166,7 @@ minutes) pass.
 
 `Timing::from_program` walks every path of a compiled program, without
 running it, and returns the step counts between pin events.
-`tests/timing_contracts.rs` states, for every protocol program, the
+`crates/ferisc-harness/tests/timing_contracts.rs` states, for every protocol program, the
 intervals it must have (a formula of its parameters, checked at two
 parameter sets, or the exact set). A branch one step longer than its twin or
 a forgotten delay fails the test; the test shows this on two deliberately
@@ -219,7 +219,7 @@ does not refuse a program (the RTL is frozen). Details in
 ## Formal proofs
 
 `make formal` runs eighteen SymbiYosys proofs on the generated
-`src/ferisc.sv`, the same Verilog that is hardened, against reference models
+`rtl/sv/ferisc.sv`, the same Verilog that is hardened, against reference models
 written separately in `formal/` (about four minutes, with no warning left in
 the logs). Together they cover every block of the chip, each against the
 document that specifies it; a block that another proof covers is cut out

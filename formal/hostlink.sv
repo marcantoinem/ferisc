@@ -1,6 +1,6 @@
 // Formal check of the whole host port across its two clocks: the SCK side
-// (src/ferisc_spi.sv) and the system clock side (host_spi in
-// src/host.spade) together, with SCK and the system clock free and
+// (rtl/sv/ferisc_spi.sv) and the system clock side (host_spi in
+// rtl/spade/host.spade) together, with SCK and the system clock free and
 // unrelated, against the transaction format and timing of
 // docs/host-interface.md. This is the clock crossing that spi_front.sby and
 // host.sby each check from one side.

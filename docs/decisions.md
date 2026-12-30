@@ -49,7 +49,7 @@ they cost several instructions per bit, which the bit periods of USB or
 Ethernet do not leave; in hardware they cost a few hundred cells per state
 machine and keep programs short.
 
-**Evidence.** `tests/coder.rs` checks the coder against a separate model;
+**Evidence.** `crates/ferisc-harness/tests/coder.rs` checks the coder against a separate model;
 CAN, USB and 10BASE-T run on it in the protocol tests.
 
 ### D4. One CRC polynomial register per state machine
@@ -139,7 +139,7 @@ after routing, which the SDC compensates with a targeted hold margin (D13).
 ### D10. FIFOs in latches, 8 words everywhere
 
 **Decision.** Each TX and RX FIFO is 8 words of 32 bits in latches
-(`src/ferisc_ram.sv`), on all four state machines.
+(`rtl/sv/ferisc_ram.sv`), on all four state machines.
 
 **Why.** 8 words cover one Ethernet or CAN burst between host reads. A
 second SRAM per state machine as a FIFO was tried and could not route

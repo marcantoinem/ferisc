@@ -68,7 +68,7 @@ module spare_formal (
             && a_half == b_half
             && a_last == b_last;
 
-    // What the pads get (`combine` in src/core.spade): the higher-numbered
+    // What the pads get (`combine` in rtl/spade/core.spade): the higher-numbered
     // state machine wins.
     function [31:0] merged(input [31:0] lo, input [31:0] hi); // {mask, value}
         merged = {lo[31:16] | hi[31:16], (lo[15:0] & lo[31:16] & ~hi[31:16]) | (hi[15:0] & hi[31:16])};

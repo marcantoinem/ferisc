@@ -8,11 +8,11 @@
 #
 # Host SPI clock
 # --------------
-# SCK (ui_in[0]) clocks the flops of ferisc_spi_front (src/ferisc_spi.sv): a
+# SCK (ui_in[0]) clocks the flops of ferisc_spi_front (rtl/sv/ferisc_spi.sv): a
 # second clock, `sck`, constrained to the period of the system clock, which
 # is as fast as the host may drive it. The two clocks are unrelated. What
 # crosses between them is either a toggle that two flops bring over, or data
-# that its domain holds still while the other one reads it (src/host.spade),
+# that its domain holds still while the other one reads it (rtl/spade/host.spade),
 # so no path between the two is timed.
 #
 # Seen from SCK at the pins of the design:
@@ -38,7 +38,7 @@
 # ---------------
 # A FIFO word latch closes on the falling clock edge, and takes its data from
 # one of two banks of master latches (even and odd words, held_even and
-# held_odd in src/ferisc_ram.sv) that open on that same edge. STA therefore
+# held_odd in rtl/sv/ferisc_ram.sv) that open on that same edge. STA therefore
 # checks that the bank output holds after the edge. But the bank a closing
 # word reads is never the one that opens then: the write pointer has moved to
 # a word of the other parity, and it selects the bank through a register and
@@ -108,7 +108,7 @@
 # FIFO clock gate guard
 # ---------------------
 # The 64 FIFO word clock gates are and2 cells (ferisc_clock_and in
-# src/ferisc_ram.sv) whose A input is a sink of the clk tree. On some
+# rtl/sv/ferisc_ram.sv) whose A input is a sink of the clk tree. On some
 # placements TritonCTS drops one of them: the A pin is left without a
 # driver, 83 sinks are buffered instead of 84, and the flow stops much
 # later at Checker.DisconnectedPins (that FIFO word would never be

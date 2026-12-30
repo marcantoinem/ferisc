@@ -1,4 +1,4 @@
-// Formal check of the clock divider of a state machine (src/sm.spade,
+// Formal check of the clock divider of a state machine (rtl/spade/sm.spade,
 // div_counter and div_frac), for every integer part D (0 to 65535) and
 // every fraction F (0 to 255), against the ideal divider of period
 // P = D + 1 + F / 256 cycles.

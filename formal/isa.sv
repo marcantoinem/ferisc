@@ -1,5 +1,5 @@
 // Formal check of the instruction set: one state machine of the generated
-// chip (src/sm.spade as Verilog) against a reference model of every
+// chip (rtl/spade/sm.spade as Verilog) against a reference model of every
 // instruction written from docs/isa.md, for every instruction word, every
 // register value, every configuration and every input.
 //

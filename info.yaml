@@ -11,9 +11,9 @@ project:
   top_module: "tt_um_marcantoinem_ferisc"
 
   source_files:
-    - "ferisc.sv"
-    - "ferisc_ram.sv"
-    - "ferisc_spi.sv"
+    - "../rtl/sv/ferisc.sv"
+    - "../rtl/sv/ferisc_ram.sv"
+    - "../rtl/sv/ferisc_spi.sv"
 
 pinout:
   ui[0]: "HOST_SCK"

@@ -9,8 +9,8 @@ the RX FIFOs give. With **Live** on, the test runs again each time the
 program or the test changes, so the waveforms and the checks follow the
 code as it is typed.
 
-- **The chip is the real RTL.** `src/ferisc.sv` (from the Spade sources),
-  `src/ferisc_ram.sv` and `src/ferisc_spi.sv` go through Verilator, and
+- **The chip is the real RTL.** `rtl/sv/ferisc.sv` (from the Spade sources),
+  `rtl/sv/ferisc_ram.sv` and `rtl/sv/ferisc_spi.sv` go through Verilator, and
   emscripten compiles the model to WebAssembly (`sim/`). Only
   `sim/sim_top.sv` is added: it instantiates `tt_um_marcantoinem_ferisc`
   unchanged and brings out read-only probes (PC, X, Y, ISR, OSR, counters,
@@ -45,12 +45,12 @@ code as it is typed.
 ## Build and run
 
 ```sh
-nix develop .#web -c make web-test   # src/ferisc.sv, web/dist, then every test
+nix develop .#web -c make web-test   # rtl/sv/ferisc.sv, web/dist, then every test
 make -C web serve                    # http://localhost:8000
 ```
 
 `make -C web` needs `verilator`, `em++`, and `cargo` with the
-`wasm32-unknown-unknown` target; it takes `src/ferisc.sv`, or
+`wasm32-unknown-unknown` target; it takes `rtl/sv/ferisc.sv`, or
 `build/spade.sv` when that is missing. `web/dist/` is a static site: any
 web server, or GitHub Pages, can serve it.
 

@@ -28,15 +28,15 @@ This page explains how the parts fit together. The references are separate:
         (quad mode adds lanes on ui[5:3] and uo[6:4])
                               │
                  ┌────────────┴────────────┐
-                 │  host port (SCK domain) │  src/ferisc_spi.sv
+                 │  host port (SCK domain) │  rtl/sv/ferisc_spi.sv
                  ├─────────────────────────┤
-                 │  register file, 8 IRQ   │  src/host.spade, src/core.spade
+                 │  register file, 8 IRQ   │  rtl/spade/host.spade, rtl/spade/core.spade
                  │  flags, FIFO link bus   │
                  └──┬──────┬──────┬──────┬─┘
      program,       │      │      │      │     TX and RX FIFOs,
      config         │      │      │      │     8 x 32 bits each
               ┌─────┴┐ ┌───┴──┐ ┌─┴────┐ ┌┴─────┐
-              │ SM0  │ │ SM1  │ │ SM2  │ │ SM3  │  src/sm.spade
+              │ SM0  │ │ SM1  │ │ SM2  │ │ SM3  │  rtl/spade/sm.spade
               │coder │ │coder │ │coder │ │coder │  line coder each
               ├──────┤ ├──────┤ ├──────┤ ├──────┤
               │imem0 │ │imem1 │ │imem2 │ │imem3 │  256 x 16 SRAM each

@@ -1,9 +1,9 @@
 // Formal check of the system clock side of the host port (host_spi in
-// src/host.spade) against docs/host-interface.md and the contract of
-// src/ferisc_spi.sv, for every sequence of SCK-side events.
+// rtl/spade/host.spade) against docs/host-interface.md and the contract of
+// rtl/sv/ferisc_spi.sv, for every sequence of SCK-side events.
 //
 // The SCK side is replaced by a stub whose outputs are free, under the
-// guarantees src/ferisc_spi.sv gives (and spi_front.sby proves):
+// guarantees rtl/sv/ferisc_spi.sv gives (and spi_front.sby proves):
 //   - each event is one change of a toggle (cmd_t, wr_t, take_t); `cmd`
 //     changes only with cmd_t, `wr_data` only with wr_t;
 //   - two events are at least 2 system clocks apart (this side needs no

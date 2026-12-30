@@ -23,7 +23,7 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 fn decoders() -> &'static Path {
     static DIR: OnceLock<PathBuf> = OnceLock::new();
     DIR.get_or_init(|| {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
         let dir = std::env::var_os("OUTSIDE_DECODERS")
             .map_or_else(|| root.join("target/outside-decoders"), PathBuf::from);
         if !dir.join("pdm/pd.py").exists() {

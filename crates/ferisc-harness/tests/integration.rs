@@ -1203,12 +1203,13 @@ fn irq_handshake_between_machines() -> TestResult {
 #[test]
 fn waveform() -> TestResult {
     // Keeps a VCD of the UART transmitter for Surfer (`make waveform`).
-    std::fs::create_dir_all("build").ok();
+    let build = concat!(env!("CARGO_MANIFEST_DIR"), "/../../build");
+    std::fs::create_dir_all(build).ok();
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
     let config =
         Chip::model_config().with_inner(|c| c.enable_tracing(Some(Waveform::Vcd)));
     let mut chip = runtime.create_model::<Chip>(&config)?;
-    let mut trace: TraceFile<'_> = chip.open_trace("build/ferisc.vcd");
+    let mut trace: TraceFile<'_> = chip.open_trace(format!("{build}/ferisc.vcd"));
     let mut time = 0u64;
     chip.ena = 1;
     chip.ui_in = 0b010;

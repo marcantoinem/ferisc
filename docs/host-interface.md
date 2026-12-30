@@ -21,7 +21,7 @@ this page.
 ## Transactions
 
 The port speaks SPI mode 0, most significant bit first. It is clocked by
-SCK itself (`src/ferisc_spi.sv`): its shift register and its edge counter
+SCK itself (`rtl/sv/ferisc_spi.sv`): its shift register and its edge counter
 are flops on SCK, and three event signals cross to the system clock, each
 through two flops. SCK is a clock of its own, unrelated to the system clock, and may be
 as fast as the system clock: 60 MHz.

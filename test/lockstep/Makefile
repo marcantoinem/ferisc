@@ -7,7 +7,7 @@
 #   make gl-seeds -j8 SEEDS="1 2 3 4 5 6 7 8" NOPS=1000   many seeds at once
 IVERILOG ?= iverilog
 VVP ?= vvp
-SRC := $(abspath ../../src)
+SRC := $(abspath ../../rtl/sv)
 REF ?= $(SRC)/ferisc.sv
 REF_RAM ?= $(SRC)/ferisc_ram.sv
 SEED ?= 1
@@ -34,7 +34,7 @@ $(BUILD)/lockstep.vvp: tb.sv $(BUILD)/ref.sv $(SRC)/ferisc.sv $(SRC)/ferisc_ram.
 	$(IVERILOG) -g2012 -s tb -o $@ $(SRC)/ferisc.sv $(SRC)/ferisc_ram.sv $(SRC)/ferisc_spi.sv $(BUILD)/ref.sv tb.sv
 
 # Gate-level lockstep: the netlist of the hardened design (as the gl_test
-# job gets it) is the DUT, the RTL in src/ the reference, with the IHP cell
+# job gets it) is the DUT, the RTL in rtl/sv/ the reference, with the IHP cell
 # and SRAM models in zero delay. It checks that the netlist (resizing, hold
 # buffers, clock tree) computes what the RTL does, cycle for cycle.
 NETLIST ?= $(abspath ../gate_level_netlist.v)

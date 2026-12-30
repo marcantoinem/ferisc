@@ -14,7 +14,7 @@
 #   make -C web server   the page and the build server (cargo for Rust
 #                        programs) on http://127.0.0.1:8080, see README.md
 #
-# The RTL is ../src/ferisc.sv (make tt-sources), or build/spade.sv when it is
+# The RTL is ../rtl/sv/ferisc.sv (make tt-sources), or build/spade.sv when it is
 # missing.
 
 VERILATOR ?= verilator
@@ -23,8 +23,8 @@ CARGO ?= cargo
 NODE ?= node
 
 ROOT := $(abspath ..)
-RTL := $(firstword $(wildcard $(ROOT)/src/ferisc.sv) $(ROOT)/build/spade.sv)
-SOURCES := $(ROOT)/src/spade.vlt $(RTL) $(ROOT)/src/ferisc_ram.sv $(ROOT)/src/ferisc_spi.sv sim/sim_top.sv
+RTL := $(firstword $(wildcard $(ROOT)/rtl/sv/ferisc.sv) $(ROOT)/build/spade.sv)
+SOURCES := $(ROOT)/rtl/sv/spade.vlt $(RTL) $(ROOT)/rtl/sv/ferisc_ram.sv $(ROOT)/rtl/sv/ferisc_spi.sv sim/sim_top.sv
 OBJ := build/verilated
 DIST := dist
 VROOT = $(shell $(VERILATOR) --getenv VERILATOR_ROOT)

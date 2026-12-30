@@ -20,7 +20,7 @@ them: stuffing rule, code, CRC polynomial and bit period are all fields.
 The coder is off after reset; the frontend fills these fields from the
 `coder(...)` option of a program ([frontend.md](frontend.md#state-machine-setup)).
 The reference model of every rule below is `crates/ferisc-harness/src/line/`, and
-`tests/coder.rs` checks the chip against it.
+`crates/ferisc-harness/tests/coder.rs` checks the chip against it.
 
 ## How it works
 

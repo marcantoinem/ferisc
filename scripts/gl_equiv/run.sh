@@ -5,7 +5,7 @@
 # NETLIST is the final netlist of a hardening run (final/nl/*.nl.v),
 # LIBERTY the CMOS5L standard cell library (any corner: only the cell
 # functions are used). The RTL is ferisc.sv, ferisc_ram.sv, ferisc_spi.sv
-# and sram_blackbox.v of $RTL_DIR (default: src/). Give the src/ of the
+# and sram_blackbox.v of $RTL_DIR (default: rtl/sv/). Give the rtl/sv/ of the
 # hardening run: Spade does not number its internal nets the same way on
 # every build, so a fresh ferisc.sv does not match an older netlist.
 set -euo pipefail
@@ -13,12 +13,12 @@ netlist=$(realpath "$1")
 liberty=$(realpath "$2")
 out=${3:-build/gl_equiv}
 here=$(cd "$(dirname "$0")" && pwd)
-src=$(realpath "${RTL_DIR:-$here/../../src}")
+src=$(realpath "${RTL_DIR:-$here/../../rtl/sv}")
 mkdir -p "$out"
 cd "$out"
 
 cat > prep.ys <<EOF
-# Gold: the RTL, with the IHP delay cells of src/ferisc_ram.sv.
+# Gold: the RTL, with the IHP delay cells of rtl/sv/ferisc_ram.sv.
 read_liberty -ignore_miss_func $liberty
 read_verilog -sv $src/sram_blackbox.v
 logger -nowarn "Latch inferred for signal .*ferisc_latch_ram"

@@ -1,6 +1,6 @@
 //! The simulated chip and what surrounds it in a whole-chip test.
 //!
-//! - [`Chip`] is the Verilator model of the RTL in the repository's `src/`,
+//! - [`Chip`] is the Verilator model of the RTL in the repository's `rtl/`,
 //!   seen from its pads.
 //! - [`Harness`] is the host: it clocks a [`Chip`] and speaks the SPI
 //!   protocol of `docs/host-interface.md`.

@@ -1,4 +1,4 @@
-// Formal check of the receive side of the line coder (src/sm.spade) against
+// Formal check of the receive side of the line coder (rtl/spade/sm.spade) against
 // the rules of docs/line-coder.md, for every coder configuration, every
 // coder state, every instruction and every input.
 //

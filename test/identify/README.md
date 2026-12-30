@@ -4,7 +4,7 @@
 has the chip listen, guesses what the bus is, loads the listener of that
 protocol and checks it on the live traffic
 ([docs/identify.md](../../docs/identify.md)). Here the bus is simulated and
-the chip is the RTL (`src/ferisc.sv`, Verilator).
+the chip is the RTL (`rtl/sv/ferisc.sv`, Verilator).
 
 ```sh
 nix develop .#sim -c make identify-test          # from the root: a small draw

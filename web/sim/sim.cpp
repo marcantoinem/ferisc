@@ -1,4 +1,4 @@
-// Browser simulator core: the Verilator model of the real chip (src/ferisc.sv
+// Browser simulator core: the Verilator model of the real chip (rtl/sv/ferisc.sv
 // and its Verilog helpers, behavioural SRAM) behind a small C API that the
 // page calls through WebAssembly. Nothing here models the chip: every value
 // comes from the RTL.

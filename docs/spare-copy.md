@@ -55,7 +55,7 @@ Each copy fills its own RX FIFO: `get` reads both and compares them.
 
 ## How it is checked
 
-`tests/spare.rs` records the pads at every clock, stops one copy, and
+`crates/ferisc-harness/tests/spare.rs` records the pads at every clock, stops one copy, and
 compares them with a run where nothing stops. Main copy and spare are stopped
 in turn, at each clock of the message:
 

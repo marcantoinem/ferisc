@@ -39,5 +39,5 @@ cd ..
 opt_clean
 
 [files]
-../src/ferisc.sv
+../rtl/sv/ferisc.sv
 host.sv

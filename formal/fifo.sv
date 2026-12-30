@@ -1,4 +1,4 @@
-// Formal check of the FIFO (src/fifo.spade, fifo_held with 8 words), against
+// Formal check of the FIFO (rtl/spade/fifo.spade, fifo_held with 8 words), against
 // a reference queue written here independently: a shift array of words and
 // a count. Whatever the host and the state machine do (pushes, pops, both,
 // flushes, a full or an empty FIFO, any depth from 1 to 8), the FIFO says

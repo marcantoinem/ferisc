@@ -1,4 +1,4 @@
-// Formal check of the transmit side of the line coder (src/sm.spade) against
+// Formal check of the transmit side of the line coder (rtl/spade/sm.spade) against
 // the rules of docs/line-coder.md, for every configuration of the coder,
 // every coder state, every instruction and every input.
 //
@@ -20,7 +20,7 @@
 // and CRC after the step. Induction, so every reachable state is covered.
 //
 // Assumed: one step per cycle (clkdiv.sby proves the divider), receive side
-// off (rx_code: tests/coder.rs and the receiver tests), no side-set, the SET
+// off (rx_code: crates/ferisc-harness/tests/coder.rs and the receiver tests), no side-set, the SET
 // group on the OUT pins as programs use it, thresholds 1 to 32.
 `default_nettype none
 module coder_formal (

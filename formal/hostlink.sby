@@ -33,6 +33,6 @@ opt_clean -purge
 setundef -undriven -zero
 
 [files]
-../src/ferisc.sv
-../src/ferisc_spi.sv
+../rtl/sv/ferisc.sv
+../rtl/sv/ferisc_spi.sv
 hostlink.sv

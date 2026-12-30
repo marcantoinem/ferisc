@@ -328,13 +328,13 @@ structural guard that reconnects any such orphan gate after clock tree
 synthesis and does nothing otherwise; it was validated on the very state that
 failed. The `Makefile` now runs the Spade compiler on one thread, which makes
 the Verilog the same byte for byte on one machine, and the hardened file
-(`src/ferisc.sv`) is committed, so every CI run starts from the same Verilog.
+(`rtl/sv/ferisc.sv`) is committed, so every CI run starts from the same Verilog.
 
 ## Toolchain
 
 | Need | What ferisc provides |
 | --- | --- |
-| RTL | Spade (`src/*.spade`), compiled to `src/ferisc.sv`; a SystemVerilog wrapper for the SRAM and latch RAM |
+| RTL | Spade (`rtl/spade/*.spade`), compiled to `rtl/sv/ferisc.sv`; a SystemVerilog wrapper for the SRAM and latch RAM |
 | Programs | the Rust frontend `#[ferisc::program]` and 108 ready programs in `crates/ferisc/src/programs/`; a text assembler |
 | Host side | `ferisc::config` computes divider and configuration words; `crates/ferisc-harness` is a reference host that speaks the SPI protocol; `host/` is the MicroPython driver for the demo board ([demo-board.md](demo-board.md)) |
 | Simulation | `make test` (Verilator through Marlin), `make tt-test` (cocotb), `make tt-lockstep`, `make gl-lockstep`, `make gl-sdf` (3 corners) |

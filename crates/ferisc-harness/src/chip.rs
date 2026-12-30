@@ -3,7 +3,7 @@
 use marlin::spade::prelude::*;
 
 /// The Tiny Tapeout top level: the whole chip as seen from its pads.
-#[spade(src = "src/main.spade", name = "tt_um_marcantoinem_ferisc")]
+#[spade(src = "rtl/spade/main.spade", name = "tt_um_marcantoinem_ferisc")]
 pub struct Chip;
 
 impl Chip<'_> {
@@ -14,7 +14,7 @@ impl Chip<'_> {
     pub const ID: u32 = 0x4652_000C;
 
     /// Depth of the TX and RX FIFOs of each state machine (the `slot`
-    /// generics in src/core.spade).
+    /// generics in rtl/spade/core.spade).
     pub const FIFO_WORD_COUNTS: [u32; 4] = [8, 8, 8, 8];
 
     /// Verilator settings the model needs.

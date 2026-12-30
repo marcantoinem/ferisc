@@ -2,7 +2,7 @@
 //! `ferisc::programs` (their source or their listing, so the page shows real
 //! code), with the pins of each state machine, the pads around the chip and
 //! what the host queues before enabling. The page loads them like the tests
-//! in `tests/` do: load, configure, `EXEC` the start-up instructions, queue
+//! in `crates/ferisc-harness/tests/` do: load, configure, `EXEC` the start-up instructions, queue
 //! the TX words, enable.
 
 mod blink_example_builder;

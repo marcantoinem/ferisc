@@ -7,7 +7,7 @@ typical and fast corners, with Icarus Verilog. Two checks per corner:
 1. **cocotb**: the Tiny Tapeout tests of `test/test.py` (the ones the
    `gl_test` job runs at zero delay) on the annotated netlist.
 2. **Transaction-level lockstep** (`tb_txn.sv`): the annotated netlist and
-   the RTL (`src/ferisc.sv`, the reference build of `test/lockstep`) under
+   the RTL (`rtl/sv/ferisc.sv`, the reference build of `test/lockstep`) under
    the same host traffic.
 
 ```

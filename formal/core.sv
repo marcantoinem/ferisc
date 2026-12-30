@@ -1,4 +1,4 @@
-// Formal check of the core around the state machines (src/core.spade): the
+// Formal check of the core around the state machines (rtl/spade/core.spade): the
 // host registers, the IRQ flags, the pads, enable and restart, forced
 // instructions, the FIFO link and FDEBUG, against docs/host-interface.md.
 //

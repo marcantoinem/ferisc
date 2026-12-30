@@ -1,4 +1,4 @@
-// Formal check of the SCK side of the host port (src/ferisc_spi.sv) against
+// Formal check of the SCK side of the host port (rtl/sv/ferisc_spi.sv) against
 // the transaction format of docs/host-interface.md, in single and quad
 // lane, for every bit the host sends and every word the chip returns.
 //

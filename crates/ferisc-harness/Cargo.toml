@@ -2,7 +2,7 @@
 name = "ferisc-harness"
 version = "0.1.0"
 edition = "2024"
-description = "The simulated ferisc chip and the host that drives it, for the whole-chip tests"
+description = "The simulated ferisc chip and the host that drives it, with the whole-chip tests"
 
 [dependencies]
 ferisc = { path = "../ferisc" }

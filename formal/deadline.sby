@@ -27,7 +27,7 @@ cd ..
 opt_clean
 
 [files]
-../src/ferisc.sv
-../src/ferisc_ram.sv
-../src/ferisc_spi.sv
+../rtl/sv/ferisc.sv
+../rtl/sv/ferisc_ram.sv
+../rtl/sv/ferisc_spi.sv
 deadline.sv

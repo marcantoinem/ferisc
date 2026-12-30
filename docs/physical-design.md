@@ -5,7 +5,7 @@ on an **8x4 Tiny Tapeout tile**, at a
 **60 MHz** system clock. This page gives the signed-off numbers, the
 floorplan, why the flow settings differ from the defaults, and how to
 rebuild the layout. The settings live in `src/config.json` and the
-constraints in `src/ferisc_pnr.sdc`. The SDC explains each of its parts
+constraints in `constraints/ferisc_pnr.sdc`. The SDC explains each of its parts
 in comments; the commit that introduced a setting gives the measurements
 behind it (`git log -S'"SETTING"' -- src/config.json`).
 
@@ -99,7 +99,7 @@ corners. That path is a latch borrowing time (SRAM `A_DOUT` into a FIFO
 master latch, which is transparent while the data arrives): STA reports
 borrowing as zero slack, and it is not a violation.
 
-The constraints in `src/ferisc_pnr.sdc` add to LibreLane's default SDC:
+The constraints in `constraints/ferisc_pnr.sdc` add to LibreLane's default SDC:
 
 - **the SCK clock** and the input and output timing of the SPI pins seen
   from SCK;
@@ -212,7 +212,7 @@ python -m venv venv && . venv/bin/activate
 pip install librelane==3.1.0.dev4 ciel==3.3.0
 git clone https://github.com/TinyTapeout/tt-support-tools tt
 pip install -r tt/requirements.txt
-make tt-sources                       # src/ferisc.sv from the Spade sources
+make tt-sources                       # rtl/sv/ferisc.sv from the Spade sources
 ciel enable --pdk ihp-sg13cmos5l <PDK_VERSION>
 ./tt/tt_tool.py --create-user-config --pdk ihp-sg13cmos5l
 ./tt/tt_tool.py --harden --pdk ihp-sg13cmos5l

@@ -11,7 +11,7 @@ read_verilog -sv -formal bits.sv
 prep -top bits_formal
 
 [files]
-../src/ferisc.sv
-../src/ferisc_ram.sv
-../src/ferisc_spi.sv
+../rtl/sv/ferisc.sv
+../rtl/sv/ferisc_ram.sv
+../rtl/sv/ferisc_spi.sv
 bits.sv

@@ -63,7 +63,7 @@ jobs:
             echo "pages=$pages"
           } | tee -a "$GITHUB_OUTPUT"
 
-  # The committed Verilog (src/ferisc.sv, as hardened and validated): docs
+  # The committed Verilog (rtl/sv/ferisc.sv, as hardened and validated): docs
   # and gds take it as an artifact. The Spade compiler numbers modules in the
   # order the file system lists the sources, so a build on this runner can
   # differ from it by names only; the step below says so without failing.
@@ -78,7 +78,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: rtl
-          path: src/ferisc.sv
+          path: rtl/sv/ferisc.sv
           if-no-files-found: error
 
   test:
@@ -113,7 +113,7 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: rtl
-          path: src
+          path: rtl/sv
       - name: Build datasheet
         uses: TinyTapeout/tt-gds-action/docs@ttihp27a
         with:
@@ -132,7 +132,7 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: rtl
-          path: src
+          path: rtl/sv
       # Magic DRC is off in src/config.json: it is single-threaded and takes
       # about 1 h 30 on this design; its markers all lie inside the SRAM
       # macros (docs/physical-design.md).

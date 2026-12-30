@@ -3,7 +3,7 @@
 
 Each mutant is the Spade source with ONE small change (a comparison turned
 around, `&&` for `||`, a constant off by one, a negation dropped, ...). The
-script builds it and runs the chip tests (tests/coder.rs, tests/protocols/,
+script builds it and runs the chip tests (crates/ferisc-harness/tests/coder.rs, crates/ferisc-harness/tests/protocols/,
 ethernet.rs, integration.rs, which drive the whole chip in Verilator). A
 mutant the tests reject is "killed"; one they accept "survives" and points
 at behaviour no test looks at (or at a change that does not change the
@@ -28,8 +28,8 @@ import time
 from pathlib import Path
 
 # The chip RTL. fpga.spade (the FPGA board wrapper) is not under test.
-FILES = ["src/core.spade", "src/sm.spade", "src/fifo.spade", "src/ram.spade",
-         "src/host.spade", "src/bits.spade", "src/main.spade"]
+FILES = ["rtl/spade/core.spade", "rtl/spade/sm.spade", "rtl/spade/fifo.spade", "rtl/spade/ram.spade",
+         "rtl/spade/host.spade", "rtl/spade/bits.spade", "rtl/spade/main.spade"]
 TESTS = ["coder", "shared_clock", "protocols", "ethernet", "integration"]  # fastest first
 PROOFS = ["bits", "crc", "fifo", "fifo_latch", "isa", "core", "deadline", "host", "coder"]  # formal/*.sby, with --formal
 
@@ -103,7 +103,7 @@ def run(cmd, root, timeout):
 def prove(root, timeout):
     """Runs the formal proofs on the mutant (`make formal` without make)."""
     sv = (root / "build/spade.sv").read_text()
-    (root / "src/ferisc.sv").write_text(sv)
+    (root / "rtl/sv/ferisc.sv").write_text(sv)
     fifo = re.search(r"module (\\ferisc::fifo::fifo_held\[\d+\])", sv)
     if fifo:
         (root / "formal/fifo_held.vh").write_text(f"`define FIFO_HELD {fifo.group(1)}\n")
