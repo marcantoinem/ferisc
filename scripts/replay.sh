@@ -66,6 +66,19 @@ step heldout "$CARGO" test --release --test heldout
 record heldout "held-out protocols read by sigrok: $(grep -c '^test .* ok$' "$LOG/heldout.log") of $(grep -c '^#\[test\]' tests/heldout.rs)"
 step heldout2 "$CARGO" test --release --test heldout2
 record heldout2 "held-out round 2 read by sigrok: $(grep -c '^test .* ok$' "$LOG/heldout2.log") of $(grep -c '^#\[test\]' tests/heldout2.rs)"
+# Round 3: the draw names the 18 judges; the judges, the hand-ins as handed
+# in (failures recorded as failures) and the corrected ones.
+draw3() {
+    local seed; seed=$(grep -o 'Seed: `[0-9a-f]*`' heldout/round3/RESULTS.md | grep -o '[0-9a-f]\{40\}')
+    grep -q "$(sha256sum heldout/round3/pool.txt | cut -d' ' -f1)" heldout/round3/README.md || return 1
+    grep -q "$(sha256sum heldout/round3/draw.py | cut -d' ' -f1)" heldout/round3/README.md || return 1
+    python3 heldout/round3/draw.py "$seed" | tee "$LOG/heldout3-draw.txt"
+    diff <(awk '{print $2}' "$LOG/heldout3-draw.txt" | sort) <(grep -oE '(fn |judged!\()judge_[a-z0-9_]+' tests/heldout3.rs | sed 's/.*judge_//' | sort)
+}
+step draw3 draw3
+record draw3 "round 3 pool and draw.py match their sealed hashes; 18 judges for the 18 draws"
+step heldout3 "$CARGO" test --release --test heldout3
+record heldout3 "round 3 (AI authors): $(passed "$LOG/heldout3.log") tests (judges, hand-ins as handed in, corrections)"
 
 # 3b. The programs sigrok has no decoder for, read by community decoders
 # at pinned commits (scripts/outside_decoders.sh; fetched if missing).
