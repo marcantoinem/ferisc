@@ -36,7 +36,7 @@ speed (12 Mbit/s) is also exactly 5 cycles per bit.
 
 **Cost.** The SRAM read paths had to be tightened (D8) and the flow tuned
 for setup at the slow corner; the final layout meets setup at every corner
-with +1.36 ns on the worst path that does not end on a latch.
+with +1.07 ns on the worst path that does not end on a latch.
 
 ### D3. A line coder in each state machine
 

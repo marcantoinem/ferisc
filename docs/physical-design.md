@@ -173,12 +173,14 @@ template, grouped by the problem they solve.
 Magic's DRC is off in the flow: it is single-threaded, takes over an hour
 on this design, and reads the SRAM macros with the rules of ordinary
 logic. The competition allows that as long as every marker is inside a
-macro, so it was run apart on the GDS of the reference build: **123,744
-markers, all of them inside the four SRAM macros, 0 outside.** KLayout's
+macro, so it was run apart on the GDS of the reference build: **123,743
+markers, all of them inside the four SRAM macros, 0 outside** (the second
+layout LibreLane 3.1.0.dev4 can give: 123,743; the 3.1.0 build: 123,752,
+also 0 outside). KLayout's
 DRC, with the PDK's own deck, reports 0 errors on the same GDS.
 
 The kinds of markers, counted on the previous layout (22 December 2026,
-before `GRT_ADJUSTMENT` 0.20; same RTL and same macros, 123,748 markers,
+before `GRT_ADJUSTMENT` 0.20 and the shared clock; same macros, 123,748 markers,
 also all inside the SRAMs):
 
 | Magic rule | Markers |

@@ -93,7 +93,7 @@ The decisions that changed the chip were ours. Examples:
 
 | What Claude said or did | What caught it | What changed |
 | --- | --- | --- |
-| Concluded 60 MHz was out of reach | our question; a re-timing of a finished layout | the chip runs at 60 MHz with +1.36 ns slack at the slow corner |
+| Concluded 60 MHz was out of reach | our question; a re-timing of a finished layout | the chip runs at 60 MHz with +1.07 ns slack at the slow corner |
 | Estimated a 4x4 FIFO crossbar at 250 to 350 cells | the layout run: +927 cells, global routing overflow 1,624 | replaced by a link on the host write bus |
 | Added hold margin on the FIFO bank gates to fix 2 hold violations | the next run: 14 violations | reverted; the 16-word join was dropped |
 | Called the SRAM short a tool artefact from reasoning alone | measurement: same layout, dev4 all connected, dev8 32 shorts; no Metal4 in the SRAM GDS there | claimed only after the measurement; confirmed by Tiny Tapeout |
