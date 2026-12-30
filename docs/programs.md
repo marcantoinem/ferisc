@@ -4,7 +4,8 @@ ferisc has no protocol logic: every protocol below is a program of
 `ferisc::programs` (`crates/ferisc/src/programs/`, one module per protocol,
 written with the Rust frontend of [frontend.md](frontend.md)). There are 108
 programs in 106 modules, covering the 126 protocols and device families of the
-tables. A program is a Rust function: its parameters (bit period, pins,
+tables, and 4 more in `timed` that put [the shared clock](#on-the-shared-clock)
+to use. A program is a Rust function: its parameters (bit period, pins,
 polarity, IRQ flag...) are evaluated when it is built, so one function
 serves every rate and wiring.
 
@@ -198,6 +199,28 @@ Tests: `tests/protocols/motion.rs`.
 | Frequency counter | `pulse::period` | 1 | 10 | input | the PPM line: every period to the step |
 | Pattern generator, logic analyser | `parallel::out`, `parallel::capture` | 1 each | 1, 2 | up to 32 OUT / IN pins | stepper half steps looped back, trigger on a pin |
 | XY2-100 laser galvo | `xy2::tx` | 1 | 2 | SYNC, X, Y, CLOCK (side-set) | scanner model: 2 MHz clock, 20-bit frames, control bits, parity |
+
+### On the shared clock
+
+The four state machines read one 32-bit clock of system clock cycles
+(`TIME`, [isa.md](isa.md#wait-polarity-source-index)): `isr = time` stamps
+an event, `wait(deadline())` acts when the clock reaches Y, and a deadline
+met late raises `FDEBUG[4 + sm]`. These programs run with `CLKDIV` 0, to
+the cycle (with a divider, within one step); the host reads the clock at
+`TIME` (`now()` in [the MicroPython driver](demo-board.md#the-shared-clock)).
+Tests: `tests/shared_clock.rs`.
+
+| Use | Program | SMs | Words | Pins | Test against |
+| --- | --- | --- | --- | --- | --- |
+| Timestamps of every edge: a logic analyser that sends times, not samples; widths, periods, delays between two pins | `timed::stamp_edges` | 1 | 6 | input | edges 3 to 3,984 cycles apart, every difference to the cycle |
+| A pulse at a set time: trigger a sensor, a camera, a scope; several SMs fire in the same cycle | `timed::pulse_at` | 1 | 5 | SET pin | `stamp_edges` on the same pin: each pulse the same delay after its time, its width exact; a time already past flagged late |
+| Pins set on a schedule: chip selects, enables, any waveform at exact times | `timed::pins_at` | 1 | 5 | up to 16 OUT pins | two SMs, same times: pins change in the same cycle, at the times given |
+| A UART byte that starts at a set time: time slots, a reply at an exact delay, two buses with a known offset | `timed::uart_tx_at` | 1 | 9 | TX | `uart::rx` reads the bytes and `stamp_edges` times each start bit: to the cycle at `CLKDIV` 0, within one step at 1 Mbaud |
+
+Stimulus and answer on one clock: `pulse_at` on one state machine and
+`stamp_edges` on another give the delay of a device's answer to the cycle
+(16.7 ns), whatever the host and its link do meanwhile; `demo.clock()` on
+the demo board does it with no wire.
 
 ### Written for sigrok's decoders
 

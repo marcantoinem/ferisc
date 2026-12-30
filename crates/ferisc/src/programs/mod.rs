@@ -101,6 +101,7 @@ pub mod st7735;
 pub mod stepper;
 pub mod swd;
 pub mod tdm;
+pub mod timed;
 pub mod tm1637;
 pub mod uart;
 pub mod usb;

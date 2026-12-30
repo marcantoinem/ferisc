@@ -40,7 +40,7 @@ They see only what the demo board's RP2350 sees: the pads and the SPI
 protocol. `src/harness.rs` is that host: it runs the SPI port at the speed
 of the system clock (the hardest case), in single or quad lane, and offers
 `load`, `configure`, `exec`, `write`, `read` and a per-cycle pin monitor.
-There are 367 Rust tests in all (including 25 for the frontend and 17 examples of the documentation).
+There are 371 Rust tests in all (including 25 for the frontend and 17 examples of the documentation).
 
 ## Protocol programs
 
@@ -252,12 +252,13 @@ that matter. Details and assumptions: [formal/README.md](../formal/README.md).
 
 `timing.sby` proves the pacing for any program; a timing contract adds up
 steps along the paths that `ferisc::timing` walks. `make formal-programs`
-closes the gap for each of the 108 library programs: one state machine of
+closes the gap for each of the 112 library programs (108 for protocols, 4
+on the shared clock): one state machine of
 the generated RTL runs the program, with its settings, everything else
 free, and the proof shows that it only runs the program's words, takes
 only the paths the walk follows (a jump through `pc` included), keeps the
 exact pacing, and changes pins only at the instructions the walk counts.
-So each contract holds on the chip, not only in the model. **108 of 108
+So each contract holds on the chip, not only in the model. **112 of 112
 prove** (about 11 minutes on 4 cores, in parallel), and 5 of 5 wrong walks
 are rejected. Details: [formal/README.md](../formal/README.md#the-timing-of-each-program-on-the-rtl-make-formal-programs).
 

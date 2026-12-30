@@ -43,6 +43,7 @@ EXEC = 0x44
 CODECTRL = 0x48
 IMEM_PAGE = 0x4C
 HOST_CFG = 0x4D
+TIME = 0x4E
 CRCPOLY = 0x50
 
 # Instructions that a host runs before starting a program (setup's `run`).
@@ -213,6 +214,26 @@ class Ferisc:
                 wrong += bin(a ^ b).count("1")
         self.write(CRCPOLY, *saved)
         return wrong
+
+    # ---- the shared clock
+
+    def now(self):
+        """The clock the four state machines share: system clock cycles since
+        reset, modulo 2^32 (16.7 ns each at 60 MHz)."""
+        return self.read(TIME)
+
+    def cycles(self, seconds):
+        """`seconds` in cycles of the shared clock, to add to now()."""
+        return round(seconds * self.clk_hz)
+
+    def late(self, *sms):
+        """The state machines among `sms` (all if none) whose last waits for a
+        time completed a step or more after it, and clears their flags."""
+        mask = _mask(sms or range(4))
+        flags = self.read(FDEBUG) >> 4 & mask
+        if flags:
+            self.write(FDEBUG, flags << 4)
+        return [sm for sm in range(4) if flags >> sm & 1]
 
     # ---- state machines
 

@@ -48,8 +48,8 @@ the walk itself: that the chip runs the paths the walk follows, and
 changes its pins only where the walk counts a pin event. `formal/program.sv`
 proves this for each library program, on the generated `src/ferisc.sv`:
 
-- `crates/ferisc/examples/formal_programs.rs` writes, for each of the 108
-  programs at the parameters its tests use, a header with its words, its
+- `crates/ferisc/examples/formal_programs.rs` writes, for each of the 112
+  programs (108 for protocols, 4 on the shared clock) at the parameters its tests use, a header with its words, its
   wrap, side-set, shift and line coder settings, and the control flow of the
   walk (`ferisc::timing::flow`): the successors of each instruction, which
   instructions are pin events, which can be reached from address 0.
@@ -65,7 +65,7 @@ proves this for each library program, on the generated `src/ferisc.sv`:
   causes of `timing.sby`; and that pins and pin directions change only when
   an instruction the walk counts as a pin event issues.
 
-So every interval a contract bounds is an interval of the chip. All 108
+So every interval a contract bounds is an interval of the chip. All 112
 prove; the cover task shows that two instructions complete in a row.
 
 Speed: the proofs are independent, so `scripts/prove_programs.sh` runs them

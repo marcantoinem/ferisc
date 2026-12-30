@@ -173,3 +173,60 @@ can_rx = Program(
     codectrl=0x952,
     crcpoly=0x8B320000,
 )
+
+# timed::stamp_edges(): CLKDIV 0. in_ = the pin. One word per edge, the shared clock
+# when it was seen: rising, falling, rising, ...
+stamp_edges = Program(
+    (
+        0x20A0, 0xA0DB, 0x8020, 0x2020, 0xA0DB, 0x8020,
+    ),
+    origin=0,
+    execctrl=0x500,
+    shiftctrl=0xC,
+    pinctrl=0x0,
+    codectrl=0x0,
+    crcpoly=0x0,
+)
+
+# timed::pulse_at(3): CLKDIV 0. set = the pin; run SET_PINDIRS_1 first. Send a time
+# (Ferisc.now() + n): a 3-cycle pulse then.
+pulse_at = Program(
+    (
+        0x80A0, 0xA047, 0x20E0, 0xE201, 0xE000,
+    ),
+    origin=0,
+    execctrl=0x400,
+    shiftctrl=0xC,
+    pinctrl=0x2000,
+    codectrl=0x0,
+    crcpoly=0x0,
+)
+
+# timed::pins_at(4): CLKDIV 0. out = the first of 4 pins; run SET_PINDIRS for them.
+# Send a time, then the values the pins take at that time.
+pins_at = Program(
+    (
+        0x80A0, 0xA047, 0x80A0, 0x20E0, 0x6004,
+    ),
+    origin=0,
+    execctrl=0x400,
+    shiftctrl=0xC,
+    pinctrl=0x40,
+    codectrl=0x0,
+    crcpoly=0x0,
+)
+
+# timed::uart_tx_at(8): 8N1, 8 steps per bit. out = set = TX; run SET_PINS_1 first.
+# Send a time, then the byte that starts at that time (within one step).
+uart_tx_at = Program(
+    (
+        0x80A0, 0xA047, 0x80A0, 0x20E0, 0xE600, 0xE027, 0x6601, 0x0046,
+        0xE601,
+    ),
+    origin=0,
+    execctrl=0x800,
+    shiftctrl=0xC,
+    pinctrl=0x2010,
+    codectrl=0x0,
+    crcpoly=0x0,
+)

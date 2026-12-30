@@ -351,6 +351,10 @@ fn fixed_contracts() {
         ("spi::master_mode(3,3,2,16)", spi::master_mode(3, 3, 2, 16), &[2, 3, 6], &[], false, false),
         ("swd::probe(2,2)", swd::probe(2, 2), &[2, 3, 4, 6], &[], false, false),
         ("tdm::tx(4,16)", tdm::tx(4, 16), &[1], &[], false, false),
+        ("timed::stamp_edges", timed::stamp_edges(), &[], &[], false, false),
+        ("timed::pulse_at(3)", timed::pulse_at(3), &[1, 3], &[1], false, false),
+        ("timed::pins_at(4)", timed::pins_at(4), &[1], &[1], false, false),
+        ("timed::uart_tx_at(8)", timed::uart_tx_at(8), &[1, 8], &[1], false, false),
         ("usb::rx(11)", usb::rx(11, 5), &[1, 2, 4, 5], &[1], false, false),
         ("usb::half_duplex(11,3)", usb::half_duplex(11, 3, 5), &[1, 2, 3, 4, 5, 6, 11], &[3, 4], false, false),
         ("usb::rx(5) full speed", usb::rx(5, 5), &[1, 2, 4, 5], &[1], false, false),
@@ -551,6 +555,10 @@ fn contracts_are_checked_at_compile_time() {
         ("stepper::steps", stepper::__FERISC_TIMING_CHECKED_STEPS),
         ("swd::probe", swd::__FERISC_TIMING_CHECKED_PROBE),
         ("tdm::tx", tdm::__FERISC_TIMING_CHECKED_TX),
+        ("timed::stamp_edges", timed::__FERISC_TIMING_CHECKED_STAMP_EDGES),
+        ("timed::pulse_at", timed::__FERISC_TIMING_CHECKED_PULSE_AT),
+        ("timed::pins_at", timed::__FERISC_TIMING_CHECKED_PINS_AT),
+        ("timed::uart_tx_at", timed::__FERISC_TIMING_CHECKED_UART_TX_AT),
         ("uart::tx", uart::__FERISC_TIMING_CHECKED_TX),
         ("uart::rx", uart::__FERISC_TIMING_CHECKED_RX),
         ("uart::tx_frame", uart::__FERISC_TIMING_CHECKED_TX_FRAME),
@@ -574,7 +582,8 @@ fn contracts_are_checked_at_compile_time() {
     }
     let total: usize = checked.iter().map(|(_, n)| n).sum();
     eprintln!("{} programs, {total} parameter sets checked at compile time", checked.len());
-    assert_eq!(checked.len(), 108);
+    // 108 protocol programs and the 4 of the shared clock (`timed`).
+    assert_eq!(checked.len(), 112);
 }
 
 /// The passive listeners of `host/identify.py`: they drive nothing, so

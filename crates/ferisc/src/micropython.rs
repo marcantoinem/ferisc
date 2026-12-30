@@ -109,6 +109,26 @@ pub fn standard() -> Vec<(&'static str, &'static str, Program)> {
             "can::rx(1): 10 steps per bit. in_ = RX, out = set = TX. IRQ flag 1 is a CRC error.",
             can::rx(1),
         ),
+        (
+            "stamp_edges",
+            "timed::stamp_edges(): CLKDIV 0. in_ = the pin. One word per edge, the shared clock\nwhen it was seen: rising, falling, rising, ...",
+            timed::stamp_edges(),
+        ),
+        (
+            "pulse_at",
+            "timed::pulse_at(3): CLKDIV 0. set = the pin; run SET_PINDIRS_1 first. Send a time\n(Ferisc.now() + n): a 3-cycle pulse then.",
+            timed::pulse_at(3),
+        ),
+        (
+            "pins_at",
+            "timed::pins_at(4): CLKDIV 0. out = the first of 4 pins; run SET_PINDIRS for them.\nSend a time, then the values the pins take at that time.",
+            timed::pins_at(4),
+        ),
+        (
+            "uart_tx_at",
+            "timed::uart_tx_at(8): 8N1, 8 steps per bit. out = set = TX; run SET_PINS_1 first.\nSend a time, then the byte that starts at that time (within one step).",
+            timed::uart_tx_at(8),
+        ),
     ]
 }
 

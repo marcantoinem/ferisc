@@ -59,6 +59,34 @@ def failover(chip, text=TEXT * 4, baud=BAUD, pin=0):
     return bytes([word >> 24 for word in received]) == text + text[:4]
 
 
+def clock(chip, pin=0, gaps=(60, 6_000, 100)):
+    """The shared clock: SM0 pulses GPIO `pin` (0 to 7) at times set from
+    now(), SM1 stamps the pulses on the same pin. Returns the gaps between
+    the stamps, in cycles, which are the `gaps` asked for, to the cycle, and
+    whether a pulse was late. A gap under 7 cycles, the loop of the pulse
+    program, comes out late, and the flag says so."""
+    full_speed = chip.clk_hz
+    chip.load(0, programs.pulse_at)
+    chip.load(1, programs.stamp_edges)
+    chip.setup(0, programs.pulse_at, full_speed, set=pin, run=[ferisc.SET_PINS_0, ferisc.SET_PINDIRS_1])
+    chip.setup(1, programs.stamp_edges, full_speed, in_=pin)
+    chip.start(0, 1)
+    chip.late()
+    t = chip.now() + chip.cycles(0.001)  # 1 ms from now, whatever the SPI does
+    times = [t]
+    for gap in gaps:
+        t += gap
+        times.append(t)
+    chip.put(0, [x & 0xFFFFFFFF for x in times])
+    stamps = chip.get(1, 2 * len(times))  # a rising then a falling edge each
+    rises = stamps[0::2]
+    late = chip.late(0)
+    chip.stop(0, 1)
+    chip.exec(0, ferisc.SET_PINDIRS_0)
+    measured = [(b - a) & 0xFFFFFFFF for a, b in zip(rises, rises[1:])]
+    return measured, bool(late)
+
+
 def say(chip, text=TEXT, baud=BAUD):
     """Sends `text` on uo[0] (GPIO 8), 8N1."""
     chip.load(2, programs.uart_tx)
@@ -76,8 +104,11 @@ def main():
     print("UART loopback on uio[0]: sent {}, received {}".format(TEXT, received))
     survived = failover(chip)
     print("UART with a spare copy, one stopped in the middle: {}".format("whole" if survived else "broken"))
+    gaps = (60, 6_000, 100)
+    measured, late = clock(chip, gaps=gaps)
+    print("pulses at set times, gaps asked {} cycles, measured {}, late: {}".format(list(gaps), measured, late))
     say(chip)
     print("sent {} on uo[0] at {} baud".format(TEXT, BAUD))
-    passed = wrong == 0 and received == TEXT and survived
+    passed = wrong == 0 and received == TEXT and survived and measured == list(gaps) and not late
     print("PASS" if passed else "FAIL")
     return passed

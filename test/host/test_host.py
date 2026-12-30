@@ -229,3 +229,22 @@ async def spare_copy(dut):
 
     await run()
     assert bytes(received) == b"first messageagain"
+
+
+@cocotb.test()
+async def shared_clock(dut):
+    """demo.clock: pulses at set times, stamped to the cycle; a gap too short
+    for the program is flagged late."""
+    import ferisc
+    import demo
+
+    board_modules(dut)
+
+    @bridge
+    def run():
+        chip = ferisc.connect()
+        assert demo.clock(chip, gaps=(7, 60, 6_000, 100)) == ([7, 60, 6_000, 100], False)
+        measured, late = demo.clock(chip, gaps=(60, 2, 60))
+        assert late and measured[0] == 60 and measured[1] > 2, measured
+
+    await run()
