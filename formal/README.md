@@ -38,6 +38,50 @@ The proofs assume a reset of at least two cycles with nothing pushed during
 it: the write bank register of the latch RAM has no reset of its own and
 takes the parity of the write pointer at the first edge.
 
+## The timing of each program, on the RTL (`make formal-programs`)
+
+`timing.sby` proves the pacing rules for any program; the timing contracts
+(`#[program(timing(..))]`, checked by the compiler and the loader) add up
+step counts along the paths `ferisc::timing` walks. What links the two is
+the walk itself: that the chip runs the paths the walk follows, and
+changes its pins only where the walk counts a pin event. `formal/program.sv`
+proves this for each library program, on the generated `src/ferisc.sv`:
+
+- `crates/ferisc/examples/formal_programs.rs` writes, for each of the 108
+  programs at the parameters its tests use, a header with its words, its
+  wrap, side-set, shift and line coder settings, and the control flow of the
+  walk (`ferisc::timing::flow`): the successors of each instruction, which
+  instructions are pin events, which can be reached from address 0.
+- `program.sv` puts one state machine of the chip on a program memory that
+  holds that program, with those settings, and leaves everything else free:
+  pins, FIFOs, IRQ flags, divider, host holds, enable and restarts (no EXEC,
+  no host write to the program while it runs). From any state it shows that
+  the state machine only runs words of the program, reachable ones, at
+  their own address; that after each completed instruction the next one is
+  a successor the walk lists (a jump through `pc` included: the walk says
+  "anywhere in the program", the proof shows it stays there); that the
+  next issue comes exactly 1 + delay steps later and a stall has one of the
+  causes of `timing.sby`; and that pins and pin directions change only when
+  an instruction the walk counts as a pin event issues.
+
+So every interval a contract bounds is an interval of the chip. All 108
+prove; the cover task shows that two instructions complete in a row.
+
+Speed: the proofs are independent, so `scripts/prove_programs.sh` runs them
+in parallel (`JOBS`, default all cores; about 11 minutes on 4 cores; each
+proof takes at most about 20 s, and most of the time goes to the cover of
+`can::tx`, whose first two instructions complete only after 34 steps). Each runs two engines at once and takes the first
+answer: k-induction (bitwuzla, depth 2) proves most programs in seconds,
+and ABC's PDR finds the invariant that `quadrature::counter`'s jump table
+needs (the index it computes is always 32 to 47), which induction alone
+does not. The program's tables are kept as logic (`proc -norom`): a ROM
+memory would be free in an induction step and the proof would fail.
+
+`scripts/mutate_programs.sh` checks that the proofs can fail: five headers
+with one fact of the walk made wrong (a successor dropped, a pin event
+dropped, a branch target moved, the jump table one entry short, another
+word than the walk at an address) are all rejected.
+
 ## Mutation testing (`scripts/mutate.py`)
 
 The script makes many copies of the Spade source with one small bug each (a
