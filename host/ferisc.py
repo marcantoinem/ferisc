@@ -72,6 +72,17 @@ class Program:
         self.codectrl = codectrl
         self.crcpoly = crcpoly
 
+    def wired(self, offsets):
+        """The same program for other wiring: `offsets` maps the offsets from
+        the IN base that its `wait pin` instructions name to the real ones
+        (modulo 16)."""
+        words = []
+        for word in self.words:
+            if word & 0xE060 == 0x2020 and word & 31 in offsets:
+                word = word & ~31 | offsets[word & 31] % 16
+            words.append(word)
+        return Program(words, self.origin, self.execctrl, self.shiftctrl, self.pinctrl, self.codectrl, self.crcpoly)
+
 
 def clock_divider(clk_hz, step_hz):
     """CLKDIV for one step at step_hz: whole cycles - 1, and 1/256 cycles."""

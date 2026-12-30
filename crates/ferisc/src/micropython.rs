@@ -1,7 +1,8 @@
 //! Programs for the MicroPython host of the demo board (`host/ferisc.py`).
 //!
 //! [`module`] writes programs as a Python file; `host/programs.py` is
-//! [`standard`], written by `cargo run -p ferisc --example micropython`.
+//! [`standard`], written by `cargo run -p ferisc --example micropython`, and
+//! `host/listeners.py` is [`listeners`] (`... --example micropython listeners`).
 //! The same call exports programs of your own:
 //!
 //! ```
@@ -107,6 +108,39 @@ pub fn standard() -> Vec<(&'static str, &'static str, Program)> {
             "can_rx",
             "can::rx(1): 10 steps per bit. in_ = RX, out = set = TX. IRQ flag 1 is a CRC error.",
             can::rx(1),
+        ),
+    ]
+}
+
+/// The programs of `host/listeners.py`: the passive ones that
+/// `host/identify.py` loads to find out what an unknown bus is. Where a
+/// program names a GPIO by its offset from the IN base, the offset is a
+/// placeholder (1, 2) that the host replaces (`ferisc.Program.wired`).
+pub fn listeners() -> Vec<(&'static str, &'static str, Program)> {
+    vec![
+        ("changes", "listen::changes(): full speed. in_ = the first of 8 GPIOs.", listen::changes()),
+        ("relay_0", "listen::relay(0): full speed.", listen::relay(0)),
+        ("relay_1", "listen::relay(1)", listen::relay(1)),
+        ("relay_2", "listen::relay(2)", listen::relay(2)),
+        ("levels", "pulse::levels(): in_ = jmp = the line.", pulse::levels()),
+        ("period", "pulse::period(): in_ = jmp = the line.", pulse::period()),
+        ("uart_8", "listen::uart(8, 0): 8 steps per bit. in_ = jmp = the line.", listen::uart(8, 0)),
+        ("uart_9", "listen::uart(9, 0)", listen::uart(9, 0)),
+        ("i2c", "listen::i2c(1, 0): full speed. in_ = SDA; SCL is offset 1.", listen::i2c(1, 0)),
+        ("i2c_monitor", "i2c::monitor(0, 1): full speed. in_ = SDA, jmp = SCL.", i2c::monitor(0, 1)),
+        ("spi_rise", "listen::spi(true, 1, 2): full speed. in_ = data, jmp = CS; SCK is offset 1, CS offset 2.", listen::spi(true, 1, 2)),
+        ("spi_fall", "listen::spi(false, 1, 2)", listen::spi(false, 1, 2)),
+        ("spi_frames_low", "listen::spi_frames(false): CPOL 0, full speed. in_ = SCK, jmp = CS.", listen::spi_frames(false)),
+        ("spi_frames_high", "listen::spi_frames(true): CPOL 1", listen::spi_frames(true)),
+        ("onewire", "listen::onewire(): 4 MHz steps. in_ = jmp = the bus.", listen::onewire()),
+        ("can", "listen::can(0): 10 steps per bit, state machine 0. in_ = RX.", listen::can(0)),
+        ("ps2", "ps2::rx(): 250 kHz steps. in_ = DATA; CLK is offset 1.", ps2::rx()),
+        ("nec", "nec::rx(): 128000 / 9 Hz steps. in_ = jmp = the receiver's output.", nec::rx()),
+        ("usb_rx", "usb::rx(10, 2): 15 MHz steps. in_ = D-. IRQ flag 2 is the end of packet.", usb::rx(10, 2)),
+        (
+            "usb_eop",
+            "usb::half_duplex(10, 3, 2): 15 MHz steps, TX FIFO left empty. in_ = the lower GPIO of\nthe pair; D- is offset 0.",
+            usb::half_duplex(10, 3, 2),
         ),
     ]
 }

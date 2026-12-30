@@ -3,7 +3,7 @@ VIVADO ?= vivado
 CARGO ?= cargo
 SURFER ?= surfer
 
-.PHONY: all build test host-test formal formal-programs waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gl-sdf gl-equiv replay gds gds-check web web-test clean
+.PHONY: all build test host-test identify-test formal formal-programs waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gl-sdf gl-equiv replay gds gds-check web web-test clean
 all: bitstream
 
 # One thread for the Spade compiler: it numbers the modules it generates in the
@@ -35,6 +35,11 @@ tt-test: tt-sources
 # The MicroPython host of the demo board (host/) against the RTL.
 host-test: tt-sources
 	$(MAKE) -C test/host
+
+# An unknown bus identified by host/identify.py on the RTL, on a few random
+# buses (test/identify/README.md, docs/identify.md).
+identify-test: tt-sources
+	$(MAKE) -C test/identify
 
 tt-lockstep: tt-sources
 	$(MAKE) -C test/lockstep

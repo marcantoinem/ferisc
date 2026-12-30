@@ -9,6 +9,7 @@ MicroPython with Tiny Tapeout's SDK, and `host/` has what to add to it:
 | `host/programs.py` | Programs of the `ferisc` crate as Python, written by the Rust frontend |
 | `host/spare.py` | A [spare copy](spare-copy.md) of a program on a second state machine |
 | `host/demo.py` | A first test that needs no wire |
+| `host/identify.py`, `host/listeners.py` | Finds out what an unknown bus is and listens to it ([identify.md](identify.md)) |
 
 None of it has run on a real board yet: there is no chip. `make host-test`
 runs these same files against the RTL ([below](#how-it-is-tested)).

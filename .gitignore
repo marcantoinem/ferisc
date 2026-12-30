@@ -17,6 +17,7 @@ pdk/
 __pycache__/
 test/sim_build/
 test/host/sim_build/
+test/identify/sim_build/
 test/lockstep/build*/
 test/sdf/build*/
 test/results.xml

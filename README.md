@@ -88,7 +88,7 @@ machines the program takes and what it is tested against.
 | [Writing programs in Rust](docs/frontend.md) | [Host interface and registers](docs/host-interface.md) | [Design decisions](docs/decisions.md) |
 | [On the demo board](docs/demo-board.md): the RP2350 host | [Tiny Tapeout datasheet](docs/info.md) | [Physical design](docs/physical-design.md) |
 | [Protocol programs](docs/programs.md) | [Line coder](docs/line-coder.md) | [Verification](docs/verification.md) |
-| [A spare copy of a program](docs/spare-copy.md): one stops, the pins go on | | [Competition write-up](docs/writeup.md) · [Use of AI](docs/ai-statement.md) |
+| [A spare copy of a program](docs/spare-copy.md): one stops, the pins go on | [An unknown bus, identified](docs/identify.md) | [Competition write-up](docs/writeup.md) · [Use of AI](docs/ai-statement.md) |
 
 ## Quick start
 
@@ -99,6 +99,7 @@ make formal        # the SymbiYosys proofs
 make formal-programs  # the timing of each of the 108 programs, on the RTL
 make tt-test       # cocotb on the Tiny Tapeout top level (Icarus)
 make host-test     # the MicroPython host of the demo board against the RTL
+make identify-test # unknown buses identified by the host on the RTL
 make tt-lockstep   # latch memories against flop memories, cycle by cycle
 make tt-sources    # compile Spade and export src/ferisc.sv for Tiny Tapeout
 make replay        # every claim of the docs replayed, one line of result each
