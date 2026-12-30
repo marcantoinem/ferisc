@@ -52,7 +52,7 @@ an internal name may denote a different net after optimisation.
 
 ## Result on a real run
 
-On the final layout, the netlist of the master CI run of 13 December 2026
+On the layout of 13 December 2026, the netlist of the master CI run
 (3f05747, run 49060262964) against its own `ferisc.sv`: 4,447 registers
 and latches on each side, all paired (one stored inverted), 6,738 compare
 points, **6,738 proven: EQUIVALENT** (9 min 40 s); the same on the layout

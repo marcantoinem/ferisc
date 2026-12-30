@@ -209,7 +209,7 @@ the test takes; `ferisc::timing::intervals` walks every path of a compiled
 program without running it and returns the step counts between pin events.
 Each protocol program has a contract: a formula of its parameters (UART bit
 time and sample point, I2C quarters, Manchester half bits...) checked for
-every parameter value the program accepts (7,744 sets), or the exact set of
+every parameter value the program accepts (7,915 sets), or the exact set of
 intervals. The contract is written in the program's own
 `#[program(timing(..))]`, and the macro checks it while compiling, for the
 parameter values the program accepts: a late program is a compile error at
@@ -255,15 +255,15 @@ full table; the outline:
 
 | Layer | What it shows | How |
 | --- | --- | --- |
-| Whole-chip tests | instructions, registers, FIFOs and every protocol program work | about 200 Rust tests on the Verilated RTL, through the pads and the SPI port only, as the demo board's microcontroller sees the chip |
+| Whole-chip tests | instructions, registers, FIFOs and every protocol program work | 362 Rust tests, most of them on the Verilated RTL, through the pads and the SPI port only, as the demo board's microcontroller sees the chip |
 | Device and bus models | each program talks to a real counterpart | models of a DS18B20, a JTAG TAP, an SWD port, a PS/2 keyboard, a quad SPI flash...; error cases (corrupted CAN bits, a receiver 3 % slow, an absent device) |
 | Independent decoders | an outside implementation agrees | sigrok's decoders read the recorded pads at the real bit rate: 78 of the 108 programs, every one sigrok has a working decoder for; the measuring programs (pulse widths, sensing, a logic analyser, SSI, a Manchester reader) agree with sigrok's own measurements of their pins (11 more); Wireshark and community sigrok decoders at pinned commits read 17 more (Ethernet, DShot, DCC, SENT, PPM, MIL-STD-1553, Joybus, HDLC, ISO 7816, ARINC 429, HX711, QSPI, PS/2 host, PDM): 106 of 108; they share no code with ferisc |
 | Held-out and blind rounds | it works on protocols and frames nobody chose | two rounds of 8 protocols drawn from sealed pools, 8 of 8 read by sigrok each time; a third round of 18 written by AI agents from the docs alone, 14 of 18 right as handed in, 18 of 18 after one correction each; random frames from a seed given at run time on 12 protocols |
 | Timing contracts | the timing holds on every path, not just the tested one, and a program that breaks it does not compile and is never loaded | static analysis of every path, in the `#[program]` macro at compile time for the parameter values each program accepts, again at every build, and in the host loader, which refuses any program outside its contract |
 | Formal proofs | every block against its document: the whole instruction set, the line coder, the FIFOs (flop and latch), the CRC for every polynomial of 1 to 32 bits, the fractional divider, the program memory path, the host port and its clock crossing, the pins; and that no edge of any program is late without the chip flagging it | 16 SymbiYosys proofs on the generated Verilog that is hardened (15 unbounded, the clock crossing bounded), against reference models written separately |
 | Mutation testing | the tests would notice a bug | 148 mutants of the RTL: 138 killed, the 10 others shown equivalent |
-| Netlist equivalence | the routed netlist computes what the RTL does | formal key-point equivalence on the final layout's netlist: 6,738 of 6,738 points |
-| Lockstep | the latch memories behave like flop memories; the netlist agrees in simulation too | random host traffic, every output compared every cycle; gate level: 16 seeds, 3,063,237 cycles, 0 mismatch |
+| Netlist equivalence | the routed netlist computes what the RTL does | formal key-point equivalence on the reference layout's netlist: 6,738 of 6,738 points |
+| Lockstep | the latch memories behave like flop memories; the netlist agrees in simulation too | random host traffic, every output compared every cycle; gate level: 8 seeds, 1,538,232 cycles, 0 mismatch |
 | Delay simulation | the final netlist works with its real delays at every corner | SDF of the slow, typical and fast corners at 60 MHz: cocotb and a transaction-level lockstep against the RTL, 0 mismatch at each corner; the slow corner at 100 MHz and a critical path at twice its delay fail, as they should |
 | Signoff | the layout is manufacturable and meets timing | DRC, LVS, antenna, STA at 3 corners, IR drop, Tiny Tapeout precheck, cocotb on the netlist |
 
@@ -294,7 +294,7 @@ setup clean at every corner (+1.36 ns worst at the slow corner), hold
 +0.254 ns at the fast corner, IR drop 0.50 mV worst, precheck passed. It
 signs off under LibreLane 3.1.0.dev4 (the CI) and under 3.1.0 (the
 action's default since 23 December). The
-layout is built by Tiny Tapeout's own GitHub action on CI; about 120 full
+layout is built by Tiny Tapeout's own GitHub action on CI; about 130 full
 LibreLane runs on a local server explored the settings first.
 
 Three problems shaped the flow and may help other entrants:
@@ -326,7 +326,8 @@ synthesis leave a FIFO clock gate input unconnected. The SDC now carries a
 structural guard that reconnects any such orphan gate after clock tree
 synthesis and does nothing otherwise; it was validated on the very state that
 failed. The `Makefile` now runs the Spade compiler on one thread, which makes
-the Verilog the same byte for byte on every build.
+the Verilog the same byte for byte on one machine, and the hardened file
+(`src/ferisc.sv`) is committed, so every CI run starts from the same Verilog.
 
 ## Toolchain
 

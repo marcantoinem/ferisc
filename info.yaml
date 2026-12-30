@@ -1,6 +1,6 @@
 project:
   title: "ferisc"
-  author: "Marc-Antoine Manningham"
+  author: "Marc-Antoine Manningham, Gaëtan Florio"
   discord: ""
   description: "Programmable protocol engine: four state machines run UART, SPI, I2C and more from a writable program"
   language: "Spade"

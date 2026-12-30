@@ -4,8 +4,9 @@
 
 **A programmable protocol engine on a Tiny Tapeout chip.** Four small state
 machines run programs from writable memory and drive 16 GPIOs with
-cycle-exact timing, so UART, SPI, I2C, CAN, USB, 10BASE-T and 64 other
-protocols are software: the chip learns a new protocol after fabrication.
+cycle-exact timing, so UART, SPI, I2C, CAN, USB, 10BASE-T and more
+than a hundred other protocols are software: the chip learns a new
+protocol after fabrication.
 The programming model follows the RP2040 PIO, with a line coder per state
 machine for the framing of CAN, USB and Ethernet. Programs are Rust
 functions.
@@ -23,7 +24,7 @@ on the IHP SG13CMOS5L shuttle of Tiny Tapeout.
 | Clock | 60 MHz: 10BASE-T is 3 clocks per half bit, USB full speed 5 per bit | [decisions.md](docs/decisions.md#d2-60-mhz-system-clock) |
 | Host port | SPI, SCK up to the system clock, single or quad lane (240 Mbit/s raw) | [host-interface.md](docs/host-interface.md) |
 | Protocols | 108 programs for 126 protocols, each tested on the whole chip, 16 of the protocols drawn at random in two rounds after the RTL freeze | [programs.md](docs/programs.md) |
-| Verification | about 200 whole-chip and unit tests, outside decoders on 106 of the 108 programs (sigrok on 89, Wireshark and pinned community sigrok decoders on 17 more), 16 formal proofs covering every block (the whole instruction set, the timing of every program and the host clock crossing included), timing contracts checked on every path while compiling (a late program does not compile) and again by the loader, the walk behind them proved on the RTL for each of the 108 programs, two held-out rounds of protocols drawn from sealed lists (8 of 8 read by sigrok each time), a third round of 18 drawn protocols written by AI agents from the documentation alone (14 of 18 right as handed in, 18 of 18 after one correction each), a blind round of random frames, 93 % of RTL mutants killed, formal equivalence of the final netlist and the RTL, gate-level lockstep, and SDF simulation of the final netlist at the slow, typical and fast corners | [verification.md](docs/verification.md) |
+| Verification | 362 tests, most of them on the whole chip, outside decoders on 106 of the 108 programs (sigrok on 89, Wireshark and pinned community sigrok decoders on 17 more), 16 formal proofs covering every block (the whole instruction set, the timing of every program and the host clock crossing included), timing contracts checked on every path while compiling (a late program does not compile) and again by the loader, the walk behind them proved on the RTL for each of the 108 programs, two held-out rounds of protocols drawn from sealed lists (8 of 8 read by sigrok each time), a third round of 18 drawn protocols written by AI agents from the documentation alone (14 of 18 right as handed in, 18 of 18 after one correction each), a blind round of random frames, 93 % of RTL mutants killed, formal equivalence of the final netlist and the RTL, gate-level lockstep, and SDF simulation of the final netlist at the slow, typical and fast corners | [verification.md](docs/verification.md) |
 | Silicon | IHP SG13CMOS5L 130 nm, 8x4 tiles (1,724 x 711 µm), 62 % utilisation, signoff and Tiny Tapeout precheck clean under LibreLane 3.1.0.dev4 and 3.1.0 | [physical-design.md](docs/physical-design.md) |
 
 ## What it looks like
@@ -70,12 +71,12 @@ options as function parameters.
 | Family | Protocols |
 | --- | --- |
 | Serial links and fieldbuses | UART (any frame), RS-485, Modbus RTU, LIN, DMX512, MIDI, S.BUS, CRSF, SDI-12, ISO 7816 smart cards, NMEA 0183, J1708, IO-Link, K-line, PROFIBUS DP, M-Bus, DMX RDM, Dynamixel, i-BUS, ARINC 429 |
-| Synchronous buses | SPI (4 modes, target), quad SPI flash, Microwire, SD cards (SD bus and SPI mode), I2C controller and target, SMBus, MDIO, TM1637, NES/SNES and PlayStation pads, SpaceWire |
+| Synchronous buses | SPI (4 modes, target), quad SPI flash, Microwire, 93xx, X2444M and SDA 2506 EEPROMs, SD cards (SD bus and SPI mode), I2C controller and target, 24xx EEPROM, SMBus, MDIO, TM1637, NES/SNES and PlayStation pads, SpaceWire, SIPI over LFAST, Commodore IEC, Z80 bus |
 | With the line coder | CAN, CAN FD, FlexRay, USB low and full speed, USB Power Delivery, HDLC, MIL-STD-1553B, 10BASE-T (and a 2-port bridge), Manchester, EM4100 RFID, Qi |
-| Single-wire and pulse-coded | 1-Wire, DHT22, WS2812, SK6812, PS/2, HDMI CEC, DALI, Wiegand, DShot, SENT, DCC, RC PPM, SAE J1850 VPW, N64/GameCube joybus, Morse |
-| Audio and time codes | I2S (TX, RX), TDM, PDM, S/PDIF, SMPTE LTC, IRIG-B, DCF77 |
-| Infrared, debug | NEC, RC5, SIRC, RC6, JVC, Samsung, 433 MHz OOK (EV1527), pulse timing; JTAG, SWD, SWO/ITM |
-| Displays, sensors, motion | APA102, MAX7219, HD44780, 8080 bus, 74HC595/165, SSI, BiSS-C, HX711, MAX31855, MAX6675, sigma-delta ADC, touch, keypad, PWM, quadrature, XY2-100 galvo, frequency counter, logic analyser |
+| Single-wire and pulse-coded | 1-Wire, DHT22, WS2812, SK6812, PS/2, HDMI CEC, DALI, Wiegand, DShot, SENT, DCC, RC PPM, SAE J1850 VPW, N64/GameCube joybus, Morse, Sega Maple Bus, PJDL (PJON), TI SDQ, DSI lighting, RFID writes (T55x7, EM4305), ISO 14443-A |
+| Audio and time codes | I2S (TX, RX), TDM, PDM, S/PDIF, SMPTE LTC, IRIG-B, DCF77, AC'97 |
+| Infrared, debug | NEC, RC5, SIRC, RC6, JVC, Samsung, 433 MHz OOK (EV1527, PT2262), pulse timing; JTAG (STM32 debug port), SWD, SWO/ITM, AVR ISP and PDI, Renesas AUD |
+| Displays, sensors, motion | APA102, MAX7219, HD44780, ST7735, 8080 bus, 74HC595/165, SSI, BiSS-C, HX711, MAX31855, MAX6675, sigma-delta ADC, touch, keypad, PWM, stepper STEP/DIR, quadrature, Gray-code encoders, digital calipers, DS28EA00 thermometer, XY2-100 galvo, frequency counter, logic analyser |
 
 Every row of the [catalog](docs/programs.md) says how many words and state
 machines the program takes and what it is tested against.

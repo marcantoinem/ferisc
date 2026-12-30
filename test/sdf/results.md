@@ -1,6 +1,6 @@
 # Results, 2026-12-14
 
-Inputs: the final layout of the master CI run 49060262964 (commit 3f05747,
+Inputs: the layout of 13 December, from the master CI run 49060262964 (commit 3f05747,
 LibreLane 3.1.0.dev4, IHP PDK 89d42ee; the same netlist as the formal
 gl-equiv of `docs/verification.md`). `src/` is unchanged from 3f05747 to
 this branch, so the RTL reference is the current `src/ferisc.sv`.

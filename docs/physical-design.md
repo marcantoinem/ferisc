@@ -11,7 +11,8 @@ behind it (`git log -S'"SETTING"' -- src/config.json`).
 
 Contents: [At a glance](#at-a-glance) ·
 [Floorplan](#floorplan) · [Timing](#timing) · [Power](#power) ·
-[Flow settings](#flow-settings) · [Building the layout](#building-the-layout)
+[Flow settings](#flow-settings) · [Magic DRC](#magic-drc) ·
+[Building the layout](#building-the-layout)
 
 ## At a glance
 
@@ -161,7 +162,30 @@ template, grouped by the problem they solve.
 | `PDN_MACRO_CONNECTIONS`, `meta.substituting_steps` | the SRAMs' two supply pairs, and the SRAM power stripe step of the Tiny Tapeout example in place of the default power grid step |
 | `RSZ_DONT_TOUCH_RX` | keeps repair away from the FIFO write enable delay and the bank select, whose timing the RTL sets |
 | `ERROR_ON_PDN_VIOLATIONS`, `ERROR_ON_ILLEGAL_OVERLAPS` false | the SRAM obstruction false short described above; KLayout DRC and LVS stay fatal |
-| `RUN_MAGIC_DRC` false (CI only) | KLayout DRC runs the PDK deck in its place; Magic runs on a local build |
+| `RUN_MAGIC_DRC` false | KLayout DRC runs the PDK deck in its place; Magic was run apart on the same layout, and all its markers lie inside the SRAM macros ([Magic DRC](#magic-drc)) |
+
+## Magic DRC
+
+Magic's DRC is off in the flow: it is single-threaded, takes over an hour
+on this design, and reads the SRAM macros with the rules of ordinary
+logic. The competition allows that as long as every marker is inside a
+macro, so it was run apart on the GDS of the reference build: **123,744
+markers, all of them inside the four SRAM macros, 0 outside.** KLayout's
+DRC, with the PDK's own deck, reports 0 errors on the same GDS.
+
+The kinds of markers, counted on the previous layout (22 December 2026,
+before `GRT_ADJUSTMENT` 0.20; same RTL and same macros, 123,748 markers,
+also all inside the SRAMs):
+
+| Magic rule | Markers |
+| --- | --- |
+| Metal2 minimum area (M2.d) | 61,440 |
+| "Can't overlap those layers" | 58,905 |
+| "Can't abut or partially overlap between subcells" | 1,472 |
+| Extension of the tie diffusion (LU.d, LU.d1) | 1,320 |
+| N-diffusion to N-well spacing, SRAM exception (NW.d) | 458 |
+| Contact in SRAM (Cnt.c, SRAM exception) | 105 |
+| N-diffusion contact (Cnt.c) | 48 |
 
 ## Building the layout
 

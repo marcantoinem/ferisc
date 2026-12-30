@@ -29,7 +29,7 @@ change came from where; this page is the record.
 The project started from a Spade skeleton with its build, CI, LibreLane
 flow and PYNQ-Z2 build (four units blinking LEDs from a fixed ROM, no
 program loading). Everything that makes ferisc a protocol engine was built
-from there with Claude, between 2 and 14 December 2026.
+from there with Claude, between 2 and 30 December 2026.
 
 - **One task, one session.** We asked for work in plain language (often in
   French) in a project chat. A coordinating Claude session opened one
@@ -38,8 +38,8 @@ from there with Claude, between 2 and 14 December 2026.
   change, ran the tests and pushed the branch; we reviewed it and merged it.
 - **Cloud for code, our server for layout.** Code sessions ran in a cloud
   sandbox (Verilator, SymbiYosys, sigrok). LibreLane cannot run there, so a
-  separate Claude session on our own server ran the layout flows (about 120
-  full runs, v4 to v123), static timing, Magic DRC, the precheck and the
+  separate Claude session on our own server ran the layout flows (about 130
+  full runs, v4 to v131), static timing, Magic DRC, the precheck and the
   gate-level checks, and reported the numbers. That session made no
   commits; code changes always came from the cloud sessions.
 - **Options, then our decision.** For each choice that changed the chip,
@@ -86,14 +86,14 @@ The decisions that changed the chip were ours. Examples:
 | Writes the timing of each program | timing contracts on every path, for every parameter value; `timing.sby` | contracts caught a PJDL last bit of 12 steps and an AVR PDI clock 2 steps long between frames, both fixed before the results |
 | Writes the RTL | 16 SymbiYosys proofs against reference models written from the documents | the proofs found places where the documents and the RTL disagreed (below) |
 | Writes the tests | mutation testing, 148 mutants | first run killed 83 %; the survivors showed 4 real gaps; now 93 %, the 10 left proven equivalent |
-| Changes flow settings and constraints | the full layout flow, STA at 3 corners, DRC, LVS, IR drop, precheck | about 120 runs; a setting stays only if its run signs off |
-| Touches the netlist (clock gate guard) | formal key-point equivalence of the final netlist; gate-level lockstep | 6,738 of 6,738 points equivalent; 3,063,237 cycles, 0 mismatch |
+| Changes flow settings and constraints | the full layout flow, STA at 3 corners, DRC, LVS, IR drop, precheck | about 130 runs; a setting stays only if its run signs off |
+| Touches the netlist (clock gate guard) | formal key-point equivalence of the final netlist; gate-level lockstep | 6,738 of 6,738 points equivalent; 1,538,232 cycles, 0 mismatch |
 
 ## Where the AI was wrong, and what caught it
 
 | What Claude said or did | What caught it | What changed |
 | --- | --- | --- |
-| Concluded 60 MHz was out of reach | our question; a re-timing of a finished layout | the chip runs at 60 MHz with +1.32 ns slack |
+| Concluded 60 MHz was out of reach | our question; a re-timing of a finished layout | the chip runs at 60 MHz with +1.36 ns slack at the slow corner |
 | Estimated a 4x4 FIFO crossbar at 250 to 350 cells | the layout run: +927 cells, global routing overflow 1,624 | replaced by a link on the host write bus |
 | Added hold margin on the FIFO bank gates to fix 2 hold violations | the next run: 14 violations | reverted; the 16-word join was dropped |
 | Called the SRAM short a tool artefact from reasoning alone | measurement: same layout, dev4 all connected, dev8 32 shorts; no Metal4 in the SRAM GDS there | claimed only after the measurement; confirmed by Tiny Tapeout |
