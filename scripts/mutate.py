@@ -30,8 +30,8 @@ from pathlib import Path
 # The chip RTL. fpga.spade (the FPGA board wrapper) is not under test.
 FILES = ["src/core.spade", "src/sm.spade", "src/fifo.spade", "src/ram.spade",
          "src/host.spade", "src/bits.spade", "src/main.spade"]
-TESTS = ["coder", "protocols", "ethernet", "integration"]  # fastest first
-PROOFS = ["bits", "crc", "fifo", "fifo_latch"]  # formal/*.sby, with --formal
+TESTS = ["coder", "shared_clock", "protocols", "ethernet", "integration"]  # fastest first
+PROOFS = ["bits", "crc", "fifo", "fifo_latch", "isa", "core", "deadline", "host", "coder"]  # formal/*.sby, with --formal
 
 # (name, pattern, replacement). Patterns need spaces or word boundaries
 # around them so they never hit generics (uint<32>), shifts or arrows.

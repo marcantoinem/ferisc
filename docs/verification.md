@@ -18,7 +18,7 @@ short version:
 | ...on protocols nobody chose | two held-out rounds: each time 8 protocols drawn from a pool of 24 sealed by hash before a public seed existed, written after the RTL freeze with no RTL change; 8 of 8 read correctly by sigrok in each round | tested, held out | `heldout/`, `tests/heldout.rs`, `tests/heldout2.rs` |
 | ...when someone else writes the programs | round 3: 18 drawn protocols written by six fresh AI agents from the documentation alone (no RTL, no simulator), judged by sigrok or device models sealed before they started: 13 of 18 on the first run, 14 of 18 once three judge errors were corrected, 18 of 18 after one correction each | tested, held out | `heldout/round3/`, `tests/heldout3.rs` |
 | ...on frames nobody chose | blind round: frames drawn at random from a seed given at run time (a public beacon for a held-out round), 12 protocols, decoded by sigrok | tested, blind | `tests/sigrok.rs` (`blind_*`) |
-| The tests would notice a bug | mutation testing: 138 of 148 mutants killed, the 10 others proven equivalent | measured | `scripts/mutate.py`, [formal/README.md](../formal/README.md) |
+| The tests would notice a bug | mutation testing on the final RTL: 147 of 149 mutants killed by the whole suite (134 by the script's own tests, 89.9 %), the 2 others equivalent | measured | `scripts/mutate.py`, [formal/README.md](../formal/README.md) |
 | The latch memories of the chip behave like flop memories | random-traffic lockstep, every output every cycle | tested | `make tt-lockstep` |
 | The routed netlist computes what the RTL does | formal equivalence by key points (every register, latch and SRAM pin, the clock tree included): 6,802 of 6,802 points on the netlist of the reference layout (each of the two layouts LibreLane 3.1.0.dev4 can give) ([physical-design.md](physical-design.md#at-a-glance)) | proved | `make gl-equiv` |
 | ...and in simulation | gate-level lockstep on the reference layout: 8 seeds, 1,538,232 cycles, 0 mismatch; an earlier layout, before the shared clock: 16 seeds, 3,063,237 cycles, 0 mismatch, 0 X | tested | `make gl-lockstep` |
@@ -269,6 +269,11 @@ alone killed 123 (83 %). The survivors pointed at four real gaps, which new
 tests and `bits.sby` now cover: **138 of 148 are killed (93 %)**, and each
 of the 10 left is shown to change nothing observable. The table is in
 [formal/README.md](../formal/README.md#result-december-2026-150-mutants-seed-1).
+
+Run again on the RTL with the shared clock (a new draw of 150): 134 of 149
+killed by the script's tests and proofs (89.9 %), and 147 of 149 once the
+15 survivors go through the rest of the suite; the 2 left change nothing
+observable ([formal/README.md](../formal/README.md#result-with-the-shared-clock-30-december-2026-150-mutants-seed-1)).
 
 ## Lockstep comparisons
 

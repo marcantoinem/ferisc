@@ -261,7 +261,7 @@ full table; the outline:
 | Held-out and blind rounds | it works on protocols and frames nobody chose | two rounds of 8 protocols drawn from sealed pools, 8 of 8 read by sigrok each time; a third round of 18 written by AI agents from the docs alone, 14 of 18 right as handed in, 18 of 18 after one correction each; random frames from a seed given at run time on 12 protocols |
 | Timing contracts | the timing holds on every path, not just the tested one, and a program that breaks it does not compile and is never loaded | static analysis of every path, in the `#[program]` macro at compile time for the parameter values each program accepts, again at every build, and in the host loader, which refuses any program outside its contract |
 | Formal proofs | every block against its document: the whole instruction set, the line coder, the FIFOs (flop and latch), the CRC for every polynomial of 1 to 32 bits, the fractional divider, the program memory path, the host port and its clock crossing, the pins; and that no edge of any program is late without the chip flagging it | 16 SymbiYosys proofs on the generated Verilog that is hardened (15 unbounded, the clock crossing bounded), against reference models written separately |
-| Mutation testing | the tests would notice a bug | 148 mutants of the RTL: 138 killed, the 10 others shown equivalent |
+| Mutation testing | the tests would notice a bug | 149 mutants of the final RTL: 147 killed by the whole suite, the 2 others shown equivalent (an earlier draw: 138 of 148, 10 equivalent) |
 | Netlist equivalence | the routed netlist computes what the RTL does | formal key-point equivalence on the reference layout's netlist: 6,802 of 6,802 points |
 | Lockstep | the latch memories behave like flop memories; the netlist agrees in simulation too | random host traffic, every output compared every cycle; gate level: 8 seeds, 1,538,232 cycles, 0 mismatch |
 | Delay simulation | the final netlist works with its real delays at every corner | SDF of the slow, typical and fast corners at 60 MHz: cocotb and a transaction-level lockstep against the RTL, 0 mismatch at each corner; the slow corner at 100 MHz and a critical path at twice its delay fail, as they should |
@@ -271,7 +271,8 @@ Two points deserve a sentence each. Testing only through the pads means a
 passing test needs no hidden access on silicon: the same SPI sequences
 drive the real chip. And the mutation run was useful beyond its score: the
 first pass killed 83 % of the mutants, the survivors pointed at four real
-gaps in the tests, and closing them raised it to 93 %.
+gaps in the tests, and closing them raised it to 93 %. A new draw on the
+final RTL, with the shared clock, found no gap: 147 of 149 killed.
 
 Every line of that table can be rerun with one command: `make replay`
 checks the held-out draw against its sealed hashes, reruns the tests, the

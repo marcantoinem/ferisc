@@ -101,6 +101,25 @@ The second run puts the survivors through the formal proofs too. The
 report goes to `mutation/report.md`, with the list of survivors. A run
 stops cleanly between mutants with `--max-seconds` and resumes where it was.
 
+### Result with the shared clock (30 December 2026, 150 mutants, seed 1)
+
+On the RTL with the shared clock (commit `aca5684`), so a new draw of
+sites. 149 mutants compiled. With the tests and proofs the script ran then
+(the four chip test sets, `bits`, `crc`, `fifo`, `fifo_latch`), **134 of 149
+are killed (89.9 %)**, 3 of them by a proof only; 11 of the kills are
+timeouts, each confirmed by at least 4 tests that fail when run alone. The
+15 survivors were then put through the rest of the suite
+(`tests/shared_clock.rs` and the proofs `deadline`, `isa`, `core`, `host`,
+`coder`, `coder_rx`, ...), which kills 13 of them: **147 of 149 with the
+whole suite**. The script now runs those too. Every mutant that changes the
+deadline or the late flag directly is killed by `tests/shared_clock.rs` and
+by a proof. The 2 left change nothing that can be observed:
+
+| Mutant | Why nothing changes |
+|---|---|
+| `is_op` shift 13 -> 12 (`sm.spade`) | Function no longer used. |
+| Host write data when nothing is written, 0 -> 1 (`core.spade`) | Every use is gated by a write. |
+
 ### Result (December 2026, 150 mutants, seed 1)
 
 148 mutants compiled. The chip tests alone killed 123 (83 %). The survivors
