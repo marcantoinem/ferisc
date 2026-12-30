@@ -34,7 +34,12 @@
           git
           verilator
           iverilog
-          (python313.withPackages (ps: with ps; [ cocotb pytest ]))
+          (python313.withPackages (
+            ps: with ps; [
+              cocotb
+              pytest
+            ]
+          ))
           # Formal proofs (`make formal`)
           sby
           yosys
@@ -66,30 +71,43 @@
       };
 
       devShells.x86_64-linux.default = librelane.devShells.x86_64-linux.default.override {
-        extra-python-packages = ps: with ps; [
-          chevron pyyaml gitpython python-frontmatter mistune cairosvg
-          matplotlib configupdater requests gdstk cocotb
-        ];
-        extra-packages = with pkgs; [
-          # The support tools use this executable name for their port check.
-          (writeShellScriptBin "yowasp-yosys" ''
-            exec yosys "$@"
-          '')
-          gnumake
-          git
-          swim
-          cargo
-          rustc
-          iverilog
-          actionlint
-          verilator
-          surfer
-          ghdl
-          pkg-config
-          graphviz
-          unzip
-          nettools
-        ];
+        extra-python-packages =
+          ps: with ps; [
+            chevron
+            pyyaml
+            gitpython
+            python-frontmatter
+            mistune
+            cairosvg
+            matplotlib
+            configupdater
+            requests
+            gdstk
+            cocotb
+          ];
+        extra-packages = map pkgs.lib.hiPrio (
+          with pkgs;
+          [
+            # The support tools use this executable name for their port check.
+            (writeShellScriptBin "yowasp-yosys" ''
+              exec yosys "$@"
+            '')
+            gnumake
+            git
+            swim
+            cargo
+            rustc
+            iverilog
+            actionlint
+            verilator
+            surfer
+            ghdl
+            pkg-config
+            graphviz
+            unzip
+            nettools
+          ]
+        );
 
         extra-env = [
           {
