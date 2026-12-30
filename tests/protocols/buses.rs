@@ -55,7 +55,7 @@ fn spi_target_run(half: usize) -> TestResult {
     h.configure(1, &select, SmSetup { clkdiv: 0, pins: Pins { in_base: 10, set_base: 0, ..Pins::default() } });
     // The frames to send, queued before the transfers.
     for byte in [0xA5u32, 0x3C, 0x99] {
-        h.write(reg::txf(0), byte << 24);
+        h.write(Reg::txf(0), byte << 24);
     }
     // (selected, MOSI bytes): ours, another target's, ours again.
     let transfers: [(bool, &[u8]); 3] = [(true, &[0x12, 0x34]), (false, &[0xDE, 0xAD, 0xBE]), (true, &[0x56, 0x78, 0x9A])];
@@ -82,7 +82,7 @@ fn spi_target_run(half: usize) -> TestResult {
     // The master starts once the state machines run.
     let origin = Rc::new(std::cell::Cell::new(None::<u64>));
     let start = origin.clone();
-    h.external = Some(Box::new(move |chip, cycle| {
+    h.set_external(move |chip, cycle| {
         let Some(origin) = start.get() else {
             chip.ui_in |= 1 << 5; // CS high
             return;
@@ -93,12 +93,12 @@ fn spi_target_run(half: usize) -> TestResult {
         let driven = chip.uio_oe & 1 == 1;
         let level = !driven || chip.uio_out & 1 == 1;
         sink.borrow_mut().push((level, driven, cs));
-    }));
+    });
     // MISO as the master reads it: pulled up when the target lets go.
     let miso_line: Probe = Box::new(|chip| chip.uio_oe & 1 == 0 || chip.uio_out & 1 == 1);
     let pins = capture(&mut h, vec![input(0), input(1), input(2), miso_line]);
     h.enable(0b11);
-    origin.set(Some(h.cycle));
+    origin.set(Some(h.cycle()));
     h.ticks(length + 10);
     let miso = miso.borrow().clone();
     // MISO is driven while CS is low only, a few clocks late (the input
@@ -117,9 +117,9 @@ fn spi_target_run(half: usize) -> TestResult {
         }
     }
     assert_eq!(got, [0xA5, 0x3C, 0x99, 0xFF, 0xFF], "MISO, half period {half}");
-    let received: Vec<u32> = (0..5).map(|_| h.read(reg::rxf(0))).collect();
+    let received: Vec<u32> = (0..5).map(|_| h.read(Reg::rxf(0))).collect();
     assert_eq!(received, [0x12, 0x34, 0x56, 0x78, 0x9A], "MOSI, half period {half}");
-    assert_eq!(h.read(reg::FSTAT) >> 8 & 1, 1, "nothing more: the other target's bytes were ignored");
+    assert_eq!(h.read(Reg::FSTAT) >> 8 & 1, 1, "nothing more: the other target's bytes were ignored");
     // sigrok reads the same transfers: MISO only while CS is low.
     let got = sigrok(&format!("spi_target_{half}"), &pins.borrow(), 60_000_000, "spi:mosi=0:clk=1:cs=2:miso=3", "spi=mosi-data:miso-data");
     let pairs = ["A5", "12", "3C", "34", "99", "56", "FF", "78", "FF", "9A"];
@@ -346,13 +346,13 @@ fn i2c_controller_and_target_share_a_bus() -> TestResult {
     const ADDRESS: u8 = 0x42;
     const STRETCH: u64 = 400;
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
+    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
     let mut h = Harness::new(chip);
     let trace = Rc::new(RefCell::new(Vec::<(bool, bool)>::new()));
     let sink = trace.clone();
     // The stretching device counts SCL falling edges since the last START.
     let (mut edges, mut held_until, mut last) = (0u32, 0u64, (true, true));
-    h.external = Some(Box::new(move |chip, cycle| {
+    h.set_external(move |chip, cycle| {
         let (out, oe) = (chip.uio_out, chip.uio_oe);
         assert_eq!(out & oe & 0x0F, 0, "an open-drain line driven high");
         let sda = oe & 0b0101 == 0;
@@ -373,7 +373,7 @@ fn i2c_controller_and_target_share_a_bus() -> TestResult {
         sink.borrow_mut().push((sda, scl));
         let lines = u8::from(sda) | u8::from(scl) << 1;
         chip.uio_in = lines | lines << 2;
-    }));
+    });
 
     let controller = i2c::controller(4);
     let (monitor, target) = (i2c::monitor(0, 2), i2c::target(ADDRESS, 0));
@@ -425,10 +425,10 @@ fn i2c_controller_and_target_share_a_bus() -> TestResult {
 
     let run = |h: &mut Harness<'_>, words: &[u32]| -> Vec<u32> {
         for &w in words {
-            h.write(reg::txf(0), w);
+            h.write(Reg::txf(0), w);
         }
         h.ticks(words.len() * 1500 + 1000);
-        (0..words.len()).map(|_| h.read(reg::rxf(0))).collect()
+        (0..words.len()).map(|_| h.read(Reg::rxf(0))).collect()
     };
     let decoded = |trace: &Rc<RefCell<Vec<(bool, bool)>>>| {
         if std::env::var("I2C_DUMP").is_ok() {
@@ -470,20 +470,20 @@ fn i2c_controller_and_target_share_a_bus() -> TestResult {
         ]
     );
     assert_eq!(
-        [h.read(reg::rxf(1)), h.read(reg::rxf(1))],
+        [h.read(Reg::rxf(1)), h.read(Reg::rxf(1))],
         [0x10, 0xA5],
         "the target got the bytes"
     );
-    assert_eq!(h.read(reg::FSTAT) >> 8 & 0b10, 0b10, "and nothing more");
-    assert_eq!(h.read(reg::IRQ), 1 << 2, "STOP flag");
-    h.write(reg::IRQ, 1 << 2);
+    assert_eq!(h.read(Reg::FSTAT) >> 8 & 0b10, 0b10, "and nothing more");
+    assert_eq!(h.read(Reg::IRQ), 1 << 2, "STOP flag");
+    h.write(Reg::IRQ, 1 << 2);
 
     // Another address: nobody acknowledges.
     let replies = run(&mut h, &[i2c::write(true, 0x23 << 1, true)]);
     assert_eq!(replies, [(0x23 << 2) | 1]);
     assert_eq!(decoded(&trace), [Start, Byte(0x23 << 1, false), Stop]);
     assert_eq!(
-        h.read(reg::FSTAT) >> 8 & 0b10,
+        h.read(Reg::FSTAT) >> 8 & 0b10,
         0b10,
         "the target took nothing"
     );
@@ -491,7 +491,7 @@ fn i2c_controller_and_target_share_a_bus() -> TestResult {
     // A register read: write the register number, repeated START, read
     // three bytes.
     for byte in [0x3C, 0xC3, 0x00] {
-        h.write(reg::txf(1), byte);
+        h.write(Reg::txf(1), byte);
     }
     let replies = run(
         &mut h,
@@ -529,14 +529,14 @@ fn i2c_controller_and_target_share_a_bus() -> TestResult {
             Stop
         ]
     );
-    assert_eq!(h.read(reg::rxf(1)), 0x05);
+    assert_eq!(h.read(Reg::rxf(1)), 0x05);
     assert_eq!(
-        h.read(reg::FSTAT) >> 8 & 0b10,
+        h.read(Reg::FSTAT) >> 8 & 0b10,
         0b10,
         "the target took nothing more"
     );
     assert_eq!(
-        h.read(reg::FSTAT) >> 24 & 0b10,
+        h.read(Reg::FSTAT) >> 24 & 0b10,
         0b10,
         "and sent every queued byte"
     );
@@ -547,7 +547,7 @@ fn i2c_controller_and_target_share_a_bus() -> TestResult {
         &[i2c::write(true, w, false), i2c::write(false, 0x77, true)],
     );
     assert_eq!(replies, [u32::from(w) << 1, 0x77 << 1]);
-    assert_eq!(h.read(reg::rxf(1)), 0x77);
+    assert_eq!(h.read(Reg::rxf(1)), 0x77);
     Ok(())
 }
 
@@ -570,12 +570,12 @@ fn mdio_register_access() -> TestResult {
         h.load(&program);
         let pins = Pins { out_base: 0, set_base: 0, in_base: 0, side_base: 8, ..Pins::default() };
         h.configure(0, &program, SmSetup { clkdiv: 1, pins });
-        h.external = Some(Box::new(mdio_phy(1, regs.clone(), seen.clone())));
+        h.set_external(mdio_phy(1, regs.clone(), seen.clone()));
         let mdc = record(&mut h, |chip| out_pin(chip, 0));
         h.enable(1);
         let frames = [mdio::read(1, 2), mdio::read(1, 3), mdio::write(1, 4, 0x01E1), mdio::read(1, 4), mdio::read(7, 2)];
         for &w in &frames {
-            h.write(reg::txf(0), w);
+            h.write(Reg::txf(0), w);
         }
         h.ticks(frames.len() * 64 * 12 + 200);
         let words = read_words(&mut h, 0, frames.len());
@@ -609,11 +609,11 @@ fn spi_master_all_modes() -> TestResult {
             h.load(&program);
             let pins = Pins { out_base: 8, side_base: 9, in_base: 8, ..Pins::default() };
             h.configure(0, &program, SmSetup { clkdiv: 1, pins });
-            h.external = Some(Box::new(spi_device(mode, replies.clone(), got.clone())));
+            h.set_external(spi_device(mode, replies.clone(), got.clone()));
             let sck = record(&mut h, |chip| out_pin(chip, 1));
             h.enable(1);
             for &w in &sent {
-                h.write(reg::txf(0), u32::from(w) << 16);
+                h.write(Reg::txf(0), u32::from(w) << 16);
             }
             h.ticks(3 * 16 * 10 + 200);
             assert_eq!(*got.borrow(), sent, "mode {mode}: MOSI");
@@ -650,7 +650,7 @@ fn tm1637_display() -> TestResult {
         let (mut sda, mut scl) = (true, true);
         let (mut bits, mut nbits, mut ack) = (0u8, 0usize, false);
         let mut current: Option<Vec<u8>> = None;
-        h.external = Some(Box::new(move |chip, _| {
+        h.set_external(move |chip, _| {
             let driven = |n: u8| chip.uio_oe >> n & 1 == 1 && chip.uio_out >> n & 1 == 0;
             let (d, c) = (!driven(0) && !ack, !driven(1));
             if c && scl && d != sda {
@@ -679,11 +679,11 @@ fn tm1637_display() -> TestResult {
             }
             (sda, scl) = (!driven(0) && !ack, c);
             chip.uio_in = (chip.uio_in & !3) | u8::from(sda) | u8::from(scl) << 1;
-        }));
+        });
         h.enable(1);
         let digits = tm1637::hex(0x1A2F, 4);
         let words = tm1637::display(&digits, 5);
-        feed(&mut h, 0, &words, |h| while h.read(reg::FSTAT) >> 8 & 1 == 0 { h.read(reg::rxf(0)); });
+        feed(&mut h, 0, &words, |h| while h.read(Reg::FSTAT) >> 8 & 1 == 0 { h.read(Reg::rxf(0)); });
         h.ticks(9 * 4 * 12);
         assert_eq!(digits, [0x06, 0x77, 0x5B, 0x71]);
         assert_eq!(*commands.borrow(), [vec![0x40], vec![0xC0, 0x06, 0x77, 0x5B, 0x71], vec![0x8D]]);
@@ -706,7 +706,7 @@ fn qspi_flash_read() -> TestResult {
         h.configure(0, &program, SmSetup { clkdiv: 1, pins });
         let (mut sck, mut rises, mut cmd, mut out) = (false, 0usize, 0u32, 0xFu8);
         let mem = memory.clone();
-        h.external = Some(Box::new(move |chip, _| {
+        h.set_external(move |chip, _| {
             let (s, cs) = (out_pin(chip, 0), out_pin(chip, 1));
             if cs {
                 rises = 0;
@@ -728,12 +728,12 @@ fn qspi_flash_read() -> TestResult {
             }
             sck = s;
             chip.uio_in = (chip.uio_in & !15) | out;
-        }));
+        });
         h.enable(1);
         let mut words = Vec::new();
         for (address, count) in [(0x100u32, 3u32), (0x3FE, 1)] {
-            h.write(reg::txf(0), qspi::read_command(address));
-            h.write(reg::txf(0), count - 1);
+            h.write(Reg::txf(0), qspi::read_command(address));
+            h.write(Reg::txf(0), count - 1);
             h.ticks(4 * (40 + 8 * count as usize * 3) + 100);
             words.extend(read_words(&mut h, 0, count as usize));
             let expected: Vec<u32> = (0..count as usize)
@@ -755,20 +755,20 @@ fn smbus_with_pec() -> TestResult {
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { set_base: 0, in_base: 0, ..Pins::default() } });
         h.exec(0, instr!(set(pins, 0)));
         h.exec(0, instr!(set(pindirs, 0)));
-        h.external = Some(Box::new(smbus_device(0x5A, [[0x11, 0x22], [0, 0], [0, 0], [0, 0]], writes.clone())));
+        h.set_external(smbus_device(0x5A, [[0x11, 0x22], [0, 0], [0, 0], [0, 0]], writes.clone()));
         let lines = capture(&mut h, vec![line(0), line(1)]);
         h.enable(1);
         let mut got = Vec::new();
         let mut run = |h: &mut Harness<'_>, words: Vec<u32>| {
             let n = words.len();
             feed(h, 0, &words, |h| {
-                while h.read(reg::FSTAT) >> 8 & 1 == 0 {
-                    got.push(h.read(reg::rxf(0)));
+                while h.read(Reg::FSTAT) >> 8 & 1 == 0 {
+                    got.push(h.read(Reg::rxf(0)));
                 }
             });
             h.ticks(n * 9 * 16 + 200);
-            while h.read(reg::FSTAT) >> 8 & 1 == 0 {
-                got.push(h.read(reg::rxf(0)));
+            while h.read(Reg::FSTAT) >> 8 & 1 == 0 {
+                got.push(h.read(Reg::rxf(0)));
             }
             std::mem::take(&mut got)
         };
@@ -817,13 +817,13 @@ fn microwire_eeprom_read() -> TestResult {
         h.load(&program);
         let pins = Pins { out_base: 8, side_base: 9, in_base: 8, ..Pins::default() };
         h.configure(0, &program, SmSetup { clkdiv: 1, pins });
-        h.external = Some(Box::new(eeprom_93c46(memory)));
+        h.set_external(eeprom_93c46(memory));
         let lines = capture(&mut h, vec![output(0), output(1), input(0)]);
         h.enable(1);
         for address in [0u16, 0x2A, 63, 7] {
-            h.write(reg::txf(0), microwire::read(address, 6));
+            h.write(Reg::txf(0), microwire::read(address, 6));
             h.ticks(26 * 12 + 60);
-            assert_eq!(microwire::data(h.read(reg::rxf(0))), memory[usize::from(address)], "address {address}");
+            assert_eq!(microwire::data(h.read(Reg::rxf(0))), memory[usize::from(address)], "address {address}");
         }
         // sigrok's Microwire decoder needs a chip select line, which this
         // test leaves to the host: the frames as 26-bit SPI mode 0 words
@@ -862,7 +862,7 @@ fn sd_response(index: u8, payload: u32, with_crc: bool) -> Vec<bool> {
     let crc = if with_crc { programs::sd::crc7(&head) } else { 0x7F };
     let mut bytes = head.to_vec();
     bytes.push(crc << 1 | 1);
-    bytes_msb_first(&bytes)
+    BitOrder::MsbFirst.to_bits(&bytes)
 }
 
 /// An SD card on the SD bus (1 bit): CLK, CMD (open, pulled up) and DAT0.
@@ -904,7 +904,7 @@ impl SdBusCard {
             (true, 41) => sd_response(0x3F, 0xC0FF_8000, false), // ready, SDHC
             (false, 2) => {
                 let mut bits = vec![false, false, true, true, true, true, true, true];
-                bits.extend(bytes_msb_first(&self.regs.cid));
+                bits.extend(BitOrder::MsbFirst.to_bits(&self.regs.cid));
                 bits
             }
             (false, 3) => sd_response(3, u32::from(self.regs.rca) << 16 | 0x0500, true),
@@ -912,8 +912,8 @@ impl SdBusCard {
             (false, 17) => {
                 let mut data = vec![true; 8];
                 data.push(false);
-                data.extend(bytes_msb_first(&self.regs.block));
-                data.extend(msb_first(u32::from(programs::sd::crc16(&self.regs.block)), 16));
+                data.extend(BitOrder::MsbFirst.to_bits(&self.regs.block));
+                data.extend(BitOrder::MsbFirst.to_word_bits(u32::from(programs::sd::crc16(&self.regs.block)), 16));
                 data.push(true);
                 self.dat_out.extend(std::iter::repeat_n(true, 2 + 48).chain(data));
                 sd_response(17, 0x0900, true)
@@ -962,16 +962,16 @@ fn sd_card_on_the_sd_bus() -> TestResult {
         let pins = Pins { out_base: 1, set_base: 1, in_base: 0, jmp_pin: 1, side_base: 2 };
         h.configure(0, &program, SmSetup { clkdiv: 1, pins });
         h.exec(0, instr!(set(pins, 1)));
-        h.external = Some(Box::new(move |chip, _| {
+        h.set_external(move |chip, _| {
             let host_cmd = (chip.uio_oe & 0b10 != 0).then_some(chip.uio_out & 0b10 != 0);
             let clk = chip.uio_out & 0b100 != 0;
             let (cmd, dat) = model.borrow_mut().clock(clk, host_cmd);
             chip.uio_in = (chip.uio_in & !0b11) | u8::from(cmd) << 1 | u8::from(dat);
-        }));
+        });
         h.set_quad(true);
         h.enable(1);
         let mut run = |h: &mut Harness<'_>, index: u8, arg: u32, response: Response, data: usize| -> (Vec<u8>, Option<Vec<u8>>) {
-            h.write_burst(reg::txf(0), &sd::transaction(index, arg, response, data));
+            h.write_burst(Reg::txf(0), &sd::transaction(index, arg, response, data));
             let words: Vec<u32> = (0..sd::response_words(response)).map(|_| receive(h, 0)).collect();
             let block = (data > 0).then(|| {
                 let words: Vec<u32> = (0..sd::block_words(data)).map(|_| receive(h, 0)).collect();
@@ -1089,10 +1089,10 @@ fn sd_card_in_spi_mode() -> TestResult {
     with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, side_base: 9, in_base: 8, ..Pins::default() } });
-        h.external = Some(Box::new(move |chip, _| {
+        h.set_external(move |chip, _| {
             let miso = model.borrow_mut().clock(out_pin(chip, 1), out_pin(chip, 0));
             drive(chip, 0, miso);
-        }));
+        });
         h.enable(1);
         let mut exchange = |h: &mut Harness<'_>, words: Vec<u32>| -> Vec<u8> {
             let mut got = Vec::new();
@@ -1160,13 +1160,13 @@ fn nes_and_snes_gamepads() -> TestResult {
         let (nes8, snes) = (nes::read(8, 6), nes::read(16, 6));
         let latch_high = Rc::new(RefCell::new(0usize));
         let latch_count = latch_high.clone();
-        h.external = Some(Box::new(move |chip, _| {
+        h.set_external(move |chip, _| {
             if out_pin(chip, 1) {
                 *latch_count.borrow_mut() += 1;
             }
             let data = model.borrow_mut().clock(out_pin(chip, 0), out_pin(chip, 1));
             drive(chip, 0, data);
-        }));
+        });
         let pads = capture(&mut h, vec![output(0), input(0), output(1)]);
         for (program, bits, pressed) in [(&nes8, 8u8, 0b1001_0001u32), (&snes, 16, 0b0000_1101_0000_0110)] {
             h.load_into(0b01, program);
@@ -1178,7 +1178,7 @@ fn nes_and_snes_gamepads() -> TestResult {
             }
             h.restart(0b01, 0b01);
             *latch_high.borrow_mut() = 0;
-            h.write(reg::txf(0), 0);
+            h.write(Reg::txf(0), 0);
             let word = receive(&mut h, 0);
             assert_eq!(nes::buttons(word, bits), pressed, "{bits} buttons: {word:08x}");
             // LATCH: 12 steps of 5 clocks.
@@ -1244,10 +1244,10 @@ fn playstation_controller() -> TestResult {
     with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 3, pins: Pins { out_base: 8, side_base: 9, in_base: 8, ..Pins::default() } });
-        h.external = Some(Box::new(move |chip, _| {
+        h.set_external(move |chip, _| {
             let data = model.borrow_mut().clock(out_pin(chip, 1), out_pin(chip, 0));
             drive(chip, 0, data);
-        }));
+        });
         h.enable(0b01);
         h.ticks(50);
         let pads = capture(&mut h, vec![output(1), output(0), input(0)]);
@@ -1258,7 +1258,7 @@ fn playstation_controller() -> TestResult {
         }
         let mut answer = Vec::new();
         for word in psx::poll() {
-            h.write(reg::txf(0), word);
+            h.write(Reg::txf(0), word);
             answer.push(receive(&mut h, 0));
         }
         let bytes = psx::bytes(&answer);
@@ -1277,11 +1277,11 @@ fn playstation_controller() -> TestResult {
 fn record_second(h: &mut Harness<'_>) -> Rc<RefCell<Vec<bool>>> {
     let samples = Rc::new(RefCell::new(Vec::new()));
     let sink = samples.clone();
-    let mut first = h.monitor.take().expect("a recording");
-    h.monitor = Some(Box::new(move |chip, cycle| {
+    let mut first = h.replace_monitor(None).expect("a recording");
+    h.set_monitor(move |chip, cycle| {
         first(chip, cycle);
         sink.borrow_mut().push(out_pin(chip, 1));
-    }));
+    });
     samples
 }
 
@@ -1298,18 +1298,18 @@ fn spacewire_data_strobe_link() -> TestResult {
         let strobe = record_second(&mut h);
         h.set_quad(true);
         let words = spacewire::words(&chars);
-        h.write_burst(reg::txf(0), &words[..words.len().min(8)]);
+        h.write_burst(Reg::txf(0), &words[..words.len().min(8)]);
         h.enable(0b01);
         for chunk in words[8.min(words.len())..].chunks(4) {
-            while h.read(reg::FSTAT) >> 16 & 1 == 1 {
+            while h.read(Reg::FSTAT) >> 16 & 1 == 1 {
                 h.ticks(100);
             }
-            h.write_burst(reg::txf(0), &chunk[..1]);
+            h.write_burst(Reg::txf(0), &chunk[..1]);
             for &w in &chunk[1..] {
-                while h.read(reg::FSTAT) >> 16 & 1 == 1 {
+                while h.read(Reg::FSTAT) >> 16 & 1 == 1 {
                     h.ticks(100);
                 }
-                h.write(reg::txf(0), w);
+                h.write(Reg::txf(0), w);
             }
         }
         h.ticks(16 * 30 * 9);

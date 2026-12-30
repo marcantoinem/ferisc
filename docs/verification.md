@@ -6,7 +6,7 @@ short version:
 | Claim | Evidence | Strength | Where |
 | --- | --- | --- | --- |
 | Each instruction, register and FIFO does what [isa.md](isa.md) and [host-interface.md](host-interface.md) say | 34 whole-chip tests through the pads and the SPI port | tested | `tests/integration.rs` |
-| The line coder follows its reference model | 11 tests against `src/coder.rs` (CAN, USB framing, both directions) | tested | `tests/coder.rs` |
+| The line coder follows its reference model | 11 tests against `crates/ferisc-harness/src/line/` (CAN, USB framing, both directions) | tested | `tests/coder.rs` |
 | The 108 protocol programs work | whole-chip tests against device and bus models | tested | `tests/protocols/` (one module per family), `tests/ethernet.rs`, `tests/heldout.rs`, `tests/heldout2.rs` |
 | ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 78 of the 108 programs, every one that sigrok has a working decoder for; 11 measuring or reading programs checked against sigrok's `timing`, `parallel`, `uart`, `spi` and `em4100`; 17 more read by Wireshark's `tshark` and community sigrok decoders at pinned commits: 106 of 108 | tested, independent | `tests/sigrok.rs`, `tests/protocols/`, `tests/heldout.rs`, `tests/heldout2.rs`, `tests/outside_judges.rs`, `tests/protocols/judged.rs`, `tests/ethernet.rs` |
 | Their timing is what the protocol needs, on every path | static timing contracts on all 108 programs, for every parameter value the programs accept | checked on all paths | `tests/timing_contracts.rs` |
@@ -37,7 +37,7 @@ input sequence, within the stated assumptions.
 The whole-chip tests (`make test`) simulate the Spade RTL with Verilator
 through [Marlin](https://github.com/ethanuppal/marlin), driven from Rust.
 They see only what the demo board's RP2350 sees: the pads and the SPI
-protocol. `src/harness.rs` is that host: it runs the SPI port at the speed
+protocol. `crates/ferisc-harness` is that host: it runs the SPI port at the speed
 of the system clock (the hardest case), in single or quad lane, and offers
 `load`, `configure`, `exec`, `write`, `read` and a per-cycle pin monitor.
 There are 371 Rust tests in all (including 25 for the frontend and 17 examples of the documentation).

@@ -14,7 +14,7 @@ path.
 - [Typical host sequence](#typical-host-sequence), with a [worked example](#worked-example-a-115200-baud-uart)
 
 `host/ferisc.py` (MicroPython, for the demo board: [demo-board.md](demo-board.md)),
-`src/harness.rs` (Rust, used by every whole-chip test) and `test/test.py`
+[`crates/ferisc-harness`](../crates/ferisc-harness/src/host/) (Rust, used by every whole-chip test) and `test/test.py`
 (Python, cocotb) are three complete host implementations to read alongside
 this page.
 
@@ -117,7 +117,7 @@ listed read 0 and ignore writes. Per-state-machine registers repeat for
 | `0x50 + n` | `CRCPOLY[n]` | RW | CRC polynomial of the line coder |
 
 RW1C: write 1 to a bit to clear it. The Rust crate names every address in
-`ferisc_test::harness::reg` (`reg::clkdiv(n)`, `reg::txf(n)`, ...).
+`ferisc_harness::Reg` (`Reg::clkdiv(n)`, `Reg::txf(n)`, ...).
 
 ## Register reference
 

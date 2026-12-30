@@ -46,7 +46,7 @@ pub fn judge(entry: &Entry, host: Host) -> Verdict {
         let mut segments: Vec<(u64, u64)> = Vec::new(); // device low (from, to)
         let mut busy_until = 0u64;
         let mut n = 0usize;
-        h.external = Some(Box::new(move |chip, t| {
+        h.set_external(move |chip, t| {
             let mut fail = |m: String| {
                 if err.borrow().is_none() {
                     *err.borrow_mut() = Some(m);
@@ -192,7 +192,7 @@ pub fn judge(entry: &Entry, host: Host) -> Verdict {
             }
             prev = line;
             chip.uio_in = (chip.uio_in & !1) | u8::from(line);
-        }));
+        });
         start(h, entry);
         h.ticks(500 * US);
         let mut got = Vec::new();

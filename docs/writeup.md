@@ -336,7 +336,7 @@ the Verilog the same byte for byte on one machine, and the hardened file
 | --- | --- |
 | RTL | Spade (`src/*.spade`), compiled to `src/ferisc.sv`; a SystemVerilog wrapper for the SRAM and latch RAM |
 | Programs | the Rust frontend `#[ferisc::program]` and 108 ready programs in `crates/ferisc/src/programs/`; a text assembler |
-| Host side | `ferisc::config` computes divider and configuration words; `src/harness.rs` is a reference host that speaks the SPI protocol; `host/` is the MicroPython driver for the demo board ([demo-board.md](demo-board.md)) |
+| Host side | `ferisc::config` computes divider and configuration words; `crates/ferisc-harness` is a reference host that speaks the SPI protocol; `host/` is the MicroPython driver for the demo board ([demo-board.md](demo-board.md)) |
 | Simulation | `make test` (Verilator through Marlin), `make tt-test` (cocotb), `make tt-lockstep`, `make gl-lockstep`, `make gl-sdf` (3 corners) |
 | Proofs | `make formal` (17 SymbiYosys proofs), `make gl-equiv`, `scripts/mutate.py` |
 | Replay | `make replay`: every claim of the documentation, one line of result each |

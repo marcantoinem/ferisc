@@ -4,8 +4,7 @@
 
 use ferisc::config::Pins;
 use ferisc::{instr, programs};
-use ferisc_test::Chip;
-use ferisc_test::harness::{Harness, SmSetup, reg};
+use ferisc_harness::{Chip, Harness, Reg, SmSetup};
 use marlin::spade::prelude::*;
 use std::cell::RefCell;
 use std::path::Path;
@@ -16,7 +15,7 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 fn with_chip(f: impl FnOnce(Harness<'_>)) -> TestResult {
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
+    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
     f(Harness::new(chip));
     Ok(())
 }
@@ -29,11 +28,11 @@ fn out_pin(chip: &Chip<'_>, n: u8) -> bool {
 /// after each word and on every wait.
 fn feed(h: &mut Harness<'_>, sm: u8, words: &[u32], mut idle: impl FnMut(&mut Harness<'_>)) {
     for &w in words {
-        while h.read(reg::FSTAT) >> (16 + sm) & 1 == 1 {
+        while h.read(Reg::FSTAT) >> (16 + sm) & 1 == 1 {
             h.ticks(20);
             idle(h);
         }
-        h.write(reg::txf(sm), w);
+        h.write(Reg::txf(sm), w);
         idle(h);
     }
 }
@@ -49,10 +48,10 @@ fn output(n: u8) -> Probe {
 fn capture(h: &mut Harness<'_>, probes: Vec<Probe>) -> Rc<RefCell<Vec<u8>>> {
     let samples = Rc::new(RefCell::new(Vec::new()));
     let sink = samples.clone();
-    h.monitor = Some(Box::new(move |chip, _| {
+    h.set_monitor(move |chip, _| {
         let byte = probes.iter().enumerate().fold(0u8, |b, (i, p)| b | u8::from(p(chip)) << i);
         sink.borrow_mut().push(byte);
-    }));
+    });
     samples
 }
 
@@ -97,7 +96,7 @@ fn sdq() -> TestResult {
         }
         h.ticks(100);
         for &b in &bytes {
-            h.write(reg::txf(0), u32::from(b));
+            h.write(Reg::txf(0), u32::from(b));
         }
         h.ticks(bytes.len() * 8 * 24 + 200);
         let got = sigrok("sdq", &line.borrow(), 2_362_200, "sdq:sdq=0", "sdq=byte:break");
@@ -122,7 +121,7 @@ fn caliper() -> TestResult {
         let lines = capture(&mut h, vec![output(0), output(1)]);
         h.ticks(4000);
         for &(v, inch) in &readings {
-            h.write(reg::txf(0), caliper::reading(v, inch));
+            h.write(Reg::txf(0), caliper::reading(v, inch));
             // A reading, then more than the 1 ms packet timeout.
             h.ticks(24 * 32 + 4000);
         }
@@ -218,7 +217,7 @@ fn sda2506() -> TestResult {
         let lines = capture(&mut h, vec![output(0), output(1), output(2)]);
         h.ticks(100);
         for &c in &commands {
-            h.write(reg::txf(0), c);
+            h.write(Reg::txf(0), c);
         }
         h.ticks(3 * (18 * 8 + 32 * 3 + 20) + 200);
         let got = sigrok("sda2506", &lines.borrow(), 8_000_000, "sda2506:clk=0:d=1:ce=2", "sda2506=cmd:warning");
@@ -238,7 +237,7 @@ fn field(name: &str, bursts: &[u32], decoder: &str, annotations: &str) -> Vec<St
         let line = capture(&mut h, vec![output(0)]);
         // The field is on (3.2 ms, longer than the decoders' 300 field
         // clocks of write mode exit) before the first command.
-        h.write(reg::txf(0), rfid::burst(400, 1));
+        h.write(Reg::txf(0), rfid::burst(400, 1));
         h.enable(1);
         feed(&mut h, 0, bursts, |_| {});
         h.ticks(30_000);

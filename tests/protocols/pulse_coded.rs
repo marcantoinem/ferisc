@@ -133,12 +133,12 @@ fn ws2812_pixels() -> TestResult {
     h.enable(1);
     let colours = [(0xFF, 0x00, 0x80), (0x12, 0x34, 0x56), (0x00, 0x00, 0x00)];
     for &(r, g, b) in &colours {
-        h.write(reg::txf(0), ws2812::rgb(r, g, b));
+        h.write(Reg::txf(0), ws2812::rgb(r, g, b));
     }
     h.ticks(3 * 24 * 80 + 2000);
     let expected: Vec<bool> = colours
         .iter()
-        .flat_map(|&(r, g, b)| msb_first(u32::from(g) << 16 | u32::from(r) << 8 | u32::from(b), 24))
+        .flat_map(|&(r, g, b)| BitOrder::MsbFirst.to_word_bits(u32::from(g) << 16 | u32::from(r) << 8 | u32::from(b), 24))
         .collect();
 
     let samples = line.borrow();
@@ -174,7 +174,7 @@ fn onewire_read_rom() -> TestResult {
     let mut h = new_chip(&runtime)?;
     let mut rom = vec![0x28, 0xFF, 0x4C, 0x8A, 0x10, 0x16, 0x03];
     rom.push(crc8_maxim(&rom));
-    let rom_bits = lsb_first(&rom);
+    let rom_bits = BitOrder::LsbFirst.to_bits(&rom);
 
     // A device on GPIO 4: presence pulse after a reset, then READ ROM.
     #[derive(Debug)]
@@ -188,7 +188,7 @@ fn onewire_read_rom() -> TestResult {
     let (here, lows) = (present.clone(), pulses.clone());
     let (mut state, mut fell, mut was_low) = (State::Idle, 0u64, false);
     let (mut hold_until, mut presence) = (0u64, (0u64, 0u64));
-    h.external = Some(Box::new(move |chip, cycle| {
+    h.set_external(move |chip, cycle| {
         assert_eq!(
             chip.uio_out & chip.uio_oe & 1 << 4,
             0,
@@ -229,7 +229,7 @@ fn onewire_read_rom() -> TestResult {
         let device_low = cycle < hold_until || (presence.0..presence.1).contains(&cycle);
         let bus = !(low || device_low);
         chip.uio_in = (chip.uio_in & !(1 << 4)) | u8::from(bus) << 4;
-    }));
+    });
 
     let program = onewire::controller();
     h.load(&program);
@@ -321,15 +321,15 @@ fn ps2_keyboard_frames() -> TestResult {
     wave.extend(vec![(true, false); 8 * 2400]);
     wave.extend(&whole);
     let length = wave.len() as u64;
-    let start = h.cycle;
-    h.external = Some(Box::new(move |chip, cycle| {
+    let start = h.cycle();
+    h.set_external(move |chip, cycle| {
         let (data, clk) = wave[((cycle - start).min(length - 1)) as usize];
         chip.ui_in = (chip.ui_in & !0b1_1000) | u8::from(data) << 3 | u8::from(clk) << 4;
-    }));
+    });
     let lines = capture(&mut h, vec![input(1), input(0)]);
     h.enable(0b100);
     h.ticks(length as usize + 100);
-    let words: Vec<u32> = (0..4).map(|_| h.read(reg::rxf(2))).collect();
+    let words: Vec<u32> = (0..4).map(|_| h.read(Reg::rxf(2))).collect();
     // sigrok reads the same frames from the same lines, and the same
     // parity error. It has no notion of a frame cut short, so it takes the
     // two cut short (and the gap after them) for one frame with a bad
@@ -346,11 +346,11 @@ fn ps2_keyboard_frames() -> TestResult {
         [Ok(0x1C), Ok(0xF0), Ok(0x1C), Err(ps2::FrameError::Parity)]
     );
     assert_eq!(
-        ps2::decode(h.read(reg::rxf(2))),
+        ps2::decode(h.read(Reg::rxf(2))),
         Ok(0x2D),
         "the frame after the two cut short"
     );
-    assert_eq!(h.read(reg::FSTAT) >> 10 & 1, 1, "five frames, five words");
+    assert_eq!(h.read(Reg::FSTAT) >> 10 & 1, 1, "five frames, five words");
     Ok(())
 }
 
@@ -367,17 +367,17 @@ fn ws2812_exact_800_khz() -> TestResult {
         ..Pins::default()
     };
     h.configure_at(0, &program, 8_000_000, pins);
-    assert_eq!(h.read(reg::clkdiv(0)), 0x0080_0006);
+    assert_eq!(h.read(Reg::clkdiv(0)), 0x0080_0006);
     let line = record(&mut h, |chip| chip.uo_out & 1 == 1);
     h.enable(1);
     let colours = [(0xFF, 0x00, 0x80), (0x12, 0x34, 0x56)];
     for &(r, g, b) in &colours {
-        h.write(reg::txf(0), ws2812::rgb(r, g, b));
+        h.write(Reg::txf(0), ws2812::rgb(r, g, b));
     }
     h.ticks(2 * 24 * 75 + 2000);
     let expected: Vec<bool> = colours
         .iter()
-        .flat_map(|&(r, g, b)| msb_first(u32::from(g) << 16 | u32::from(r) << 8 | u32::from(b), 24))
+        .flat_map(|&(r, g, b)| BitOrder::MsbFirst.to_word_bits(u32::from(g) << 16 | u32::from(r) << 8 | u32::from(b), 24))
         .collect();
     let samples = line.borrow();
     let first = samples.iter().position(|&s| s).expect("a first pulse");
@@ -417,7 +417,7 @@ fn wiegand_frames() -> TestResult {
         let pulses = Rc::new(RefCell::new(Vec::new()));
         let sink = pulses.clone();
         let mut last = (true, true);
-        h.external = Some(Box::new(move |chip, _| {
+        h.set_external(move |chip, _| {
             let d = (out_pin(chip, 0), out_pin(chip, 1));
             drive(chip, 0, d.0);
             drive(chip, 1, d.1);
@@ -426,10 +426,10 @@ fn wiegand_frames() -> TestResult {
                 sink.borrow_mut().push(!d.1);
             }
             last = d;
-        }));
+        });
         let wire = capture(&mut h, vec![output(0), output(1)]);
         for f in frames {
-            h.write(reg::txf(0), f << 6);
+            h.write(Reg::txf(0), f << 6);
         }
         h.enable(0b11);
         h.ticks(3 * 26 * 200 + 500);
@@ -455,10 +455,10 @@ fn dht22_reading() -> TestResult {
         h.configure(0, &program, SmSetup { clkdiv: 59, pins });
         h.exec(0, instr!(set(pins, 0)));
         h.exec(0, instr!(set(pindirs, 0)));
-        h.external = Some(Box::new(dht_sensor(bytes, 60, 60 * 900)));
+        h.set_external(dht_sensor(bytes, 60, 60 * 900));
         let lines = capture(&mut h, vec![line(0)]);
         h.enable(1);
-        h.write(reg::txf(0), 0);
+        h.write(Reg::txf(0), 0);
         h.ticks(60 * (1100 + 200 + 40 * 130 + 200));
         // The whole exchange (start, response, 40 bits) as sigrok reads it.
         let got = sigrok("dht22", &lines.borrow(), 60_000_000, "am230x:sda=0", "am230x=start:response:humidity:temperature:checksum:end");
@@ -485,9 +485,9 @@ fn dcc_packets() -> TestResult {
         h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { set_base: 8, ..Pins::default() } });
         let lines = Rc::new(RefCell::new(Vec::new()));
         let sink = lines.clone();
-        h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push((out_pin(chip, 0), out_pin(chip, 1)))));
+        h.set_monitor(move |chip, _| sink.borrow_mut().push((out_pin(chip, 0), out_pin(chip, 1))));
         for &w in &words {
-            h.write(reg::txf(0), w);
+            h.write(Reg::txf(0), w);
         }
         h.enable(1);
         h.ticks(words.len() * 32 * 100 + 200);
@@ -521,7 +521,7 @@ fn sent_frames() -> TestResult {
         h.exec(0, instr!(set(pins, 1)));
         let line = record(&mut h, |chip| out_pin(chip, 0));
         for f in frames {
-            h.write(reg::txf(0), sent::frame(f));
+            h.write(Reg::txf(0), sent::frame(f));
         }
         h.enable(1);
         h.ticks(2 * (56 + 8 * 27) + 200);
@@ -566,22 +566,22 @@ fn dali_forward_and_backward_frames() -> TestResult {
         }
         h.exec(0, instr!(set(pins, 1)));
         h.exec(2, instr!(set(pins, 1)));
-        h.external = Some(Box::new(|chip, _| {
+        h.set_external(|chip, _| {
             let (a, b) = (out_pin(chip, 0), out_pin(chip, 1));
             drive(chip, 0, a);
             drive(chip, 1, b);
-        }));
+        });
         let lines = Rc::new(RefCell::new(Vec::new()));
         let sink = lines.clone();
-        h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push((out_pin(chip, 0), out_pin(chip, 1)))));
+        h.set_monitor(move |chip, _| sink.borrow_mut().push((out_pin(chip, 0), out_pin(chip, 1))));
         let wire = capture(&mut h, vec![output(0)]);
         h.enable(0b1111);
         h.ticks(50);
         for &w in &forward {
-            h.write(reg::txf(0), w);
+            h.write(Reg::txf(0), w);
         }
         for &w in &backward {
-            h.write(reg::txf(2), w);
+            h.write(Reg::txf(2), w);
         }
         h.ticks(4 * 2 * 16 * 19 + 400);
         let l = lines.borrow().clone();
@@ -617,7 +617,7 @@ fn dshot_frames() -> TestResult {
         let line = record(&mut h, |chip| out_pin(chip, 0));
         h.enable(1);
         for f in frames {
-            h.write(reg::txf(0), f);
+            h.write(Reg::txf(0), f);
             h.ticks(16 * 8 + 60);
         }
         // Each bit: 8 steps, high for 3 (0) or 6 (1).
@@ -656,7 +656,7 @@ fn ps2_host_to_device() -> TestResult {
         let mut requested = false;
         let mut started: Option<u64> = None;
         let mut bits = Vec::new();
-        h.external = Some(Box::new(move |chip, cycle| {
+        h.set_external(move |chip, cycle| {
             let driven = |n: u8| chip.uio_oe >> n & 1 == 1 && chip.uio_out >> n & 1 == 0;
             let (host_data, host_clk) = (driven(0), driven(1));
             if host_clk {
@@ -690,10 +690,10 @@ fn ps2_host_to_device() -> TestResult {
             let data = !(host_data || dev_data_low);
             let clk = !(host_clk || dev_clk_low);
             chip.uio_in = (chip.uio_in & !3) | u8::from(data) | u8::from(clk) << 1;
-        }));
+        });
         h.enable(1);
         for b in [0xEDu8, 0x02] {
-            h.write(reg::txf(0), ps2::command(b));
+            h.write(Reg::txf(0), ps2::command(b));
             h.ticks(160 * 4 + 12 * 160 + 400);
         }
         let frames = received.borrow().clone();
@@ -729,7 +729,7 @@ fn cec_messages() -> TestResult {
         let (mut byte, mut eom, mut ours, mut started) = (0u8, false, false, false);
         let mut message: Vec<u8> = Vec::new();
         let mut ack_until = 0u64;
-        h.external = Some(Box::new(move |chip, cycle| {
+        h.set_external(move |chip, cycle| {
             let initiator_low = chip.uio_oe & 1 == 1 && chip.uio_out & 1 == 0;
             let now = !(initiator_low || cycle < ack_until);
             if line && !now {
@@ -779,14 +779,14 @@ fn cec_messages() -> TestResult {
             let level = !(initiator_low || cycle < ack_until);
             line = level;
             chip.uio_in = (chip.uio_in & !1) | u8::from(level);
-        }));
+        });
         h.enable(1);
         // Image View On from a player (4) to the TV (0), then a poll of
         // address 5, which nobody acknowledges.
         let mut words = cec::message(4, 0, &[0x04]);
         words.extend(cec::message(4, 5, &[]));
         for &w in &words {
-            h.write(reg::txf(0), w);
+            h.write(Reg::txf(0), w);
         }
         h.ticks((STEP as usize) * (2 * 90 + 3 * 52 * 10) + 200);
         let got: Vec<(u8, bool, bool)> = read_words(&mut h, 0, 3).iter().map(|&w| cec::received(w)).collect();
@@ -848,7 +848,7 @@ fn sk6812_rgbw() -> TestResult {
         h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { side_base: 8, ..Pins::default() } });
         let line = record(&mut h, |chip| out_pin(chip, 0));
         for &w in &leds {
-            h.write(reg::txf(0), w);
+            h.write(Reg::txf(0), w);
         }
         h.enable(1);
         h.ticks(800);
@@ -864,7 +864,7 @@ fn sk6812_rgbw() -> TestResult {
 /// (level, length) from the start of frame to the last symbol.
 fn vpw_symbols(bytes: &[u8], short: usize, long: usize, sof: usize) -> Vec<(bool, usize)> {
     let mut symbols = vec![(true, sof)];
-    for (i, bit) in bytes_msb_first(bytes).into_iter().enumerate() {
+    for (i, bit) in BitOrder::MsbFirst.to_bits(bytes).into_iter().enumerate() {
         let active = i % 2 == 1;
         // A 1 is a long passive or a short active symbol.
         symbols.push((active, if bit != active { long } else { short }));
@@ -979,13 +979,13 @@ fn j1850_vpw_receiver_within_tolerances() -> TestResult {
         h.configure(0, &rx, SmSetup { clkdiv: 9, pins: Pins { in_base: 8, ..Pins::default() } });
         h.enable(1);
         // The wave starts now.
-        let (source, start) = (wave.clone(), h.cycle);
-        h.external = Some(Box::new(move |chip, cycle| {
+        let (source, start) = (wave.clone(), h.cycle());
+        h.set_external(move |chip, cycle| {
             let level = source.get((cycle - start) as usize).copied().unwrap_or(false);
             drive(chip, 0, level);
-        }));
+        });
         let mut got = Vec::new();
-        while ((h.cycle - start) as usize) < wave.len() + 1000 {
+        while ((h.cycle() - start) as usize) < wave.len() + 1000 {
             h.ticks(2000);
             drain(&mut h, 0, &mut got);
         }
@@ -1093,15 +1093,15 @@ fn n64_and_gamecube_controllers() -> TestResult {
     with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 29, pins: Pins { out_base: 0, set_base: 0, in_base: 0, ..Pins::default() } });
-        h.external = Some(Box::new(move |chip, cycle| {
+        h.set_external(move |chip, cycle| {
             let console_low = chip.uio_oe & 1 == 1 && chip.uio_out & 1 == 0;
             let pad_low = model.borrow_mut().clock(cycle, console_low);
             chip.uio_in = (chip.uio_in & !1) | u8::from(!(console_low || pad_low));
-        }));
+        });
         h.enable(0b01);
         for (command, bits, bytes) in [joybus::N64_INFO, joybus::N64_STATE, joybus::GAMECUBE_POLL] {
             for w in joybus::command(command, bits, bytes) {
-                h.write(reg::txf(0), w);
+                h.write(Reg::txf(0), w);
             }
             let answer: Vec<u8> = (0..bytes).map(|_| receive(&mut h, 0) as u8).collect();
             assert_eq!(answer, JoybusPad::answer(command), "answer to {command:x}");

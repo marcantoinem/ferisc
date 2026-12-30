@@ -48,7 +48,7 @@ pub fn judge(entry: &Entry, host: Host) -> Verdict {
         // The device's frames: (start, 12 bits).
         let mut sending: Vec<(u64, Vec<bool>)> = Vec::new();
         let mut quiet_until = 0u64;
-        h.external = Some(Box::new(move |chip, t| {
+        h.set_external(move |chip, t| {
             let mut s = sh.borrow_mut();
             let mut fail = |s: &mut Shared, m: String| {
                 if s.fault.is_none() {
@@ -135,7 +135,7 @@ pub fn judge(entry: &Entry, host: Host) -> Verdict {
             }
             prev = line;
             chip.uio_in = (chip.uio_in & !1) | u8::from(line);
-        }));
+        });
         start(h, entry);
         h.ticks(50 * US);
         let mut results = Vec::new();

@@ -7,8 +7,7 @@
 
 use ferisc::config::Pins;
 use ferisc::{instr, programs};
-use ferisc_test::Chip;
-use ferisc_test::harness::{Harness, SmSetup, reg};
+use ferisc_harness::{Chip, Harness, Reg, SmSetup};
 use marlin::spade::prelude::*;
 use std::cell::RefCell;
 use std::path::Path;
@@ -19,7 +18,7 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 fn with_chip(f: impl FnOnce(Harness<'_>)) -> TestResult {
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
+    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
     f(Harness::new(chip));
     Ok(())
 }
@@ -35,7 +34,7 @@ fn feed(h: &mut Harness<'_>, sm: u8, words: &[u32], mut idle: impl FnMut(&mut Ha
         // A program that never takes its words must not hang the judge:
         // give up after 50 ms.
         let mut waited = 0;
-        while h.read(reg::FSTAT) >> (16 + sm) & 1 == 1 {
+        while h.read(Reg::FSTAT) >> (16 + sm) & 1 == 1 {
             h.ticks(20);
             idle(h);
             waited += 1;
@@ -43,15 +42,15 @@ fn feed(h: &mut Harness<'_>, sm: u8, words: &[u32], mut idle: impl FnMut(&mut Ha
                 return;
             }
         }
-        h.write(reg::txf(sm), w);
+        h.write(Reg::txf(sm), w);
         idle(h);
     }
 }
 
 /// Moves every word of RX FIFO `sm` into `into`.
 fn drain(h: &mut Harness<'_>, sm: u8, into: &mut Vec<u32>) {
-    while h.read(reg::FSTAT) >> (8 + sm) & 1 == 0 {
-        into.push(h.read(reg::rxf(sm)));
+    while h.read(Reg::FSTAT) >> (8 + sm) & 1 == 0 {
+        into.push(h.read(Reg::rxf(sm)));
     }
 }
 
@@ -79,10 +78,10 @@ fn pad(n: u8) -> Probe {
 fn capture(h: &mut Harness<'_>, probes: Vec<Probe>) -> Rc<RefCell<Vec<u16>>> {
     let samples = Rc::new(RefCell::new(Vec::new()));
     let sink = samples.clone();
-    h.monitor = Some(Box::new(move |chip, _| {
+    h.set_monitor(move |chip, _| {
         let word = probes.iter().enumerate().fold(0u16, |b, (i, p)| b | u16::from(p(chip)) << i);
         sink.borrow_mut().push(word);
-    }));
+    });
     samples
 }
 
@@ -147,7 +146,7 @@ fn start(h: &mut Harness<'_>, entry: &Entry) {
     for &i in &entry.init {
         h.exec(0, i);
     }
-    h.write(reg::clkdiv(0), entry.clkdiv);
+    h.write(Reg::clkdiv(0), entry.clkdiv);
     h.enable(1);
 }
 

@@ -106,15 +106,15 @@ frontend in full (parameters, labels, side-set, the line coder), and
 
 `tests/getting_started.rs` loads that program on the simulated chip and
 checks what comes out of the pin. Its core is the host's side of the
-conversation, written with the harness of `src/harness.rs`:
+conversation, written with the harness of `crates/ferisc-harness`:
 
 ```rust
 h.load(&program);                                   // into program memory
 let pins = Pins { out_base: 8, set_base: 8, ..Pins::default() };
 h.configure_at(0, &program, programs::uart::step_hz(115_200, 8), pins);
 h.exec(0, instr!(set(pins, 1)));                    // idle line high
-h.write(reg::txf(0), u32::from(b'h'));              // queue two bytes
-h.write(reg::txf(0), u32::from(b'i'));
+h.write(Reg::txf(0), u32::from(b'h'));              // queue two bytes
+h.write(Reg::txf(0), u32::from(b'i'));
 h.enable(0b0001);                                   // start SM0
 h.ticks(2 * 10 * 521 + 200);                        // two frames at 60 MHz
 ```

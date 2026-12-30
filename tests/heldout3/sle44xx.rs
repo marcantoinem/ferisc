@@ -42,7 +42,7 @@ pub fn judge(entry: &Entry, host: Host) -> Verdict {
         let mut k = 0usize; // next bit of `out` to put on I/O
         let mut card_low = false;
         let mut extra = false; // one more CLK pulse after a command's data
-        h.external = Some(Box::new(move |chip, t| {
+        h.set_external(move |chip, t| {
             let mut fail = |m: String| {
                 if err.borrow().is_none() {
                     *err.borrow_mut() = Some(m);
@@ -154,7 +154,7 @@ pub fn judge(entry: &Entry, host: Host) -> Verdict {
             host_prev = host_low;
             let level = !(host_low || card_low);
             chip.uio_in = (chip.uio_in & !1) | u8::from(level);
-        }));
+        });
         chip_idle(h);
         start(h, entry);
         let lines = capture(h, vec![output(0), output(1), Box::new(|chip: &Chip<'_>| chip.uio_in & 1 == 1)]);
@@ -195,5 +195,5 @@ fn mem_slice(from: usize) -> Vec<u8> {
 }
 
 fn chip_idle(h: &mut Harness<'_>) {
-    h.chip.uio_in |= 1;
+    h.chip_mut().uio_in |= 1;
 }

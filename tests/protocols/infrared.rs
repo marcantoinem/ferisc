@@ -101,11 +101,11 @@ fn nec_remote_frames() -> TestResult {
     wave.extend(vec![true; 70 * 400]);
     wave.extend(nec_wave(&[Some(!first)], 400));
     let length = wave.len() as u64;
-    let start = h.cycle;
-    h.external = Some(Box::new(move |chip, cycle| {
+    let start = h.cycle();
+    h.set_external(move |chip, cycle| {
         let level = wave[((cycle - start).min(length - 1)) as usize];
         chip.ui_in = (chip.ui_in & !0b1000) | u8::from(level) << 3;
-    }));
+    });
     let ir = capture(&mut h, vec![input(0)]);
     h.enable(0b1000);
     h.ticks(length as usize + 100);
@@ -123,15 +123,15 @@ fn nec_remote_frames() -> TestResult {
     // pause of a repeat code.
     assert_eq!(got[0], "Repeat code");
     assert_eq!(got[1..], expected);
-    let words: Vec<u32> = (0..4).map(|_| h.read(reg::rxf(3))).collect();
+    let words: Vec<u32> = (0..4).map(|_| h.read(Reg::rxf(3))).collect();
     assert_eq!(words, [first, nec::REPEAT, nec::REPEAT, extended]);
-    assert_eq!(h.read(reg::rxf(3)), first, "the distorted frame");
+    assert_eq!(h.read(Reg::rxf(3)), first, "the distorted frame");
     assert_eq!(
-        h.read(reg::rxf(3)),
+        h.read(Reg::rxf(3)),
         !first,
         "the frame after the one cut short"
     );
-    assert_eq!(h.read(reg::FSTAT) >> 11 & 1, 1, "nothing for the glitch");
+    assert_eq!(h.read(Reg::FSTAT) >> 11 & 1, 1, "nothing for the glitch");
     Ok(())
 }
 
@@ -150,28 +150,28 @@ fn ir_remote_frames() -> TestResult {
         h.configure(0, &tx, SmSetup { clkdiv: 3, pins: Pins { out_base: 8, ..Pins::default() } });
         h.configure(1, &levels, SmSetup { clkdiv: 0, pins: Pins { in_base: 9, jmp_pin: 9, ..Pins::default() } });
         let mut last_high: Option<u64> = None;
-        h.external = Some(Box::new(move |chip, cycle| {
+        h.set_external(move |chip, cycle| {
             if out_pin(chip, 0) {
                 last_high = Some(cycle);
             }
             drive(chip, 1, last_high.is_none_or(|t| cycle - t > 16));
-        }));
+        });
         let lines = Rc::new(RefCell::new(Vec::new()));
         let sink = lines.clone();
-        h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push((out_pin(chip, 0), chip.ui_in >> 4 & 1 == 1))));
+        h.set_monitor(move |chip, _| sink.borrow_mut().push((out_pin(chip, 0), chip.ui_in >> 4 & 1 == 1)));
         h.enable(0b11);
         let mut units = Vec::new();
         for words in &frames {
             let from = lines.borrow().len();
             let drain = |h: &mut Harness<'_>, units: &mut Vec<u32>| {
-                while h.read(reg::FSTAT) >> 9 & 1 == 0 {
-                    units.push(h.read(reg::rxf(1)));
+                while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
+                    units.push(h.read(Reg::rxf(1)));
                 }
             };
             feed(&mut h, 0, words, |h| drain(h, &mut units));
             let periods: u32 = words.iter().map(|w| (w >> 1) + 1).sum();
-            let end = h.cycle + 12 * periods as u64 + 300;
-            while h.cycle < end {
+            let end = h.cycle() + 12 * periods as u64 + 300;
+            while h.cycle() < end {
                 h.ticks(50);
                 drain(&mut h, &mut units);
             }
@@ -224,18 +224,18 @@ fn ir_envelopes(h: &mut Harness<'_>, frames: &[Vec<u32>], carrier_hz: u32) -> Ve
     h.configure(0, &tx, SmSetup { clkdiv: 7, pins: Pins { out_base: 8, ..Pins::default() } });
     h.configure(1, &levels, SmSetup { clkdiv: 0, pins: Pins { in_base: 9, jmp_pin: 9, ..Pins::default() } });
     let mut last_high: Option<u64> = None;
-    h.external = Some(Box::new(move |chip, cycle| {
+    h.set_external(move |chip, cycle| {
         if out_pin(chip, 0) {
             last_high = Some(cycle);
         }
         drive(chip, 1, last_high.is_none_or(|t| cycle - t > 32));
-    }));
+    });
     // Quad writes: RC6 segments are only 16 carrier periods.
     h.set_quad(true);
     h.enable(0b11);
     let drain = |h: &mut Harness<'_>, words: &mut Vec<u32>| {
-        while h.read(reg::FSTAT) >> 9 & 1 == 0 {
-            words.push(h.read(reg::rxf(1)));
+        while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
+            words.push(h.read(Reg::rxf(1)));
         }
     };
     let mut envelopes = Vec::new();
@@ -247,8 +247,8 @@ fn ir_envelopes(h: &mut Harness<'_>, frames: &[Vec<u32>], carrier_hz: u32) -> Ve
         feed(h, 0, frame, |h| drain(h, &mut words));
         let periods: u32 = frame.iter().map(|w| (w >> 1) + 1).sum();
         // Past the frame, then 10 ms of idle line.
-        let end = h.cycle + 24 * (u64::from(periods) + u64::from(carrier_hz / 100)) + 300;
-        while h.cycle < end {
+        let end = h.cycle() + 24 * (u64::from(periods) + u64::from(carrier_hz / 100)) + 300;
+        while h.cycle() < end {
             h.ticks(200);
             drain(h, &mut words);
         }
@@ -323,20 +323,20 @@ pub(crate) fn key_line(h: &mut Harness<'_>, words: &[u32], sample: usize) -> Vec
     h.load_into(0b10, &levels);
     h.configure(0, &out, SmSetup { clkdiv: (sample / steps - 1) as u16, pins: Pins { out_base: 8, ..Pins::default() } });
     h.configure(1, &levels, SmSetup { clkdiv: 0, pins: Pins { in_base: 9, jmp_pin: 9, ..Pins::default() } });
-    h.external = Some(Box::new(|chip, _| {
+    h.set_external(|chip, _| {
         let level = out_pin(chip, 0);
         drive(chip, 1, level);
-    }));
+    });
     h.enable(0b11);
     let mut got = Vec::new();
     let drain = |h: &mut Harness<'_>, got: &mut Vec<u32>| {
-        while h.read(reg::FSTAT) >> 9 & 1 == 0 {
-            got.push(h.read(reg::rxf(1)));
+        while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
+            got.push(h.read(Reg::rxf(1)));
         }
     };
     feed(h, 0, words, |h| drain(h, &mut got));
-    let end = h.cycle + (8 * 32 * sample) as u64 + 1000;
-    while h.cycle < end {
+    let end = h.cycle() + (8 * 32 * sample) as u64 + 1000;
+    while h.cycle() < end {
         h.ticks(500);
         drain(h, &mut got);
     }

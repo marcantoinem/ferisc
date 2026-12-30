@@ -32,7 +32,7 @@ pub fn judge(entry: &Entry) -> Verdict {
         let mut out: Vec<bool> = Vec::new(); // bits the sensor sends, 27 = 3 x (8 + ack slot)
         let mut clock = 0usize; // falling edges since ready
         let mut armed = false;
-        h.external = Some(Box::new(move |chip, t| {
+        h.set_external(move |chip, t| {
             let mut fail = |m: String| {
                 if err.borrow().is_none() {
                     *err.borrow_mut() = Some(m);
@@ -148,7 +148,7 @@ pub fn judge(entry: &Entry) -> Verdict {
             host_prev = host_low;
             let level = !(host_low || sensor_low);
             chip.uio_in = (chip.uio_in & !1) | u8::from(level);
-        }));
+        });
         start(h, entry);
         h.ticks(20 * US);
         let words: Vec<u32> = MEASURE.iter().map(|m| u32::from(m.0)).collect();
@@ -156,7 +156,7 @@ pub fn judge(entry: &Entry) -> Verdict {
         if let Some(m) = fault.borrow().clone() {
             return Err(m);
         }
-        check(!out_pin(&h.chip, 0), || "SCK is not low at the end".into())?;
+        check(!out_pin(h.chip(), 0), || "SCK is not low at the end".into())?;
         let want: Vec<u32> = MEASURE.iter().map(|m| u32::from(m.2) << 16 | u32::from(m.3) << 8 | u32::from(m.4)).collect();
         check(rx == want, || format!("RX {rx:06x?}, expected {want:06x?}"))
     })

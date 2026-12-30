@@ -26,7 +26,7 @@ pub fn judge(entry: &Entry) -> Verdict {
         let mut written = [0u8; 2];
         let mut pulled_since: Option<u64> = None;
         let mut armed = false;
-        h.external = Some(Box::new(move |chip, t| {
+        h.set_external(move |chip, t| {
             let mut l = lg.borrow_mut();
             let mut fail = |l: &mut Log, m: String| {
                 if l.fault.is_none() {
@@ -95,7 +95,7 @@ pub fn judge(entry: &Entry) -> Verdict {
             }
             let line = !(host_low || cam_low);
             chip.uio_in = (chip.uio_in & !1) | u8::from(line);
-        }));
+        });
         start(h, entry);
         let frame_len = 30_000 * US / 2;
         h.ticks(frame_len); // a frame or so without commands
@@ -103,7 +103,7 @@ pub fn judge(entry: &Entry) -> Verdict {
         let mut rx = Vec::new();
         let mut pushed_at = Vec::new();
         for (k, &(b0, b1)) in pushes.iter().enumerate() {
-            pushed_at.push(h.cycle);
+            pushed_at.push(h.cycle());
             rx.extend(serve(h, &[u32::from(b0) | u32::from(b1) << 8], if k == 1 { 3 * frame_len } else { 2 * frame_len }));
         }
         rx.extend(serve(h, &[], 2 * frame_len));

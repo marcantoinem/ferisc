@@ -45,7 +45,7 @@ pub fn judge(entry: &Entry, host: Host) -> Verdict {
         let mut transaction = 0usize;
         let mut slave_low = false;
         let mut armed = false;
-        h.external = Some(Box::new(move |chip, t| {
+        h.set_external(move |chip, t| {
             let mut fail = |m: String| {
                 if err.borrow().is_none() {
                     *err.borrow_mut() = Some(m);
@@ -183,7 +183,7 @@ pub fn judge(entry: &Entry, host: Host) -> Verdict {
                 high_since = t;
             }
             chip.uio_in = (chip.uio_in & !1) | u8::from(prev);
-        }));
+        });
         start(h, entry);
         let mut results = Vec::new();
         for &(a, n, _) in READS.iter() {

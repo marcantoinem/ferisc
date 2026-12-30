@@ -4,10 +4,12 @@ version = "0.1.0"
 edition = "2024"
 
 [workspace]
-members = ["crates/ferisc", "crates/ferisc-core", "crates/ferisc-macros"]
+members = ["crates/ferisc", "crates/ferisc-core", "crates/ferisc-harness", "crates/ferisc-macros"]
 
-[dependencies]
+# The whole-chip tests in tests/, nothing else: src/ is the chip.
+[dev-dependencies]
 ferisc = { path = "crates/ferisc" }
+ferisc-harness = { path = "crates/ferisc-harness" }
 marlin = { version = "0.21.1", features = ["spade"] }
 
 # The `#[program]` macro checks timing contracts while compiling: build it

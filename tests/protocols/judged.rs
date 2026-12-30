@@ -19,11 +19,11 @@ fn sigrok_times(name: &str, samples: &[u16], ch: u8, edge: &str) -> Vec<usize> {
 /// Input wave of `runs` (level, clocks) played on input GPIO 8.
 fn play(h: &mut Harness<'_>, runs: &[(bool, usize)]) {
     let wave: Vec<bool> = runs.iter().flat_map(|&(l, n)| std::iter::repeat_n(l, n)).collect();
-    let start = h.cycle;
-    h.external = Some(Box::new(move |chip, cycle| {
+    let start = h.cycle();
+    h.set_external(move |chip, cycle| {
         let i = ((cycle - start) as usize).min(wave.len() - 1);
         drive(chip, 0, wave[i]);
-    }));
+    });
 }
 
 #[test]
@@ -63,19 +63,19 @@ fn pulse_ranger_vs_sigrok_timing() -> TestResult {
         let pins = Pins { set_base: 8, in_base: 8, jmp_pin: 8, ..Pins::default() };
         h.configure(2, &program, SmSetup { clkdiv: 1, pins });
         let (mut fell, mut last) = (None::<u64>, false);
-        h.external = Some(Box::new(move |chip, cycle| {
+        h.set_external(move |chip, cycle| {
             let t = out_pin(chip, 0);
             if last && !t {
                 fell = Some(cycle);
             }
             last = t;
             drive(chip, 0, fell.is_some_and(|f| cycle >= f + 500 && cycle < f + 500 + echo));
-        }));
+        });
         let pins = capture(&mut h, vec![output(0), input(0)]);
         h.enable(0b100);
-        h.write(reg::txf(2), 0);
+        h.write(Reg::txf(2), 0);
         h.ticks(5000);
-        let n = h.read(reg::rxf(2)) as usize;
+        let n = h.read(Reg::rxf(2)) as usize;
         let trigger = sigrok_times("ranger_trigger", &pins.borrow(), 0, "any");
         let echo = sigrok_times("ranger_echo", &pins.borrow(), 1, "any");
         assert_eq!(trigger, [20], "a trigger of 10 steps of 2 clocks");
@@ -159,11 +159,11 @@ fn sigma_delta_vs_sigrok_duty_cycle() -> TestResult {
             h.load(&program);
             h.configure(0, &program, SmSetup { clkdiv: 3, pins: Pins { out_base: 8, in_base: 8, ..Pins::default() } });
             let mut vc = 0.5f64;
-            h.external = Some(Box::new(move |chip, _| {
+            h.set_external(move |chip, _| {
                 let fb = if out_pin(chip, 0) { 1.0 } else { 0.0 };
                 vc += 0.002 * ((vin - vc) + (fb - vc));
                 drive(chip, 0, vc > 0.5);
-            }));
+            });
             let pin = capture(&mut h, vec![input(0)]);
             h.enable(1);
             let mut words = Vec::new();
@@ -202,22 +202,22 @@ fn touch_vs_sigrok_timing() -> TestResult {
             h.load(&program);
             h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { set_base: 0, jmp_pin: 0, ..Pins::default() } });
             let mut v = 0.0f64;
-            h.external = Some(Box::new(move |chip, _| {
+            h.set_external(move |chip, _| {
                 if chip.uio_oe & 1 == 1 {
                     v = if chip.uio_out & 1 == 1 { 1.0 } else { 0.0 };
                 } else {
                     v -= v / tau;
                 }
                 chip.uio_in = (chip.uio_in & !1) | u8::from(v > 0.5);
-            }));
+            });
             let released_high: Probe = Box::new(|chip| chip.uio_oe & 1 == 0 && chip.uio_in & 1 == 1);
             let pad = capture(&mut h, vec![released_high]);
             h.enable(1);
             let mut got = Vec::new();
             for _ in 0..3 {
-                h.write(reg::txf(0), 0);
+                h.write(Reg::txf(0), 0);
                 h.ticks(400);
-                got.push(h.read(reg::rxf(0)) as usize);
+                got.push(h.read(Reg::rxf(0)) as usize);
             }
             let times = sigrok_times(&format!("touch_{tau}"), &pad.borrow(), 0, "any");
             let highs: Vec<usize> = times.iter().step_by(2).copied().collect();
@@ -241,7 +241,7 @@ fn keypad_vs_sigrok_parallel() -> TestResult {
     with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { set_base: 0, in_base: 8, ..Pins::default() } });
-        h.external = Some(Box::new(move |chip, _| {
+        h.set_external(move |chip, _| {
             let mut cols = 15u8;
             for &(r, c) in &keys {
                 if chip.uio_oe >> r & 1 == 1 && chip.uio_out >> r & 1 == 0 {
@@ -249,14 +249,14 @@ fn keypad_vs_sigrok_parallel() -> TestResult {
                 }
             }
             chip.ui_in = (chip.ui_in & !(15 << 3)) | cols << 3;
-        }));
+        });
         let mut probes: Vec<Probe> = (0..4).map(|r| -> Probe { Box::new(move |chip: &Chip<'_>| !(chip.uio_oe >> r & 1 == 1 && chip.uio_out >> r & 1 == 0)) }).collect();
         probes.extend((0..4).map(input));
         let pads = capture(&mut h, probes);
         h.enable(1);
-        h.write(reg::txf(0), 0);
+        h.write(Reg::txf(0), 0);
         h.ticks(100);
-        let word = h.read(reg::rxf(0));
+        let word = h.read(Reg::rxf(0));
         // One more sample after the scan: the decoder writes a word when
         // the next one starts.
         let mut samples = pads.borrow().clone();
@@ -297,7 +297,7 @@ fn i8080_vs_sigrok_parallel() -> TestResult {
         h.enable(1);
         let transfers = [(false, 0x2Au8), (true, 0x00), (true, 0x12), (true, 0x00), (true, 0xEF), (false, 0x2C), (true, 0xA5), (true, 0xA5), (true, 0x5A)];
         for &(dc, b) in &transfers {
-            h.write(reg::txf(0), if dc { parallel::data(b) } else { parallel::command(b) });
+            h.write(Reg::txf(0), if dc { parallel::data(b) } else { parallel::command(b) });
         }
         h.ticks(150);
         // /WR is low from reset until the program starts: skip that edge.
@@ -335,8 +335,8 @@ fn logic_analyser_trace_vs_sigrok_uart() -> TestResult {
         h.enable(0b11);
         let mut samples: Vec<u16> = Vec::new();
         let mut take = |h: &mut Harness<'_>, samples: &mut Vec<u16>| {
-            while h.read(reg::FSTAT) >> 9 & 1 == 0 {
-                let w = h.read(reg::rxf(1));
+            while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
+                let w = h.read(Reg::rxf(1));
                 samples.extend((0..32).map(|i| (w >> i & 1) as u16));
             }
         };
@@ -368,7 +368,7 @@ fn ssi_vs_sigrok_spi() -> TestResult {
         let (mut clk, mut latched, mut index, mut next) = (false, None::<u32>, 0usize, 0usize);
         let mut high_since: Option<u64> = None;
         let list = positions;
-        h.external = Some(Box::new(move |chip, cycle| {
+        h.set_external(move |chip, cycle| {
             let now = out_pin(chip, 0);
             if clk && !now && latched.is_none() {
                 latched = Some(ssi::binary_to_gray(list[next.min(list.len() - 1)]));
@@ -389,14 +389,14 @@ fn ssi_vs_sigrok_spi() -> TestResult {
             };
             drive(chip, 0, data);
             clk = now;
-        }));
+        });
         let pins = capture(&mut h, vec![output(0), input(0)]);
         h.enable(1);
         let mut got = Vec::new();
         for _ in positions {
-            h.write(reg::txf(0), 0);
+            h.write(Reg::txf(0), 0);
             h.ticks(14 * 12 + 300);
-            got.push(h.read(reg::rxf(0)));
+            got.push(h.read(Reg::rxf(0)));
         }
         let wire = sigrok("ssi_spi", &pins.borrow(), 1_000_000, "spi:clk=0:miso=1:cpol=1:cpha=0:wordsize=14", "spi=miso-data");
         let wire: Vec<u32> = wire.iter().map(|w| u32::from_str_radix(w, 16).expect("hex word")).collect();

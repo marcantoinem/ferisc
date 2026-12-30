@@ -63,7 +63,7 @@ fn jtag_idcode_and_user_register() -> TestResult {
     let (mut state, mut ir, mut dr, mut instruction, mut user) =
         (Tap::Reset, 0u32, 0u32, IR_IDCODE, 0x5Cu32);
     let (mut tck, mut tdo) = (false, true);
-    h.external = Some(Box::new(move |chip, _| {
+    h.set_external(move |chip, _| {
         let (tdi, tms, clock) = (
             chip.uo_out & 1 == 1,
             chip.uo_out & 2 != 0,
@@ -104,7 +104,7 @@ fn jtag_idcode_and_user_register() -> TestResult {
         }
         tck = clock;
         chip.ui_in = (chip.ui_in & !0b100_0000) | u8::from(tdo) << 6;
-    }));
+    });
 
     let program = jtag::probe(2, 2);
     h.load(&program);
@@ -147,7 +147,7 @@ fn jtag_idcode_and_user_register() -> TestResult {
     let tdo = scan(&mut h, &pairs);
     assert_eq!(
         tdo[9..41],
-        msb_first(IDCODE.reverse_bits(), 32)[..],
+        BitOrder::MsbFirst.to_word_bits(IDCODE.reverse_bits(), 32)[..],
         "IDCODE, least significant bit first"
     );
 
@@ -170,7 +170,7 @@ fn jtag_idcode_and_user_register() -> TestResult {
     // A long scan: 40 cycles span two TDO words.
     let pairs = [tms(&[1, 1, 1, 1, 1, 0, 1, 0, 0]), shift(0xFFFF_FFFF, 31)].concat();
     let tdo = scan(&mut h, &pairs);
-    assert_eq!(tdo[9..40], msb_first(IDCODE.reverse_bits(), 32)[..31]);
+    assert_eq!(tdo[9..40], BitOrder::MsbFirst.to_word_bits(IDCODE.reverse_bits(), 32)[..31]);
     Ok(())
 }
 
@@ -194,7 +194,7 @@ fn swd_dp_reads_and_writes() -> TestResult {
     let mut ctrl_stat = 0u32;
     let log = Rc::new(RefCell::new(Vec::<String>::new()));
     let notes = log.clone();
-    h.external = Some(Box::new(move |chip, _| {
+    h.set_external(move |chip, _| {
         let host = chip.uio_oe & 1 == 1;
         assert!(!(host && drive.is_some()), "SWDIO driven by both sides");
         let level = if host {
@@ -286,7 +286,7 @@ fn swd_dp_reads_and_writes() -> TestResult {
         }
         clock = swclk;
         chip.uio_in = (chip.uio_in & !1) | u8::from(level);
-    }));
+    });
 
     let program = swd::probe(2, 2);
     h.load(&program);

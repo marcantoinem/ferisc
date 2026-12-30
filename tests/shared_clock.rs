@@ -3,8 +3,7 @@
 
 use ferisc::code;
 use ferisc::config::Pins;
-use ferisc_test::Chip;
-use ferisc_test::harness::{Harness, SmSetup, reg};
+use ferisc_harness::{Chip, Harness, Reg, SmSetup};
 use marlin::spade::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -13,7 +12,7 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 fn with_chip(f: impl FnOnce(Harness<'_>)) -> TestResult {
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
+    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
     f(Harness::new(chip));
     Ok(())
 }
@@ -52,22 +51,22 @@ type Edges = Rc<RefCell<Vec<(u64, u32)>>>;
 fn watch(h: &mut Harness<'_>) -> Edges {
     let edges: Edges = Rc::default();
     let (seen, mut last) = (edges.clone(), 0u8);
-    h.monitor = Some(Box::new(move |chip, cycle| {
+    h.set_monitor(move |chip, cycle| {
         let now = chip.uo_out & 0x0F;
         for pin in (0..4).filter(|p| (now & !last) >> p & 1 == 1) {
             seen.borrow_mut().push((cycle, pin));
         }
         last = now;
-    }));
+    });
     edges
 }
 
 #[test]
 fn the_host_reads_the_clock() -> TestResult {
     with_chip(|mut h| {
-        let (c0, t0) = (h.cycle, h.read(reg::TIME));
+        let (c0, t0) = (h.cycle(), h.read(Reg::TIME));
         for n in [0, 1, 7, 1000, 12345] {
-            let (c, before) = (h.cycle, h.read(reg::TIME));
+            let (c, before) = (h.cycle(), h.read(Reg::TIME));
             assert_eq!(u64::from(before - t0), c - c0, "every read takes as long");
             h.ticks(n);
         }
@@ -88,20 +87,20 @@ fn four_state_machines_meet_their_deadlines_to_the_cycle() -> TestResult {
         }
         let edges = watch(&mut h);
         h.restart(0b1111, 0b1111);
-        let base = h.read(reg::TIME) + 2000;
+        let base = h.read(Reg::TIME) + 2000;
         let plan = [(3u8, 0u32), (0, 5), (1, 5), (2, 6), (0, 11), (3, 1000), (1, 1001), (2, 1001), (0, 1001)];
         for (sm, at) in plan {
-            h.write(reg::txf(sm), base + at);
+            h.write(Reg::txf(sm), base + at);
         }
         h.ticks(5000);
-        h.monitor = None;
+        h.replace_monitor(None);
         let edges = edges.borrow();
         let mut want: Vec<(u64, u32)> = plan.iter().map(|&(sm, at)| (u64::from(at), u32::from(sm))).collect();
         want.sort();
         let first = edges[0].0;
         let got: Vec<(u64, u32)> = edges.iter().map(|&(c, pin)| (c - first, pin)).collect();
         assert_eq!(got, want);
-        assert_eq!(h.read(reg::FDEBUG) & 0xF0, 0, "nobody was late");
+        assert_eq!(h.read(Reg::FDEBUG) & 0xF0, 0, "nobody was late");
     })
 }
 
@@ -117,18 +116,18 @@ fn a_missed_deadline_raises_the_late_flag() -> TestResult {
             h.configure(sm, &program, SmSetup { clkdiv: 0, pins });
         }
         h.restart(0b1111, 0b1111);
-        let now = h.read(reg::TIME);
-        h.write(reg::txf(1), now + 2000);
-        h.write(reg::txf(2), now.wrapping_sub(10));
+        let now = h.read(Reg::TIME);
+        h.write(Reg::txf(1), now + 2000);
+        h.write(Reg::txf(2), now.wrapping_sub(10));
         h.ticks(3000);
-        assert_eq!(h.read(reg::FDEBUG) & 0xF0, 0x40, "only state machine 2 was late");
-        h.write(reg::FDEBUG, 0x40);
-        assert_eq!(h.read(reg::FDEBUG) & 0xF0, 0);
+        assert_eq!(h.read(Reg::FDEBUG) & 0xF0, 0x40, "only state machine 2 was late");
+        h.write(Reg::FDEBUG, 0x40);
+        assert_eq!(h.read(Reg::FDEBUG) & 0xF0, 0);
         // Two deadlines closer than the program's loop: the second is late.
-        let now = h.read(reg::TIME);
-        h.write_burst(reg::txf(3), &[now + 2000, now + 2001]);
+        let now = h.read(Reg::TIME);
+        h.write_burst(Reg::txf(3), &[now + 2000, now + 2001]);
         h.ticks(3000);
-        assert_eq!(h.read(reg::FDEBUG) & 0xF0, 0x80);
+        assert_eq!(h.read(Reg::FDEBUG) & 0xF0, 0x80);
     })
 }
 
@@ -141,15 +140,15 @@ fn a_wait_stopped_over_its_deadline_is_flagged() -> TestResult {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 0, pins: Pins { set_base: 8, ..Pins::default() } });
         h.restart(0b0001, 0b0001);
-        let now = h.read(reg::TIME);
-        h.write(reg::txf(0), now + 2000);
+        let now = h.read(Reg::TIME);
+        h.write(Reg::txf(0), now + 2000);
         h.ticks(200);
         h.enable(0);
         h.ticks(3000);
-        assert_eq!(h.read(reg::FDEBUG) & 0xF0, 0);
+        assert_eq!(h.read(Reg::FDEBUG) & 0xF0, 0);
         h.enable(1);
         h.ticks(20);
-        assert_eq!(h.read(reg::FDEBUG) & 0xF0, 0x10);
+        assert_eq!(h.read(Reg::FDEBUG) & 0xF0, 0x10);
     })
 }
 
@@ -169,25 +168,25 @@ fn stamps_and_deadlines_share_one_clock() -> TestResult {
             h.configure(2 + sm, &input, SmSetup { clkdiv: 0, pins });
         }
         // GPIO outputs 8 and 9 looped back to GPIO inputs 8 and 9.
-        h.external = Some(Box::new(|chip, _| {
+        h.set_external(|chip, _| {
             chip.ui_in = chip.ui_in & !0x18 | (chip.uo_out & 3) << 3;
-        }));
+        });
         h.restart(0b1111, 0b1111);
-        let base = h.read(reg::TIME) + 3000;
+        let base = h.read(Reg::TIME) + 3000;
         let plan = [[0u32, 100, 107, 900], [3, 100, 333, 901]];
         for (sm, times) in plan.iter().enumerate() {
             let words: Vec<u32> = times.iter().map(|t| base + t).collect();
-            h.write_burst(reg::txf(sm as u8), &words);
+            h.write_burst(Reg::txf(sm as u8), &words);
         }
         h.ticks(6000);
         let mut delays = Vec::new();
         for (sm, times) in plan.iter().enumerate() {
-            for (t, stamp) in times.iter().zip(h.read_burst(reg::rxf(2 + sm as u8), 4)) {
+            for (t, stamp) in times.iter().zip(h.read_burst(Reg::rxf(2 + sm as u8), 4)) {
                 delays.push(stamp.wrapping_sub(base + t));
             }
         }
         assert!(delays.iter().all(|&d| d == delays[0] && d < 10), "{delays:?}");
-        assert_eq!(h.read(reg::FDEBUG) & 0xF0, 0);
+        assert_eq!(h.read(Reg::FDEBUG) & 0xF0, 0);
     })
 }
 
@@ -198,16 +197,16 @@ use ferisc::programs::{timed, uart};
 /// GPIO outputs 8 to 11 looped back to GPIO inputs 8 to 11 (`ui_in` bits 3
 /// to 6).
 fn loop_back(h: &mut Harness<'_>) {
-    h.external = Some(Box::new(|chip, _| {
+    h.set_external(|chip, _| {
         chip.ui_in = chip.ui_in & !0x78 | (chip.uo_out & 0x0F) << 3;
-    }));
+    });
 }
 
 /// Reads every word of RX FIFO `sm`.
 fn drain(h: &mut Harness<'_>, sm: u8) -> Vec<u32> {
     let mut words = Vec::new();
-    while h.read(reg::FSTAT) >> (8 + sm) & 1 == 0 {
-        words.push(h.read(reg::rxf(sm)));
+    while h.read(Reg::FSTAT) >> (8 + sm) & 1 == 0 {
+        words.push(h.read(Reg::rxf(sm)));
     }
     words
 }
@@ -234,11 +233,11 @@ fn stamp_edges_times_every_edge_to_the_cycle() -> TestResult {
         h.ticks(20);
         // Edges at these cycles from `start`, rising first.
         let edges = [100u64, 103, 200, 207, 1000, 1013, 1016, 5000];
-        let start = h.cycle;
-        h.external = Some(Box::new(move |chip, cycle| {
+        let start = h.cycle();
+        h.set_external(move |chip, cycle| {
             let high = edges.iter().filter(|&&e| cycle >= start + e).count() % 2 == 1;
             chip.ui_in = if high { chip.ui_in | 1 << 3 } else { chip.ui_in & !(1 << 3) };
-        }));
+        });
         h.ticks(6000);
         let stamps = drain(&mut h, 0);
         assert_eq!(stamps.len(), edges.len(), "{stamps:?}");
@@ -262,10 +261,10 @@ fn pulse_at_fires_at_the_time_given() -> TestResult {
         h.configure(1, &stamp, SmSetup { clkdiv: 0, pins: Pins { in_base: 8, ..Pins::default() } });
         loop_back(&mut h);
         h.enable(0b0011);
-        let base = h.read(reg::TIME) + 2000;
+        let base = h.read(Reg::TIME) + 2000;
         let times = [0u32, 50, 60, 777, 40_000];
         for t in times {
-            h.write(reg::txf(0), base + t);
+            h.write(Reg::txf(0), base + t);
         }
         let stamps = run_draining(&mut h, 45_000, 1);
         assert_eq!(stamps.len(), 2 * times.len(), "{stamps:?}");
@@ -275,13 +274,13 @@ fn pulse_at_fires_at_the_time_given() -> TestResult {
             assert_eq!(stamps[2 * k].wrapping_sub(base + t), delay, "rise {k}");
             assert_eq!(stamps[2 * k + 1].wrapping_sub(stamps[2 * k]), 3, "width {k}");
         }
-        assert_eq!(h.read(reg::FDEBUG) & 0xF0, 0, "none late");
+        assert_eq!(h.read(Reg::FDEBUG) & 0xF0, 0, "none late");
         // A time already past: the pulse goes out at once, flagged late.
-        let past = h.read(reg::TIME).wrapping_sub(100);
-        h.write(reg::txf(0), past);
+        let past = h.read(Reg::TIME).wrapping_sub(100);
+        h.write(Reg::txf(0), past);
         h.ticks(200);
         assert_eq!(drain(&mut h, 1).len(), 2);
-        assert_eq!(h.read(reg::FDEBUG) & 0xF0, 0x10);
+        assert_eq!(h.read(Reg::FDEBUG) & 0xF0, 0x10);
     })
 }
 
@@ -300,29 +299,29 @@ fn pins_at_sets_pins_on_a_schedule() -> TestResult {
         }
         let changes: Rc<RefCell<Vec<(u64, u8)>>> = Rc::default();
         let (seen, mut last) = (changes.clone(), 0u8);
-        h.monitor = Some(Box::new(move |chip, cycle| {
+        h.set_monitor(move |chip, cycle| {
             let now = chip.uo_out & 0x0F;
             if now != last {
                 seen.borrow_mut().push((cycle, now));
                 last = now;
             }
-        }));
+        });
         h.enable(0b0011);
-        let base = h.read(reg::TIME) + 2000;
+        let base = h.read(Reg::TIME) + 2000;
         // (time, SM0 pins, SM1 pins)
         let plan = [(0u32, 0b01u32, 0b10u32), (7, 0b11, 0b00), (14, 0b00, 0b11), (300, 0b10, 0b01)];
         for &(t, a, b) in &plan {
-            h.write_burst(reg::txf(0), &[base + t, a]);
-            h.write_burst(reg::txf(1), &[base + t, b]);
+            h.write_burst(Reg::txf(0), &[base + t, a]);
+            h.write_burst(Reg::txf(1), &[base + t, b]);
         }
         h.ticks(3000);
-        h.monitor = None;
+        h.replace_monitor(None);
         let changes = changes.borrow();
         let want: Vec<(u64, u8)> = plan.iter().map(|&(t, a, b)| (u64::from(t), (a | b << 2) as u8)).collect();
         let first = changes[0].0;
         let got: Vec<(u64, u8)> = changes.iter().map(|&(c, v)| (c - first, v)).collect();
         assert_eq!(got, want);
-        assert_eq!(h.read(reg::FDEBUG) & 0xF0, 0);
+        assert_eq!(h.read(Reg::FDEBUG) & 0xF0, 0);
     })
 }
 
@@ -355,10 +354,10 @@ fn uart_tx_at_starts_each_byte_at_its_time() -> TestResult {
             loop_back(&mut h);
             h.enable(0b0111);
             h.ticks(50);
-            let base = h.read(reg::TIME) + 3000;
+            let base = h.read(Reg::TIME) + 3000;
             let plan = [(0u32, 0x55u32), (2000, 0xA3), (2001 + 1000, 0x0F)];
             for &(t, byte) in &plan {
-                h.write_burst(reg::txf(0), &[base + t, byte]);
+                h.write_burst(Reg::txf(0), &[base + t, byte]);
             }
             let mut bytes = Vec::new();
             let mut stamps = Vec::new();
@@ -383,7 +382,7 @@ fn uart_tx_at_starts_each_byte_at_its_time() -> TestResult {
                 let (lo, hi) = (*delays.iter().min().unwrap(), *delays.iter().max().unwrap());
                 assert!(hi - lo <= 8 && hi < 20, "{delays:?}");
             }
-            assert_eq!(h.read(reg::FDEBUG) & 0xF0, 0);
+            assert_eq!(h.read(Reg::FDEBUG) & 0xF0, 0);
         })?;
     }
     Ok(())

@@ -109,9 +109,9 @@ fn i2s_stereo_samples() -> TestResult {
     );
     let pins = Rc::new(RefCell::new(Vec::<u8>::new()));
     let sink = pins.clone();
-    h.monitor = Some(Box::new(move |chip, _| {
+    h.set_monitor(move |chip, _| {
         sink.borrow_mut().push(chip.uo_out & 0b111)
-    }));
+    });
     let frames: [(u16, u16); 4] = [
         (0x8001, 0x7FFE),
         (0x1234, 0xFEDC),
@@ -119,7 +119,7 @@ fn i2s_stereo_samples() -> TestResult {
         (0xA5A5, 0x5A5A),
     ];
     for (left, right) in frames {
-        h.write(reg::txf(1), u32::from(left) << 16 | u32::from(right));
+        h.write(Reg::txf(1), u32::from(left) << 16 | u32::from(right));
     }
     h.enable(0b10);
     h.ticks(4 * 32 * 4 + 200);
@@ -165,15 +165,15 @@ fn i2s_exact_48_khz() -> TestResult {
         ..Pins::default()
     };
     h.configure_at(1, &program, i2s::step_hz(48_000, 16), pins);
-    assert_eq!(h.read(reg::clkdiv(1)), 0x0088_0012);
+    assert_eq!(h.read(Reg::clkdiv(1)), 0x0088_0012);
     let samples = Rc::new(RefCell::new(Vec::<u8>::new()));
     let sink = samples.clone();
-    h.monitor = Some(Box::new(move |chip, _| {
+    h.set_monitor(move |chip, _| {
         sink.borrow_mut().push(chip.uo_out & 0b111)
-    }));
+    });
     let frames: Vec<(u16, u16)> = (0..8u16).map(|i| (0x1111 * i, !(0x0F0F * i))).collect();
     for &(left, right) in &frames {
-        h.write(reg::txf(1), u32::from(left) << 16 | u32::from(right));
+        h.write(Reg::txf(1), u32::from(left) << 16 | u32::from(right));
     }
     h.enable(0b10);
     h.ticks(8 * 1250 + 300);
@@ -224,17 +224,17 @@ fn pdm_microphone_and_output() -> TestResult {
         let bits: Vec<bool> = pattern.iter().flat_map(|&w| (0..32).rev().map(move |i| w >> i & 1 == 1)).collect();
         let mut next = 0usize;
         let mut clock = false;
-        h.external = Some(Box::new(move |chip, _| {
+        h.set_external(move |chip, _| {
             let c = out_pin(chip, 0);
             if clock && !c {
                 drive(chip, 0, bits.get(next).copied().unwrap_or(false));
                 next += 1;
             }
             clock = c;
-        }));
+        });
         let line = record(&mut h, |chip| out_pin(chip, 1));
         for w in pattern {
-            h.write(reg::txf(1), w);
+            h.write(Reg::txf(1), w);
         }
         h.enable(0b11);
         h.ticks(3 * 32 * 8 + 200);
@@ -263,7 +263,7 @@ fn i2s_receiver() -> TestResult {
     with_chip(|mut h| {
         h.load(&program);
         h.configure(3, &program, SmSetup { clkdiv: 1, pins: Pins { side_base: 8, in_base: 8, ..Pins::default() } });
-        h.external = Some(Box::new(i2s_adc(samples.clone())));
+        h.set_external(i2s_adc(samples.clone()));
         let lines = capture(&mut h, vec![output(0), output(1), input(0)]);
         h.enable(0b1000);
         h.ticks(7 * 32 * 8 + 100);
@@ -301,7 +301,7 @@ fn tdm_frames() -> TestResult {
         // A receiver: reads data and FSYNC as BCLK rises.
         let (mut bclk, mut bits) = (false, None::<Vec<bool>>);
         let mut syncs = 0usize;
-        h.external = Some(Box::new(move |chip, _| {
+        h.set_external(move |chip, _| {
             let now = out_pin(chip, 0);
             if now && !bclk {
                 let (sync, data) = (out_pin(chip, 1), out_pin(chip, 2));
@@ -317,7 +317,7 @@ fn tdm_frames() -> TestResult {
                 }
             }
             bclk = now;
-        }));
+        });
         h.enable(1);
         feed(&mut h, 0, &slots.iter().map(|&s| u32::from(s) << 16).collect::<Vec<_>>(), |_| {});
         h.ticks(5 * 64 * 2);
@@ -390,7 +390,7 @@ fn ltc_timecode() -> TestResult {
         h.configure(0, &program, SmSetup { clkdiv: 3, pins: Pins { out_base: 8, ..Pins::default() } });
         let line = record(&mut h, |chip| out_pin(chip, 0));
         for &w in &words[..8] {
-            h.write(reg::txf(0), w);
+            h.write(Reg::txf(0), w);
         }
         h.enable(1);
         feed(&mut h, 0, &words[8..], |_| {});

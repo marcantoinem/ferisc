@@ -131,8 +131,7 @@ the formal equivalence of a routed netlist, `RUN_DIR=<hardening run>` its SDF si
 | `crates/ferisc` | Host side: Rust frontend (`#[ferisc::program]`), the protocol programs, text assembler |
 | `crates/ferisc-core`, `crates/ferisc-macros` | Instruction set and configuration types; the frontend's macros |
 | `host/` | MicroPython driver and first test for the RP2350 of the demo board |
-| `src/harness.rs` | The host as a test harness: SPI transactions on the simulated chip |
-| `src/spare.rs` | A spare copy of a program on a second state machine ([spare-copy.md](docs/spare-copy.md)) |
+| `crates/ferisc-harness` | The simulated chip and its host, for the tests: SPI transactions, a spare copy of a program ([spare-copy.md](docs/spare-copy.md)), the reference model of the line coder |
 | `tests/` | Whole-chip tests (`tests/protocols/` has one module per protocol family) |
 | `formal/` | SymbiYosys proofs and the mutation testing results |
 | `test/`, `test/host/`, `test/lockstep/` | cocotb test (RTL and gate level), test of `host/`, lockstep comparisons |

@@ -20,7 +20,7 @@ fn shift_register_chains() -> TestResult {
         let (mut shift, mut srclk, mut rclk) = (0u16, false, false);
         let parallel = 0xBEEFu16;
         let (mut reg165, mut clk165) = (0u16, false);
-        h.external = Some(Box::new(move |chip, _| {
+        h.set_external(move |chip, _| {
             let (ser, sc, rc) = (out_pin(chip, 0), out_pin(chip, 1), out_pin(chip, 2));
             if sc && !srclk {
                 shift = shift << 1 | u16::from(ser);
@@ -37,17 +37,17 @@ fn shift_register_chains() -> TestResult {
             }
             clk165 = c;
             drive(chip, 0, reg165 >> 15 & 1 == 1);
-        }));
+        });
         // SER, SRCLK and RCLK, then QH and the 165's CLK, for sigrok.
         let lines = capture(&mut h, vec![output(0), output(1), output(2), crate::common::input(0), output(4)]);
         h.enable(0b11);
         for v in [0xA5C3u32, 0x0001, 0x8000] {
-            h.write(reg::txf(0), v << 16);
+            h.write(Reg::txf(0), v << 16);
         }
-        h.write(reg::txf(1), 0);
+        h.write(Reg::txf(1), 0);
         h.ticks(400);
         assert_eq!(*latched.borrow(), [0xA5C3, 0x0001, 0x8000], "74HC595 outputs");
-        assert_eq!(h.read(reg::rxf(1)), u32::from(parallel), "74HC165 inputs");
+        assert_eq!(h.read(Reg::rxf(1)), u32::from(parallel), "74HC165 inputs");
         // Both chains read as 16-bit SPI words by sigrok.
         let a = sigrok("hc595", &lines.borrow(), 1_000_000, "spi:mosi=0:clk=1:wordsize=16", "spi=mosi-data");
         assert_eq!(a, ["A5C3", "01", "8000"]);
@@ -70,13 +70,13 @@ fn hd44780_display() -> TestResult {
         // The controller latches RS and the nibble as E falls.
         let mut e = false;
         let lines = capture(&mut h, vec![output(5), output(0), output(1), output(2), output(3), output(4)]);
-        h.external = Some(Box::new(move |chip, cycle| {
+        h.set_external(move |chip, cycle| {
             let now = out_pin(chip, 5);
             if e && !now {
                 sink.borrow_mut().push((cycle, chip.uo_out >> 4 & 1 == 1, chip.uo_out & 15));
             }
             e = now;
-        }));
+        });
         let mut words = hd44780::init();
         words.push(hd44780::cursor(1, 3));
         words.extend(hd44780::text("Hi!"));
@@ -127,7 +127,7 @@ fn apa102_and_max7219() -> TestResult {
         let latched = Rc::new(RefCell::new(Vec::new()));
         let (lsink, msink) = (led_bits.clone(), latched.clone());
         let (mut ck, mut mck, mut load, mut shift) = (false, false, false, 0u16);
-        h.external = Some(Box::new(move |chip, _| {
+        h.set_external(move |chip, _| {
             let c = out_pin(chip, 1);
             if c && !ck {
                 lsink.borrow_mut().push(out_pin(chip, 0));
@@ -141,7 +141,7 @@ fn apa102_and_max7219() -> TestResult {
                 msink.borrow_mut().push(shift);
             }
             (mck, load) = (m, l);
-        }));
+        });
         // The APA102 lines and the MAX7219's DIN, CLK and LOAD, for sigrok.
         let lines = capture(&mut h, vec![output(0), output(1), output(2), output(3), output(4)]);
         h.enable(0b11);
@@ -180,19 +180,19 @@ fn i8080_display_bus() -> TestResult {
         // /WR is low from reset until the program starts: the display
         // listens once it has seen /WR high (in a system, /CS high until then).
         let (mut wr, mut armed) = (false, false);
-        h.external = Some(Box::new(move |chip, _| {
+        h.set_external(move |chip, _| {
             let now = out_pin(chip, 1);
             if armed && now && !wr {
                 sink.borrow_mut().push((out_pin(chip, 0), chip.uio_out));
             }
             armed |= now;
             wr = now;
-        }));
+        });
         h.enable(1);
         // Column address set: 0x2A, then four data bytes.
         let words = [parallel::command(0x2A), parallel::data(0), parallel::data(0), parallel::data(0), parallel::data(0xEF)];
         for w in words {
-            h.write(reg::txf(0), w);
+            h.write(Reg::txf(0), w);
         }
         h.ticks(100);
         assert_eq!(*transfers.borrow(), [(false, 0x2A), (true, 0), (true, 0), (true, 0), (true, 0xEF)]);

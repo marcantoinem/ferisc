@@ -8,9 +8,9 @@ use crate::common::*;
 fn can_frame(id: u16, data: &[u8]) -> Vec<bool> {
     let control = data.len() as u32; // RTR, IDE, r0, DLC
     [
-        msb_first(u32::from(id), 12),
-        msb_first(control, 7),
-        bytes_msb_first(data),
+        BitOrder::MsbFirst.to_word_bits(u32::from(id), 12),
+        BitOrder::MsbFirst.to_word_bits(control, 7),
+        BitOrder::MsbFirst.to_bits(data),
     ]
     .concat()
 }
@@ -47,16 +47,16 @@ struct CanBus<'a> {
 
 impl CanBus<'_> {
     fn queue(&mut self, frame: &[bool]) {
-        self.h.write(reg::txf(0), frame.len() as u32 - 1);
+        self.h.write(Reg::txf(0), frame.len() as u32 - 1);
         for word in pack_msb(frame) {
-            self.h.write(reg::txf(0), word);
+            self.h.write(Reg::txf(0), word);
         }
     }
 
     /// Words the receiver holds, and the transmitter's acknowledge word.
     fn collect(&mut self, words: usize) -> (Vec<u32>, u32) {
-        let got = (0..words).map(|_| self.h.read(reg::rxf(1))).collect();
-        (got, self.h.read(reg::rxf(0)))
+        let got = (0..words).map(|_| self.h.read(Reg::rxf(1))).collect();
+        (got, self.h.read(Reg::rxf(0)))
     }
 }
 
@@ -69,7 +69,7 @@ fn can_bus<'a>(chip: Chip<'a>) -> CanBus<'a> {
     let trace = Rc::new(RefCell::new(Vec::new()));
     let glitch = Rc::new(RefCell::new(None::<u64>));
     let (sink, fault) = (trace.clone(), glitch.clone());
-    h.external = Some(Box::new(move |chip, cycle| {
+    h.set_external(move |chip, cycle| {
         let mut bus = chip.uo_out & 0b11 == 0b11;
         if let Some(at) = *fault.borrow()
             && cycle >= at
@@ -79,7 +79,7 @@ fn can_bus<'a>(chip: Chip<'a>) -> CanBus<'a> {
         }
         sink.borrow_mut().push(bus);
         chip.ui_in = (chip.ui_in & !0b1000) | (u8::from(bus) << 3);
-    }));
+    });
 
     h.load_into(0b01, &tx);
     h.configure(
@@ -228,7 +228,7 @@ fn bmc_bits(samples: &[bool], half: usize) -> Vec<bool> {
 #[test]
 fn can_frames_loop_back_with_acknowledge() -> TestResult {
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
+    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
     let mut bus = can_bus(chip);
 
     let frames = [
@@ -242,7 +242,7 @@ fn can_frames_loop_back_with_acknowledge() -> TestResult {
         bus.h.ticks(CAN_BIT * (frame.len() * 5 / 4 + 45));
         let stream = [
             frame.clone(),
-            msb_first(u32::from(crc(15, 0x4599, 0, frame)), 15),
+            BitOrder::MsbFirst.to_word_bits(Crc::CAN.remainder(frame), 15),
         ]
         .concat();
         let (words, ack) = bus.collect(stream.len().div_ceil(32));
@@ -253,7 +253,7 @@ fn can_frames_loop_back_with_acknowledge() -> TestResult {
         );
         assert_eq!(ack, 0, "frame {number}: acknowledged");
         assert_eq!(
-            bus.h.read(reg::IRQ),
+            bus.h.read(Reg::IRQ),
             0,
             "frame {number}: no CRC or stuff error"
         );
@@ -285,13 +285,13 @@ fn can_frames_loop_back_with_acknowledge() -> TestResult {
 #[test]
 fn can_receiver_rejects_a_corrupted_frame() -> TestResult {
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
+    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
     let mut bus = can_bus(chip);
 
     let frame = can_frame(0x2A5, &[0x11, 0x22, 0x33]);
     let stream = [
         frame.clone(),
-        msb_first(u32::from(crc(15, 0x4599, 0, &frame)), 15),
+        BitOrder::MsbFirst.to_word_bits(Crc::CAN.remainder(&frame), 15),
     ]
     .concat();
     let line = LineCode::CAN.encode(&stream, true);
@@ -314,10 +314,10 @@ fn can_receiver_rejects_a_corrupted_frame() -> TestResult {
     }
     let start = {
         let trace = bus.trace.borrow();
-        bus.h.cycle - trace.len() as u64 + sof(&trace).expect("a start of frame") as u64 + 1
+        bus.h.cycle() - trace.len() as u64 + sof(&trace).expect("a start of frame") as u64 + 1
     };
     assert!(
-        start + (flipped * CAN_BIT) as u64 > bus.h.cycle,
+        start + (flipped * CAN_BIT) as u64 > bus.h.cycle(),
         "the fault is still ahead"
     );
     *bus.glitch.borrow_mut() = Some(start + (flipped * CAN_BIT) as u64);
@@ -325,18 +325,18 @@ fn can_receiver_rejects_a_corrupted_frame() -> TestResult {
     let (_, ack) = bus.collect(stream.len().div_ceil(32));
     assert_eq!(ack, 1, "nobody acknowledged");
     assert_eq!(
-        bus.h.read(reg::IRQ),
+        bus.h.read(Reg::IRQ),
         1 << 1,
         "CRC error flag, no stuff error"
     );
-    bus.h.write(reg::IRQ, 1 << 1);
+    bus.h.write(Reg::IRQ, 1 << 1);
 
     // The node recovers: the next frame goes through.
     *bus.glitch.borrow_mut() = None;
     let frame = can_frame(0x055, &[0x99]);
     let stream = [
         frame.clone(),
-        msb_first(u32::from(crc(15, 0x4599, 0, &frame)), 15),
+        BitOrder::MsbFirst.to_word_bits(Crc::CAN.remainder(&frame), 15),
     ]
     .concat();
     bus.queue(&frame);
@@ -344,7 +344,7 @@ fn can_receiver_rejects_a_corrupted_frame() -> TestResult {
     let (words, ack) = bus.collect(stream.len().div_ceil(32));
     assert_eq!(words, received_words(&stream));
     assert_eq!(ack, 0);
-    assert_eq!(bus.h.read(reg::IRQ), 0);
+    assert_eq!(bus.h.read(Reg::IRQ), 0);
     Ok(())
 }
 
@@ -353,7 +353,7 @@ fn hdlc_frames() -> TestResult {
     let program = programs::hdlc::tx();
     let samples = Rc::new(RefCell::new(Vec::new()));
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
+    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
     let mut h = Harness::new(chip);
     // 25 clocks per step, 4 steps per bit: 500 kbit/s, slow enough for the
     // host to queue the payload while the opening flag goes out.
@@ -374,22 +374,22 @@ fn hdlc_frames() -> TestResult {
     h.exec(2, instr!(set(pins, 1)));
     h.ticks(60);
     let sink = samples.clone();
-    h.monitor = Some(Box::new(move |chip, _| {
+    h.set_monitor(move |chip, _| {
         sink.borrow_mut().push(chip.uo_out & 1)
-    }));
+    });
     h.enable(0b100);
 
     let payloads: [&[u8]; 3] = [b"123456789", &[0xFF, 0xFF, 0x7E, 0x00, 0xF8], &[0x3F]];
     let mut from = 0;
     for payload in payloads {
-        let data = lsb_first(payload);
-        h.write(reg::txf(2), data.len() as u32 - 1);
+        let data = BitOrder::LsbFirst.to_bits(payload);
+        h.write(Reg::txf(2), data.len() as u32 - 1);
         for word in pack_lsb(&data) {
-            h.write(reg::txf(2), word);
+            h.write(Reg::txf(2), word);
         }
         h.ticks(period * (data.len() * 6 / 5 + 50));
-        let check = !crc(16, 0x1021, 0xFFFF, &data);
-        let stream = [data, msb_first(u32::from(check), 16)].concat();
+        let check = !Crc::HDLC.remainder(&data);
+        let stream = [data, BitOrder::MsbFirst.to_word_bits(check, 16)].concat();
         let flag = [false, true, true, true, true, true, true, false];
         let line = [
             &flag[..],
@@ -419,7 +419,7 @@ fn hdlc_frames() -> TestResult {
 #[test]
 fn usb_low_speed_loopback() -> TestResult {
     use ferisc::programs::usb;
-    use ferisc_test::usb_host::UsbHost;
+    use ferisc_harness::UsbPacket;
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
     let mut h = new_chip(&runtime)?;
     // The transmitter on SM0 drives D- GPIO 8 and D+ GPIO 9 (outputs only,
@@ -438,14 +438,14 @@ fn usb_low_speed_loopback() -> TestResult {
     h.configure(0, &link, SmSetup { clkdiv: 2, pins });
     h.configure(1, &rx, SmSetup { clkdiv: 2, pins });
     h.exec(0, instr!(set(pins, 1))); // idle J
-    h.external = Some(Box::new(|chip, _| {
+    h.set_external(|chip, _| {
         chip.ui_in = (chip.ui_in & !0b1_1000) | (chip.uo_out & 0b11) << 3
-    }));
+    });
     let samples = Rc::new(RefCell::new(Vec::new()));
     let sink = samples.clone();
-    h.monitor = Some(Box::new(move |chip, _| {
+    h.set_monitor(move |chip, _| {
         sink.borrow_mut().push(chip.uo_out & 3)
-    }));
+    });
     h.ticks(10);
     h.enable(0b11);
     // Data packets (long runs of ones take stuff bits), a token, a
@@ -457,16 +457,13 @@ fn usb_low_speed_loopback() -> TestResult {
     ];
     let mut packets: Vec<Vec<u8>> = Vec::new();
     for (pid, payload) in [0xC3u8, 0x4B, 0xC3].into_iter().zip(payloads) {
-        let check = (!crc(16, 0x8005, 0xFFFF, &lsb_first(payload)))
-            .reverse_bits()
-            .to_le_bytes();
+        let check = (Crc::USB.reflected_check(&BitOrder::LsbFirst.to_bits(payload)) as u16).to_le_bytes();
         assert_eq!(usb::crc16(payload), check, "the host's CRC");
         packets.push([&[pid][..], payload, &check].concat());
     }
     packets.push(vec![0x69, 0x00, 0x10]);
     packets.push(vec![0xD2]);
     packets.push([&[0x4B][..], &usb::crc16(&[])].concat());
-    let line = UsbHost::new(33, 0);
     for packet in &packets {
         let from = samples.borrow().len();
         for word in usb::frame(packet) {
@@ -485,12 +482,12 @@ fn usb_low_speed_loopback() -> TestResult {
         // The pair: SYNC, NRZI with stuff bits, the end of packet.
         h.ticks(33 * 4);
         assert_eq!(
-            &line.decode(&samples.borrow()[from..]),
+            &UsbPacket::from_samples(&samples.borrow()[from..], 33).bytes,
             packet,
             "on the pair"
         );
         assert_eq!(
-            h.read(reg::IRQ),
+            h.read(Reg::IRQ),
             0,
             "the receiver took the end of packet flag"
         );
@@ -519,7 +516,7 @@ fn usb_full_speed_device_on_two_state_machines() -> TestResult {
 /// first).
 fn usb_device_control_read(bit_steps: u8, clkdiv: u16) -> TestResult {
     use ferisc::programs::usb;
-    use ferisc_test::usb_host::UsbHost;
+    use ferisc_harness::UsbHost;
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
     let mut h = new_chip(&runtime)?;
     let (rx, link) = (usb::rx(bit_steps, 2), usb::half_duplex(bit_steps, if bit_steps > 5 { 3 } else { 1 }, 2));
@@ -537,19 +534,17 @@ fn usb_device_control_read(bit_steps: u8, clkdiv: u16) -> TestResult {
     h.set_quad(true);
     let host = Rc::new(RefCell::new(UsbHost::new(clocks, 0)));
     let model = host.clone();
-    h.external = Some(Box::new(move |chip, _| model.borrow_mut().clock(chip)));
+    h.set_external(move |chip, _| model.borrow_mut().clock(chip));
     h.ticks(10);
     h.enable(0b1100);
 
     // The CRC helper against the reference model.
     let payload = [0x12, 0x01, 0x10, 0x01, 0x00, 0x00, 0x00, 0x08];
-    let check = (!crc(16, 0x8005, 0xFFFF, &lsb_first(&payload)))
-        .reverse_bits()
-        .to_le_bytes();
+    let check = (Crc::USB.reflected_check(&BitOrder::LsbFirst.to_bits(&payload)) as u16).to_le_bytes();
     assert_eq!(usb::crc16(&payload), check);
 
     let wait_host = |h: &mut Harness<'_>| {
-        while !host.borrow().idle() {
+        while !host.borrow().is_idle() {
             h.ticks(400);
         }
     };
@@ -579,15 +574,15 @@ fn usb_device_control_read(bit_steps: u8, clkdiv: u16) -> TestResult {
         );
         if let Some(answer) = answer {
             // One quad burst: at full speed a word lasts 160 clocks.
-            h.write_burst(reg::txf(3), &usb::frame(answer));
+            h.write_burst(Reg::txf(3), &usb::frame(answer));
             // The device sends it, then lets the pair go.
             let mut tries = 0;
-            while host.borrow().sent.len() == device_packets || h.chip.uio_oe & 0b11 != 0 {
+            while host.borrow().sent_count() == device_packets || h.chip().uio_oe & 0b11 != 0 {
                 h.ticks(400);
                 tries += 1;
                 assert!(tries < 1000, "packet {index}: no answer");
             }
-            let sent = host.borrow().decode(&host.borrow().sent[device_packets]);
+            let sent = host.borrow().sent_packet(device_packets).bytes;
             assert_eq!(
                 sent, answer,
                 "packet {index}: the device's answer on the pair"
@@ -601,14 +596,14 @@ fn usb_device_control_read(bit_steps: u8, clkdiv: u16) -> TestResult {
             );
         }
     }
-    assert_eq!(host.borrow().collisions, 0);
+    assert_eq!(host.borrow().collision_count(), 0);
     assert_eq!(
-        h.read(reg::IRQ) & 1 << 2,
+        h.read(Reg::IRQ) & 1 << 2,
         0,
         "the receiver took every end of packet"
     );
     assert_eq!(
-        h.read(reg::FSTAT) >> 8 & 0b1100,
+        h.read(Reg::FSTAT) >> 8 & 0b1100,
         0b1100,
         "nothing left in the RX FIFOs"
     );
@@ -636,9 +631,9 @@ fn mil1553_transmitter_follows_the_standard() -> TestResult {
     );
     let samples = Rc::new(RefCell::new(Vec::new()));
     let sink = samples.clone();
-    h.monitor = Some(Box::new(move |chip, _| {
+    h.set_monitor(move |chip, _| {
         sink.borrow_mut().push(chip.uo_out & 3)
-    }));
+    });
     h.enable(0b0001);
     h.ticks(50);
     // A bus controller to terminal 5, subaddress 1, two words, then later a
@@ -648,9 +643,9 @@ fn mil1553_transmitter_follows_the_standard() -> TestResult {
         (false, 0x1234),
         (false, 0xFFFE),
     ];
-    h.write_burst(reg::txf(0), &message.map(|(c, d)| mil1553::word(c, d)));
+    h.write_burst(Reg::txf(0), &message.map(|(c, d)| mil1553::word(c, d)));
     h.ticks(140 * MIL1553_HALF);
-    h.write(reg::txf(0), mil1553::word(true, 5 << 11));
+    h.write(Reg::txf(0), mil1553::word(true, 5 << 11));
     h.ticks(50 * MIL1553_HALF);
     let samples = samples.borrow();
     let mut cursor = 0;
@@ -752,14 +747,14 @@ fn mil1553_receiver_on_a_generated_bus() -> TestResult {
             stretched.push(level);
         }
     }
-    let origin = h.cycle;
-    h.external = Some(Box::new(move |chip, cycle| {
+    let origin = h.cycle();
+    h.set_external(move |chip, cycle| {
         let level = stretched
             .get((cycle - origin) as usize)
             .copied()
             .unwrap_or(0);
         chip.ui_in = (chip.ui_in & !0b1_1000) | level << 3;
-    }));
+    });
     h.enable(0b0010);
     let mut got = Vec::new();
     for _ in 0..6 {
@@ -818,11 +813,11 @@ fn mil1553_dual_redundant_buses() -> TestResult {
             },
         );
     }
-    h.external = Some(Box::new(|chip, _| {
+    h.set_external(|chip, _| {
         let a = mil1553_bus(chip.uo_out & 3);
         let b = mil1553_bus(chip.uo_out >> 2 & 3);
         chip.ui_in = (chip.ui_in & 0b1000_0111) | a << 3 | b << 5;
-    }));
+    });
     h.enable(0b1111);
     h.ticks(100);
     // Different messages on the two buses, sent at the same time: a
@@ -840,8 +835,8 @@ fn mil1553_dual_redundant_buses() -> TestResult {
             .map(|&(c, d)| mil1553::word(c, d))
             .collect::<Vec<_>>()
     };
-    h.write_burst(reg::txf(0), &words(&on_a));
-    h.write_burst(reg::txf(2), &words(&on_b));
+    h.write_burst(Reg::txf(0), &words(&on_a));
+    h.write_burst(Reg::txf(2), &words(&on_b));
     for (sm, message) in [(1u8, &on_a[..]), (3, &on_b[..])] {
         let got: Vec<_> = (0..message.len())
             .map(|_| mil1553::decode(receive(&mut h, sm)))
@@ -856,7 +851,7 @@ fn mil1553_dual_redundant_buses() -> TestResult {
             .collect();
         assert_eq!(got, expected, "bus {}", if sm == 1 { 'A' } else { 'B' });
     }
-    assert_eq!(h.read(reg::IRQ), 0, "no Manchester error");
+    assert_eq!(h.read(Reg::IRQ), 0, "no Manchester error");
     Ok(())
 }
 
@@ -873,20 +868,20 @@ fn manchester_stream() -> TestResult {
         h.configure(1, &rx, SmSetup { clkdiv: 1, pins: Pins { in_base: 8, jmp_pin: 8, ..Pins::default() } });
         // The transmitter 3 % slow: 2.0625 clocks a step.
         h.set_clkdiv(0, 1, 16);
-        h.external = Some(Box::new(|chip, _| {
+        h.set_external(|chip, _| {
             let level = out_pin(chip, 0);
             drive(chip, 0, level);
-        }));
+        });
         for &w in &data[..4] {
-            h.write(reg::txf(0), w);
+            h.write(Reg::txf(0), w);
         }
         h.enable(0b11);
-        h.write(reg::txf(0), data[4]);
+        h.write(Reg::txf(0), data[4]);
         let mut got = Vec::new();
         for _ in 0..8 {
             h.ticks(600);
-            while h.read(reg::FSTAT) >> 9 & 1 == 0 {
-                got.push(h.read(reg::rxf(1)));
+            while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
+                got.push(h.read(Reg::rxf(1)));
             }
         }
         // The payload after the 0101... preamble, as sent.
@@ -981,7 +976,7 @@ fn flexray_frames_at_10_mbit() -> TestResult {
     // the second payload byte, 74 bits after the start of its TSS.
     let corrupt = Rc::new(RefCell::new((false, None::<u64>)));
     let flip = corrupt.clone();
-    h.external = Some(Box::new(move |chip, cycle| {
+    h.set_external(move |chip, cycle| {
         let enabled = chip.uo_out & 0b10 == 0;
         let mut level = !enabled || chip.uo_out & 1 == 1;
         let mut flip = flip.borrow_mut();
@@ -992,10 +987,10 @@ fn flexray_frames_at_10_mbit() -> TestResult {
             level = !level;
         }
         drive(chip, 0, level);
-    }));
+    });
     let line = record(&mut h, |chip| chip.uo_out & 0b10 != 0 || chip.uo_out & 1 == 1);
     let rxd = capture(&mut h, vec![input(0)]);
-    h.write(reg::txf(1), flexray::CHANNEL_A);
+    h.write(Reg::txf(1), flexray::CHANNEL_A);
     h.set_quad(true);
     h.enable(0b11);
     // A static frame of 8 payload bytes from a sync node, and one of 16.
@@ -1012,9 +1007,9 @@ fn flexray_frames_at_10_mbit() -> TestResult {
             // The last frame gets a bit inverted in its payload.
             corrupt.borrow_mut().0 = true;
         }
-        h.write_burst(reg::txf(0), &words[..words.len().min(8)]);
+        h.write_burst(Reg::txf(0), &words[..words.len().min(8)]);
         if words.len() > 8 {
-            h.write_burst(reg::txf(0), &words[8..]);
+            h.write_burst(Reg::txf(0), &words[8..]);
         }
         let bytes: Vec<u8> = header.iter().chain(payload).copied().collect();
         let crc = flexray::frame_crc(flexray::CHANNEL_A, &bytes);
@@ -1089,10 +1084,10 @@ fn can_fd_frames_with_both_crcs() -> TestResult {
         h.exec(sm, instr!(set(pins, 1)));
     }
     h.exec(1, can_fd::rx_start(&rx));
-    h.external = Some(Box::new(|chip, _| {
+    h.set_external(|chip, _| {
         let bus = chip.uo_out & 0b111 == 0b111;
         drive(chip, 0, bus);
-    }));
+    });
     let line = record(&mut h, |chip| chip.uo_out & 0b111 == 0b111);
     h.ticks(20);
     h.enable(0b1111);
@@ -1113,10 +1108,10 @@ fn can_fd_frames_with_both_crcs() -> TestResult {
     ];
     let mut fifos: [Vec<u32>; 4] = Default::default();
     let drain = |h: &mut Harness<'_>, fifos: &mut [Vec<u32>; 4]| {
-        let empty = h.read(reg::FSTAT) >> 8;
+        let empty = h.read(Reg::FSTAT) >> 8;
         for sm in 0..4 {
             if empty >> sm & 1 == 0 {
-                fifos[sm].push(h.read(reg::rxf(sm as u8)));
+                fifos[sm].push(h.read(Reg::rxf(sm as u8)));
             }
         }
     };
@@ -1164,7 +1159,7 @@ fn can_fd_frames_with_both_crcs() -> TestResult {
         }
         assert_eq!(own[0], tail_word, "frame {index}: stuff count and CRC");
         assert_ne!(other[1], 0, "frame {index}: the other checker finds a mismatch");
-        assert_eq!(h.read(reg::IRQ), 0, "frame {index}: no flag left, no stuff error");
+        assert_eq!(h.read(Reg::IRQ), 0, "frame {index}: no flag left, no stuff error");
 
         // On the bus: the frame bits, CRC delimiter, ACK slot, then
         // recessive; every edge on the bit grid.
@@ -1199,23 +1194,23 @@ fn em4100_rfid_tags() -> TestResult {
         h.configure(0, &tx, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, ..Pins::default() } });
         h.configure(1, &rx, SmSetup { clkdiv: 1, pins: Pins { in_base: 8, jmp_pin: 8, ..Pins::default() } });
         h.set_clkdiv(0, 1, 10);
-        h.external = Some(Box::new(|chip, _| {
+        h.set_external(|chip, _| {
             let level = out_pin(chip, 0);
             drive(chip, 0, level);
-        }));
+        });
         let line = capture(&mut h, vec![output(0)]);
         h.enable(0b11);
         let mut got = Vec::new();
         let words = [em4100::words(0x01, 0x0012_3456, 3), em4100::words(0xA5, 0xDEAD_BEEF, 3)].concat();
         feed(&mut h, 0, &words, |h| {
-            while h.read(reg::FSTAT) >> 9 & 1 == 0 {
-                got.push(h.read(reg::rxf(1)));
+            while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
+                got.push(h.read(Reg::rxf(1)));
             }
         });
         for _ in 0..40 {
             h.ticks(500);
-            while h.read(reg::FSTAT) >> 9 & 1 == 0 {
-                got.push(h.read(reg::rxf(1)));
+            while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
+                got.push(h.read(Reg::rxf(1)));
             }
         }
         let tags = em4100::decode(&got);

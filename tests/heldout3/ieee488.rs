@@ -22,7 +22,7 @@ pub fn judge(entry: &Entry) -> Verdict {
         let mut dav_rose = 0u64;
         let mut latched = (0u8, false);
         let mut armed = false;
-        h.external = Some(Box::new(move |chip, t| {
+        h.set_external(move |chip, t| {
             let mut fail = |m: String| {
                 if err.borrow().is_none() {
                     *err.borrow_mut() = Some(m);
@@ -80,9 +80,9 @@ pub fn judge(entry: &Entry) -> Verdict {
             }
             drive(chip, 0, nrfd);
             drive(chip, 1, ndac);
-        }));
-        drive(&mut h.chip, 0, true);
-        drive(&mut h.chip, 1, false);
+        });
+        drive(h.chip_mut(), 0, true);
+        drive(h.chip_mut(), 1, false);
         start(h, entry);
         let mut probes: Vec<Probe> = (0..8).map(|i| -> Probe { Box::new(move |chip: &Chip<'_>| chip.uio_oe >> i & 1 == 0 || chip.uio_out >> i & 1 == 1) }).collect();
         probes.extend([output(1), output(0), input(0), input(1), Box::new(|_: &Chip<'_>| true) as Probe]);

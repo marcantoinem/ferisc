@@ -149,6 +149,14 @@ name = "ferisc-core"
 version = "0.1.0"
 
 [[package]]
+name = "ferisc-harness"
+version = "0.1.0"
+dependencies = [
+ "ferisc",
+ "marlin",
+]
+
+[[package]]
 name = "ferisc-macros"
 version = "0.1.0"
 dependencies = [
@@ -163,6 +171,7 @@ name = "ferisc-test"
 version = "0.1.0"
 dependencies = [
  "ferisc",
+ "ferisc-harness",
  "marlin",
 ]
 

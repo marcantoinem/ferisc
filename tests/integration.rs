@@ -3,8 +3,7 @@
 
 use ferisc::config::Pins;
 use ferisc::{Program, code, instr, program, programs};
-use ferisc_test::Chip;
-use ferisc_test::harness::{FIFO_DEPTHS, Harness, ID_VALUE, SPI_CS_HIGH, SmSetup, SpiTiming, reg};
+use ferisc_harness::{Chip, Harness, Reg, SmSetup, SpiTiming};
 use marlin::{
     spade::prelude::*,
     verilator::tracing::{TraceFile, Waveform},
@@ -16,7 +15,7 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 fn with_chip(f: impl FnOnce(Harness<'_>)) -> TestResult {
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
+    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
     f(Harness::new(chip));
     Ok(())
 }
@@ -36,12 +35,12 @@ fn reset_state_and_id() -> TestResult {
         assert_eq!(h.uio_oe(), 0, "all bidirectional pins start as inputs");
         assert_eq!(h.uio_out(), 0);
         assert_eq!(h.uo(), 0);
-        assert_eq!(h.read(reg::ID), ID_VALUE);
-        assert_eq!(h.read(reg::CTRL), 0);
-        assert_eq!(h.read(reg::execctrl(2)), 31 << 8, "wrap_top resets to 31");
-        assert_eq!(h.read(reg::shiftctrl(3)), 0b1100, "both shifts right");
+        assert_eq!(h.read(Reg::ID), Chip::ID);
+        assert_eq!(h.read(Reg::CTRL), 0);
+        assert_eq!(h.read(Reg::execctrl(2)), 31 << 8, "wrap_top resets to 31");
+        assert_eq!(h.read(Reg::shiftctrl(3)), 0b1100, "both shifts right");
         // Every FIFO empty.
-        assert_eq!(h.read(reg::FSTAT), 0x0F00_0F00);
+        assert_eq!(h.read(Reg::FSTAT), 0x0F00_0F00);
     })
 }
 
@@ -52,36 +51,36 @@ fn program_memory_roundtrip() -> TestResult {
         h.write_burst(0, &words);
         assert_eq!(h.read_burst(0, 32), words);
         // Configuration registers keep only their defined bits.
-        h.write(reg::pinctrl(1), 0xFFFF_FFFF);
-        assert_eq!(h.read(reg::pinctrl(1)), 0x0F7F_FFFF);
-        h.write(reg::clkdiv(0), 0x1234_5678);
-        assert_eq!(h.read(reg::clkdiv(0)), 0x34_5678);
+        h.write(Reg::pinctrl(1), 0xFFFF_FFFF);
+        assert_eq!(h.read(Reg::pinctrl(1)), 0x0F7F_FFFF);
+        h.write(Reg::clkdiv(0), 0x1234_5678);
+        assert_eq!(h.read(Reg::clkdiv(0)), 0x34_5678);
     })
 }
 
 #[test]
 fn program_memory_per_state_machine() -> TestResult {
     with_chip(|mut h| {
-        assert_eq!(h.read(reg::IMEM_PAGE), 0xF0, "page 0 of every memory");
+        assert_eq!(h.read(Reg::IMEM_PAGE), 0xF0, "page 0 of every memory");
         // Page 0 of SM0 and SM1 differ; page 5 of SM2.
         let a: Vec<u32> = (0..32u32).map(|i| 0x1000 + i).collect();
         let b: Vec<u32> = (0..32u32).map(|i| 0x2000 + i).collect();
         let c: Vec<u32> = (0..32u32).map(|i| 0x3000 + i).collect();
         h.write_burst(0, &a);
-        h.write(reg::IMEM_PAGE, 0x20);
+        h.write(Reg::IMEM_PAGE, 0x20);
         h.write_burst(0, &b);
-        h.write(reg::IMEM_PAGE, 0x45);
+        h.write(Reg::IMEM_PAGE, 0x45);
         h.write_burst(0, &c);
-        h.write(reg::IMEM_PAGE, 0x10);
+        h.write(Reg::IMEM_PAGE, 0x10);
         assert_eq!(h.read_burst(0, 32), a);
-        h.write(reg::IMEM_PAGE, 0x20);
+        h.write(Reg::IMEM_PAGE, 0x20);
         assert_eq!(h.read_burst(0, 32), b);
-        h.write(reg::IMEM_PAGE, 0x45);
+        h.write(Reg::IMEM_PAGE, 0x45);
         assert_eq!(h.read_burst(0, 32), c);
         // Reads come from the lowest selected memory.
-        h.write(reg::IMEM_PAGE, 0xC0);
+        h.write(Reg::IMEM_PAGE, 0xC0);
         assert_eq!(h.read_burst(0, 32), a, "SM2 page 0 got the broadcast");
-        assert_eq!(h.read(reg::IMEM_PAGE), 0xC0);
+        assert_eq!(h.read(Reg::IMEM_PAGE), 0xC0);
     })
 }
 
@@ -123,11 +122,11 @@ fn long_program_and_far_jumps() -> TestResult {
         h.enable(1);
         h.ticks(100);
         assert_eq!(h.uo() & 1, 1, "reached the code in page 1");
-        assert_eq!(h.read(reg::pc(0)), 38, "waiting on pull");
-        h.write(reg::txf(0), 100);
+        assert_eq!(h.read(Reg::pc(0)), 38, "waiting on pull");
+        h.write(Reg::txf(0), 100);
         h.ticks(10);
         assert_eq!(h.uo() & 1, 0, "cleared by the code at word 100");
-        assert_eq!(h.read(reg::pc(0)), 101);
+        assert_eq!(h.read(Reg::pc(0)), 101);
     })
 }
 
@@ -141,10 +140,10 @@ fn host_access_to_a_running_memory() -> TestResult {
         h.enable(1);
         let words: Vec<u32> = program.instructions.iter().map(|&i| u32::from(i)).collect();
         for w in 0..12u32 {
-            h.write(reg::txf(0), w);
+            h.write(Reg::txf(0), w);
             assert_eq!(h.read_burst(0, 3), words);
             h.write_burst(0, &words);
-            assert_eq!(h.read(reg::rxf(0)), w);
+            assert_eq!(h.read(Reg::rxf(0)), w);
         }
     })
 }
@@ -179,7 +178,7 @@ fn exec_drives_pins() -> TestResult {
         // Bits wrap modulo 16: GPIO 12, 13, 14, 15, 0.
         assert_eq!(h.uo(), 0b011_0000);
         assert_eq!(h.uio_out() & 1, 1);
-        assert_eq!(h.read(reg::PADOUT) & 0xFFFF, 0b0011_0000_0001_1101);
+        assert_eq!(h.read(Reg::PADOUT) & 0xFFFF, 0b0011_0000_0001_1101);
     })
 }
 
@@ -202,14 +201,14 @@ fn x_y_loops_and_fifos() -> TestResult {
         h.load(&program);
         h.configure(0, &program, SmSetup::default());
         h.enable(1);
-        h.write(reg::txf(0), 2); // y = 2 => three words, keeps the last
+        h.write(Reg::txf(0), 2); // y = 2 => three words, keeps the last
         for w in [5u32, 7, 0xDEAD_BEEF] {
-            h.write(reg::txf(0), w);
+            h.write(Reg::txf(0), w);
         }
         h.ticks(50);
-        assert_eq!(h.read(reg::FSTAT) & (1 << 8), 0, "RX FIFO 0 has a word");
-        assert_eq!(h.read(reg::rxf(0)), 0xDEAD_BEEF);
-        assert_eq!(h.read(reg::FSTAT) & (1 << 8), 1 << 8, "pop emptied it");
+        assert_eq!(h.read(Reg::FSTAT) & (1 << 8), 0, "RX FIFO 0 has a word");
+        assert_eq!(h.read(Reg::rxf(0)), 0xDEAD_BEEF);
+        assert_eq!(h.read(Reg::FSTAT) & (1 << 8), 1 << 8, "pop emptied it");
     })
 }
 
@@ -217,36 +216,36 @@ fn x_y_loops_and_fifos() -> TestResult {
 fn fifo_order_and_capacity() -> TestResult {
     let program = echo();
     for sm in 0..4u8 {
-        let depth = FIFO_DEPTHS[sm as usize];
+        let depth = Chip::FIFO_WORD_COUNTS[sm as usize];
         let full_bit = 1 << (16 + sm);
         with_chip(|mut h| {
             h.load(&program);
             h.configure(sm, &program, SmSetup::default());
             for w in 0..depth - 1 {
-                h.write(reg::txf(sm), 100 + w);
+                h.write(Reg::txf(sm), 100 + w);
             }
             assert_eq!(
-                h.read(reg::FSTAT) & full_bit,
+                h.read(Reg::FSTAT) & full_bit,
                 0,
                 "TX FIFO {sm} not full yet"
             );
             for w in depth - 1..depth + 2 {
-                h.write(reg::txf(sm), 100 + w);
+                h.write(Reg::txf(sm), 100 + w);
             }
-            assert_ne!(h.read(reg::FSTAT) & full_bit, 0, "TX FIFO {sm} full");
+            assert_ne!(h.read(Reg::FSTAT) & full_bit, 0, "TX FIFO {sm} full");
             assert_eq!(
-                h.read(reg::FDEBUG),
+                h.read(Reg::FDEBUG),
                 1 << (16 + sm),
                 "host wrote to the full TX FIFO {sm}"
             );
             h.enable(1 << sm);
             h.ticks(80);
-            assert_eq!(h.read(reg::FSTAT) & 0xF, 1 << sm, "RX FIFO {sm} full");
+            assert_eq!(h.read(Reg::FSTAT) & 0xF, 1 << sm, "RX FIFO {sm} full");
             // TX empties into RX (as deep) while the state machine drains it;
             // the words pushed while TX was full were dropped.
-            let got: Vec<u32> = (0..depth).map(|_| h.read(reg::rxf(sm))).collect();
+            let got: Vec<u32> = (0..depth).map(|_| h.read(Reg::rxf(sm))).collect();
             assert_eq!(got, (100..100 + depth).collect::<Vec<u32>>(), "SM{sm}");
-            assert_eq!(h.read(reg::rxf(sm)), 0, "empty RX FIFO {sm} reads 0");
+            assert_eq!(h.read(Reg::rxf(sm)), 0, "empty RX FIFO {sm} reads 0");
         })?;
     }
     Ok(())
@@ -262,60 +261,60 @@ fn fifo_stream_and_burst_reads() -> TestResult {
         let mut next = 0u32;
         // With the SM echoing, TX and RX together take 1.5 times a FIFO's
         // depth.
-        let chunk = FIFO_DEPTHS[2] * 3 / 2;
+        let chunk = Chip::FIFO_WORD_COUNTS[2] * 3 / 2;
         for round in 0..8u32 {
             let words: Vec<u32> = (0..chunk).map(|i| round << 16 | i).collect();
             for &w in &words {
-                h.write(reg::txf(2), w);
+                h.write(Reg::txf(2), w);
             }
             h.ticks(200);
             if round % 2 == 0 {
                 for &w in &words {
-                    assert_eq!(h.read(reg::rxf(2)), w, "word {next}");
+                    assert_eq!(h.read(Reg::rxf(2)), w, "word {next}");
                     next += 1;
                 }
             } else {
                 // Burst read: the FIFO address does not auto-increment.
                 assert_eq!(
-                    h.read_burst(reg::rxf(2), chunk as usize),
+                    h.read_burst(Reg::rxf(2), chunk as usize),
                     words,
                     "burst from word {next}"
                 );
                 next += chunk;
             }
         }
-        assert_eq!(h.read(reg::FSTAT) & (1 << 10), 1 << 10, "RX FIFO 2 empty");
+        assert_eq!(h.read(Reg::FSTAT) & (1 << 10), 1 << 10, "RX FIFO 2 empty");
     })
 }
 
 #[test]
 fn fifo_debug_flags() -> TestResult {
     let program = echo();
-    let depth = FIFO_DEPTHS[1];
+    let depth = Chip::FIFO_WORD_COUNTS[1];
     with_chip(|mut h| {
-        assert_eq!(h.read(reg::FDEBUG), 0);
+        assert_eq!(h.read(Reg::FDEBUG), 0);
         h.load(&program);
         h.configure(1, &program, SmSetup::default());
         // A read of an empty RX FIFO: the 0 is not data.
-        assert_eq!(h.read(reg::rxf(1)), 0);
-        assert_eq!(h.read(reg::FDEBUG), 1 << 1, "RX underflow on SM1");
+        assert_eq!(h.read(Reg::rxf(1)), 0);
+        assert_eq!(h.read(Reg::FDEBUG), 1 << 1, "RX underflow on SM1");
         // A write to a full TX FIFO is dropped.
         for w in 0..=depth {
-            h.write(reg::txf(1), 100 + w);
+            h.write(Reg::txf(1), 100 + w);
         }
-        assert_eq!(h.read(reg::FDEBUG), 1 << 1 | 1 << 17, "TX overflow on SM1");
-        h.write(reg::FDEBUG, 1 << 1 | 1 << 17);
-        assert_eq!(h.read(reg::FDEBUG), 0, "write 1 to clear");
+        assert_eq!(h.read(Reg::FDEBUG), 1 << 1 | 1 << 17, "TX overflow on SM1");
+        h.write(Reg::FDEBUG, 1 << 1 | 1 << 17);
+        assert_eq!(h.read(Reg::FDEBUG), 0, "write 1 to clear");
         // Echoing empties TX into RX, then `pull` waits on the empty TX FIFO.
         h.enable(0b10);
         h.ticks(100);
-        assert_eq!(h.read(reg::FDEBUG), 1 << 25, "TX stall on SM1");
-        h.write(reg::FDEBUG, 1 << 25);
+        assert_eq!(h.read(Reg::FDEBUG), 1 << 25, "TX stall on SM1");
+        h.write(Reg::FDEBUG, 1 << 25);
         // One more word: RX is full, so `push` waits.
-        h.write(reg::txf(1), 200);
+        h.write(Reg::txf(1), 200);
         h.ticks(50);
-        assert_eq!(h.read(reg::FDEBUG) & 1 << 9, 1 << 9, "RX stall on SM1");
-        let got: Vec<u32> = (0..=depth).map(|_| h.read(reg::rxf(1))).collect();
+        assert_eq!(h.read(Reg::FDEBUG) & 1 << 9, 1 << 9, "RX stall on SM1");
+        let got: Vec<u32> = (0..=depth).map(|_| h.read(Reg::rxf(1))).collect();
         let mut expected: Vec<u32> = (100..100 + depth).collect();
         expected.push(200);
         assert_eq!(got, expected, "nothing lost");
@@ -338,12 +337,12 @@ fn empty_read_keeps_a_word_pushed_meanwhile() -> TestResult {
     with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup::default());
-        h.write(reg::txf(0), 30);
+        h.write(Reg::txf(0), 30);
         h.enable(0b1);
-        assert_eq!(h.read(reg::rxf(0)), 0, "empty when the read started");
-        assert_eq!(h.read(reg::FDEBUG) & 1, 1, "RX underflow on SM0");
+        assert_eq!(h.read(Reg::rxf(0)), 0, "empty when the read started");
+        assert_eq!(h.read(Reg::FDEBUG) & 1, 1, "RX underflow on SM0");
         assert_eq!(
-            h.read(reg::rxf(0)),
+            h.read(Reg::rxf(0)),
             u32::MAX,
             "the word pushed during the read is still there"
         );
@@ -355,7 +354,7 @@ fn empty_read_keeps_a_word_pushed_meanwhile() -> TestResult {
 fn spi_timings() -> impl Iterator<Item = (SpiTiming, bool)> {
     (1..=7).flat_map(|half| {
         (0..2).flat_map(move |offset| {
-            [false, true].map(move |quad| (SpiTiming { half, offset }, quad))
+            [false, true].map(move |quad| (SpiTiming { sck_half_ticks: half, start_half_ticks: offset }, quad))
         })
     })
 }
@@ -374,38 +373,38 @@ fn host_port_at_every_sck_speed() -> TestResult {
         };
         for (spi, quad) in spi_timings() {
             h.set_quad(quad);
-            h.spi = spi;
+            h.set_spi_timing(spi);
             let what = format!("{spi:?}, quad {quad}");
-            assert_eq!(h.read(reg::ID), ID_VALUE, "{what}");
+            assert_eq!(h.read(Reg::ID), Chip::ID, "{what}");
             // Registers in a burst, there and back.
             // (Not the FIFO link bit: it would take an RX FIFO from the host.)
             let config: Vec<u32> = (0..3).map(|_| random() & !(1 << 4)).collect();
-            h.write_burst(reg::clkdiv(2), &config);
+            h.write_burst(Reg::clkdiv(2), &config);
             let masks = [0x00FF_FFFF, 0x003F_FFFF, 0x001F_1F7F];
             let expected: Vec<u32> = config.iter().zip(masks).map(|(c, m)| c & m).collect();
-            assert_eq!(h.read_burst(reg::clkdiv(2), 3), expected, "{what}");
+            assert_eq!(h.read_burst(Reg::clkdiv(2), 3), expected, "{what}");
             // Program memory of state machine 3, a page in one burst.
             let code: Vec<u32> = (0..32).map(|_| random() & 0xFFFF).collect();
-            h.write(reg::IMEM_PAGE, 0x83);
+            h.write(Reg::IMEM_PAGE, 0x83);
             h.write_burst(0, &code);
             assert_eq!(h.read_burst(0, 32), code, "{what}");
-            h.write(reg::IMEM_PAGE, 0xF0);
+            h.write(Reg::IMEM_PAGE, 0xF0);
             // FIFOs: a burst in, one word at a time and a burst out.
             let words: Vec<u32> = (0..8).map(|_| random()).collect();
-            h.write_burst(reg::txf(1), &words);
+            h.write_burst(Reg::txf(1), &words);
             h.ticks(40);
-            assert_eq!(h.read(reg::rxf(1)), words[0], "{what}");
-            assert_eq!(h.read_burst(reg::rxf(1), 7), &words[1..], "{what}");
+            assert_eq!(h.read(Reg::rxf(1)), words[0], "{what}");
+            assert_eq!(h.read_burst(Reg::rxf(1), 7), &words[1..], "{what}");
             assert_eq!(
-                h.read(reg::FSTAT) & (1 << 9),
+                h.read(Reg::FSTAT) & (1 << 9),
                 1 << 9,
                 "{what}: RX FIFO 1 empty"
             );
-            h.spi = SpiTiming::default();
+            h.set_spi_timing(SpiTiming::default());
             h.set_quad(false);
         }
         assert_eq!(
-            h.read(reg::FDEBUG) & 0x000F_000F,
+            h.read(Reg::FDEBUG) & 0x000F_000F,
             0,
             "no word lost or read twice"
         );
@@ -420,41 +419,41 @@ fn a_fifo_word_is_read_when_its_first_bit_is() -> TestResult {
         h.configure(0, &program, SmSetup::default());
         h.enable(0b1);
         // RX underflow and TX overflow flags.
-        let lost = |h: &mut Harness<'_>| h.read(reg::FDEBUG) & 0x000F_000F;
+        let lost = |h: &mut Harness<'_>| h.read(Reg::FDEBUG) & 0x000F_000F;
         for (spi, quad) in spi_timings() {
             h.set_quad(quad);
-            h.spi = spi;
+            h.set_spi_timing(spi);
             let what = format!("{spi:?}, quad {quad}");
             let edge = if quad { 4 } else { 1 };
-            h.write_burst(reg::txf(0), &[0xA000_0001, 0x5000_0002, 0xC000_0003]);
+            h.write_burst(Reg::txf(0), &[0xA000_0001, 0x5000_0002, 0xC000_0003]);
             h.ticks(40);
             // Command and dummy edges only: the port has the first word
             // ready, and the FIFO keeps it.
-            h.spi_begin(false, reg::rxf(0));
+            h.spi_begin(false, Reg::rxf(0));
             h.spi_end();
             // First bit (nibble) only: the word is read.
-            h.spi_begin(false, reg::rxf(0));
-            assert_eq!(h.spi_edges(0, 1), 0xA000_0001 >> (32 - edge), "{what}");
+            h.spi_begin(false, Reg::rxf(0));
+            assert_eq!(h.spi_periods(0, 1), 0xA000_0001 >> (32 - edge), "{what}");
             h.spi_end();
             // A whole word: the next one was made ready, and stays.
-            assert_eq!(h.read(reg::rxf(0)), 0x5000_0002, "{what}");
-            assert_eq!(h.read(reg::FSTAT) & (1 << 8), 0, "{what}: a word left");
-            assert_eq!(h.read(reg::rxf(0)), 0xC000_0003, "{what}");
+            assert_eq!(h.read(Reg::rxf(0)), 0x5000_0002, "{what}");
+            assert_eq!(h.read(Reg::FSTAT) & (1 << 8), 0, "{what}: a word left");
+            assert_eq!(h.read(Reg::rxf(0)), 0xC000_0003, "{what}");
             assert_eq!(
-                h.read(reg::FSTAT) & (1 << 8),
+                h.read(Reg::FSTAT) & (1 << 8),
                 1 << 8,
                 "{what}: RX FIFO 0 empty"
             );
             assert_eq!(lost(&mut h), 0, "{what}");
             // Empty: an aborted read does not count as an underflow, a
             // read does.
-            h.spi_begin(false, reg::rxf(0));
+            h.spi_begin(false, Reg::rxf(0));
             h.spi_end();
             assert_eq!(lost(&mut h), 0, "{what}");
-            assert_eq!(h.read(reg::rxf(0)), 0, "{what}");
+            assert_eq!(h.read(Reg::rxf(0)), 0, "{what}");
             assert_eq!(lost(&mut h), 1, "{what}: RX underflow on SM0");
-            h.write(reg::FDEBUG, 1);
-            h.spi = SpiTiming::default();
+            h.write(Reg::FDEBUG, 1);
+            h.set_spi_timing(SpiTiming::default());
             h.set_quad(false);
         }
     })
@@ -467,28 +466,28 @@ fn fifo_flush_on_restart() -> TestResult {
         h.load(&program);
         h.configure(0, &program, SmSetup::default());
         for w in 0..20u32 {
-            h.write(reg::txf(0), w);
+            h.write(Reg::txf(0), w);
         }
         h.enable(0b1);
         h.ticks(20);
         h.enable(0);
         for w in 0..20u32 {
-            h.write(reg::txf(0), 50 + w);
+            h.write(Reg::txf(0), 50 + w);
         }
         h.restart(0b1, 0);
         h.ticks(10);
-        let fstat = h.read(reg::FSTAT);
+        let fstat = h.read(Reg::FSTAT);
         assert_eq!(
             fstat & (1 << 24 | 1 << 8),
             1 << 24 | 1 << 8,
             "both FIFOs of SM0 empty"
         );
-        assert_eq!(h.read(reg::rxf(0)), 0);
+        assert_eq!(h.read(Reg::rxf(0)), 0);
         // Still works after the flush.
-        h.write(reg::txf(0), 7);
+        h.write(Reg::txf(0), 7);
         h.enable(0b1);
         h.ticks(50);
-        assert_eq!(h.read(reg::rxf(0)), 7);
+        assert_eq!(h.read(Reg::rxf(0)), 7);
     })
 }
 
@@ -524,7 +523,7 @@ fn uart_tx() -> TestResult {
     let program = programs::uart::tx(8);
     let samples = Rc::new(RefCell::new(Vec::new()));
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
+    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
     let mut h = Harness::new(chip);
 
     // TX on GPIO 8 (uo[0]); 2 cycles per step => 16 cycles per bit.
@@ -544,12 +543,12 @@ fn uart_tx() -> TestResult {
     h.exec(2, instr!(set(pins, 1))); // idle high
     assert_eq!(h.uo() & 1, 1);
     for byte in [0x55u32, 0xA3, 0x00, 0xFF] {
-        h.write(reg::txf(2), byte);
+        h.write(Reg::txf(2), byte);
     }
     let sink = samples.clone();
-    h.monitor = Some(Box::new(move |chip, _| {
+    h.set_monitor(move |chip, _| {
         sink.borrow_mut().push(chip.uo_out & 1 == 1)
-    }));
+    });
     h.enable(0b100);
     h.ticks(16 * 10 * 4 + 200);
     assert_eq!(
@@ -574,16 +573,16 @@ fn uart_tx_at_115200_baud() -> TestResult {
             ..Pins::default()
         };
         h.configure_at(2, &program, programs::uart::step_hz(115_200, 8), pins);
-        assert_eq!(h.read(reg::clkdiv(2)), 0x001B_0040);
+        assert_eq!(h.read(Reg::clkdiv(2)), 0x001B_0040);
         h.exec(2, instr!(set(pins, 1)));
         let bytes = [0x55u32, 0xA3, 0x00, 0xFF, 0x0F, 0x80];
         for byte in bytes {
-            h.write(reg::txf(2), byte);
+            h.write(Reg::txf(2), byte);
         }
         let sink = samples.clone();
-        h.monitor = Some(Box::new(move |chip, _| {
+        h.set_monitor(move |chip, _| {
             sink.borrow_mut().push(chip.uo_out & 1 == 1)
-        }));
+        });
         h.enable(0b100);
         h.ticks(6 * 5209 + 500);
     })?;
@@ -644,20 +643,20 @@ fn uart_rx() -> TestResult {
         line.extend([true; 8]);
         line.extend([false, false]);
         line.extend([true; 6]);
-        let start = h.cycle + 50;
-        h.external = Some(Box::new(move |chip, cycle| {
+        let start = h.cycle() + 50;
+        h.set_external(move |chip, cycle| {
             let idx = cycle.saturating_sub(start) / bit;
             let level = line.get(idx as usize).copied().unwrap_or(true);
             chip.ui_in = (chip.ui_in & !0b1000) | (u8::from(level) << 3);
-        }));
+        });
         h.ticks(10);
         h.enable(0b1000);
         h.ticks((bit * 80) as usize);
-        let got: Vec<u32> = (0..3).map(|_| h.read(reg::rxf(3)) >> 24).collect();
+        let got: Vec<u32> = (0..3).map(|_| h.read(Reg::rxf(3)) >> 24).collect();
         assert_eq!(got, vec![0x41, 0xC3, 0x5A]);
-        assert_eq!(h.read(reg::IRQ) & (1 << 4), 1 << 4, "framing error flagged");
-        h.write(reg::IRQ, 1 << 4);
-        assert_eq!(h.read(reg::IRQ), 0);
+        assert_eq!(h.read(Reg::IRQ) & (1 << 4), 1 << 4, "framing error flagged");
+        h.write(Reg::IRQ, 1 << 4);
+        assert_eq!(h.read(Reg::IRQ), 0);
     })
 }
 
@@ -688,7 +687,7 @@ fn spi_master_loopback() -> TestResult {
         let edges = Rc::new(RefCell::new(0u32));
         let counter = edges.clone();
         let mut last_sck = false;
-        h.external = Some(Box::new(move |chip, _| {
+        h.set_external(move |chip, _| {
             let mosi = (chip.uo_out >> 1) & 1;
             chip.ui_in = (chip.ui_in & !0b1_0000) | (mosi << 4);
             let sck = (chip.uo_out >> 2) & 1 == 1;
@@ -696,11 +695,11 @@ fn spi_master_loopback() -> TestResult {
                 *counter.borrow_mut() += 1;
             }
             last_sck = sck;
-        }));
+        });
 
         let bytes = [0xA5u32, 0x3C, 0xFF, 0x01];
         for b in bytes {
-            h.write(reg::txf(0), b << 24); // MSB first from the top of OSR
+            h.write(Reg::txf(0), b << 24); // MSB first from the top of OSR
         }
         h.enable(1);
         h.ticks(300);
@@ -710,7 +709,7 @@ fn spi_master_loopback() -> TestResult {
             0,
             "SCK idles low while stalled on autopull"
         );
-        let got: Vec<u32> = (0..4).map(|_| h.read(reg::rxf(0))).collect();
+        let got: Vec<u32> = (0..4).map(|_| h.read(Reg::rxf(0))).collect();
         assert_eq!(got, bytes.to_vec());
     })
 }
@@ -745,16 +744,16 @@ fn jmp_on_an_irq_flag() -> TestResult {
         );
         h.enable(0b100);
         h.ticks(20);
-        assert_eq!(h.read(reg::FSTAT) & 1 << 10, 1 << 10, "no event yet");
-        h.write(reg::IRQ_FORCE, 1 << 3);
+        assert_eq!(h.read(Reg::FSTAT) & 1 << 10, 1 << 10, "no event yet");
+        h.write(Reg::IRQ_FORCE, 1 << 3);
         h.ticks(20);
-        assert_eq!(h.read(reg::IRQ), 0, "the taken jump cleared the flag");
-        assert_eq!(h.read(reg::rxf(2)), u32::MAX, "one event");
-        assert_eq!(h.read(reg::FSTAT) & 1 << 10, 1 << 10, "only one");
-        h.write(reg::IRQ_FORCE, 1 << 2);
+        assert_eq!(h.read(Reg::IRQ), 0, "the taken jump cleared the flag");
+        assert_eq!(h.read(Reg::rxf(2)), u32::MAX, "one event");
+        assert_eq!(h.read(Reg::FSTAT) & 1 << 10, 1 << 10, "only one");
+        h.write(Reg::IRQ_FORCE, 1 << 2);
         h.ticks(20);
-        assert_eq!(h.read(reg::IRQ), 1 << 2, "another flag is left alone");
-        assert_eq!(h.read(reg::FSTAT) & 1 << 10, 1 << 10, "and does not jump");
+        assert_eq!(h.read(Reg::IRQ), 1 << 2, "another flag is left alone");
+        assert_eq!(h.read(Reg::FSTAT) & 1 << 10, 1 << 10, "and does not jump");
     })
 }
 
@@ -787,11 +786,11 @@ fn run_timed(
             ..Pins::default()
         };
         h.configure(0, program, SmSetup { clkdiv, pins });
-        h.external = Some(Box::new(move |chip, _| {
+        h.set_external(move |chip, _| {
             if chip.uo_out & 1 == 1 {
                 *counter.borrow_mut() += 1;
             }
-        }));
+        });
         h.enable(1);
         during(&mut h);
     })?;
@@ -809,8 +808,8 @@ fn wait_timeout_counts_steps() -> TestResult {
         assert_eq!(program.registers(0, Pins::default()).execctrl >> 21 & 1, 1);
         high.push(run_timed(&program, 0, |h| {
             h.ticks(100);
-            assert_eq!(h.read(reg::rxf(0)), 0, "X is 0 after a timeout");
-            assert_eq!(h.read(reg::FSTAT) & 1 << 8, 1 << 8, "a single push");
+            assert_eq!(h.read(Reg::rxf(0)), 0, "X is 0 after a timeout");
+            assert_eq!(h.read(Reg::FSTAT) & 1 << 8, 1 << 8, "a single push");
             assert_eq!(h.uo() & 1, 0, "the program went on");
         })?);
     }
@@ -836,12 +835,12 @@ fn wait_timeout_event_in_time() -> TestResult {
     run_timed(&timed_wait(30), 99, |h| {
         h.ticks(500);
         assert_eq!(h.uo() & 1, 1, "waiting");
-        assert_eq!(h.read(reg::FSTAT) & 1 << 8, 1 << 8, "nothing pushed yet");
-        h.write(reg::IRQ_FORCE, 1 << 2);
+        assert_eq!(h.read(Reg::FSTAT) & 1 << 8, 1 << 8, "nothing pushed yet");
+        h.write(Reg::IRQ_FORCE, 1 << 2);
         h.ticks(400);
         assert_eq!(h.uo() & 1, 0, "the event ended the wait");
-        assert_eq!(h.read(reg::IRQ), 0, "and was consumed");
-        let left = h.read(reg::rxf(0));
+        assert_eq!(h.read(Reg::IRQ), 0, "and was consumed");
+        let left = h.read(Reg::rxf(0));
         assert!(
             (1..30).contains(&left),
             "X counted the steps waited, and is not 0: {left}"
@@ -856,7 +855,7 @@ fn wait_timeout_keeps_a_late_event() -> TestResult {
     // sees a timeout, and the flag stays for the next wait.
     run_timed(&timed_wait(0), 0, |h| {
         h.ticks(100);
-        assert_eq!(h.read(reg::rxf(0)), 0);
+        assert_eq!(h.read(Reg::rxf(0)), 0);
     })?;
     let program = timed_wait(0);
     with_chip(|mut h| {
@@ -872,11 +871,11 @@ fn wait_timeout_keeps_a_late_event() -> TestResult {
                 ..SmSetup::default()
             },
         );
-        h.write(reg::IRQ_FORCE, 1 << 2);
+        h.write(Reg::IRQ_FORCE, 1 << 2);
         h.enable(1);
         h.ticks(50);
-        assert_eq!(h.read(reg::rxf(0)), 0, "a timeout");
-        assert_eq!(h.read(reg::IRQ), 1 << 2, "the event is still there");
+        assert_eq!(h.read(Reg::rxf(0)), 0, "a timeout");
+        assert_eq!(h.read(Reg::IRQ), 1 << 2, "the event is still there");
     })
 }
 
@@ -889,10 +888,10 @@ fn wait_without_timeout_leaves_x_alone() -> TestResult {
     run_timed(&program, 0, |h| {
         h.ticks(2000);
         assert_eq!(h.uo() & 1, 1, "still waiting");
-        assert_eq!(h.read(reg::pc(0)), 2);
-        h.write(reg::IRQ_FORCE, 1 << 2);
+        assert_eq!(h.read(Reg::pc(0)), 2);
+        h.write(Reg::IRQ_FORCE, 1 << 2);
         h.ticks(50);
-        assert_eq!(h.read(reg::rxf(0)), 20, "X untouched");
+        assert_eq!(h.read(Reg::rxf(0)), 20, "X untouched");
     })?;
     Ok(())
 }
@@ -934,7 +933,7 @@ fn fifo_link_between_two_machines() -> TestResult {
             },
         );
         h.exec(1, u16::from(second.origin)); // jmp to its code
-        assert_eq!(h.read(reg::shiftctrl(1)) >> 4 & 7, 0b001);
+        assert_eq!(h.read(Reg::shiftctrl(1)) >> 4 & 7, 0b001);
         h.enable(0b11);
 
         let words: Vec<u32> = (0..40u32)
@@ -942,19 +941,19 @@ fn fifo_link_between_two_machines() -> TestResult {
             .collect();
         let mut got = Vec::new();
         for chunk in words.chunks(4) {
-            h.write_burst(reg::txf(0), chunk);
+            h.write_burst(Reg::txf(0), chunk);
             h.ticks(400);
             assert_eq!(
-                h.read(reg::FSTAT) & 1 << 8,
+                h.read(Reg::FSTAT) & 1 << 8,
                 1 << 8,
                 "RX FIFO of SM0 drained by the link"
             );
-            got.extend(h.read_burst(reg::rxf(1), chunk.len()));
+            got.extend(h.read_burst(Reg::rxf(1), chunk.len()));
         }
         let expected: Vec<u32> = words.iter().map(|w| w.wrapping_add(1)).collect();
         assert_eq!(got, expected, "every word once, in order");
         assert_eq!(
-            h.read(reg::FSTAT) & 0x0F00_0F00,
+            h.read(Reg::FSTAT) & 0x0F00_0F00,
             0x0F00_0F00,
             "all FIFOs empty at the end"
         );
@@ -963,32 +962,32 @@ fn fifo_link_between_two_machines() -> TestResult {
         // stay in the RX FIFO of SM0, and SM0 stalls on the next push.
         h.enable(0b01);
         for burst in 0..3 {
-            h.write_burst(reg::txf(0), &[burst; 8]);
+            h.write_burst(Reg::txf(0), &[burst; 8]);
             h.ticks(200);
         }
-        let fstat = h.read(reg::FSTAT);
+        let fstat = h.read(Reg::FSTAT);
         assert_eq!(fstat & 1 << 17, 1 << 17, "TX FIFO of SM1 full");
         assert_eq!(fstat & 1, 1, "RX FIFO of SM0 full");
         assert_eq!(
-            h.read(reg::rxf(0)),
+            h.read(Reg::rxf(0)),
             1,
             "a host read of the linked FIFO shows its oldest word"
         );
-        assert_eq!(h.read(reg::rxf(0)), 1, "and does not remove it");
+        assert_eq!(h.read(Reg::rxf(0)), 1, "and does not remove it");
         // A host write to the linked TX FIFO is ignored.
         h.enable(0b11);
-        h.write(reg::txf(1), 0xDEAD_BEEF);
+        h.write(Reg::txf(1), 0xDEAD_BEEF);
         let mut rest = Vec::new();
         for _ in 0..3 {
             h.ticks(3000);
-            rest.extend(h.read_burst(reg::rxf(1), 8));
+            rest.extend(h.read_burst(Reg::rxf(1), 8));
         }
         let expected: Vec<u32> = [0u32, 1, 2]
             .iter()
             .flat_map(|&burst| [burst + 1; 8])
             .collect();
         assert_eq!(rest, expected, "nothing lost or added under back-pressure");
-        assert_eq!(h.read(reg::FSTAT) & 0x0F00_0F00, 0x0F00_0F00);
+        assert_eq!(h.read(Reg::FSTAT) & 0x0F00_0F00, 0x0F00_0F00);
     })
 }
 
@@ -1004,24 +1003,24 @@ fn fifo_link_both_ways() -> TestResult {
         h.configure(3, &from_2, SmSetup::default());
         // Seed: with the link off, the host puts one word in the TX FIFO of SM2.
         let linked = from_3.registers(0, Pins::default()).shiftctrl;
-        h.write(reg::shiftctrl(2), linked & !(1 << 4));
-        h.write(reg::txf(2), 100);
-        h.write(reg::shiftctrl(2), linked);
+        h.write(Reg::shiftctrl(2), linked & !(1 << 4));
+        h.write(Reg::txf(2), 100);
+        h.write(Reg::shiftctrl(2), linked);
         h.enable(0b1100);
         h.ticks(500);
         // Without the links the word stops in the next RX FIFO it reaches.
-        h.write(reg::shiftctrl(2), 0b1100);
-        h.write(reg::shiftctrl(3), 0b1100);
+        h.write(Reg::shiftctrl(2), 0b1100);
+        h.write(Reg::shiftctrl(3), 0b1100);
         h.ticks(50);
-        let empty = h.read(reg::FSTAT) >> 10 & 3;
+        let empty = h.read(Reg::FSTAT) >> 10 & 3;
         assert!(
             empty == 0b01 || empty == 0b10,
             "the word is in one RX FIFO: {empty:02b}"
         );
-        let hops = h.read(reg::rxf(2)).max(h.read(reg::rxf(3)));
+        let hops = h.read(Reg::rxf(2)).max(h.read(Reg::rxf(3)));
         assert!(hops > 130, "the word went round: {hops}");
         assert_eq!(
-            h.read(reg::FSTAT) & 0x0F00_0F00,
+            h.read(Reg::FSTAT) & 0x0F00_0F00,
             0x0F00_0F00,
             "one word only"
         );
@@ -1050,14 +1049,14 @@ fn fifo_link_chain_of_four() -> TestResult {
             .collect();
         let mut got = Vec::new();
         for chunk in words.chunks(8) {
-            h.write_burst(reg::txf(0), chunk);
+            h.write_burst(Reg::txf(0), chunk);
             h.ticks(300);
-            got.extend(h.read_burst(reg::rxf(3), chunk.len()));
+            got.extend(h.read_burst(Reg::rxf(3), chunk.len()));
         }
         let expected: Vec<u32> = words.iter().map(|w| w.wrapping_add(3)).collect();
         assert_eq!(got, expected, "three hops, in order");
         assert_eq!(
-            h.read(reg::FSTAT) & 0x0F00_0F00,
+            h.read(Reg::FSTAT) & 0x0F00_0F00,
             0x0F00_0F00,
             "all FIFOs empty at the end"
         );
@@ -1079,22 +1078,22 @@ fn fifo_link_one_source_two_takers() -> TestResult {
             h.exec(sm, u16::from(taker.origin));
         }
         // SM3 stopped: its TX FIFO fills, then nothing moves.
-        let depth = FIFO_DEPTHS[3];
+        let depth = Chip::FIFO_WORD_COUNTS[3];
         let words: Vec<u32> = (1..=3 * depth).collect();
         h.enable(0b0101);
         for burst in words.chunks(8) {
-            h.write_burst(reg::txf(0), burst);
+            h.write_burst(Reg::txf(0), burst);
             h.ticks(300);
         }
         // SM2 saw as many words as SM3 has room for: a full TX FIFO of
         // SM3, the same words through SM2 into its RX FIFO, as deep.
-        let fstat = h.read(reg::FSTAT);
+        let fstat = h.read(Reg::FSTAT);
         assert_eq!(fstat & 1 << 19, 1 << 19, "TX FIFO of SM3 full");
         assert_eq!(fstat & 1 << 2, 1 << 2, "RX FIFO of SM2 full");
-        let mut got = [h.read_burst(reg::rxf(2), depth as usize), Vec::new()];
+        let mut got = [h.read_burst(Reg::rxf(2), depth as usize), Vec::new()];
         h.ticks(300);
         assert_eq!(
-            h.read(reg::FSTAT) & 1 << 10,
+            h.read(Reg::FSTAT) & 1 << 10,
             1 << 10,
             "SM2 got nothing more while SM3 is full"
         );
@@ -1102,8 +1101,8 @@ fn fifo_link_one_source_two_takers() -> TestResult {
         h.enable(0b1101);
         for _ in 0..3 {
             h.ticks(300);
-            got[0].extend(h.read_burst(reg::rxf(2), depth as usize));
-            got[1].extend(h.read_burst(reg::rxf(3), depth as usize));
+            got[0].extend(h.read_burst(Reg::rxf(2), depth as usize));
+            got[1].extend(h.read_burst(Reg::rxf(3), depth as usize));
         }
         got[0].truncate(words.len()); // the last burst found the FIFO empty
         let expected: Vec<u32> = words.iter().map(|w| w + 1).collect();
@@ -1157,7 +1156,7 @@ fn fifo_link_to_its_own_fifo() -> TestResult {
         let expected: Vec<u32> = std::iter::once(0).chain((0..16).rev()).collect();
         assert_eq!(seen, expected, "16 words queued and returned in order");
         assert_eq!(
-            h.read(reg::FSTAT) & 0x0200_0200,
+            h.read(Reg::FSTAT) & 0x0200_0200,
             0x0200_0200,
             "both FIFOs of SM1 empty again"
         );
@@ -1203,9 +1202,9 @@ fn irq_handshake_between_machines() -> TestResult {
         assert_eq!(h.uo() & 1, 0, "SM0 still waiting");
         h.ticks(40);
         assert_eq!(h.uo() & 1, 1, "SM0 released by SM1's IRQ");
-        assert_eq!(h.read(reg::IRQ) & 2, 0, "wait 1 irq clears the flag");
-        assert_eq!(h.read(reg::pc(0)), 2);
-        assert_eq!(h.read(reg::pc(1)), u32::from(offset) + 3);
+        assert_eq!(h.read(Reg::IRQ) & 2, 0, "wait 1 irq clears the flag");
+        assert_eq!(h.read(Reg::pc(0)), 2);
+        assert_eq!(h.read(Reg::pc(1)), u32::from(offset) + 3);
     })
 }
 
@@ -1215,7 +1214,7 @@ fn waveform() -> TestResult {
     std::fs::create_dir_all("build").ok();
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
     let config =
-        ferisc_test::harness::model_config().with_inner(|c| c.enable_tracing(Some(Waveform::Vcd)));
+        Chip::model_config().with_inner(|c| c.enable_tracing(Some(Waveform::Vcd)));
     let mut chip = runtime.create_model::<Chip>(&config)?;
     let mut trace: TraceFile<'_> = chip.open_trace("build/ferisc.vcd");
     let mut time = 0u64;
@@ -1243,27 +1242,27 @@ fn host_quad_mode() -> TestResult {
         h.load(&program);
         h.configure(3, &program, SmSetup::default());
         h.set_quad(true);
-        let start = h.cycle;
-        assert_eq!(h.read(reg::ID), ID_VALUE);
+        let start = h.cycle();
+        assert_eq!(h.read(Reg::ID), Chip::ID);
         // The command byte goes on 4 lanes too: 2 + 6 dummy + 8 SCK
         // cycles at the speed of the system clock, plus the CS edges.
-        let cycles = (h.cycle - start) as usize - SPI_CS_HIGH;
+        let cycles = (h.cycle() - start) as usize - SpiTiming::CS_HIGH_CYCLES;
         assert_eq!(cycles, 2 + 6 + 8 + 1, "a one-word quad read");
-        assert_eq!(h.read(reg::HOST_CFG), 1);
-        h.write(reg::clkdiv(0), 0x1234);
-        assert_eq!(h.read(reg::clkdiv(0)), 0x1234);
+        assert_eq!(h.read(Reg::HOST_CFG), 1);
+        h.write(Reg::clkdiv(0), 0x1234);
+        assert_eq!(h.read(Reg::clkdiv(0)), 0x1234);
         let words: Vec<u32> = (0..40u32).map(|i| i.wrapping_mul(0x9E37_79B9)).collect();
         h.enable(0b1000);
         // Streams in bursts of 8 words (the FIFOs are 8 deep).
         for chunk in words.chunks(8) {
-            h.write_burst(reg::txf(3), chunk);
+            h.write_burst(Reg::txf(3), chunk);
             h.ticks(20);
-            assert_eq!(h.read_burst(reg::rxf(3), chunk.len()), chunk);
+            assert_eq!(h.read_burst(Reg::rxf(3), chunk.len()), chunk);
         }
         // GPIO12..14 come back once quad mode is off.
         h.set_quad(false);
-        assert_eq!(h.read(reg::HOST_CFG), 0);
-        assert_eq!(h.read(reg::ID), ID_VALUE);
+        assert_eq!(h.read(Reg::HOST_CFG), 0);
+        assert_eq!(h.read(Reg::ID), Chip::ID);
     })
 }
 
@@ -1295,13 +1294,13 @@ fn rising_edges(
         h.configure(0, &program, SmSetup { clkdiv, pins });
         h.set_clkdiv(0, clkdiv, frac);
         let mut last = 0;
-        h.monitor = Some(Box::new(move |chip, cycle| {
+        h.set_monitor(move |chip, cycle| {
             let level = chip.uo_out & 1;
             if level == 1 && last == 0 {
                 log.borrow_mut().push(cycle);
             }
             last = level;
-        }));
+        });
         h.enable(1);
         h.ticks(cycles);
     })?;
@@ -1371,7 +1370,7 @@ fn push_if_full_at_the_threshold() -> TestResult {
         h.enable(1);
         h.ticks(40);
         h.enable(0);
-        let words: Vec<u32> = (0..3).map(|_| h.read(reg::rxf(0))).collect();
+        let words: Vec<u32> = (0..3).map(|_| h.read(Reg::rxf(0))).collect();
         assert!(
             words.iter().all(|w| w.count_ones() == 8),
             "8 bits per word: {words:x?}"
@@ -1394,7 +1393,7 @@ fn restart_clears_the_registers() -> TestResult {
             for statement in [instr!(isr = x), instr!(isr = y), instr!(isr = crc)] {
                 h.exec(0, statement);
                 h.exec(0, instr!(push()));
-                words.push(h.read(reg::rxf(0)));
+                words.push(h.read(Reg::rxf(0)));
             }
             words
         };

@@ -104,7 +104,7 @@ pub fn judge(entry: &Entry, host: Host) -> Verdict {
         let mut target_low = false;
         let mut tdo_slot = false;
         let mut armed = false;
-        h.external = Some(Box::new(move |chip, t| {
+        h.set_external(move |chip, t| {
             let mut fail = |m: String| {
                 if err.borrow().is_none() {
                     *err.borrow_mut() = Some(m);
@@ -225,7 +225,7 @@ pub fn judge(entry: &Entry, host: Host) -> Verdict {
             host_prev = host_low;
             line_prev = !(host_low || target_low);
             chip.uio_in = (chip.uio_in & !1) | u8::from(line_prev);
-        }));
+        });
         // Corrected after the first run: the recording starts before the
         // program is loaded, so that sigrok sees TCKC rise before the escape
         // even when init() already takes TCKC high.

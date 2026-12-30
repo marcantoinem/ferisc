@@ -5,9 +5,7 @@
 use ferisc::ClockDivider;
 use ferisc::config::Pins;
 use ferisc::{Program, instr, programs};
-use ferisc_test::Chip;
-use ferisc_test::harness::{CLOCK_HZ, External, Harness, SmSetup, model_config, reg};
-use ferisc_test::spare::Pair;
+use ferisc_harness::{Chip, External, Harness, Pair, Reg, SmSetup};
 use marlin::spade::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -72,7 +70,7 @@ fn hit(h: &mut Harness<'_>, pair: &mut Pair, hit: Hit) {
             h.restart(1 << hit.sm, !(1 << hit.sm));
         }
         // `wait` on the reserved source.
-        Fault::Hung => h.write(reg::exec(hit.sm), 0x2060),
+        Fault::Hung => h.write(Reg::exec(hit.sm), 0x2060),
         Fault::Reloaded => {
             h.enable(!(1 << hit.sm));
             pair.retire(h, hit.sm);
@@ -90,8 +88,8 @@ fn new_runtime() -> Result<&'static SpadeRuntime, Box<dyn std::error::Error>> {
 /// Runs the message of `case` and returns the pads at every clock from the
 /// start, and the words that the surviving copy returned.
 fn run(runtime: &'static SpadeRuntime, case: &Case, hits: &[Hit]) -> (Vec<Pads>, Vec<u32>) {
-    let mut h = Harness::new(runtime.create_model::<Chip>(&model_config()).expect("the model"));
-    h.external = (case.device)();
+    let mut h = Harness::new(runtime.create_model::<Chip>(&Chip::model_config()).expect("the model"));
+    h.replace_external((case.device)());
     // The quad link: a stop lands within a few clocks of the start.
     h.set_quad(true);
     let mut pair = Pair::new(MAIN, SPARE);
@@ -107,14 +105,14 @@ fn run(runtime: &'static SpadeRuntime, case: &Case, hits: &[Hit]) -> (Vec<Pads>,
         h.exec(sm, 0xA042 | (31 >> side_bits) << 8); // nop
         h.ticks(4 * (case.clkdiv as usize & 0xFFFF) + 4);
     }
-    assert!(h.cycle < START_AT, "{} clocks to load", h.cycle);
-    h.ticks((START_AT - h.cycle) as usize);
+    assert!(h.cycle() < START_AT, "{} clocks to load", h.cycle());
+    h.ticks((START_AT - h.cycle()) as usize);
 
     let trace = Rc::new(RefCell::new(Vec::with_capacity(case.clocks + 1000)));
     let sink = trace.clone();
-    h.monitor = Some(Box::new(move |chip, _| {
+    h.set_monitor(move |chip, _| {
         sink.borrow_mut().push((chip.uo_out & 0x0F, chip.uio_out, chip.uio_oe));
-    }));
+    });
     pair.start(&mut h);
     let mut survivor = MAIN;
     for &what in hits {
@@ -124,7 +122,7 @@ fn run(runtime: &'static SpadeRuntime, case: &Case, hits: &[Hit]) -> (Vec<Pads>,
     }
     let ran = trace.borrow().len();
     h.ticks(case.clocks.saturating_sub(ran));
-    let words = h.read_burst(reg::rxf(survivor), case.returned);
+    let words = h.read_burst(Reg::rxf(survivor), case.returned);
     drop(h);
     let mut pads = Rc::try_unwrap(trace).expect("the harness is gone").into_inner();
     pads.truncate(case.clocks);
@@ -204,7 +202,7 @@ fn without_a_spare_the_frame_breaks() -> TestResult {
 /// clocks, long and short ones alike.
 #[test]
 fn uart_with_a_fractional_divider() -> TestResult {
-    let clkdiv = ClockDivider::from_rates(CLOCK_HZ, 4 * 5_333_333).expect("a divider").to_clkdiv();
+    let clkdiv = ClockDivider::from_rates(Chip::CLOCK_HZ, 4 * 5_333_333).expect("a divider").to_clkdiv();
     assert_ne!(clkdiv >> 16, 0);
     survives(&Case { clkdiv, clocks: 700, ..uart() }, &[Fault::Retired], 1)
 }
@@ -362,7 +360,7 @@ fn ethernet_frame_goes_on() -> TestResult {
 fn record(h: &mut Harness<'_>) -> Rc<RefCell<Vec<bool>>> {
     let line = Rc::new(RefCell::new(Vec::new()));
     let sink = line.clone();
-    h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push(chip.uo_out & 1 == 1)));
+    h.set_monitor(move |chip, _| sink.borrow_mut().push(chip.uo_out & 1 == 1));
     line
 }
 
@@ -394,7 +392,7 @@ const TX: Pins = Pins { out_base: 8, set_base: 8, side_base: 0, in_base: 0, jmp_
 /// read of FSTAT, retires it, and the message has no gap and no wrong bit.
 #[test]
 fn a_hung_copy_is_found_and_retired() -> TestResult {
-    let mut h = Harness::new(new_runtime()?.create_model::<Chip>(&model_config())?);
+    let mut h = Harness::new(new_runtime()?.create_model::<Chip>(&Chip::model_config())?);
     h.set_quad(true);
     let program = programs::uart::tx(16);
     let mut pair = Pair::new(MAIN, SPARE).fed_by(3);
@@ -404,7 +402,7 @@ fn a_hung_copy_is_found_and_retired() -> TestResult {
     let text: Vec<u32> = (0..60u32).map(|i| i * 37 & 0xFF).collect();
     pair.put(&mut h, &text[..20])?;
     assert!(pair.in_step(&mut h));
-    h.write(reg::exec(MAIN), 0x2060); // a `wait` that never ends
+    h.write(Reg::exec(MAIN), 0x2060); // a `wait` that never ends
     let mut polls = 0;
     while pair.in_step(&mut h) {
         h.ticks(100);
@@ -428,7 +426,7 @@ fn a_hung_copy_is_found_and_retired() -> TestResult {
 #[test]
 fn a_retired_copy_comes_back() -> TestResult {
     for feeder in [None, Some(2)] {
-        let mut h = Harness::new(new_runtime()?.create_model::<Chip>(&model_config())?);
+        let mut h = Harness::new(new_runtime()?.create_model::<Chip>(&Chip::model_config())?);
         h.set_quad(true);
         let program = programs::uart::tx(8);
         let clkdiv = 0x0055_0002; // a fraction, so that the phase matters
@@ -472,7 +470,7 @@ fn a_retired_copy_comes_back() -> TestResult {
 /// are both whole.
 #[test]
 fn the_program_changes_without_a_pause() -> TestResult {
-    let mut h = Harness::new(new_runtime()?.create_model::<Chip>(&model_config())?);
+    let mut h = Harness::new(new_runtime()?.create_model::<Chip>(&Chip::model_config())?);
     h.set_quad(true);
     let (old, new) = (programs::uart::tx(8), programs::uart::tx_frame(16, 9, 1));
     let mut pair = Pair::new(MAIN, SPARE);
@@ -498,7 +496,7 @@ fn the_program_changes_without_a_pause() -> TestResult {
 /// while the pair is loaded, stopped and put back.
 #[test]
 fn other_state_machines_run_on() -> TestResult {
-    let mut h = Harness::new(new_runtime()?.create_model::<Chip>(&model_config())?);
+    let mut h = Harness::new(new_runtime()?.create_model::<Chip>(&Chip::model_config())?);
     h.set_quad(true);
     let program = programs::uart::tx(8);
     let mut pair = Pair::new(MAIN, SPARE);
@@ -508,10 +506,10 @@ fn other_state_machines_run_on() -> TestResult {
     let line = Rc::new(RefCell::new(Vec::new()));
     let sink = line.clone();
     h.ticks(20);
-    h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push(chip.uo_out & 2 == 2)));
+    h.set_monitor(move |chip, _| sink.borrow_mut().push(chip.uo_out & 2 == 2));
     h.enable(0b1000);
     let text = [0x11, 0xEE, 0x5A, 0x00, 0xFF, 0x81];
-    h.write_burst(reg::txf(3), &text);
+    h.write_burst(Reg::txf(3), &text);
     pair.load(&mut h, &program, 0, TX, &[instr!(set(pins, 1))]);
     pair.start(&mut h);
     pair.put(&mut h, &[1, 2, 3])?;

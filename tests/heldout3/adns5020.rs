@@ -33,7 +33,7 @@ pub fn judge(entry: &Entry) -> Verdict {
         // A change of SDIO seen with SCLK high: an error unless SCLK falls
         // within 2 clocks (the two pins may switch a clock apart).
         let mut pending: Option<(u64, String)> = None;
-        h.external = Some(Box::new(move |chip, t| {
+        h.set_external(move |chip, t| {
             let mut fail = |m: String| {
                 if err.borrow().is_none() {
                     *err.borrow_mut() = Some(m);
@@ -119,7 +119,7 @@ pub fn judge(entry: &Entry) -> Verdict {
             host_prev = host_low;
             let level = !(host_low || sensor_low);
             chip.uio_in = (chip.uio_in & !1) | u8::from(level);
-        }));
+        });
         start(h, entry);
         let lines = capture(h, vec![output(0), output(1), Box::new(|chip: &Chip<'_>| chip.uio_in & 1 == 1)]);
         h.ticks(10 * US);

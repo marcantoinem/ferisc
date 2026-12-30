@@ -8,7 +8,7 @@ cycle where it was due. The state machine that stopped can be loaded again
 while the frame goes on, and come back.
 
 It takes no logic of its own in the chip, only a way to start and feed the
-two copies. `src/spare.rs` (Rust) and `host/spare.py` (MicroPython, for the
+two copies. `crates/ferisc-harness/src/spare/` (Rust) and `host/spare.py` (MicroPython, for the
 [demo board](demo-board.md)) do it.
 
 ```python

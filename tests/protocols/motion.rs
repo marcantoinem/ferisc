@@ -26,7 +26,7 @@ fn quadrature_counts_both_ways() -> TestResult {
     let feed = states.clone();
     let mut current = 0u8;
     let mut held = 0u32;
-    h.external = Some(Box::new(move |chip, _| {
+    h.set_external(move |chip, _| {
         held += 1;
         if held >= 40 {
             held = 0;
@@ -36,7 +36,7 @@ fn quadrature_counts_both_ways() -> TestResult {
             }
         }
         chip.ui_in = (chip.ui_in & !0b1_1000) | current << 3;
-    }));
+    });
     h.enable(0b100);
     const FORWARD: [u8; 4] = [0b01, 0b11, 0b10, 0b00];
     let mut position = 0i64;
@@ -97,10 +97,10 @@ fn pwm_levels() -> TestResult {
         let line = record(&mut h, |chip| out_pin(chip, 0));
         let pwm_line = capture(&mut h, vec![output(0)]);
         let p = 20u32;
-        h.write(reg::txf(0), p);
+        h.write(Reg::txf(0), p);
         h.enable(1);
         for level in [5u32, 0, p, p + 1, 13] {
-            h.write(reg::txf(0), level);
+            h.write(Reg::txf(0), level);
             let from = line.borrow().len();
             h.ticks(6 * (4 * p as usize + 8));
             let samples = line.borrow()[from..].to_vec();
@@ -149,12 +149,12 @@ fn clock_square_and_bursts() -> TestResult {
         h.configure(1, &burst, SmSetup { clkdiv: 0, pins: Pins { side_base: 9, ..Pins::default() } });
         let lines = Rc::new(RefCell::new(Vec::new()));
         let sink = lines.clone();
-        h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push((out_pin(chip, 0), out_pin(chip, 1)))));
+        h.set_monitor(move |chip, _| sink.borrow_mut().push((out_pin(chip, 0), out_pin(chip, 1))));
         let clk = capture(&mut h, vec![output(0), output(1)]);
         h.enable(0b11);
-        h.write(reg::txf(1), 4);
+        h.write(Reg::txf(1), 4);
         h.ticks(200);
-        h.write(reg::txf(1), 0);
+        h.write(Reg::txf(1), 0);
         h.ticks(100);
         // High 2 steps, low 3, 2 clocks a step: sigrok sees a 40 % duty
         // cycle and a 10-sample period throughout.
@@ -174,7 +174,7 @@ fn clock_square_and_bursts() -> TestResult {
         let gaps: Vec<usize> = b[1..b.len() - 1].iter().filter(|r| !r.0).map(|r| r.1).collect();
         assert_eq!(&gaps[..4], &[4; 4], "4 steps low inside a burst");
         assert_eq!(read_words(&mut h, 1, 2).len(), 2);
-        assert_eq!(h.read(reg::FSTAT) >> 9 & 1, 1, "one word per burst");
+        assert_eq!(h.read(Reg::FSTAT) >> 9 & 1, 1, "one word per burst");
     })
 }
 
@@ -191,15 +191,15 @@ fn pattern_generator_and_logic_analyser() -> TestResult {
         h.load_into(0b10, &cap);
         h.configure(0, &out, SmSetup { clkdiv: 0, pins: Pins { out_base: 8, ..Pins::default() } });
         h.configure(1, &cap, SmSetup { clkdiv: 0, pins: Pins { in_base: 8, ..Pins::default() } });
-        h.external = Some(Box::new(|chip, _| {
+        h.set_external(|chip, _| {
             let v = chip.uo_out & 15;
             chip.ui_in = (chip.ui_in & !(15 << 3)) | v << 3;
-        }));
+        });
         let lines = Rc::new(RefCell::new(Vec::new()));
         let sink = lines.clone();
-        h.monitor = Some(Box::new(move |chip, _| sink.borrow_mut().push(chip.uo_out & 15)));
+        h.set_monitor(move |chip, _| sink.borrow_mut().push(chip.uo_out & 15));
         for _ in 0..4 {
-            h.write(reg::txf(0), word);
+            h.write(Reg::txf(0), word);
         }
         h.enable(0b11);
         h.ticks(4 * 8 * 3 + 50);
@@ -229,11 +229,11 @@ fn quadrature_generator_into_counter() -> TestResult {
         h.configure(0, &generator, SmSetup { clkdiv: 0, pins: Pins { out_base: 8, ..Pins::default() } });
         h.configure(1, &counter, SmSetup { clkdiv: 0, pins: Pins { in_base: 8, ..Pins::default() } });
         // A and B looped back from GPIO 8 and 9.
-        h.external = Some(Box::new(|chip, _| {
+        h.set_external(|chip, _| {
             let (a, b) = (out_pin(chip, 0), out_pin(chip, 1));
             drive(chip, 0, a);
             drive(chip, 1, b);
-        }));
+        });
         h.enable(0b11);
         let mut position = 0;
         for moves in [&[10][..], &[-3, 7], &[25], &[-40, 1]] {
@@ -242,9 +242,9 @@ fn quadrature_generator_into_counter() -> TestResult {
             feed(&mut h, 0, &words, |_| {});
             // 16 samples of 32 clocks a word.
             h.ticks(512 * words.len() + 200);
-            h.write(reg::txf(1), 0);
+            h.write(Reg::txf(1), 0);
             h.ticks(100);
-            let count = h.read(reg::rxf(1));
+            let count = h.read(Reg::rxf(1));
             assert_eq!(quadrature::position(count), position);
         }
     })
@@ -264,7 +264,7 @@ fn xy2_100_galvo_frames() -> TestResult {
         let frames = Rc::new(RefCell::new(Vec::new()));
         let sink = frames.clone();
         let (mut clock, mut bits): (bool, Vec<(bool, bool, bool)>) = (false, Vec::new());
-        h.external = Some(Box::new(move |chip, _| {
+        h.set_external(move |chip, _| {
             let c = out_pin(chip, 0);
             if clock && !c {
                 bits.push((out_pin(chip, 1), out_pin(chip, 2), out_pin(chip, 3)));
@@ -273,10 +273,10 @@ fn xy2_100_galvo_frames() -> TestResult {
                 }
             }
             clock = c;
-        }));
+        });
         let positions = [(0x8000u16, 0x8000u16), (0x0001, 0xFFFF), (0x1234, 0xABCD)];
         let words: Vec<u32> = positions.iter().flat_map(|&(x, y)| xy2::frame(x, y)).collect();
-        h.write_burst(reg::txf(0), &words);
+        h.write_burst(Reg::txf(0), &words);
         h.enable(0b01);
         h.ticks(3 * 20 * 30 + 200);
         let frames = frames.borrow();

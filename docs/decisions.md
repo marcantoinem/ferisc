@@ -219,7 +219,7 @@ arguments rather than a macro language.
 ### D17. Tests through the pads only
 
 **Decision.** Whole-chip tests see only the pads and the SPI protocol, as
-the demo board's microcontroller does; the host side is `src/harness.rs`.
+the demo board's microcontroller does; the host side is `crates/ferisc-harness`.
 
 **Why.** What passes in simulation then needs no other access on silicon:
 the same sequences drive the real chip. Bugs in register decoding, pin

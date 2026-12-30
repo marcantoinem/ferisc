@@ -33,7 +33,7 @@ pub fn judge(entry: &Entry) -> Verdict {
         let mut answer: Vec<(u64, u64)> = Vec::new();
         let mut answer_end = 0u64;
         let mut armed = false;
-        h.external = Some(Box::new(move |chip, t| {
+        h.set_external(move |chip, t| {
             let mut fail = |m: String| {
                 if err.borrow().is_none() {
                     *err.borrow_mut() = Some(m);
@@ -120,7 +120,7 @@ pub fn judge(entry: &Entry) -> Verdict {
             }
             prev = level;
             chip.uio_in = (chip.uio_in & !1) | u8::from(level);
-        }));
+        });
         start(h, entry);
         let words: Vec<u32> = STEPS.iter().map(|s| s.0).collect();
         let rx = serve(h, &words, 30_000 * US);

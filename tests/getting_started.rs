@@ -5,8 +5,7 @@
 use ferisc::config::Pins;
 use ferisc::prelude::*;
 use ferisc::{instr, programs};
-use ferisc_test::Chip;
-use ferisc_test::harness::{Harness, reg};
+use ferisc_harness::{Chip, Harness, Reg};
 use marlin::spade::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -32,12 +31,12 @@ fn hello_uart() -> Result<(), Box<dyn std::error::Error>> {
 
     // The chip, as the Verilator model of the Spade RTL.
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let mut h = Harness::new(runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?);
+    let mut h = Harness::new(runtime.create_model::<Chip>(&Chip::model_config())?);
 
     // Record GPIO 8 (`uo_out` bit 0) at every clock.
     let line = Rc::new(RefCell::new(Vec::new()));
     let sink = line.clone();
-    h.monitor = Some(Box::new(move |chip: &Chip<'_>, _| sink.borrow_mut().push(chip.uo_out & 1 == 1)));
+    h.set_monitor(move |chip: &Chip<'_>, _| sink.borrow_mut().push(chip.uo_out & 1 == 1));
 
     // What the host does, all through the SPI port: load the program,
     // configure SM0 for 115,200 baud with TX on GPIO 8, idle the line high,
@@ -46,8 +45,8 @@ fn hello_uart() -> Result<(), Box<dyn std::error::Error>> {
     let pins = Pins { out_base: 8, set_base: 8, ..Pins::default() };
     h.configure_at(0, &program, programs::uart::step_hz(115_200, 8), pins);
     h.exec(0, instr!(set(pins, 1)));
-    h.write(reg::txf(0), u32::from(b'h'));
-    h.write(reg::txf(0), u32::from(b'i'));
+    h.write(Reg::txf(0), u32::from(b'h'));
+    h.write(Reg::txf(0), u32::from(b'i'));
     h.enable(0b0001);
     h.ticks(2 * 10 * 521 + 200);
 

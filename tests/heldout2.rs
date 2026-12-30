@@ -5,8 +5,7 @@
 
 use ferisc::config::Pins;
 use ferisc::{instr, programs};
-use ferisc_test::Chip;
-use ferisc_test::harness::{Harness, SmSetup, reg};
+use ferisc_harness::{Chip, Harness, Reg, SmSetup};
 use marlin::spade::prelude::*;
 use std::cell::RefCell;
 use std::path::Path;
@@ -17,7 +16,7 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 fn with_chip(f: impl FnOnce(Harness<'_>)) -> TestResult {
     let runtime = SpadeRuntime::new(SpadeRuntimeOptions::default())?;
-    let chip = runtime.create_model::<Chip>(&ferisc_test::harness::model_config())?;
+    let chip = runtime.create_model::<Chip>(&Chip::model_config())?;
     f(Harness::new(chip));
     Ok(())
 }
@@ -30,19 +29,19 @@ fn out_pin(chip: &Chip<'_>, n: u8) -> bool {
 /// after each word and on every wait.
 fn feed(h: &mut Harness<'_>, sm: u8, words: &[u32], mut idle: impl FnMut(&mut Harness<'_>)) {
     for &w in words {
-        while h.read(reg::FSTAT) >> (16 + sm) & 1 == 1 {
+        while h.read(Reg::FSTAT) >> (16 + sm) & 1 == 1 {
             h.ticks(20);
             idle(h);
         }
-        h.write(reg::txf(sm), w);
+        h.write(Reg::txf(sm), w);
         idle(h);
     }
 }
 
 /// Moves every word of RX FIFO `sm` into `into`.
 fn drain(h: &mut Harness<'_>, sm: u8, into: &mut Vec<u32>) {
-    while h.read(reg::FSTAT) >> (8 + sm) & 1 == 0 {
-        into.push(h.read(reg::rxf(sm)));
+    while h.read(Reg::FSTAT) >> (8 + sm) & 1 == 0 {
+        into.push(h.read(Reg::rxf(sm)));
     }
 }
 
@@ -70,10 +69,10 @@ fn pad(n: u8) -> Probe {
 fn capture(h: &mut Harness<'_>, probes: Vec<Probe>) -> Rc<RefCell<Vec<u16>>> {
     let samples = Rc::new(RefCell::new(Vec::new()));
     let sink = samples.clone();
-    h.monitor = Some(Box::new(move |chip, _| {
+    h.set_monitor(move |chip, _| {
         let word = probes.iter().enumerate().fold(0u16, |b, (i, p)| b | u16::from(p(chip)) << i);
         sink.borrow_mut().push(word);
-    }));
+    });
     samples
 }
 
@@ -119,7 +118,7 @@ fn z80() -> TestResult {
         // A memory with the program (read in order: no address lines) and
         // an I/O port that reads 5Ah; both drive D0 to D7 while /RD is low.
         let (mut next, mut rd, mut wr, log) = (0usize, true, true, writes.clone());
-        h.external = Some(Box::new(move |chip, _| {
+        h.set_external(move |chip, _| {
             let (m_rd, m_wr, mreq, iorq) = (out_pin(chip, 1), out_pin(chip, 2), out_pin(chip, 3), out_pin(chip, 4));
             if rd && !m_rd && !mreq {
                 next += 1;
@@ -131,7 +130,7 @@ fn z80() -> TestResult {
             chip.uio_in = value;
             rd = m_rd;
             wr = m_wr;
-        }));
+        });
         let mut probes: Vec<Probe> = (0..8).map(pad).collect();
         probes.extend((0..5).map(output));
         let bus = capture(&mut h, probes);
@@ -185,7 +184,7 @@ fn sipi() -> TestResult {
         h.configure(0, &program, SmSetup { clkdiv: 3, pins: Pins { out_base: 8, ..Pins::default() } });
         let line = capture(&mut h, vec![output(0)]);
         for &w in &words[..8] {
-            h.write(reg::txf(0), w);
+            h.write(Reg::txf(0), w);
         }
         h.enable(1);
         feed(&mut h, 0, &words[8..], |_| {});
@@ -316,7 +315,7 @@ fn avr_isp() -> TestResult {
     with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, side_base: 9, in_base: 8, ..Pins::default() } });
-        h.external = Some(Box::new(atmega328p()));
+        h.set_external(atmega328p());
         let lines = capture(&mut h, vec![output(0), output(1), input(0)]);
         h.enable(1);
         let mut got = Vec::new();
@@ -429,7 +428,7 @@ fn eeprom93xx() -> TestResult {
     with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, side_base: 9, in_base: 8, ..Pins::default() } });
-        h.external = Some(Box::new(eeprom_93c46(memory.clone())));
+        h.set_external(eeprom_93c46(memory.clone()));
         let lines = capture(&mut h, vec![output(2), output(1), output(0), input(0)]);
         h.enable(1);
         let mut got = Vec::new();
@@ -533,7 +532,7 @@ fn x2444m() -> TestResult {
     with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, side_base: 9, in_base: 8, ..Pins::default() } });
-        h.external = Some(Box::new(x2444(store.clone())));
+        h.set_external(x2444(store.clone()));
         let lines = capture(&mut h, vec![output(2), output(1), output(0), input(0)]);
         h.enable(1);
         let mut got = Vec::new();
@@ -713,7 +712,7 @@ fn jtag_stm32() -> TestResult {
     with_chip(|mut h| {
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { out_base: 8, side_base: 10, in_base: 11, ..Pins::default() } });
-        h.external = Some(Box::new(stm32f103()));
+        h.set_external(stm32f103());
         let lines = capture(&mut h, vec![output(0), output(1), output(2), input(3)]);
         h.enable(1);
         let mut tdo = Vec::new();
@@ -904,7 +903,7 @@ fn eeprom24xx() -> TestResult {
         h.configure(0, &controller, SmSetup { clkdiv: 4, pins: bus });
         h.exec(0, instr!(set(pins, 0)));
         h.exec(0, instr!(set(pindirs, 0)));
-        h.external = Some(Box::new(m24c02(memory.clone(), 4000)));
+        h.set_external(m24c02(memory.clone(), 4000));
         let lines = capture(&mut h, vec![Box::new(|c: &Chip<'_>| c.uio_in & 1 == 1), Box::new(|c: &Chip<'_>| c.uio_in & 2 != 0)]);
         h.enable(1);
         // Runs the controller words; returns what came back, one per byte.
@@ -1093,7 +1092,7 @@ fn ds28ea00() -> TestResult {
     rom[7] = crc8_maxim(&rom[..7]);
     let program = onewire::controller();
     with_chip(|mut h| {
-        h.external = Some(Box::new(ds28ea00_model(rom, US, 12)));
+        h.set_external(ds28ea00_model(rom, US, 12));
         h.load(&program);
         h.configure(0, &program, SmSetup { clkdiv: 1, pins: Pins { set_base: 4, out_base: 4, in_base: 4, ..Pins::default() } });
         h.exec(0, instr!(set(pins, 0)));

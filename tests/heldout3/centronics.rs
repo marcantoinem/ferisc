@@ -23,7 +23,7 @@ pub fn judge(entry: &Entry) -> Verdict {
         let mut ack: Option<(u64, u64)> = None; // nAck low from..to
         let mut acked = true;
         let mut n = 0usize;
-        h.external = Some(Box::new(move |chip, t| {
+        h.set_external(move |chip, t| {
             let mut fail = |m: String| {
                 if err.borrow().is_none() {
                     *err.borrow_mut() = Some(m);
@@ -84,8 +84,8 @@ pub fn judge(entry: &Entry) -> Verdict {
             let busy_pin = busy_until.is_some_and(|b| t >= fell_at + 18 && t < b);
             drive(chip, 0, busy_pin);
             drive(chip, 1, !nack_low);
-        }));
-        drive(&mut h.chip, 1, true);
+        });
+        drive(h.chip_mut(), 1, true);
         start(h, entry);
         h.ticks(20 * US);
         let words: Vec<u32> = BYTES.iter().map(|&b| u32::from(b)).collect();
