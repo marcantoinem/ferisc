@@ -8,7 +8,6 @@ target/
 *.str
 
 # Generated Tiny Tapeout sources and physical-design outputs
-src/ferisc.sv
 src/config_merged.json
 runs/
 tt/

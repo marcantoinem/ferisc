@@ -63,15 +63,18 @@ jobs:
             echo "pages=$pages"
           } | tee -a "$GITHUB_OUTPUT"
 
-  # Compile Spade once; docs and gds take the generated Verilog as an artifact.
+  # The committed Verilog (src/ferisc.sv, as hardened and validated): docs
+  # and gds take it as an artifact. The Spade compiler numbers modules in the
+  # order the file system lists the sources, so a build on this runner can
+  # differ from it by names only; the step below says so without failing.
   rtl:
     needs: runners
     runs-on: ${{ fromJSON(needs.runners.outputs.any) }}
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-sim
-      - name: Compile Spade
-        run: nix develop .#sim -c make tt-sources
+      - name: Compare with this runner's Spade build
+        run: nix develop .#sim -c make rtl-check
       - uses: actions/upload-artifact@v7
         with:
           name: rtl

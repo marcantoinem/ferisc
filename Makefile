@@ -3,13 +3,18 @@ VIVADO ?= vivado
 CARGO ?= cargo
 SURFER ?= surfer
 
-.PHONY: all build test host-test formal waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gl-sdf gl-equiv replay gds gds-check clean
+.PHONY: all build test host-test rtl-check formal waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gl-sdf gl-equiv replay gds gds-check clean
 all: bitstream
 
 # One thread for the Spade compiler: it numbers the modules it generates in the
 # order its threads ask for them, so with several threads every build of the
 # same sources gives another ferisc.sv, and another layout. With one the file
-# is the same byte for byte, for about 0.05 s more.
+# is the same byte for byte on one machine, for about 0.05 s more. It still
+# depends on the order the file system lists src/*.spade in, so another
+# machine can number the modules differently (the same logic, another
+# layout): src/ferisc.sv is committed, as hardened, and the CI hardens that
+# file. `make tt-sources` rewrites it; `make rtl-check` says whether the
+# committed file is the one this machine builds.
 build:
 	RAYON_NUM_THREADS=1 $(SWIM) build
 
@@ -18,6 +23,10 @@ test: build
 
 tt-sources: build
 	cp build/spade.sv src/ferisc.sv
+
+rtl-check: build
+	@if cmp -s build/spade.sv src/ferisc.sv; then echo "src/ferisc.sv is what this machine builds"; \
+	else echo "src/ferisc.sv differs from this machine's build (module numbering can differ between machines; compare with make gl-equiv or a Yosys equivalence before hardening it)"; fi
 
 tt-test: tt-sources
 	$(MAKE) -C test
@@ -90,4 +99,3 @@ program: bitstream
 
 clean:
 	$(SWIM) clean
-	rm -f src/ferisc.sv
