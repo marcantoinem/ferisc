@@ -40,12 +40,12 @@ chip on first use (a minute or two). The test files:
 
 | File | What it checks |
 | --- | --- |
-| `crates/ferisc-harness/tests/integration.rs` | Instructions, registers, FIFOs, IRQs, the SPI port at every SCK speed |
+| `crates/ferisc-harness/tests/integration/` | Instructions, registers, FIFOs, IRQs, the SPI port at every SCK speed |
 | `crates/ferisc-harness/tests/protocols/` | The protocol programs, one module per family of [programs.md](programs.md) |
-| `crates/ferisc-harness/tests/ethernet.rs` | 10BASE-T against 802.3, with clock drift |
+| `crates/ferisc-harness/tests/ethernet/` | 10BASE-T against 802.3, with clock drift |
 | `crates/ferisc-harness/tests/coder.rs` | The line coder against its reference model |
-| `crates/ferisc-harness/tests/sigrok.rs` | Recorded pins read by sigrok's decoders (`sigrok-cli` comes with the shell) |
-| `crates/ferisc-harness/tests/outside_judges.rs` | Recorded pins read by community sigrok decoders, fetched at pinned commits by `scripts/outside_decoders.sh` |
+| `crates/ferisc-harness/tests/sigrok/` | Recorded pins read by sigrok's decoders (`sigrok-cli` comes with the shell) |
+| `crates/ferisc-harness/tests/outside_judges/` | Recorded pins read by community sigrok decoders, fetched at pinned commits by `scripts/outside_decoders.sh` |
 | `crates/ferisc-harness/tests/timing_contracts.rs` | The timing of every program, on every path |
 | `crates/ferisc-harness/tests/getting_started.rs` | The example of this page |
 
@@ -139,7 +139,7 @@ cargo test --test getting_started -- --nocapture
 
 Change the program or the bytes, and the test tells you what the line
 did. To see the waves, `make waveform` opens in Surfer (from the default
-shell, `nix develop`) the trace a test of `crates/ferisc-harness/tests/integration.rs` writes to
+shell, `nix develop`) the trace a test of `crates/ferisc-harness/tests/integration/` writes to
 `build/ferisc.vcd`; any test can write one with `chip.open_trace`.
 
 ## On the real chip

@@ -5,10 +5,10 @@ short version:
 
 | Claim | Evidence | Strength | Where |
 | --- | --- | --- | --- |
-| Each instruction, register and FIFO does what [isa.md](isa.md) and [host-interface.md](host-interface.md) say | 34 whole-chip tests through the pads and the SPI port | tested | `crates/ferisc-harness/tests/integration.rs` |
+| Each instruction, register and FIFO does what [isa.md](isa.md) and [host-interface.md](host-interface.md) say | 34 whole-chip tests through the pads and the SPI port | tested | `crates/ferisc-harness/tests/integration/` |
 | The line coder follows its reference model | 11 tests against `crates/ferisc-harness/src/line/` (CAN, USB framing, both directions) | tested | `crates/ferisc-harness/tests/coder.rs` |
-| The 108 protocol programs work | whole-chip tests against device and bus models | tested | `crates/ferisc-harness/tests/protocols/` (one module per family), `crates/ferisc-harness/tests/ethernet.rs`, `crates/ferisc-harness/tests/heldout.rs`, `crates/ferisc-harness/tests/heldout2.rs` |
-| ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 78 of the 108 programs, every one that sigrok has a working decoder for; 11 measuring or reading programs checked against sigrok's `timing`, `parallel`, `uart`, `spi` and `em4100`; 17 more read by Wireshark's `tshark` and community sigrok decoders at pinned commits: 106 of 108 | tested, independent | `crates/ferisc-harness/tests/sigrok.rs`, `crates/ferisc-harness/tests/protocols/`, `crates/ferisc-harness/tests/heldout.rs`, `crates/ferisc-harness/tests/heldout2.rs`, `crates/ferisc-harness/tests/outside_judges.rs`, `crates/ferisc-harness/tests/protocols/judged.rs`, `crates/ferisc-harness/tests/ethernet.rs` |
+| The 108 protocol programs work | whole-chip tests against device and bus models | tested | `crates/ferisc-harness/tests/protocols/` (one module per family), `crates/ferisc-harness/tests/ethernet/`, `crates/ferisc-harness/tests/heldout.rs`, `crates/ferisc-harness/tests/heldout2.rs` |
+| ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 78 of the 108 programs, every one that sigrok has a working decoder for; 11 measuring or reading programs checked against sigrok's `timing`, `parallel`, `uart`, `spi` and `em4100`; 17 more read by Wireshark's `tshark` and community sigrok decoders at pinned commits: 106 of 108 | tested, independent | `crates/ferisc-harness/tests/sigrok/`, `crates/ferisc-harness/tests/protocols/`, `crates/ferisc-harness/tests/heldout.rs`, `crates/ferisc-harness/tests/heldout2.rs`, `crates/ferisc-harness/tests/outside_judges/`, `crates/ferisc-harness/tests/protocols/judged.rs`, `crates/ferisc-harness/tests/ethernet/` |
 | Their timing is what the protocol needs, on every path | static timing contracts on all 108 programs, for every parameter value the programs accept | checked on all paths | `crates/ferisc-harness/tests/timing_contracts.rs` |
 | A program that breaks its timing does not compile, and is never loaded | each program declares its contract in `#[program(timing(..))]`; the macro walks every path of the program for the parameter values it accepts and makes a late path a compile error at its statement (105 of the 108 programs checked while compiling, 16,277 parameter sets); every build checks the contract again, and the loader (`Contract::certify`, `Harness::load_certified`) refuses any interval a contract does not allow, saying which path | checked on all paths | `crates/ferisc-harness/tests/timing_contracts.rs`, `crates/ferisc/src/refusals.rs` |
 | No edge of any program is late without the chip saying so | the step of every pin event is the sum of 1 + delay along the path (`timing.sby`, any program), steps come at floor(k * P) cycles (`clkdiv.sby`), and an instruction is held back only by a `wait`, the line coder's bit clock, or a FIFO, which raises the FDEBUG stall flag | proved | `formal/timing.sby` |
@@ -17,7 +17,7 @@ short version:
 | ...for any program | two state machines restarted together stay in the same state, and when one stops the pins, directions and IRQ flags do not change | proved | `formal/spare.sby` |
 | ...on protocols nobody chose | two held-out rounds: each time 8 protocols drawn from a pool of 24 sealed by hash before a public seed existed, written after the RTL freeze with no RTL change; 8 of 8 read correctly by sigrok in each round | tested, held out | `heldout/`, `crates/ferisc-harness/tests/heldout.rs`, `crates/ferisc-harness/tests/heldout2.rs` |
 | ...when someone else writes the programs | round 3: 18 drawn protocols written by six fresh AI agents from the documentation alone (no RTL, no simulator), judged by sigrok or device models sealed before they started: 13 of 18 on the first run, 14 of 18 once three judge errors were corrected, 18 of 18 after one correction each | tested, held out | `heldout/round3/`, `crates/ferisc-harness/tests/heldout3.rs` |
-| ...on frames nobody chose | blind round: frames drawn at random from a seed given at run time (a public beacon for a held-out round), 12 protocols, decoded by sigrok | tested, blind | `crates/ferisc-harness/tests/sigrok.rs` (`blind_*`) |
+| ...on frames nobody chose | blind round: frames drawn at random from a seed given at run time (a public beacon for a held-out round), 12 protocols, decoded by sigrok | tested, blind | `crates/ferisc-harness/tests/sigrok/` (`blind_*`) |
 | The tests would notice a bug | mutation testing on the final RTL: 147 of 149 mutants killed by the whole suite (134 by the script's own tests, 89.9 %), the 2 others equivalent | measured | `scripts/mutate.py`, [formal/README.md](../formal/README.md) |
 | The latch memories of the chip behave like flop memories | random-traffic lockstep, every output every cycle | tested | `make tt-lockstep` |
 | The routed netlist computes what the RTL does | formal equivalence by key points (every register, latch and SRAM pin, the clock tree included): 6,802 of 6,802 points on the netlist of the reference layout (each of the two layouts LibreLane 3.1.0.dev4 can give) ([physical-design.md](physical-design.md#at-a-glance)) | proved | `make gl-equiv` |
@@ -70,7 +70,7 @@ protocol decoders, which share no code or assumptions with ferisc, and
 compare every annotation (bytes, fields, ACKs, CRC and parity verdicts,
 warnings) with what was sent. The capture's sample rate is chosen so that
 the test's step rate becomes the protocol's real rate, so the decoders check
-the timing too. `crates/ferisc-harness/tests/sigrok.rs` holds 49 tests written for sigrok; 44
+the timing too. `crates/ferisc-harness/tests/sigrok/` holds 49 tests written for sigrok; 44
 more tests in `crates/ferisc-harness/tests/protocols/` also hand their pins to it, receivers
 included (sigrok then reads the line the receiver decoded). **78 of the 108
 programs** are read by a sigrok decoder (the 6 of the first held-out round in
@@ -82,10 +82,10 @@ captures stay in `target/tmp/sigrok/` to open in PulseView.
 For 13 of those 30 another outside judge exists. Wireshark's `tshark`
 (in the sim shell) reads the 10BASE-T frames that `ethernet::tx` sends
 and that `ethernet::rx` receives, as a pcap, and checks the Ethernet FCS
-and the IPv4 and UDP checksums (`crates/ferisc-harness/tests/ethernet.rs`). Community sigrok
+and the IPv4 and UDP checksums (`crates/ferisc-harness/tests/ethernet/`). Community sigrok
 decoders read DShot, DCC, SENT, PPM, MIL-STD-1553, Joybus, HDLC, ISO 7816,
 ARINC 429 and HX711, and SpaceWire, which runs on `parallel::out`
-(`crates/ferisc-harness/tests/outside_judges.rs`). They are other people's
+(`crates/ferisc-harness/tests/outside_judges/`). They are other people's
 code: `scripts/outside_decoders.sh` fetches each at a pinned commit into
 `target/outside-decoders` (the tests run it if that is missing); it only
 renames each decoder's id to its directory and two annotation rows whose
@@ -148,7 +148,7 @@ results.
 ### Blind round
 
 The frames of the tests above were chosen by whoever wrote them. The
-`blind_*` tests of `crates/ferisc-harness/tests/sigrok.rs` draw them at random instead (lengths,
+`blind_*` tests of `crates/ferisc-harness/tests/sigrok/blind.rs` draw them at random instead (lengths,
 bytes, addresses, identifiers, SPI mode and word size, UART baud rate,
 FlexRay sync and cycle fields, Modbus registers, ...), from a seed given
 at run time, and check that sigrok reads back exactly what was drawn. 12

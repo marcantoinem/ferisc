@@ -45,12 +45,12 @@
           yosys
           yices
           bitwuzla
-          # Independent protocol decoders for crates/ferisc-harness/tests/sigrok.rs
+          # Independent protocol decoders for crates/ferisc-harness/tests/sigrok/
           sigrok-cli
-          # Outside judge of the 10BASE-T frames (crates/ferisc-harness/tests/ethernet.rs)
+          # Outside judge of the 10BASE-T frames (crates/ferisc-harness/tests/ethernet/)
           wireshark-cli
         ];
-        # SciPy for the community PDM decoder (crates/ferisc-harness/tests/outside_judges.rs),
+        # SciPy for the community PDM decoder (crates/ferisc-harness/tests/outside_judges/),
         # for the Python sigrok embeds: added to its path for that decoder.
         SIGROK_SCIPY = "${pkgs.python3.withPackages (ps: [ ps.scipy ])}/${pkgs.python3.sitePackages}";
       };

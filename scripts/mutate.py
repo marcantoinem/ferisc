@@ -4,7 +4,7 @@
 Each mutant is the Spade source with ONE small change (a comparison turned
 around, `&&` for `||`, a constant off by one, a negation dropped, ...). The
 script builds it and runs the chip tests (crates/ferisc-harness/tests/coder.rs, crates/ferisc-harness/tests/protocols/,
-ethernet.rs, integration.rs, which drive the whole chip in Verilator). A
+ethernet/, integration/, which drive the whole chip in Verilator). A
 mutant the tests reject is "killed"; one they accept "survives" and points
 at behaviour no test looks at (or at a change that does not change the
 behaviour). Mutants the compiler rejects do not count.

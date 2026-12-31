@@ -234,7 +234,7 @@ fn parametric_contracts() {
         let h = u32::from(half);
         check("rfid::field", &rfid::field(half), &[h, 3 * h + 2], &[], true);
     });
-    // Programs written for sigrok's decoders (tests/sigrok.rs).
+    // Programs written for sigrok's decoders (tests/sigrok/).
     // Maple Bus: a level every phase; the start pattern's last pulse and
     // the idle-to-start gap 4 steps longer.
     every("maple::host_tx", all1(), |p| {

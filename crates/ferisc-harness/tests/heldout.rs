@@ -1,6 +1,6 @@
 //! The held-out round (heldout/README.md): protocols drawn from a sealed
 //! pool after the RTL freeze, written with no RTL change, each judged by
-//! sigrok's decoder for it (see tests/sigrok.rs for the method).
+//! sigrok's decoder for it (see tests/sigrok/ for the method).
 
 use ferisc::config::Pins;
 use ferisc::{instr, programs};

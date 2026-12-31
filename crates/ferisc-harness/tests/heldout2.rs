@@ -1,6 +1,6 @@
 //! Held-out round 2 (heldout/round2/README.md): protocols drawn from a
 //! sealed pool, written with no RTL change, each judged by sigrok's
-//! decoder for it on the recorded pads (see tests/sigrok.rs for the
+//! decoder for it on the recorded pads (see tests/sigrok/ for the
 //! method).
 
 use ferisc::config::Pins;

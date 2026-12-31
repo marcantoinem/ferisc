@@ -32,7 +32,7 @@ The tests live in `crates/ferisc-harness/tests/protocols/`, one module per famil
 
 ### Serial links (UART family) and fieldbuses
 
-Tests: `crates/ferisc-harness/tests/protocols/serial.rs`.
+Tests: `crates/ferisc-harness/tests/protocols/serial/`.
 
 | Protocol | Programs | SMs | Words | Pins | Test against |
 | --- | --- | --- | --- | --- | --- |
@@ -62,7 +62,7 @@ Tests: `crates/ferisc-harness/tests/protocols/serial.rs`.
 
 ### Synchronous buses: SPI, I2C and relatives
 
-Tests: `crates/ferisc-harness/tests/protocols/buses.rs`.
+Tests: `crates/ferisc-harness/tests/protocols/buses/`.
 
 | Protocol | Programs | SMs | Words | Pins | Test against |
 | --- | --- | --- | --- | --- | --- |
@@ -84,7 +84,7 @@ Tests: `crates/ferisc-harness/tests/protocols/buses.rs`.
 
 ### Links that use the line coder
 
-Tests: `crates/ferisc-harness/tests/protocols/line_coded.rs` (10BASE-T: `crates/ferisc-harness/tests/ethernet.rs`).
+Tests: `crates/ferisc-harness/tests/protocols/line_coded/` (10BASE-T: `crates/ferisc-harness/tests/ethernet/`).
 
 | Protocol | Programs | SMs | Words | Pins | Test against |
 | --- | --- | --- | --- | --- | --- |
@@ -96,7 +96,7 @@ Tests: `crates/ferisc-harness/tests/protocols/line_coded.rs` (10BASE-T: `crates/
 | HDLC | `hdlc::tx` | 1 | 16 | TX | flags, stuffing, CRC-16 |
 | MIL-STD-1553B | `mil1553::tx`, `mil1553::rx` | 1 each (2 per bus) | 27, 29 | TX-/TX+ to a bus driver; receiver's positive and negative outputs | 1553 encoding; generated bus (1 % slow, parity error); buses A and B at once |
 | 10BASE-T | `ethernet::tx`, `ethernet::rx` | 2 | 32, 19 | TD+/TD-, comparator | 802.3 encoding |
-| 10BASE-T bridge, 2 ports | `ethernet::tx`, `ethernet::rx` twice | 4 | 32, 19 | two pairs, two comparators | the host forwards frames both ways (`crates/ferisc-harness/tests/ethernet.rs`) |
+| 10BASE-T bridge, 2 ports | `ethernet::tx`, `ethernet::rx` twice | 4 | 32, 19 | two pairs, two comparators | the host forwards frames both ways (`crates/ferisc-harness/tests/ethernet/`) |
 | Manchester stream (RFID, radio modules) | `manchester::tx`, `manchester::rx` | 1 each | 3, 5 | output; input (and `jmp_pin`) | payload looped back with the sender 3 % slow (clock recovery) |
 | USB Power Delivery | `spdif::tx` (host coder `usb_pd::encode`), `bmc::rx` | 1 each | 1, 18 | CC line (through a PHY or level shifter) | Source_Capabilities, GoodCRC, SOP' Request, Hard Reset looped back; 4b5b, CRC-32, the line decoded on its own |
 | EM4100 125 kHz RFID | `manchester::rx` (+ `manchester::tx` as a tag; helpers `em4100`) | 1 (+ 1) | 5 (3) | demodulated envelope | frames of two tags with row and column parities, the tag 2 % slow |
@@ -104,7 +104,7 @@ Tests: `crates/ferisc-harness/tests/protocols/line_coded.rs` (10BASE-T: `crates/
 
 ### Single-wire and pulse-coded devices
 
-Tests: `crates/ferisc-harness/tests/protocols/pulse_coded.rs`.
+Tests: `crates/ferisc-harness/tests/protocols/pulse_coded/`.
 
 | Protocol | Programs | SMs | Words | Pins | Test against |
 | --- | --- | --- | --- | --- | --- |
@@ -224,7 +224,7 @@ the demo board does it with no wire.
 
 ### Written for sigrok's decoders
 
-Tests: `crates/ferisc-harness/tests/sigrok.rs`. Protocols chosen because sigrok ships a decoder
+Tests: `crates/ferisc-harness/tests/sigrok/`. Protocols chosen because sigrok ships a decoder
 for them, written after the RTL freeze; each test is judged by that
 decoder (and by a device model where there is a reply).
 
@@ -282,7 +282,7 @@ no code or assumptions with ferisc: a capture's sample rate is chosen so
 that the test's step rate becomes the protocol's real rate, so the decoders
 also check the timing. The tests compare the decoders' annotations (bytes,
 fields, ACKs, CRC and parity verdicts, warnings) with what was sent, or for
-a receiver with what the program returned. `crates/ferisc-harness/tests/sigrok.rs` holds the tests
+a receiver with what the program returned. `crates/ferisc-harness/tests/sigrok/` holds the tests
 written for sigrok; many tests of `crates/ferisc-harness/tests/protocols/` also decode their pins
 (`Harness::capture` and `Sigrok` of `crates/ferisc-harness`).
 
@@ -290,40 +290,40 @@ written for sigrok; many tests of `crates/ferisc-harness/tests/protocols/` also 
 
 | Decoder | Programs | Where |
 | --- | --- | --- |
-| `uart` | `uart::{tx, rx, tx_frame, rx_frame}` (8N1, 8E1, 8E2), `rs485::tx`, `sdi12::{tx, rx}` (7E1 inverted, break), `dmx512::{tx, rx}` (+ `dmx512`, RDM start code), `sbus::{tx, rx}` (+ `sbus_futaba`), MIDI, Modbus RTU, CRSF, NMEA 0183, J1708, IO-Link, Dynamixel, i-BUS, K-line, PROFIBUS, M-Bus | sigrok.rs, serial |
+| `uart` | `uart::{tx, rx, tx_frame, rx_frame}` (8N1, 8E1, 8E2), `rs485::tx`, `sdi12::{tx, rx}` (7E1 inverted, break), `dmx512::{tx, rx}` (+ `dmx512`, RDM start code), `sbus::{tx, rx}` (+ `sbus_futaba`), MIDI, Modbus RTU, CRSF, NMEA 0183, J1708, IO-Link, Dynamixel, i-BUS, K-line, PROFIBUS, M-Bus | sigrok, serial |
 | `arm_itm` | SWO trace over `uart::tx_frame` (stimulus ports) | serial |
-| `spi` | `spi::{master, master_mode}` (4 modes), `spi::{target, select}` (MISO only while CS is low), `shift_register::{out, input}`, APA102, MAX7219 (+ `max72xx`), Microwire, MAX31855, MAX6675, PlayStation pad (mode 3, LSB first) | sigrok.rs, buses, displays, sensors |
-| `i2c` | `i2c::{controller, target, monitor}`, SMBus with PEC | sigrok.rs, buses |
-| `can` | `can::{tx, rx}`, `can_fd::{tx, rx, checker}` | sigrok.rs |
-| `onewire_link`, `onewire_network` | `onewire::controller` (READ ROM and its CRC) | sigrok.rs |
-| `usb_signalling`, `usb_packet` | `usb::{rx, half_duplex}` (low and full speed) | sigrok.rs |
-| `usb_power_delivery` | `spdif::tx` as a BMC encoder, `bmc::rx` | sigrok.rs, line_coded |
-| `flexray` | `flexray::{tx, rx}` (header and frame CRC, a bad CRC seen as bad) | sigrok.rs, line_coded |
-| `sdcard_sd`, `sdcard_spi` | `sd::bus`, SD over `spi::master_mode` | sigrok.rs |
-| `sae_j1850_vpw` | `j1850::{tx, rx}` | sigrok.rs, pulse_coded |
-| `jtag`, `swd` | `jtag::probe`, `swd::probe` | sigrok.rs, debug_probes |
-| `mdio` | `mdio::controller` | sigrok.rs |
-| `i2s`, `tdm_audio` | `i2s::{tx, rx}`, `tdm::tx` | sigrok.rs, audio |
-| `rgb_led_ws281x` | `ws2812::{tx, tx_rgbw}` | sigrok.rs |
-| `spdif` | `spdif::tx` | sigrok.rs |
-| `cec` | `cec::initiator` (with a TV's ACKs) | sigrok.rs |
-| `dali` | `dali::{tx, rx}` | sigrok.rs, pulse_coded |
-| `wiegand` | `wiegand::{tx, rx}` | sigrok.rs, pulse_coded |
-| `ir_nec`, `ir_rc5`, `ir_sirc`, `ir_rc6` | `ir::tx` (through a receiver model), `nec::rx` | sigrok.rs, infrared |
+| `spi` | `spi::{master, master_mode}` (4 modes), `spi::{target, select}` (MISO only while CS is low), `shift_register::{out, input}`, APA102, MAX7219 (+ `max72xx`), Microwire, MAX31855, MAX6675, PlayStation pad (mode 3, LSB first) | sigrok, buses, displays, sensors |
+| `i2c` | `i2c::{controller, target, monitor}`, SMBus with PEC | sigrok, buses |
+| `can` | `can::{tx, rx}`, `can_fd::{tx, rx, checker}` | sigrok |
+| `onewire_link`, `onewire_network` | `onewire::controller` (READ ROM and its CRC) | sigrok |
+| `usb_signalling`, `usb_packet` | `usb::{rx, half_duplex}` (low and full speed) | sigrok |
+| `usb_power_delivery` | `spdif::tx` as a BMC encoder, `bmc::rx` | sigrok, line_coded |
+| `flexray` | `flexray::{tx, rx}` (header and frame CRC, a bad CRC seen as bad) | sigrok, line_coded |
+| `sdcard_sd`, `sdcard_spi` | `sd::bus`, SD over `spi::master_mode` | sigrok |
+| `sae_j1850_vpw` | `j1850::{tx, rx}` | sigrok, pulse_coded |
+| `jtag`, `swd` | `jtag::probe`, `swd::probe` | sigrok, debug_probes |
+| `mdio` | `mdio::controller` | sigrok |
+| `i2s`, `tdm_audio` | `i2s::{tx, rx}`, `tdm::tx` | sigrok, audio |
+| `rgb_led_ws281x` | `ws2812::{tx, tx_rgbw}` | sigrok |
+| `spdif` | `spdif::tx` | sigrok |
+| `cec` | `cec::initiator` (with a TV's ACKs) | sigrok |
+| `dali` | `dali::{tx, rx}` | sigrok, pulse_coded |
+| `wiegand` | `wiegand::{tx, rx}` | sigrok, pulse_coded |
+| `ir_nec`, `ir_rc5`, `ir_sirc`, `ir_rc6` | `ir::tx` (through a receiver model), `nec::rx` | sigrok, infrared |
 | `nes_gamepad` | `nes::read` (NES, SNES as two NES bytes) | buses |
 | `xy2-100` | `xy2::tx` (both axes, parity) | motion |
 | `em4100` | `manchester::tx` as a tag | line_coded |
 | `qi` | `spdif::tx` as a bi-phase encoder (packets, checksums) | line_coded |
 | `dcf77` | `parallel::out` keying the time code (a bad hour parity seen as bad) | audio |
 | `morse` | `parallel::out` keying Morse | pulse_coded |
-| `lin` | `lin::tx` | sigrok.rs |
+| `lin` | `lin::tx` | sigrok |
 | `ps2` | `ps2::rx` (parity errors included) | pulse_coded |
 | `am230x` | `dht::read` (DHT22) | pulse_coded |
 | `parallel` | `hd44780::write` (4-bit bus, RS) | displays |
 | `pwm` | `pwm::out`, `clock::{square, burst}` | motion |
 | `pjdl`, `avr_pdi`, `sdq`, `sda2506`, `t55xx`, `em4305`, `graycode`, `caliper` | `pjdl::tx`, `pdi::programmer`, `sdq::tx`, `sda2506::writer`, `rfid::field`, `parallel::out` (Gray codes), `caliper::tx` | heldout.rs |
 | `ds28ea00`, `avr_isp`, `eeprom24xx`, `sipi` (on `lfast`), `jtag_stm32`, `x2444m`, `z80`, `eeprom93xx` | `onewire::controller`, `spi::master`, `i2c::controller`, `parallel::out`, `jtag::probe`, `microwire::master`, `z80::bus` | heldout2.rs |
-| `maple_bus`, `ac97`, `aud`, `ieee488` (IEC), `miller`, `st7735`, `stepper_motor`, `dsi`, `rc_encode` | `maple::host_tx`, `ac97::link` (both directions), `aud::trace`, `iec::controller`, `iso14443a::reader_tx`, `st7735::write`, `stepper::steps`, `dsi::tx`, `ook::encoder` (PT2262, EV1527) | sigrok.rs |
+| `maple_bus`, `ac97`, `aud`, `ieee488` (IEC), `miller`, `st7735`, `stepper_motor`, `dsi`, `rc_encode` | `maple::host_tx`, `ac97::link` (both directions), `aud::trace`, `iec::controller`, `iso14443a::reader_tx`, `st7735::write`, `stepper::steps`, `dsi::tx`, `ook::encoder` (PT2262, EV1527) | sigrok |
 
 **Read by another outside judge: 13 more programs.** sigrok ships no
 decoder for these. Wireshark's `tshark` reads the 10BASE-T frames; the
@@ -336,25 +336,25 @@ judge sees it as bad.
 
 | Judge | Programs | What it checks | Where |
 | --- | --- | --- | --- |
-| `tshark` (Wireshark 4.6) | `ethernet::{tx, rx}` | Ethernet FCS, IPv4 and UDP checksums, addresses, payload; a flipped bit seen as bad | ethernet.rs |
-| `dshot` (hyp0dermik-code) | `dshot::tx` | DShot600 throttle, telemetry bit, CRC; a bad CRC seen as invalid | outside_judges.rs |
-| `dcc` (littleyoda) | `dcc::tx` | NMRA DCC preamble, addresses, speed instructions, error byte | outside_judges.rs |
-| `sent` (DSView) | `sent::tx` | SAE J2716 calibration pulse, status, data, CRC at a 3 us tick; a bad CRC seen as an error | outside_judges.rs |
-| `ppm` (Matvik) | `ppm::tx` | channel times, frames, sync gap | outside_judges.rs |
-| `mil1553` (jmussman) | `mil1553::{tx, rx}` | MIL-STD-1553 syncs, words, parity, command fields at 1 Mbit/s | outside_judges.rs |
-| `joybus` (loopj) | `joybus::host` | N64 and GameCube commands, the controller's answers | outside_judges.rs |
-| `hdlc` (BwanaFr) | `hdlc::tx` | flags, bytes after unstuffing, CRC-16 (clock recovered by the test) | outside_judges.rs |
-| `iso7816` (DSView) | `iso7816::reader` | T=0 characters at 372 card clocks an etu, parity, the command | outside_judges.rs |
-| `arinc429` (FrancescoTalotta) | `arinc429::tx` | label, SDI, data, SSM, odd parity; a parity error seen | outside_judges.rs |
-| `hx711` (tuhde) | `hx711::read` | 24-bit readings, the next channel and gain from the pulse count, power-down pulses | outside_judges.rs |
-| `spacewire` (DSView) | SpaceWire over `parallel::out` (already counted above) | data-strobe characters, control codes, parity | outside_judges.rs |
+| `tshark` (Wireshark 4.6) | `ethernet::{tx, rx}` | Ethernet FCS, IPv4 and UDP checksums, addresses, payload; a flipped bit seen as bad | ethernet |
+| `dshot` (hyp0dermik-code) | `dshot::tx` | DShot600 throttle, telemetry bit, CRC; a bad CRC seen as invalid | outside_judges |
+| `dcc` (littleyoda) | `dcc::tx` | NMRA DCC preamble, addresses, speed instructions, error byte | outside_judges |
+| `sent` (DSView) | `sent::tx` | SAE J2716 calibration pulse, status, data, CRC at a 3 us tick; a bad CRC seen as an error | outside_judges |
+| `ppm` (Matvik) | `ppm::tx` | channel times, frames, sync gap | outside_judges |
+| `mil1553` (jmussman) | `mil1553::{tx, rx}` | MIL-STD-1553 syncs, words, parity, command fields at 1 Mbit/s | outside_judges |
+| `joybus` (loopj) | `joybus::host` | N64 and GameCube commands, the controller's answers | outside_judges |
+| `hdlc` (BwanaFr) | `hdlc::tx` | flags, bytes after unstuffing, CRC-16 (clock recovered by the test) | outside_judges |
+| `iso7816` (DSView) | `iso7816::reader` | T=0 characters at 372 card clocks an etu, parity, the command | outside_judges |
+| `arinc429` (FrancescoTalotta) | `arinc429::tx` | label, SDI, data, SSM, odd parity; a parity error seen | outside_judges |
+| `hx711` (tuhde) | `hx711::read` | 24-bit readings, the next channel and gain from the pulse count, power-down pulses | outside_judges |
+| `spacewire` (DSView) | SpaceWire over `parallel::out` (already counted above) | data-strobe characters, control codes, parity | outside_judges |
 
 **Measuring and reading programs against sigrok: 15 more.** These
 programs turn what they see on their pins into numbers or words, so no
 protocol decoder reads them directly. Here sigrok records the same pins and
 measures or decodes them with its own tools, and the program's numbers must
 agree with sigrok's, not only with the test's device model
-(`crates/ferisc-harness/tests/protocols/judged.rs`, and `crates/ferisc-harness/tests/outside_judges.rs` for the
+(`crates/ferisc-harness/tests/protocols/judged.rs`, and `crates/ferisc-harness/tests/outside_judges/` for the
 community decoders):
 
 | Judge | Programs | What it checks |
@@ -436,7 +436,7 @@ hardware:
   when the host queues a packet it takes the pair with `set pindirs`,
   sends it and lets go. With `usb::rx` it is a whole low-speed device on
   two state machines, so a chip runs it next to 10BASE-T (tested in
-  `crates/ferisc-harness/tests/ethernet.rs`): every state machine has its own line coder.
+  `crates/ferisc-harness/tests/ethernet/`): every state machine has its own line coder.
 - MIL-STD-1553: the sync, 1.5 bits positive then 1.5 negative, breaks the
   Manchester code on purpose, so it goes out as raw `set pins` levels; the
   receiver finds it as a level held longer than any data bit can hold it.
@@ -449,7 +449,7 @@ hardware:
   speed of the system clock (240 Mbit/s raw in quad mode) the bridge keeps
   up with both lines at full rate, frames one 802.3 gap apart; with SCK at
   clk / 8 (30 Mbit/s) it holds at about 60 % of the line's capacity
-  (`two_port_bridge` in `crates/ferisc-harness/tests/ethernet.rs`).
+  (`two_port_bridge` in `crates/ferisc-harness/tests/ethernet/`).
 - Computed jumps: the quadrature counter jumps through a 16-entry table
   with `mov pc, isr`, indexed by the previous and the new pin state. The
   frontend's `place(32)` puts the table at address 32, after set-up code
