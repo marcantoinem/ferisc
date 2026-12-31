@@ -10,16 +10,17 @@ ROOT := $(abspath ..)
 .PHONY: all build test formal formal-programs waveform project gui bitstream hardware program tt-sources tt-test tt-lockstep gl-lockstep gl-sdf gl-equiv replay gds gds-check clean
 all: bitstream
 
-# One thread for the Spade compiler: it numbers the modules it generates in the
-# order its threads ask for them, so with several threads every build of the
-# same sources gives another ferisc.sv, and another layout. With one the file
-# is the same byte for byte on one machine, for about 0.05 s more. It still
-# depends on the order the file system lists the files of src/ in, so another
-# machine can number the modules differently (the same logic, another
-# layout). sv/ferisc.sv is generated, not committed: `make tt-sources` writes
-# it, and the `rtl` artifact of a CI run is the file that run hardened.
+# The Spade compiler numbers the modules it generates in the order it meets
+# them, so ferisc.sv (and the layout) changes with two things besides the
+# sources. Its threads: with several, every build of the same sources gives
+# another file, so it runs on one, for about 0.05 s more. And the order of its
+# source files: swim passes them in the order the file system lists src/, which
+# differs between checkouts and machines, so spadec-sorted sorts them first.
+# The same commit then gives the same ferisc.sv byte for byte on any machine.
+# sv/ferisc.sv is generated, not committed: `make tt-sources` writes it, and
+# the `rtl` artifact of a CI run is the file that run hardened.
 build:
-	RAYON_NUM_THREADS=1 $(SWIM) build
+	RAYON_NUM_THREADS=1 $(SWIM) --wrap-spadec $(CURDIR)/spadec-sorted build
 
 test: build
 	cd $(ROOT)/software && $(CARGO) test --workspace

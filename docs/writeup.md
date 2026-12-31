@@ -326,8 +326,10 @@ different netlist, and each CI run another layout. One run had clock tree
 synthesis leave a FIFO clock gate input unconnected. The SDC now carries a
 structural guard that reconnects any such orphan gate after clock tree
 synthesis and does nothing otherwise; it was validated on the very state that
-failed. The `Makefile` now runs the Spade compiler on one thread, which makes
-the Verilog the same byte for byte on one machine. The CI builds
+failed. The `Makefile` now runs the Spade compiler on one thread, and hands it
+its source files sorted (`chip/spadec-sorted`), since swim passes them in the
+order the file system lists them, which differed between our two CI runners.
+The same commit now gives the same Verilog byte for byte on any machine. The CI builds
 `chip/sv/ferisc.sv` once per run, and layout and gate-level test take that file.
 
 ## Toolchain
