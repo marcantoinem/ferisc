@@ -14,7 +14,7 @@ all: bitstream
 # order its threads ask for them, so with several threads every build of the
 # same sources gives another ferisc.sv, and another layout. With one the file
 # is the same byte for byte on one machine, for about 0.05 s more. It still
-# depends on the order the file system lists src/*.spade in, so another
+# depends on the order the file system lists the files of src/ in, so another
 # machine can number the modules differently (the same logic, another
 # layout): sv/ferisc.sv is committed, as hardened, and the CI hardens that
 # file. `make tt-sources` rewrites it; `make rtl-check` says whether the

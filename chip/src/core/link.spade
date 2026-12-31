@@ -1,0 +1,43 @@
+// FIFO link: with SHIFTCTRL[4], a TX FIFO is fed by the RX FIFO that
+// SHIFTCTRL[6:5] names, and the host no longer pops that one.
+//
+// The words travel on the host's write bus, which already reaches every TX
+// FIFO. The RX FIFOs take turns on it, one cycle each, and a host write goes
+// first. An RX FIFO moves a word when every TX FIFO it feeds has room.
+use lib::fifo::FifoStatus;
+use super::sm_slot::SlotOutputs;
+
+/// RX FIFO `m` feeds the TX FIFO of `s`.
+fn link_from(s: SlotOutputs, m: uint<2>) -> bool {
+    s.tx_link && s.tx_src == m
+}
+
+/// `s` is not fed by RX FIFO `m`, or has room.
+fn link_room(s: SlotOutputs, m: uint<2>) -> bool {
+    !link_from(s, m) || !s.tx.full
+}
+
+pub struct RxLink {
+    // Feeds a TX FIFO, so the host does not pop it.
+    linked: bool,
+    // Moves its oldest word in this cycle.
+    take: bool,
+}
+
+/// `turn`: the write bus is free and it is the turn of RX FIFO `m`.
+pub fn rx_link(
+    m: uint<2>, turn: bool, rx: FifoStatus, s0: SlotOutputs, s1: SlotOutputs, s2: SlotOutputs, s3: SlotOutputs,
+) -> RxLink {
+    let linked = link_from(s0, m) || link_from(s1, m) || link_from(s2, m) || link_from(s3, m);
+    let room = link_room(s0, m) && link_room(s1, m) && link_room(s2, m) && link_room(s3, m);
+    RxLink$(linked, take: turn && linked && !rx.empty && room)
+}
+
+/// The word on the write bus is for the TX FIFO of `s`.
+pub fn tx_link_take(s: SlotOutputs, l0: RxLink, l1: RxLink, l2: RxLink, l3: RxLink) -> bool {
+    s.tx_link && match s.tx_src { 0 => l0.take, 1 => l1.take, 2 => l2.take, _ => l3.take }
+}
+
+pub fn rx_pop(l: RxLink, host_pop: bool) -> bool {
+    if l.linked { l.take } else { host_pop }
+}

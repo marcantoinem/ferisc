@@ -1,0 +1,10 @@
+pub struct DataRegs {
+    x: uint<32>,
+    y: uint<32>,
+    isr: uint<32>,
+    // Bits shifted in, 0..=32.
+    isr_count: uint<6>,
+    osr: uint<32>,
+    // Bits shifted out, 0..=32.
+    osr_count: uint<6>,
+}

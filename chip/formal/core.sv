@@ -1,4 +1,4 @@
-// Formal check of the core around the state machines (chip/src/core.spade): the
+// Formal check of the core around the state machines (chip/src/core/): the
 // host registers, the IRQ flags, the pads, enable and restart, forced
 // instructions, the FIFO link and FDEBUG, against docs/host-interface.md.
 //

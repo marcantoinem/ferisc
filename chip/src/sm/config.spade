@@ -1,0 +1,104 @@
+use lib::bits::field;
+use lib::bits::flag;
+
+/// Fields of the configuration registers (docs/host-interface.md).
+pub struct SmConfig {
+    clkdiv: uint<16>,
+    // In 1/256 of a clock cycle.
+    clkfrac: uint<8>,
+    wrap_bottom: uint<8>,
+    wrap_top: uint<8>,
+    jmp_pin: uint<4>,
+    // `jmp pin` tests IRQ flag jmp_pin[2:0], and clears it when it jumps.
+    jmp_irq: bool,
+    // A stalled `wait` counts X down each step and gives up at 0.
+    wait_timeout: bool,
+    autopush: bool,
+    autopull: bool,
+    in_right: bool,
+    out_right: bool,
+    // 1..=32
+    push_thresh: uint<6>,
+    // 1..=32
+    pull_thresh: uint<6>,
+    out_base: uint<4>,
+    out_count: uint<5>,
+    set_base: uint<4>,
+    set_count: uint<3>,
+    side_base: uint<4>,
+    side_count: uint<3>,
+    in_base: uint<4>,
+    // Line coder (CODECTRL)
+    tx_code: bool,
+    rx_code: bool,
+    nrzi: bool,
+    stuff_ones: bool,
+    // An RX edge reloads the bit timer to half a period.
+    resync: bool,
+    // IEEE 802.3: !bit then bit, half a period each.
+    manchester: bool,
+    // Run length that calls for a stuff bit; 0 disables stuffing.
+    stuff_len: uint<3>,
+    // Bit period in steps, minus one.
+    bit_steps: uint<5>,
+    // Without its leading term, top-aligned.
+    crc_poly: uint<32>,
+    // Bits that `mov crc` loads, so that nothing sits below a short CRC.
+    crc_mask: uint<32>,
+}
+
+/// 0 means 32.
+fn thresh(field: uint<5>) -> uint<6> {
+    if field == 0u5 { 32u6 } else { zext(field) }
+}
+
+/// From the lowest set bit of `poly`, its constant term, up to bit 31.
+pub fn crc_mask(poly: uint<32>) -> uint<32> {
+    let m1 = poly | (poly << 1u32);
+    let m2 = m1 | (m1 << 2u32);
+    let m4 = m2 | (m2 << 4u32);
+    let m8 = m4 | (m4 << 8u32);
+    m8 | (m8 << 16u32)
+}
+
+pub fn decode_config(
+    clkdiv: uint<32>,
+    execctrl: uint<32>,
+    shiftctrl: uint<32>,
+    pinctrl: uint<32>,
+    codectrl: uint<32>,
+    crcpoly: uint<32>,
+) -> SmConfig {
+    SmConfig$(
+        clkdiv: trunc(clkdiv),
+        clkfrac: field(clkdiv, 16u32),
+        wrap_bottom: field(execctrl, 0u32),
+        wrap_top: field(execctrl, 8u32),
+        jmp_pin: field(execctrl, 16u32),
+        jmp_irq: flag(execctrl, 20u32),
+        wait_timeout: flag(execctrl, 21u32),
+        autopush: flag(shiftctrl, 0u32),
+        autopull: flag(shiftctrl, 1u32),
+        in_right: flag(shiftctrl, 2u32),
+        out_right: flag(shiftctrl, 3u32),
+        push_thresh: thresh(field(shiftctrl, 8u32)),
+        pull_thresh: thresh(field(shiftctrl, 16u32)),
+        out_base: field(pinctrl, 0u32),
+        out_count: field(pinctrl, 4u32),
+        set_base: field(pinctrl, 9u32),
+        set_count: field(pinctrl, 13u32),
+        side_base: field(pinctrl, 16u32),
+        side_count: field(pinctrl, 20u32),
+        in_base: field(pinctrl, 24u32),
+        tx_code: flag(codectrl, 0u32),
+        rx_code: flag(codectrl, 1u32),
+        nrzi: flag(codectrl, 2u32),
+        stuff_ones: flag(codectrl, 3u32),
+        resync: flag(codectrl, 7u32),
+        manchester: flag(codectrl, 13u32),
+        stuff_len: field(codectrl, 4u32),
+        bit_steps: field(codectrl, 8u32),
+        crc_poly: crcpoly,
+        crc_mask: crc_mask(crcpoly),
+    )
+}

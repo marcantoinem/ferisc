@@ -1,0 +1,242 @@
+// One state machine: its registers, and the order in which it works out an
+// instruction.
+mod condition;
+pub mod config;
+mod decode;
+pub mod io;
+mod irq;
+mod line_coder;
+mod mov;
+mod next;
+mod pins;
+mod regs;
+mod shift;
+
+use lib::bits::count_mask32;
+use lib::bits::rotr16;
+use condition::deadline_missed;
+use condition::deadline_reached;
+use condition::jmp_taken;
+use condition::wait_level;
+use condition::wait_src;
+use config::SmConfig;
+use decode::count_of;
+use decode::decode_instr;
+use decode::op_in;
+use decode::op_mov;
+use decode::op_out;
+use decode::op_push_pull;
+use decode::op_wait;
+use decode::split_side_delay;
+use io::SmInputs;
+use io::SmOutputs;
+use irq::irq_clears;
+use irq::irq_sets;
+use line_coder::CoderEvents;
+use line_coder::CoderRegs;
+use line_coder::extra_level;
+use line_coder::first_bit;
+use line_coder::line_error;
+use line_coder::line_op;
+use line_coder::needs_extra;
+use line_coder::next_coder;
+use line_coder::rx_decode;
+use line_coder::tx_encode;
+use mov::crc_order;
+use mov::mov_value;
+use next::next_pc;
+use next::next_x;
+use next::next_y;
+use pins::pin_writes;
+use pins::writes_pins;
+use regs::DataRegs;
+use shift::in_autopush;
+use shift::in_source;
+use shift::next_isr;
+use shift::next_osr;
+use shift::out_bits;
+use shift::out_source;
+use shift::push_pull;
+use shift::rotate_shared;
+
+pub entity sm(clk: clock, rst: bool, cfg: SmConfig, i: SmInputs) -> SmOutputs {
+    // Timing
+    let running = i.enable || i.forced.is_some();
+
+    // A step every clkdiv + 1 + clkfrac / 256 cycles on average: the fraction
+    // adds up at each step, and a carry makes the next interval one cycle
+    // longer.
+    decl div_counter, div_frac;
+    let tick = div_counter == 0u17;
+    let frac_sum: uint<9> = zext(div_frac) + zext(cfg.clkfrac);
+    let frac_carry: uint<17> = zext(frac_sum >> 8u9);
+    reg(clk) div_counter: uint<17> reset(rst: 0u17) =
+        if i.restart {
+            0u17
+        } else if i.hold {
+            div_counter
+        } else if tick {
+            trunc(zext::<16, 17>(cfg.clkdiv) + frac_carry)
+        } else {
+            div_counter -. 1u17
+        };
+    reg(clk) div_frac: uint<8> reset(rst: 0u8) =
+        if i.restart { 0u8 } else if i.hold || !tick { div_frac } else { trunc(frac_sum) };
+
+    let step = tick && running && !i.restart && !i.hold;
+
+    decl pc, x, y, osr, osr_count, isr, isr_count, delay, crc, run, level, pace, half, last;
+
+    let in_delay = delay != 0u5;
+    let issue = step && !in_delay;
+
+    let r = DataRegs$(x, y, isr, isr_count, osr, osr_count);
+    let coder = CoderRegs$(crc, run, level, half, last, pace);
+
+    // Decode
+    let instr = match i.forced {
+        Some(f) => f,
+        None => i.fetched,
+    };
+    let ins = decode_instr(instr);
+    let side = split_side_delay(ins.side_delay, cfg.side_count);
+    let cnt = count_of(ins.arg);
+    let cnt_mask = count_mask32(ins.arg);
+    let in_pins: uint<32> = zext(rotr16(i.in_vec, cfg.in_base));
+    let osr_exhausted = osr_count >= cfg.pull_thresh;
+
+    // Line coder
+    let line = line_op(ins, cfg);
+    let coded = line.out || line.input || line.set_pins;
+    let pace_wait = pace != 0u5;
+    let extra_due = needs_extra(line, cfg, coder);
+    // An extra period runs; the instruction comes after it.
+    let slot = issue && coded && !pace_wait && extra_due;
+    let sample = (in_pins & 1u32) == 1u32;
+    let bit_sampled = issue && line.input && !pace_wait && !extra_due;
+    let stuff_err = line_error(line, cfg, coder, slot, bit_sampled, sample);
+
+    // From the registers alone, before the instruction is known.
+    let x_zero = x == 0u32;
+    let x_dec = x -. 1u32;
+    let since_deadline = i.time -. y;
+
+    let jump = jmp_taken(ins, cfg, i, r, x_zero, osr_exhausted);
+    let is_wait = ins.op == op_wait();
+    let wait_ok = wait_level(ins, cfg, i, deadline_reached(since_deadline)) == ins.bit7;
+    let late = issue && is_wait && wait_src(ins) == 3u2 && ins.bit7 && deadline_missed(since_deadline, cfg);
+    // With `wait_timeout`, X counts down each step without the condition, and
+    // the wait ends at 0: `jmp !x` then tells a timeout. The zero test does not
+    // depend on the instruction.
+    let wait_expired = cfg.wait_timeout && x_zero;
+    let wait_count = issue && is_wait && cfg.wait_timeout && !wait_ok && !x_zero;
+
+    // IN, OUT, PUSH, PULL, MOV
+    let rx_bit = rx_decode(cfg, coder, sample);
+    let in_data = in_source(ins, r, in_pins, line.input, rx_bit) & cnt_mask;
+    let autopush = in_autopush(cfg, isr_count, cnt);
+    let out = out_source(cfg, i, r, osr_exhausted);
+    let out_data = out_bits(ins, cfg, out.osr, cnt_mask);
+    let shifted = rotate_shared(ins, cfg, isr, in_data, out.osr, cnt_mask);
+    let pp = push_pull(ins, cfg, r, osr_exhausted);
+    let mov_val = mov_value(ins, cfg, i, r, in_pins, crc);
+
+    // Stall
+    let in_stall = autopush && i.rx_full;
+    let out_stall = out.refill && i.tx_empty;
+    let push_full = pp.push && i.rx_full;
+    let pull_stall = pp.pull && pp.block && i.tx_empty;
+    let op_stall = match ins.op {
+        1 => !wait_ok && !wait_expired,
+        2 => in_stall,
+        3 => out_stall,
+        4 => pull_stall || (push_full && pp.block),
+        _ => false,
+    };
+    let stall = op_stall || (coded && (pace_wait || extra_due));
+    let complete = issue && !stall;
+
+    // The coder drives the pins for a coded OUT, and for the extra period before
+    // a coded SET, which goes to the OUT group.
+    let tx_bit = first_bit(cfg, out.osr);
+    let tx_line = tx_encode(cfg, coder, tx_bit);
+    let coder_drives = line.out || (line.set_pins && cfg.tx_code && extra_due);
+    let code_line = if coder_drives {
+        Some(if extra_due { extra_level(cfg, coder) } else { tx_line })
+    } else {
+        None
+    };
+    let slot_drives = line.out || (line.set_pins && cfg.tx_code);
+    let pin_write = (complete && writes_pins(ins)) || (slot && slot_drives);
+    let pins = pin_writes(ins, cfg, side, code_line, out_data, mov_val, pin_write, issue);
+
+    // Registers
+    let pc_next = next_pc(ins, cfg, pc, i.forced.is_some(), jump, out_data, mov_val);
+    let fetch_addr = if i.restart { 0u8 } else if complete { pc_next } else { pc };
+    reg(clk) pc: uint<8> reset(rst: 0u8) = fetch_addr;
+
+    let x_next = next_x(ins, r, x_dec, x_zero, out_data, mov_val);
+    let y_next = next_y(ins, r, out_data, mov_val);
+    reg(clk) x: uint<32> reset(rst: 0u32) =
+        if i.restart { 0u32 } else if complete { x_next } else if wait_count { x_dec } else { x };
+    reg(clk) y: uint<32> reset(rst: 0u32) =
+        if i.restart { 0u32 } else if complete { y_next } else { y };
+
+    let isr_next = next_isr(ins, i, r, cnt, autopush, shifted.isr, pp, out_data, mov_val);
+    let osr_next = next_osr(ins, i, r, cnt, out, shifted.osr, pp, mov_val);
+    reg(clk) isr: uint<32> reset(rst: 0u32) =
+        if i.restart { 0u32 } else if complete { isr_next.isr } else { isr };
+    reg(clk) isr_count: uint<6> reset(rst: 0u6) =
+        if i.restart { 0u6 } else if complete { isr_next.isr_count } else { isr_count };
+    reg(clk) osr: uint<32> reset(rst: 0u32) =
+        if i.restart { 0u32 } else if complete { osr_next.osr } else { osr };
+    reg(clk) osr_count: uint<6> reset(rst: 32u6) =
+        if i.restart { 32u6 } else if complete { osr_next.osr_count } else { osr_count };
+    reg(clk) delay: uint<5> reset(rst: 0u5) =
+        if i.restart {
+            0u5
+        } else if step && in_delay {
+            delay -. 1u5
+        } else if complete {
+            side.delay
+        } else {
+            delay
+        };
+
+    let coder_next = next_coder(line, cfg, coder, CoderEvents$(
+        step,
+        slot,
+        complete,
+        sample,
+        edge: step && cfg.rx_code && cfg.resync && sample != last,
+        tx_bit,
+        tx_line,
+        rx_bit,
+        set_level: (ins.arg & 1u5) == 1u5,
+        crc_load: if complete && ins.op == op_mov() && ins.sel == 3u3 { Some(crc_order(cfg, mov_val)) } else { None },
+    ));
+    reg(clk) crc: uint<32> reset(rst: 0u32) = if i.restart { 0u32 } else { coder_next.crc };
+    reg(clk) run: uint<3> reset(rst: 0u3) = if i.restart { 0u3 } else { coder_next.run };
+    reg(clk) level: bool reset(rst: false) = if i.restart { false } else { coder_next.level };
+    reg(clk) half: bool reset(rst: false) = if i.restart { false } else { coder_next.half };
+    reg(clk) last: bool reset(rst: false) = if i.restart { false } else { coder_next.last };
+    reg(clk) pace: uint<5> reset(rst: 0u5) = if i.restart { 0u5 } else { coder_next.pace };
+
+    SmOutputs$(
+        late,
+        pc,
+        fetch_addr,
+        out_mask: pins.out_mask,
+        out_val: pins.out_val,
+        dir_mask: pins.dir_mask,
+        dir_val: pins.dir_val,
+        tx_pop: complete && osr_next.pop,
+        rx_push: if complete { isr_next.push } else { None },
+        irq_set: irq_sets(ins, complete),
+        irq_clr: irq_clears(ins, cfg, complete, wait_expired, jump),
+        forced_done: complete && i.forced.is_some(),
+        stuff_err,
+        rx_stall: issue && ((ins.op == op_in() && in_stall) || (ins.op == op_push_pull() && push_full)),
+        tx_stall: issue && ((ins.op == op_out() && out_stall) || (ins.op == op_push_pull() && pull_stall)),
+    )
+}

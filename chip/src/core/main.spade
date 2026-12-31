@@ -1,0 +1,167 @@
+mod imem_port;
+mod link;
+mod pads;
+mod regmap;
+mod sm_slot;
+mod status;
+
+use lib::bits::bit4;
+use lib::host::host_spi;
+use lib::ram::imem;
+use imem_port::imem_access;
+use imem_port::is_imem_addr;
+use imem_port::takes_port;
+use link::rx_link;
+use link::rx_pop;
+use link::tx_link_take;
+use pads::dir_write;
+use pads::merge;
+use pads::out_write;
+use pads::Pads;
+use regmap::addr_ctrl;
+use regmap::addr_fdebug;
+use regmap::addr_fstat;
+use regmap::addr_host_cfg;
+use regmap::addr_id;
+use regmap::addr_imem_page;
+use regmap::addr_irq;
+use regmap::addr_irq_force;
+use regmap::addr_padin;
+use regmap::addr_padout;
+use regmap::addr_rxf;
+use regmap::addr_time;
+use regmap::id_value;
+use regmap::reset_imem_page;
+use sm_slot::slot;
+use status::debug_events;
+use status::fifo_status;
+use status::rx_empty_at;
+use status::stuff_flags;
+
+/// Four state machines, their program memories, the pads and the host registers.
+pub entity ferisc_core(
+    clk: clock,
+    rst: bool,
+    in_vec: uint<16>,
+    host_sck: bool,
+    host_csn: bool,
+    host_din: uint<4>,
+) -> Pads {
+    decl host, s0, s1, s2, s3, irq, enable, pad_out, pad_dir, read_empty, link_turn;
+
+    let write = host.write;
+    let wr_addr = match write { Some((a, _)) => Some(a), None => None };
+    let wr_data = match write { Some((_, d)) => d, None => 0u32 };
+
+    // HOST_CFG[0]: quad mode from the next transaction on.
+    reg(clk) host_cfg: uint<32> reset(rst: 0u32) =
+        if wr_addr == Some(addr_host_cfg()) { wr_data & 1u32 } else { host_cfg };
+    let quad = host_cfg == 1u32;
+    reg(clk) imem_page: uint<8> reset(rst: reset_imem_page()) =
+        if wr_addr == Some(addr_imem_page()) { trunc(wr_data) } else { imem_page };
+
+    // Program memories
+    let access = imem_access(wr_addr, host.read_req, imem_page);
+    let host_data: uint<16> = trunc(wr_data);
+    let use0 = takes_port(access, 0u2);
+    let use1 = takes_port(access, 1u2);
+    let use2 = takes_port(access, 2u2);
+    let use3 = takes_port(access, 3u2);
+    let q0 = inst imem(clk, access.write && use0, if use0 { access.addr } else { s0.sm.fetch_addr }, host_data);
+    let q1 = inst imem(clk, access.write && use1, if use1 { access.addr } else { s1.sm.fetch_addr }, host_data);
+    let q2 = inst imem(clk, access.write && use2, if use2 { access.addr } else { s2.sm.fetch_addr }, host_data);
+    let q3 = inst imem(clk, access.write && use3, if use3 { access.addr } else { s3.sm.fetch_addr }, host_data);
+    // After reset or a host access, the memory output is not the instruction.
+    reg(clk) hold0: bool reset(rst: true) = use0;
+    reg(clk) hold1: bool reset(rst: true) = use1;
+    reg(clk) hold2: bool reset(rst: true) = use2;
+    reg(clk) hold3: bool reset(rst: true) = use3;
+    reg(clk) rd_sel: uint<2> = if access.read { access.rd_sm } else { rd_sel };
+    let imem_rd_data: uint<16> = match rd_sel { 0 => q0, 1 => q1, 2 => q2, _ => q3 };
+
+    // Clock cycles since reset, modulo 2^32.
+    reg(clk) time: uint<32> reset(rst: 0u32) = time +. 1u32;
+
+    let ctrl_write = wr_addr == Some(addr_ctrl());
+    let restart: uint<4> = if ctrl_write { trunc(wr_data >> 4u32) } else { 0u4 };
+    reg(clk) enable: uint<4> reset(rst: 0u4) =
+        if ctrl_write { trunc(wr_data) } else { enable };
+
+    // Reading an empty RX FIFO returns 0 and pops nothing, so a word that
+    // arrives meanwhile stays for the next read.
+    let popped = if read_empty { None } else { host.read_done };
+
+    // RX FIFO whose turn it is on the write bus (link.spade).
+    reg(clk) link_turn: uint<2> reset(rst: 0u2) = trunc(link_turn + 1u2);
+    let link_free = !write.is_some();
+    let l0 = rx_link(0u2, link_free && link_turn == 0u2, s0.rx, s0, s1, s2, s3);
+    let l1 = rx_link(1u2, link_free && link_turn == 1u2, s1.rx, s0, s1, s2, s3);
+    let l2 = rx_link(2u2, link_free && link_turn == 2u2, s2.rx, s0, s1, s2, s3);
+    let l3 = rx_link(3u2, link_free && link_turn == 3u2, s3.rx, s0, s1, s2, s3);
+    let link_word = match link_turn { 0 => s0.rx.head, 1 => s1.rx.head, 2 => s2.rx.head, _ => s3.rx.head };
+    let bus = match write { Some((_, d)) => d, None => link_word };
+
+    let s0 = inst slot::<8, 3>(clk, 8u4, rst, 0u2, wr_addr, bus, rx_pop(l0, popped == Some(addr_rxf())),
+        tx_link_take(s0, l0, l1, l2, l3),
+        bit4(enable, 0u32), bit4(restart, 0u32), q0, hold0, in_vec, irq, time, host.addr);
+    let s1 = inst slot::<8, 3>(clk, 8u4, rst, 1u2, wr_addr, bus, rx_pop(l1, popped == Some(addr_rxf() +. 1u7)),
+        tx_link_take(s1, l0, l1, l2, l3),
+        bit4(enable, 1u32), bit4(restart, 1u32), q1, hold1, in_vec, irq, time, host.addr);
+    let s2 = inst slot::<8, 3>(clk, 8u4, rst, 2u2, wr_addr, bus, rx_pop(l2, popped == Some(addr_rxf() +. 2u7)),
+        tx_link_take(s2, l0, l1, l2, l3),
+        bit4(enable, 2u32), bit4(restart, 2u32), q2, hold2, in_vec, irq, time, host.addr);
+    let s3 = inst slot::<8, 3>(clk, 8u4, rst, 3u2, wr_addr, bus, rx_pop(l3, popped == Some(addr_rxf() +. 3u7)),
+        tx_link_take(s3, l0, l1, l2, l3),
+        bit4(enable, 3u32), bit4(restart, 3u32), q3, hold3, in_vec, irq, time, host.addr);
+
+    // IRQ flags: sets win over clears.
+    let host_clr: uint<8> = if wr_addr == Some(addr_irq()) { trunc(wr_data) } else { 0u8 };
+    let host_set: uint<8> = if wr_addr == Some(addr_irq_force()) { trunc(wr_data) } else { 0u8 };
+    let irq_set = s0.sm.irq_set | s1.sm.irq_set | s2.sm.irq_set | s3.sm.irq_set | host_set | stuff_flags(s0, s1, s2, s3);
+    let irq_clr = s0.sm.irq_clr | s1.sm.irq_clr | s2.sm.irq_clr | s3.sm.irq_clr | host_clr;
+    reg(clk) irq: uint<8> reset(rst: 0u8) = (irq & ~irq_clr) | irq_set;
+
+    // Pads
+    reg(clk) pad_out: uint<16> reset(rst: 0u16) = merge(pad_out, out_write(s0, s1, s2, s3));
+    reg(clk) pad_dir: uint<16> reset(rst: 0u16) = merge(pad_dir, dir_write(s0, s1, s2, s3));
+
+    // Host register reads
+    let a = host.addr;
+    reg(clk) read_empty: bool reset(rst: false) = if host.load { rx_empty_at(a, s0, s1, s2, s3) } else { read_empty };
+
+    // FDEBUG: sticky, write 1 to clear. Events win over clears.
+    let under_read = if read_empty { host.read_done } else { None };
+    let fdebug_clr = if wr_addr == Some(addr_fdebug()) { wr_data } else { 0u32 };
+    reg(clk) fdebug: uint<32> reset(rst: 0u32) = (fdebug & ~fdebug_clr) | debug_events(under_read, wr_addr, s0, s1, s2, s3);
+    let fstat = fifo_status(s0, s1, s2, s3);
+    let rd_data = if is_imem_addr(a) {
+        zext(imem_rd_data)
+    } else if a == addr_ctrl() {
+        zext(enable)
+    } else if a == addr_fstat() {
+        fstat
+    } else if a == addr_irq() {
+        zext(irq)
+    } else if a == addr_padout() {
+        zext(pad_dir.concat(pad_out))
+    } else if a == addr_padin() {
+        zext(in_vec)
+    } else if a == addr_id() {
+        id_value()
+    } else if a == addr_fdebug() {
+        fdebug
+    } else if a == addr_imem_page() {
+        zext(imem_page)
+    } else if a == addr_host_cfg() {
+        host_cfg
+    } else if a == addr_time() {
+        time
+    } else {
+        // Each slot answers for its own registers, and with 0 for the others.
+        s0.rd | s1.rd | s2.rd | s3.rd
+    };
+
+    let host = inst host_spi(clk, rst, host_sck, host_csn, host_din, quad, rd_data);
+
+    Pads$(out: pad_out, dir: pad_dir, miso: host.miso, quad)
+}

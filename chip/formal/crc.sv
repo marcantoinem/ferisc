@@ -1,5 +1,5 @@
-// Formal check of the CRC datapath of a state machine (chip/src/sm.spade
-// crc_step, chip/src/core.spade crc_mask), for every polynomial of every width
+// Formal check of the CRC datapath of a state machine (chip/src/sm/line_coder.spade
+// crc_step, chip/src/sm/config.spade crc_mask), for every polynomial of every width
 // from 1 to 32 bits, every state and every input bit, against a textbook
 // w-bit CRC written here independently.
 //
@@ -21,7 +21,7 @@ module crc_formal (
     input wire d
 );
     wire [31:0] mask_any;
-    \ferisc::core::crc_mask mask_a (.poly_i(poly_any), .output__(mask_any));
+    \ferisc::sm::config::crc_mask mask_a (.poly_i(poly_any), .output__(mask_any));
 
     // 1. Mask of any value: the lowest set bit and every bit above it.
     wire [31:0] lowest = poly_any & (~poly_any + 32'd1);
@@ -33,7 +33,7 @@ module crc_formal (
     // 2. For any register value and polynomial: no bit below the mask is
     // ever set by a step if none was before.
     wire [31:0] next_any;
-    \ferisc::sm::crc_step step_a (.crc_i(crc_any), .poly_i(poly_any), .d_i(d), .output__(next_any));
+    \ferisc::sm::line_coder::crc_step step_a (.crc_i(crc_any), .poly_i(poly_any), .d_i(d), .output__(next_any));
     always @* begin
         if ((crc_any & ~mask_any) == 0) assert((next_any & ~mask_any) == 0);
     end
@@ -51,8 +51,8 @@ module crc_formal (
     wire [31:0] top_poly = p << shift;
     wire [31:0] top_state = s << shift;
     wire [31:0] top_next, top_mask;
-    \ferisc::sm::crc_step step_w (.crc_i(top_state), .poly_i(top_poly), .d_i(d), .output__(top_next));
-    \ferisc::core::crc_mask mask_w (.poly_i(top_poly), .output__(top_mask));
+    \ferisc::sm::line_coder::crc_step step_w (.crc_i(top_state), .poly_i(top_poly), .d_i(d), .output__(top_next));
+    \ferisc::sm::config::crc_mask mask_w (.poly_i(top_poly), .output__(top_mask));
     always @* begin
         if (w >= 1 && w <= 32 && p[0]) begin
             assert(top_mask == ~32'd0 << shift);

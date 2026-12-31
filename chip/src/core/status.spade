@@ -1,0 +1,49 @@
+use super::regmap::addr_rxf;
+use super::regmap::addr_txf;
+use super::sm_slot::SlotOutputs;
+
+fn bit_at(v: bool, s: uint<32>) -> uint<32> {
+    if v { 1u32 << s } else { 0u32 }
+}
+
+/// State machine 0 at bit `lsb`, the others above it.
+fn per_sm(b0: bool, b1: bool, b2: bool, b3: bool, lsb: uint<32>) -> uint<32> {
+    (bit_at(b0, 0u32) | bit_at(b1, 1u32) | bit_at(b2, 2u32) | bit_at(b3, 3u32)) << lsb
+}
+
+/// State machine n raises IRQ flag 4 + n.
+pub fn stuff_flags(s0: SlotOutputs, s1: SlotOutputs, s2: SlotOutputs, s3: SlotOutputs) -> uint<8> {
+    trunc(per_sm(s0.sm.stuff_err, s1.sm.stuff_err, s2.sm.stuff_err, s3.sm.stuff_err, 4u32))
+}
+
+/// False when `addr` is not an RX FIFO.
+pub fn rx_empty_at(addr: uint<7>, s0: SlotOutputs, s1: SlotOutputs, s2: SlotOutputs, s3: SlotOutputs) -> bool {
+    (addr == addr_rxf() && s0.rx.empty) || (addr == addr_rxf() +. 1u7 && s1.rx.empty)
+        || (addr == addr_rxf() +. 2u7 && s2.rx.empty) || (addr == addr_rxf() +. 3u7 && s3.rx.empty)
+}
+
+/// FSTAT.
+pub fn fifo_status(s0: SlotOutputs, s1: SlotOutputs, s2: SlotOutputs, s3: SlotOutputs) -> uint<32> {
+    per_sm(s0.rx.full, s1.rx.full, s2.rx.full, s3.rx.full, 0u32)
+        | per_sm(s0.rx.empty, s1.rx.empty, s2.rx.empty, s3.rx.empty, 8u32)
+        | per_sm(s0.tx.full, s1.tx.full, s2.tx.full, s3.tx.full, 16u32)
+        | per_sm(s0.tx.empty, s1.tx.empty, s2.tx.empty, s3.tx.empty, 24u32)
+}
+
+/// FDEBUG events of this cycle. `under_read` is the address of an RX FIFO that
+/// the host read while it was empty.
+pub fn debug_events(
+    under_read: Option<uint<7>>, wr_addr: Option<uint<7>>,
+    s0: SlotOutputs, s1: SlotOutputs, s2: SlotOutputs, s3: SlotOutputs,
+) -> uint<32> {
+    let rxf = addr_rxf();
+    let txf = addr_txf();
+    let underflow = per_sm(under_read == Some(rxf), under_read == Some(rxf +. 1u7),
+        under_read == Some(rxf +. 2u7), under_read == Some(rxf +. 3u7), 0u32);
+    let late = per_sm(s0.sm.late, s1.sm.late, s2.sm.late, s3.sm.late, 4u32);
+    let rx_stall = per_sm(s0.sm.rx_stall, s1.sm.rx_stall, s2.sm.rx_stall, s3.sm.rx_stall, 8u32);
+    let overflow = per_sm(wr_addr == Some(txf) && s0.tx.full, wr_addr == Some(txf +. 1u7) && s1.tx.full,
+        wr_addr == Some(txf +. 2u7) && s2.tx.full, wr_addr == Some(txf +. 3u7) && s3.tx.full, 16u32);
+    let tx_stall = per_sm(s0.sm.tx_stall, s1.sm.tx_stall, s2.sm.tx_stall, s3.sm.tx_stall, 24u32);
+    underflow | late | rx_stall | overflow | tx_stall
+}

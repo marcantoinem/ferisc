@@ -3,7 +3,7 @@ use super::core::ferisc_core;
 #[no_mangle(all)]
 extern entity clk_wiz_200(clk_in1: clock, clk_out1: inv clock, locked: inv bool);
 
-/// PYNQ-Z2 wrapper: host SPI on Pmod JA, GPIO outputs 8 to 11 on the LEDs.
+/// PYNQ-Z2: host SPI on Pmod JA, GPIO outputs 8 to 11 on the LEDs.
 #[no_mangle(all)]
 pub entity pynq_top(
     clk: clock,

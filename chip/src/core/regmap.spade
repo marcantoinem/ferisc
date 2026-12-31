@@ -1,0 +1,30 @@
+// Register addresses (docs/host-interface.md)
+pub fn addr_ctrl() -> uint<7> { 32u7 }
+pub fn addr_fstat() -> uint<7> { 33u7 }
+pub fn addr_irq() -> uint<7> { 34u7 }
+pub fn addr_irq_force() -> uint<7> { 35u7 }
+pub fn addr_padout() -> uint<7> { 36u7 }
+pub fn addr_padin() -> uint<7> { 37u7 }
+pub fn addr_id() -> uint<7> { 38u7 }
+pub fn addr_fdebug() -> uint<7> { 39u7 }
+pub fn id_value() -> uint<32> { 1179779084u32 } // 0x4652000C
+pub fn addr_imem_page() -> uint<7> { 76u7 }
+pub fn reset_imem_page() -> uint<8> { 240u8 } // page 0, all state machines
+pub fn addr_host_cfg() -> uint<7> { 77u7 }
+pub fn addr_time() -> uint<7> { 78u7 }
+
+pub fn reset_execctrl() -> uint<32> { 7936u32 } // wrap_top = 31
+pub fn reset_shiftctrl() -> uint<32> { 12u32 } // both shift directions right
+
+// One register per state machine: add its number.
+pub fn addr_txf() -> uint<7> { 40u7 }
+pub fn addr_rxf() -> uint<7> { 44u7 }
+pub fn addr_pc() -> uint<7> { 64u7 }
+pub fn addr_exec() -> uint<7> { 68u7 }
+pub fn addr_codectrl() -> uint<7> { 72u7 }
+pub fn addr_crcpoly() -> uint<7> { 80u7 }
+
+/// CLKDIV; EXECCTRL, SHIFTCTRL and PINCTRL follow it.
+pub fn addr_config(n: uint<7>) -> uint<7> { 48u7 +. (n << 2u7) }
+
+pub fn reset_crcpoly() -> uint<32> { 79764919u32 } // 0x04C11DB7, CRC-32 of IEEE 802.3

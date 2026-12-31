@@ -1,0 +1,140 @@
+use lib::bits::field;
+use lib::bits::flag;
+use lib::fifo::fifo_held;
+use lib::fifo::FifoStatus;
+use lib::sm::sm;
+use lib::sm::config::decode_config;
+use lib::sm::io::SmInputs;
+use lib::sm::io::SmOutputs;
+use super::regmap::addr_codectrl;
+use super::regmap::addr_config;
+use super::regmap::addr_crcpoly;
+use super::regmap::addr_exec;
+use super::regmap::addr_pc;
+use super::regmap::addr_rxf;
+use super::regmap::addr_txf;
+use super::regmap::reset_crcpoly;
+use super::regmap::reset_execctrl;
+use super::regmap::reset_shiftctrl;
+
+pub struct SlotOutputs {
+    sm: SmOutputs,
+    tx: FifoStatus,
+    rx: FifoStatus,
+    clkdiv: uint<32>,
+    execctrl: uint<32>,
+    shiftctrl: uint<32>,
+    pinctrl: uint<32>,
+    codectrl: uint<32>,
+    // Register at `rd_addr` if it belongs to this slot, else 0. The core ORs the
+    // four, so each slot sends only 32 wires to the host bridge.
+    rd: uint<32>,
+    // SHIFTCTRL[4]: the TX FIFO is fed by RX FIFO SHIFTCTRL[6:5].
+    tx_link: bool,
+    tx_src: uint<2>,
+}
+
+/// A state machine with its configuration registers and FIFOs.
+pub entity slot<#uint D, #uint AW>(
+    clk: clock,
+    depth: uint<4>,
+    rst: bool,
+    n: uint<2>,
+    // Write bus: host data, or a word of the FIFO link when `wr_addr` is None.
+    wr_addr: Option<uint<7>>,
+    wr_data: uint<32>,
+    rx_pop: bool,
+    // The linked TX FIFO takes the word on the write bus.
+    link_take: bool,
+    enable: bool,
+    restart: bool,
+    fetched: uint<16>,
+    hold: bool,
+    in_vec: uint<16>,
+    irq: uint<8>,
+    time: uint<32>,
+    rd_addr: uint<7>,
+) -> SlotOutputs {
+    let n7: uint<7> = zext(n);
+    let cfg_base: uint<7> = addr_config(n7);
+    reg(clk) clkdiv: uint<32> reset(rst: 0u32) =
+        if wr_addr == Some(cfg_base) { wr_data & 16777215u32 } else { clkdiv }; // [23:0]
+    reg(clk) execctrl: uint<32> reset(rst: reset_execctrl()) =
+        if wr_addr == Some(cfg_base +. 1u7) { wr_data & 4194303u32 } else { execctrl }; // 0x003FFFFF
+    reg(clk) shiftctrl: uint<32> reset(rst: reset_shiftctrl()) =
+        if wr_addr == Some(cfg_base +. 2u7) { wr_data & 2039679u32 } else { shiftctrl }; // 0x001F1F7F
+    reg(clk) pinctrl: uint<32> reset(rst: 0u32) =
+        if wr_addr == Some(cfg_base +. 3u7) { wr_data & 260046847u32 } else { pinctrl }; // 0x0F7FFFFF
+
+    reg(clk) codectrl: uint<32> reset(rst: 0u32) =
+        if wr_addr == Some(addr_codectrl() +. n7) { wr_data & 16383u32 } else { codectrl }; // 0x00003FFF
+    // Top-aligned polynomial of up to 32 bits.
+    reg(clk) crcpoly: uint<32> reset(rst: reset_crcpoly()) =
+        if wr_addr == Some(addr_crcpoly() +. n7) { wr_data } else { crcpoly };
+
+    decl sm_out, exec_pending;
+
+    let exec_write = if wr_addr == Some(addr_exec() +. n7) { Some(trunc(wr_data)) } else { None };
+    reg(clk) exec_pending: Option<uint<16>> reset(rst: None) =
+        match exec_write {
+            Some(i) => Some(i),
+            None => if sm_out.forced_done || restart { None } else { exec_pending },
+        };
+
+    // A linked TX FIFO ignores host writes.
+    let tx_link = flag(shiftctrl, 4u32);
+    let tx_src: uint<2> = field(shiftctrl, 5u32);
+    let tx_push = if tx_link {
+        if link_take { Some(wr_data) } else { None }
+    } else if wr_addr == Some(addr_txf() +. n7) {
+        Some(wr_data)
+    } else {
+        None
+    };
+    let tx = inst fifo_held::<D, AW>(clk, rst, depth, restart, tx_push, sm_out.tx_pop);
+    let rx = inst fifo_held::<D, AW>(clk, rst, depth, restart, sm_out.rx_push, rx_pop);
+
+    let cfg = decode_config(clkdiv, execctrl, shiftctrl, pinctrl, codectrl, crcpoly);
+    let sm_out = inst sm(clk, rst, cfg, SmInputs$(
+        time,
+        enable,
+        restart,
+        fetched,
+        hold,
+        forced: exec_pending,
+        in_vec,
+        irq,
+        tx_head: tx.head,
+        tx_empty: tx.empty,
+        rx_full: rx.full,
+    ));
+
+    let rd = if rd_addr == addr_rxf() +. n7 {
+        rx_word(rx)
+    } else if rd_addr == cfg_base {
+        clkdiv
+    } else if rd_addr == cfg_base +. 1u7 {
+        execctrl
+    } else if rd_addr == cfg_base +. 2u7 {
+        shiftctrl
+    } else if rd_addr == cfg_base +. 3u7 {
+        pinctrl
+    } else if rd_addr == addr_pc() +. n7 {
+        zext(sm_out.pc)
+    } else if rd_addr == addr_codectrl() +. n7 {
+        codectrl
+    } else if rd_addr == addr_crcpoly() +. n7 {
+        crcpoly
+    } else {
+        0u32
+    };
+
+    SlotOutputs$(
+        sm: sm_out, tx, rx, clkdiv, execctrl, shiftctrl, pinctrl, codectrl, rd, tx_link, tx_src,
+    )
+}
+
+/// An empty FIFO reads as 0.
+fn rx_word(f: FifoStatus) -> uint<32> {
+    if f.empty { 0u32 } else { f.head }
+}

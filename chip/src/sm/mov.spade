@@ -1,0 +1,33 @@
+use lib::bits::reverse32;
+use super::config::SmConfig;
+use super::decode::Instr;
+use super::io::SmInputs;
+use super::regs::DataRegs;
+
+/// The CRC in the order OUT sends it: bit-reversed for right shifts.
+pub fn crc_order(cfg: SmConfig, word: uint<32>) -> uint<32> {
+    if cfg.out_right { reverse32(word) } else { word }
+}
+
+pub fn mov_value(ins: Instr, cfg: SmConfig, i: SmInputs, r: DataRegs, in_pins: uint<32>, crc: uint<32>) -> uint<32> {
+    let src: uint<3> = trunc(ins.arg);
+    let operation: uint<2> = trunc(ins.arg >> 3u5);
+    let status: uint<32> = if i.tx_empty { 4294967295u32 } else { 0u32 };
+    // `null` with operation 3 reads the shared clock.
+    let null = if operation == 3u2 { i.time } else { 0u32 };
+    let raw = match src {
+        0 => in_pins,
+        1 => r.x,
+        2 => r.y,
+        4 => crc_order(cfg, crc),
+        5 => status,
+        6 => r.isr,
+        7 => r.osr,
+        _ => null,
+    };
+    match operation {
+        1 => ~raw,
+        2 => reverse32(raw),
+        _ => raw,
+    }
+}

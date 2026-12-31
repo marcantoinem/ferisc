@@ -1,0 +1,71 @@
+use lib::bits::group_mask;
+use lib::bits::rotl16;
+use super::config::SmConfig;
+use super::decode::Instr;
+use super::decode::SideDelay;
+use super::decode::op_mov;
+use super::decode::op_set;
+
+pub struct PinWrites {
+    out_mask: uint<16>,
+    out_val: uint<16>,
+    dir_mask: uint<16>,
+    dir_val: uint<16>,
+}
+
+/// True for OUT and SET whatever their destination, which `pin_writes` checks.
+pub fn writes_pins(ins: Instr) -> bool {
+    match ins.op {
+        3 => true,
+        5 => ins.sel == 0u3,
+        7 => true,
+        _ => false,
+    }
+}
+
+/// The configuration alone rotates each source to its pins, and the instruction
+/// only picks one.
+///
+/// `code_line` is the coder's level when it drives the pins. `write` enables the
+/// instruction's own write, and `side_write` side-set.
+pub fn pin_writes(
+    ins: Instr, cfg: SmConfig, side: SideDelay, code_line: Option<bool>,
+    out_data: uint<32>, mov_val: uint<32>, write: bool, side_write: bool,
+) -> PinWrites {
+    let is_set = ins.op == op_set() && !code_line.is_some();
+    let set_group = group_mask(cfg.set_base, zext(cfg.set_count));
+    let out_group = group_mask(cfg.out_base, cfg.out_count);
+    let group = if is_set { set_group } else { out_group };
+
+    // The level, and its complement on the next pin for differential pairs.
+    let code_vals = rotl16(if code_line.unwrap_or(false) { 1u16 } else { 2u16 }, cfg.out_base);
+    let set_vals = rotl16(zext(ins.arg), cfg.set_base);
+    let mov_vals = rotl16(trunc(mov_val), cfg.out_base);
+    let out_vals = rotl16(trunc(out_data), cfg.out_base);
+    let vals = if code_line.is_some() {
+        code_vals
+    } else if is_set {
+        set_vals
+    } else if ins.op == op_mov() {
+        mov_vals
+    } else {
+        out_vals
+    };
+
+    let to_pins = write && ins.sel == 0u3;
+    let to_dirs = write && ins.sel == 4u3;
+    let instr_mask = if to_pins { group } else { 0u16 };
+    let instr_vals = if to_pins { vals } else { 0u16 };
+
+    // Side-set wins on shared pins.
+    let side_group = group_mask(cfg.side_base, zext(side.side_bits));
+    let side_vals = rotl16(zext(side.side), cfg.side_base);
+    let side_mask = if side_write { side_group } else { 0u16 };
+    let out_mask = instr_mask | side_mask;
+    PinWrites$(
+        out_mask,
+        out_val: ((instr_vals & ~side_mask) | (side_vals & side_mask)) & out_mask,
+        dir_mask: if to_dirs { group } else { 0u16 },
+        dir_val: if to_dirs { vals } else { 0u16 },
+    )
+}

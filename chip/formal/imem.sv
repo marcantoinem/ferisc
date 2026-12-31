@@ -1,5 +1,5 @@
 // Formal check of the program memories as the host and the state machines
-// use them (chip/src/core.spade, chip/src/ram.spade), against docs/host-interface.md:
+// use them (chip/src/core/imem_port.spade, chip/src/ram.spade), against docs/host-interface.md:
 // what the host writes at INSTR is what the state machine executes, and
 // what the host reads back.
 //

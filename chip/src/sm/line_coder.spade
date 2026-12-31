@@ -1,0 +1,178 @@
+// Line coder: NRZI, bit stuffing, Manchester, CRC and bit timer
+// (docs/line-coder.md).
+//
+// With the coder on, `out pins`, `in pins` and `set pins` wait for the bit
+// period since the previous one. A stuff bit that is due takes an extra period
+// first. In Manchester mode a period is half a bit, and the extra one is the
+// half that the instruction does not handle: the second half after a sent bit,
+// the first half before a received one.
+use super::config::SmConfig;
+use super::decode::Instr;
+use super::decode::op_in;
+use super::decode::op_out;
+use super::decode::op_set;
+
+pub struct CoderRegs {
+    crc: uint<32>,
+    // Current run of equal levels, or of ones.
+    run: uint<3>,
+    // Line level, or the second half of a sent Manchester bit.
+    level: bool,
+    // One half of a Manchester bit is done.
+    half: bool,
+    // RX pin at the previous step.
+    last: bool,
+    // Steps left before the next line operation.
+    pace: uint<5>,
+}
+
+pub struct LineOp {
+    out: bool,
+    input: bool,
+    set_pins: bool,
+}
+
+pub fn line_op(ins: Instr, cfg: SmConfig) -> LineOp {
+    LineOp$(
+        out: cfg.tx_code && ins.op == op_out() && ins.sel == 0u3,
+        input: cfg.rx_code && ins.op == op_in() && ins.sel == 0u3,
+        set_pins: (cfg.tx_code || cfg.rx_code) && ins.op == op_set() && ins.sel == 0u3,
+    )
+}
+
+/// An extra period comes before the operation.
+pub fn needs_extra(line: LineOp, cfg: SmConfig, c: CoderRegs) -> bool {
+    let stuff_due = !cfg.manchester && cfg.stuff_len != 0u3 && c.run >= cfg.stuff_len;
+    let manch_due = cfg.manchester && (if line.input { !c.half } else { c.half });
+    stuff_due || manch_due
+}
+
+/// The opposite level, or a zero data bit.
+fn stuff_level(cfg: SmConfig, c: CoderRegs) -> bool {
+    if cfg.stuff_ones { cfg.nrzi && !c.level } else { !c.level }
+}
+
+/// A stuff bit, or the second half of a Manchester bit.
+pub fn extra_level(cfg: SmConfig, c: CoderRegs) -> bool {
+    if cfg.manchester { c.level } else { stuff_level(cfg, c) }
+}
+
+/// `slot`: an extra period runs. `bit_sampled`: a coded IN takes its bit.
+pub fn line_error(
+    line: LineOp, cfg: SmConfig, c: CoderRegs, slot: bool, bit_sampled: bool, sample: bool,
+) -> bool {
+    let slot_checks = line.input || (line.set_pins && cfg.rx_code);
+    (slot && slot_checks && !cfg.manchester && sample != stuff_level(cfg, c))
+        || (bit_sampled && cfg.manchester && sample == c.level)
+}
+
+pub fn rx_decode(cfg: SmConfig, c: CoderRegs, sample: bool) -> bool {
+    if cfg.manchester { sample } else if cfg.nrzi { sample == c.level } else { sample }
+}
+
+/// The bit that a coded OUT sends.
+pub fn first_bit(cfg: SmConfig, osr: uint<32>) -> bool {
+    if cfg.out_right { (osr & 1u32) == 1u32 } else { (osr >> 31u32) == 1u32 }
+}
+
+pub fn tx_encode(cfg: SmConfig, c: CoderRegs, tx_bit: bool) -> bool {
+    if cfg.manchester { !tx_bit } else if cfg.nrzi { tx_bit == c.level } else { tx_bit }
+}
+
+/// Bit 31 is the most significant coefficient; shorter CRCs sit at the top.
+pub fn crc_step(crc: uint<32>, poly: uint<32>, d: bool) -> uint<32> {
+    let feedback = ((crc >> 31u32) == 1u32) != d;
+    let shifted = crc << 1u32;
+    if feedback { shifted ^ poly } else { shifted }
+}
+
+pub struct CoderEvents {
+    step: bool,
+    // An extra period runs.
+    slot: bool,
+    complete: bool,
+    // RX pin.
+    sample: bool,
+    // The RX pin changed since the previous step, with `resync`.
+    edge: bool,
+    tx_bit: bool,
+    tx_line: bool,
+    rx_bit: bool,
+    // Level from a coded SET.
+    set_level: bool,
+    // Value from `mov crc`.
+    crc_load: Option<uint<32>>,
+}
+
+/// The caller handles restart.
+pub fn next_coder(line: LineOp, cfg: SmConfig, c: CoderRegs, e: CoderEvents) -> CoderRegs {
+    let code_done = e.complete && (line.out || line.input);
+    let set_done = e.complete && line.set_pins;
+    let code_bit = if line.out { e.tx_bit } else { e.rx_bit };
+    let code_level = if line.out { e.tx_line } else { e.sample };
+
+    let run_inc: uint<3> = trunc(c.run + 1u3);
+    let run_data: uint<3> = if cfg.stuff_ones {
+        if code_bit { run_inc } else { 0u3 }
+    } else {
+        if code_level == c.level { run_inc } else { 1u3 }
+    };
+
+    let crc = match e.crc_load {
+        Some(value) => value & cfg.crc_mask,
+        None => if code_done { crc_step(c.crc, cfg.crc_poly, code_bit) } else { c.crc },
+    };
+    let run = if set_done {
+        0u3
+    } else if e.slot {
+        if cfg.stuff_ones { 0u3 } else { 1u3 }
+    } else if code_done {
+        run_data
+    } else {
+        c.run
+    };
+    let level = if e.slot {
+        if line.input { e.sample } else { extra_level(cfg, c) }
+    } else if set_done {
+        e.set_level
+    } else if code_done {
+        // The second half is still to send.
+        if cfg.manchester && line.out { e.tx_bit } else { code_level }
+    } else {
+        c.level
+    };
+    let half = if set_done {
+        false
+    } else if e.slot && cfg.manchester {
+        !c.half
+    } else if code_done && cfg.manchester {
+        line.out
+    } else {
+        c.half
+    };
+    let last = if e.step { e.sample } else { c.last };
+
+    let line_done = e.slot || code_done || set_done;
+    CoderRegs$(crc, run, level, half, last, pace: next_pace(cfg, c.pace, line_done, e.edge, e.step))
+}
+
+/// An RX edge moves the next sample to the middle of the period it starts. The
+/// reload is a little under half a period, because the edge comes through the
+/// input synchronizer.
+///
+/// An edge on a sample means the sample came at the very start of its period, so
+/// the next one waits one step more. Without this, a slower transmitter keeps
+/// the samples on its edges, and one more slip loses a period.
+fn next_pace(cfg: SmConfig, pace: uint<5>, line_done: bool, edge: bool, step: bool) -> uint<5> {
+    let half_period: uint<5> = if cfg.bit_steps == 0u5 { 0u5 } else { (cfg.bit_steps -. 1u5) >> 1u5 };
+    let period_nudged: uint<5> = if edge && cfg.bit_steps != 31u5 { trunc(cfg.bit_steps + 1u5) } else { cfg.bit_steps };
+    if line_done {
+        period_nudged
+    } else if edge {
+        half_period
+    } else if step && pace != 0u5 {
+        pace -. 1u5
+    } else {
+        pace
+    }
+}

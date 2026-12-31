@@ -1,0 +1,41 @@
+pub struct SmInputs {
+    // The shared clock.
+    time: uint<32>,
+    enable: bool,
+    restart: bool,
+    // Instruction at the current PC.
+    fetched: uint<16>,
+    // The host used the memory port in the previous cycle: `fetched` is not
+    // valid.
+    hold: bool,
+    // Host instruction to run instead of `fetched`.
+    forced: Option<uint<16>>,
+    in_vec: uint<16>,
+    irq: uint<8>,
+    tx_head: uint<32>,
+    tx_empty: bool,
+    rx_full: bool,
+}
+
+pub struct SmOutputs {
+    // A `wait 1 time` completed a step or more late.
+    late: bool,
+    pc: uint<8>,
+    // PC of the next cycle.
+    fetch_addr: uint<8>,
+    out_mask: uint<16>,
+    out_val: uint<16>,
+    dir_mask: uint<16>,
+    dir_val: uint<16>,
+    tx_pop: bool,
+    rx_push: Option<uint<32>>,
+    irq_set: uint<8>,
+    irq_clr: uint<8>,
+    forced_done: bool,
+    // Wrong stuff bit, or Manchester bit without its mid-bit transition.
+    stuff_err: bool,
+    // Waited on a full RX FIFO, or dropped a word (`push noblock`).
+    rx_stall: bool,
+    // Waited on an empty TX FIFO.
+    tx_stall: bool,
+}

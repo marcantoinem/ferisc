@@ -1,0 +1,55 @@
+use lib::bits::bit16;
+use lib::bits::bit8;
+use lib::bits::rotr16;
+use super::config::SmConfig;
+use super::decode::Instr;
+use super::io::SmInputs;
+use super::regs::DataRegs;
+
+pub fn jmp_flag(cfg: SmConfig) -> uint<3> {
+    trunc(cfg.jmp_pin)
+}
+
+pub fn jmp_taken(ins: Instr, cfg: SmConfig, i: SmInputs, r: DataRegs, x_zero: bool, osr_exhausted: bool) -> bool {
+    match ins.sel {
+        0 => true,
+        1 => x_zero,
+        2 => !x_zero,
+        3 => r.y == 0u32,
+        4 => r.y != 0u32,
+        5 => r.x != r.y,
+        6 => if cfg.jmp_irq { bit8(i.irq, jmp_flag(cfg)) } else { bit16(i.in_vec, cfg.jmp_pin) },
+        _ => !osr_exhausted,
+    }
+}
+
+/// 0 a GPIO, 1 an input pin, 2 an IRQ flag, 3 the shared clock.
+pub fn wait_src(ins: Instr) -> uint<2> {
+    trunc(ins.sel)
+}
+
+pub fn wait_flag(ins: Instr) -> uint<3> {
+    trunc(ins.arg)
+}
+
+pub fn wait_level(ins: Instr, cfg: SmConfig, i: SmInputs, time_reached: bool) -> bool {
+    let index: uint<4> = trunc(ins.arg);
+    match wait_src(ins) {
+        0 => bit16(i.in_vec, index),
+        1 => bit16(rotr16(i.in_vec, cfg.in_base), index),
+        2 => bit8(i.irq, wait_flag(ins)),
+        _ => time_reached,
+    }
+}
+
+/// The difference is signed: a deadline can be up to 2^31 cycles ahead, and the
+/// clock may wrap.
+pub fn deadline_reached(since_deadline: uint<32>) -> bool {
+    (since_deadline >> 31u32) == 0u32
+}
+
+/// A step late or more. With CLKDIV 0, any cycle after the deadline's own.
+pub fn deadline_missed(since_deadline: uint<32>, cfg: SmConfig) -> bool {
+    let step_slack: uint<17> = zext(cfg.clkdiv) + (if cfg.clkfrac == 0u8 { 0u16 } else { 1u16 });
+    deadline_reached(since_deadline) && since_deadline > zext(step_slack)
+}

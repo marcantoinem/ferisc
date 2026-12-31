@@ -12,7 +12,7 @@ impl Chip<'_> {
     pub const ID: u32 = 0x4652_000C;
 
     /// Depth of the TX and RX FIFOs of each state machine (the `slot`
-    /// generics in chip/src/core.spade).
+    /// generics in chip/src/core/main.spade).
     pub const FIFO_WORD_COUNTS: [u32; 4] = [8, 8, 8, 8];
 
     /// Verilator settings the model needs.

@@ -30,13 +30,13 @@ This page explains how the parts fit together. The references are separate:
                  ┌────────────┴────────────┐
                  │  host port (SCK domain) │  chip/sv/ferisc_spi.sv
                  ├─────────────────────────┤
-                 │  register file, 8 IRQ   │  chip/src/host.spade, chip/src/core.spade
+                 │  register file, 8 IRQ   │  chip/src/host.spade, chip/src/core/
                  │  flags, FIFO link bus   │
                  └──┬──────┬──────┬──────┬─┘
      program,       │      │      │      │     TX and RX FIFOs,
      config         │      │      │      │     8 x 32 bits each
               ┌─────┴┐ ┌───┴──┐ ┌─┴────┐ ┌┴─────┐
-              │ SM0  │ │ SM1  │ │ SM2  │ │ SM3  │  chip/src/sm.spade
+              │ SM0  │ │ SM1  │ │ SM2  │ │ SM3  │  chip/src/sm/
               │coder │ │coder │ │coder │ │coder │  line coder each
               ├──────┤ ├──────┤ ├──────┤ ├──────┤
               │imem0 │ │imem1 │ │imem2 │ │imem3 │  256 x 16 SRAM each

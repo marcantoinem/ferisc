@@ -1,0 +1,59 @@
+// Instruction fields (docs/isa.md).
+use lib::bits::low_mask32;
+
+pub fn op_jmp() -> uint<3> { 0u3 }
+pub fn op_wait() -> uint<3> { 1u3 }
+pub fn op_in() -> uint<3> { 2u3 }
+pub fn op_out() -> uint<3> { 3u3 }
+pub fn op_push_pull() -> uint<3> { 4u3 }
+pub fn op_mov() -> uint<3> { 5u3 }
+pub fn op_irq() -> uint<3> { 6u3 }
+pub fn op_set() -> uint<3> { 7u3 }
+
+pub struct Instr {
+    op: uint<3>,
+    // Split by `split_side_delay`.
+    side_delay: uint<5>,
+    // Bits 7..5: JMP condition, IN source, or OUT, MOV and SET destination.
+    sel: uint<3>,
+    // Bits 4..0: address, count, index or immediate.
+    arg: uint<5>,
+    // The bits of `sel`, as flags of WAIT, PUSH/PULL and IRQ.
+    bit7: bool,
+    bit6: bool,
+    bit5: bool,
+}
+
+pub fn decode_instr(instr: uint<16>) -> Instr {
+    Instr$(
+        op: trunc(instr >> 13u16),
+        side_delay: trunc(instr >> 8u16),
+        sel: trunc(instr >> 5u16),
+        arg: trunc(instr),
+        bit7: ((instr >> 7u16) & 1u16) == 1u16,
+        bit6: ((instr >> 6u16) & 1u16) == 1u16,
+        bit5: ((instr >> 5u16) & 1u16) == 1u16,
+    )
+}
+
+pub struct SideDelay {
+    side_bits: uint<3>,
+    side: uint<5>,
+    delay: uint<5>,
+}
+
+/// The top `side_count` bits, 5 at most, are the side-set value.
+pub fn split_side_delay(field: uint<5>, side_count: uint<3>) -> SideDelay {
+    let side_bits: uint<3> = if side_count > 5u3 { 5u3 } else { side_count };
+    let delay_bits: uint<3> = 5u3 -. side_bits;
+    SideDelay$(
+        side_bits,
+        side: trunc(zext::<5, 6>(field) >> zext(delay_bits)),
+        delay: field & trunc(low_mask32(zext(delay_bits))),
+    )
+}
+
+/// A count of 0 means 32.
+pub fn count_of(field: uint<5>) -> uint<6> {
+    if field == 0u5 { 32u6 } else { zext(field) }
+}

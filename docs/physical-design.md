@@ -19,6 +19,10 @@ Contents: [At a glance](#at-a-glance) ·
 Results of the reference build: the CI path of the `gds` job (Tiny Tapeout
 action, `tt_tool.py --harden`, LibreLane 3.1.0.dev4, PDK `89d42ee`).
 
+They are for `ferisc.sv` as it was before `sm.spade` and `core.spade` were
+split into modules. The file generated since then has the same logic under other
+names, so hardening it gives another layout, not built yet.
+
 | | Value |
 | --- | --- |
 | Die | 1,724.16 x 710.64 µm (8x4 tiles), core 1,208,170 µm² |

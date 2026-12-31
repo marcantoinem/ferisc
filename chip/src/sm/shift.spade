@@ -1,0 +1,143 @@
+use lib::bits::rotl32;
+use lib::bits::rotr32;
+use lib::bits::sat_add32;
+use super::config::SmConfig;
+use super::decode::Instr;
+use super::decode::op_in;
+use super::io::SmInputs;
+use super::regs::DataRegs;
+
+/// Not yet masked to the bit count.
+pub fn in_source(ins: Instr, r: DataRegs, in_pins: uint<32>, coded_in: bool, rx_bit: bool) -> uint<32> {
+    match ins.sel {
+        0 => if coded_in { if rx_bit { 1u32 } else { 0u32 } } else { in_pins },
+        1 => r.x,
+        2 => r.y,
+        6 => r.isr,
+        7 => r.osr,
+        _ => 0u32,
+    }
+}
+
+/// `isr_count + cnt >= push_thresh`, with the subtraction done on the registers
+/// so that only a comparison waits for the instruction.
+pub fn in_autopush(cfg: SmConfig, isr_count: uint<6>, cnt: uint<6>) -> bool {
+    let push_need: uint<6> = if isr_count >= cfg.push_thresh { 0u6 } else { cfg.push_thresh -. isr_count };
+    cfg.autopush && cnt >= push_need
+}
+
+/// OSR, or the next TX word when autopull refills it.
+pub struct OutSource {
+    refill: bool,
+    osr: uint<32>,
+    osr_count: uint<6>,
+}
+
+pub fn out_source(cfg: SmConfig, i: SmInputs, r: DataRegs, osr_exhausted: bool) -> OutSource {
+    let refill = cfg.autopull && osr_exhausted;
+    OutSource$(
+        refill,
+        osr: if refill { i.tx_head } else { r.osr },
+        osr_count: if refill { 0u6 } else { r.osr_count },
+    )
+}
+
+/// A short path of its own: the shared rotator also carries IN's source
+/// selection.
+pub fn out_bits(ins: Instr, cfg: SmConfig, osr: uint<32>, cnt_mask: uint<32>) -> uint<32> {
+    if cfg.out_right { osr & cnt_mask } else { rotl32(osr, ins.arg) & cnt_mask }
+}
+
+/// ISR after IN, OSR after OUT.
+pub struct Shifted {
+    isr: uint<32>,
+    osr: uint<32>,
+}
+
+/// IN and OUT never run in the same cycle, so they share one rotator. A left
+/// shift by `cnt` is a right rotation by `32 - cnt`, with the dropped bits
+/// masked.
+pub fn rotate_shared(
+    ins: Instr, cfg: SmConfig, isr: uint<32>, in_data: uint<32>, osr: uint<32>, cnt_mask: uint<32>,
+) -> Shifted {
+    let is_in = ins.op == op_in();
+    let right = if is_in { cfg.in_right } else { cfg.out_right };
+    let src = if is_in {
+        if cfg.in_right { (isr & ~cnt_mask) | in_data } else { isr }
+    } else {
+        if cfg.out_right { osr & ~cnt_mask } else { osr }
+    };
+    let amount: uint<5> = if right { ins.arg } else { 0u5 -. ins.arg };
+    let rot = rotr32(src, amount);
+    Shifted$(
+        isr: if cfg.in_right { rot } else { (rot & ~cnt_mask) | in_data },
+        osr: if cfg.out_right { rot } else { rot & ~cnt_mask },
+    )
+}
+
+pub struct PushPull {
+    // Wait for the FIFO.
+    block: bool,
+    // No `iffull` / `ifempty`, or the threshold is reached.
+    push: bool,
+    pull: bool,
+}
+
+/// Only meaningful for PUSH and PULL.
+pub fn push_pull(ins: Instr, cfg: SmConfig, r: DataRegs, osr_exhausted: bool) -> PushPull {
+    PushPull$(
+        block: ins.bit5,
+        push: !ins.bit7 && (!ins.bit6 || r.isr_count >= cfg.push_thresh),
+        pull: ins.bit7 && (!ins.bit6 || osr_exhausted),
+    )
+}
+
+pub struct IsrNext {
+    isr: uint<32>,
+    isr_count: uint<6>,
+    // To the RX FIFO.
+    push: Option<uint<32>>,
+}
+
+pub fn next_isr(
+    ins: Instr, i: SmInputs, r: DataRegs, cnt: uint<6>,
+    autopush: bool, in_isr: uint<32>, pp: PushPull, out_data: uint<32>, mov_val: uint<32>,
+) -> IsrNext {
+    let same = IsrNext(r.isr, r.isr_count, None);
+    match ins.op {
+        2 => if autopush {
+                IsrNext(0u32, 0u6, Some(in_isr))
+            } else {
+                IsrNext(in_isr, sat_add32(r.isr_count, cnt), None)
+            },
+        3 => if ins.sel == 6u3 { IsrNext(out_data, cnt, None) } else { same },
+        4 => if pp.push { IsrNext(0u32, 0u6, if i.rx_full { None } else { Some(r.isr) }) } else { same },
+        5 => if ins.sel == 6u3 { IsrNext(mov_val, 0u6, None) } else { same },
+        _ => same,
+    }
+}
+
+pub struct OsrNext {
+    osr: uint<32>,
+    osr_count: uint<6>,
+    // From the TX FIFO.
+    pop: bool,
+}
+
+pub fn next_osr(
+    ins: Instr, i: SmInputs, r: DataRegs, cnt: uint<6>,
+    out: OutSource, out_osr: uint<32>, pp: PushPull, mov_val: uint<32>,
+) -> OsrNext {
+    let same = OsrNext(r.osr, r.osr_count, false);
+    match ins.op {
+        3 => OsrNext(out_osr, sat_add32(out.osr_count, cnt), out.refill),
+        // `pull noblock` on an empty TX FIFO copies X.
+        4 => if pp.pull {
+                if i.tx_empty { OsrNext(r.x, 0u6, false) } else { OsrNext(i.tx_head, 0u6, true) }
+            } else {
+                same
+            },
+        5 => if ins.sel == 7u3 { OsrNext(mov_val, 0u6, false) } else { same },
+        _ => same,
+    }
+}

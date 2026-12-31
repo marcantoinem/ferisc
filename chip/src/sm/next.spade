@@ -1,0 +1,53 @@
+use super::config::SmConfig;
+use super::decode::Instr;
+use super::decode::op_jmp;
+use super::decode::op_mov;
+use super::decode::op_out;
+use super::regs::DataRegs;
+
+/// `jmp` stays in the 32-word page; `out pc` and `mov pc` reach any address. A
+/// forced instruction that does not jump keeps the PC.
+///
+/// The candidates are computed in parallel, and the instruction only picks one.
+pub fn next_pc(
+    ins: Instr, cfg: SmConfig, pc: uint<8>, forced: bool, jmp_taken: bool, out_data: uint<32>, mov_val: uint<32>,
+) -> uint<8> {
+    let page: uint<3> = trunc(pc >> 5u8);
+    let pc_seq = if forced { pc } else if pc == cfg.wrap_top { cfg.wrap_bottom } else { pc +. 1u8 };
+    if ins.op == op_out() && ins.sel == 5u3 {
+        trunc(out_data)
+    } else if ins.op == op_mov() && ins.sel == 5u3 {
+        trunc(mov_val)
+    } else if ins.op == op_jmp() && jmp_taken {
+        page.concat(ins.arg)
+    } else {
+        pc_seq
+    }
+}
+
+/// `dst` is the register's number as a destination, and `jmp_dec` the JMP
+/// condition that decrements it. `dec` does not depend on the instruction, which
+/// only selects the result.
+fn next_scratch(
+    ins: Instr, dst: uint<3>, jmp_dec: uint<3>,
+    value: uint<32>, dec: uint<32>, zero: bool, out_data: uint<32>, mov_val: uint<32>,
+) -> uint<32> {
+    let written = ins.sel == dst;
+    match ins.op {
+        0 => if ins.sel == jmp_dec && !zero { dec } else { value },
+        3 => if written { out_data } else { value },
+        5 => if written { mov_val } else { value },
+        7 => if written { zext(ins.arg) } else { value },
+        _ => value,
+    }
+}
+
+pub fn next_x(
+    ins: Instr, r: DataRegs, x_dec: uint<32>, x_zero: bool, out_data: uint<32>, mov_val: uint<32>,
+) -> uint<32> {
+    next_scratch(ins, 1u3, 2u3, r.x, x_dec, x_zero, out_data, mov_val)
+}
+
+pub fn next_y(ins: Instr, r: DataRegs, out_data: uint<32>, mov_val: uint<32>) -> uint<32> {
+    next_scratch(ins, 2u3, 4u3, r.y, r.y -. 1u32, r.y == 0u32, out_data, mov_val)
+}

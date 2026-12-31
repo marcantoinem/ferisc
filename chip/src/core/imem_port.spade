@@ -1,0 +1,42 @@
+// One 256 x 16 bit SRAM per state machine. The host sees 32 words at 0..31:
+// page IMEM_PAGE[2:0] of the memories selected by IMEM_PAGE[7:4]. It writes to
+// all of them and reads the lowest one. An access takes the memory port, so the
+// state machine waits a cycle.
+use lib::bits::bit4;
+
+pub struct ImemAccess {
+    write: bool,
+    read: bool,
+    addr: uint<8>,
+    // One bit per selected memory.
+    mask: uint<4>,
+    // Memory that reads come from.
+    rd_sm: uint<2>,
+}
+
+pub fn is_imem_addr(addr: uint<7>) -> bool {
+    addr < 32u7
+}
+
+pub fn imem_access(wr_addr: Option<uint<7>>, read_req: Option<uint<7>>, imem_page: uint<8>) -> ImemAccess {
+    let page: uint<3> = trunc(imem_page);
+    let mask: uint<4> = trunc(imem_page >> 4u8);
+    let rd_addr = match read_req { Some(a) => if is_imem_addr(a) { Some(a) } else { None }, None => None };
+    let word: uint<7> = match rd_addr { Some(a) => a, None => wr_addr.unwrap_or(0u7) };
+    ImemAccess$(
+        write: match wr_addr { Some(a) => is_imem_addr(a), None => false },
+        read: rd_addr.is_some(),
+        addr: page.concat(trunc::<uint<7>, uint<5>>(word)),
+        mask,
+        rd_sm: if bit4(mask, 0u32) { 0u2 }
+            else if bit4(mask, 1u32) { 1u2 }
+            else if bit4(mask, 2u32) { 2u2 }
+            else if bit4(mask, 3u32) { 3u2 }
+            else { 0u2 },
+    )
+}
+
+/// State machine `n` loses its memory port to the host.
+pub fn takes_port(access: ImemAccess, n: uint<2>) -> bool {
+    (access.write && bit4(access.mask, zext(n))) || (access.read && access.rd_sm == n)
+}

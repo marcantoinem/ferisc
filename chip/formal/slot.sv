@@ -1,4 +1,4 @@
-// Formal check of what each state machine sees (the slot in chip/src/core.spade):
+// Formal check of what each state machine sees (the slot in chip/src/core/sm_slot.spade):
 // its configuration, decoded from its registers, and its inputs, against
 // the register tables of docs/host-interface.md.
 //

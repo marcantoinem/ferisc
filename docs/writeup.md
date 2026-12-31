@@ -334,7 +334,7 @@ the Verilog the same byte for byte on one machine, and the hardened file
 
 | Need | What ferisc provides |
 | --- | --- |
-| RTL | Spade (`chip/src/*.spade`), compiled to `chip/sv/ferisc.sv`; a SystemVerilog wrapper for the SRAM and latch RAM |
+| RTL | Spade (`chip/src/`), compiled to `chip/sv/ferisc.sv`; a SystemVerilog wrapper for the SRAM and latch RAM |
 | Programs | the Rust frontend `#[ferisc::program]` and 108 ready programs in `software/ferisc/src/programs/`; a text assembler |
 | Host side | `ferisc::config` computes divider and configuration words; `chip/harness` is a reference host that speaks the SPI protocol; `firmware/` is the MicroPython driver for the demo board ([demo-board.md](demo-board.md)) |
 | Simulation | `make test` (Verilator through Marlin), `make tt-test` (cocotb), `make tt-lockstep`, `make gl-lockstep`, `make gl-sdf` (3 corners) |

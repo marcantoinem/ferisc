@@ -27,9 +27,10 @@ import sys
 import time
 from pathlib import Path
 
+# Paths are relative to the repository, the folder this script runs from.
+ROOT = Path.cwd()
 # The chip RTL. fpga.spade (the FPGA board wrapper) is not under test.
-FILES = ["chip/src/core.spade", "chip/src/sm.spade", "chip/src/fifo.spade", "chip/src/ram.spade",
-         "chip/src/host.spade", "chip/src/bits.spade", "chip/src/main.spade"]
+FILES = sorted(str(f.relative_to(ROOT)) for f in (ROOT / "chip/src").rglob("*.spade") if f.name != "fpga.spade")
 TESTS = ["coder", "shared_clock", "protocols", "ethernet", "integration"]  # fastest first
 PROOFS = ["bits", "crc", "fifo", "fifo_latch", "isa", "core", "deadline", "host", "coder"]  # chip/formal/*.sby, with --formal
 
@@ -70,7 +71,7 @@ def sites(root):
         for n, line in enumerate(lines):
             code = code_part(line)
             s = code.strip()
-            if not s or s.startswith(("use ", "mod ", "#")):
+            if not s or s.startswith(("use ", "mod ", "pub mod ", "#")):
                 continue
             for name, pat, rep in OPERATORS:
                 for m in re.finditer(pat, code):

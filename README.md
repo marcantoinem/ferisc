@@ -125,7 +125,7 @@ One folder per project:
 | Path | Content |
 | --- | --- |
 | `chip/` | The chip, and all that builds and checks it |
-| `chip/src/` | The RTL in Spade: `sm.spade` (one state machine: decode, shift registers, pins, stalls, line coder), `core.spade` (four of them, program memory, FIFOs, IRQ flags, register map, FIFO link), `host.spade` (host SPI port, system clock side), `main.spade` and `fpga.spade` (Tiny Tapeout and PYNQ-Z2 top levels) |
+| `chip/src/` | The RTL in Spade: `sm/` (one state machine: `main.spade` has its registers and the order of the work, with one module each for decoding, conditions, shift registers, `mov`, pins, IRQ flags and the line coder), `core/` (four of them: register map, configuration registers and FIFOs, program memory port, FIFO link, pads, status registers), `host.spade` (host SPI port, system clock side), `main.spade` and `fpga.spade` (Tiny Tapeout and PYNQ-Z2 top levels) |
 | `chip/sv/` | SystemVerilog: `ferisc.sv` (generated from Spade, committed as hardened), `ferisc_spi.sv` (the flops SCK clocks), `ferisc_ram.sv` (program SRAM wrapper and the latch storage of the FIFOs) |
 | `chip/harness/` | The simulated chip and its host: SPI transactions, a spare copy of a program ([spare-copy.md](docs/spare-copy.md)), the reference model of the line coder. Its `tests/` are the whole-chip tests (`tests/protocols/` has one module per protocol family) |
 | `chip/formal/` | SymbiYosys proofs and mutation testing |

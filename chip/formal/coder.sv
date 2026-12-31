@@ -1,4 +1,4 @@
-// Formal check of the transmit side of the line coder (chip/src/sm.spade) against
+// Formal check of the transmit side of the line coder (chip/src/sm/line_coder.spade) against
 // the rules of docs/line-coder.md, for every configuration of the coder,
 // every coder state, every instruction and every input.
 //

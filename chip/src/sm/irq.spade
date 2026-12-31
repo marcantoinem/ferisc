@@ -1,0 +1,27 @@
+use lib::bits::onehot8;
+use super::condition::jmp_flag;
+use super::condition::wait_flag;
+use super::condition::wait_src;
+use super::config::SmConfig;
+use super::decode::Instr;
+use super::decode::op_irq;
+use super::decode::op_jmp;
+use super::decode::op_wait;
+
+pub fn irq_sets(ins: Instr, complete: bool) -> uint<8> {
+    if complete && ins.op == op_irq() && !ins.bit6 { onehot8(trunc(ins.arg)) } else { 0u8 }
+}
+
+/// By `irq clear`, by `wait 1 irq` once it sees its flag, and by a `jmp pin`
+/// taken on a flag.
+pub fn irq_clears(ins: Instr, cfg: SmConfig, complete: bool, wait_expired: bool, jmp_taken: bool) -> uint<8> {
+    if complete && ins.op == op_irq() && ins.bit6 {
+        onehot8(trunc(ins.arg))
+    } else if complete && ins.op == op_wait() && wait_src(ins) == 2u2 && ins.bit7 && !wait_expired {
+        onehot8(wait_flag(ins))
+    } else if complete && ins.op == op_jmp() && ins.sel == 6u3 && cfg.jmp_irq && jmp_taken {
+        onehot8(jmp_flag(cfg))
+    } else {
+        0u8
+    }
+}

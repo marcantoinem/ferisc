@@ -1,0 +1,41 @@
+use super::sm_slot::SlotOutputs;
+
+pub struct Pads {
+    out: uint<16>,
+    dir: uint<16>,
+    // Lanes [3:1] replace uo[6:4] in quad mode.
+    miso: uint<4>,
+    quad: bool,
+}
+
+/// Pins outside the mask keep their value.
+pub fn merge(v: uint<16>, w: PinWrite) -> uint<16> {
+    (v & ~w.mask) | (w.val & w.mask)
+}
+
+/// `hi` wins where both write.
+fn combine(lo_mask: uint<16>, lo_val: uint<16>, hi_mask: uint<16>, hi_val: uint<16>) -> (uint<16>, uint<16>) {
+    (lo_mask | hi_mask, (lo_val & lo_mask & ~hi_mask) | (hi_val & hi_mask))
+}
+
+pub struct PinWrite {
+    mask: uint<16>,
+    val: uint<16>,
+}
+
+// The highest-numbered state machine wins. Merging as a balanced tree keeps the
+// path from each of them to the pad registers short.
+
+pub fn out_write(s0: SlotOutputs, s1: SlotOutputs, s2: SlotOutputs, s3: SlotOutputs) -> PinWrite {
+    let (m01, v01) = combine(s0.sm.out_mask, s0.sm.out_val, s1.sm.out_mask, s1.sm.out_val);
+    let (m23, v23) = combine(s2.sm.out_mask, s2.sm.out_val, s3.sm.out_mask, s3.sm.out_val);
+    let (mask, val) = combine(m01, v01, m23, v23);
+    PinWrite$(mask, val)
+}
+
+pub fn dir_write(s0: SlotOutputs, s1: SlotOutputs, s2: SlotOutputs, s3: SlotOutputs) -> PinWrite {
+    let (m01, v01) = combine(s0.sm.dir_mask, s0.sm.dir_val, s1.sm.dir_mask, s1.sm.dir_val);
+    let (m23, v23) = combine(s2.sm.dir_mask, s2.sm.dir_val, s3.sm.dir_mask, s3.sm.dir_val);
+    let (mask, val) = combine(m01, v01, m23, v23);
+    PinWrite$(mask, val)
+}
