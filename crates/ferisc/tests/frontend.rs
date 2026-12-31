@@ -637,7 +637,7 @@ fn listing_round_trips() {
         programs::ethernet::rx(1, 0),
         unrolled(3, false),
     ] {
-        let again = Listing::from_text(&program.to_string()).assemble().unwrap();
+        let again = Listing::from_text(program.to_string()).assemble().unwrap();
         assert_eq!(again.instructions, program.instructions, "{program}");
         assert_eq!(
             (again.wrap_bottom, again.wrap_top),

@@ -41,6 +41,7 @@ impl<'a> ProgramWriter<'a> {
             { #(#hints)* }
             let mut __ferisc_program = ::ferisc::Builder::new(#side_set);
             #config
+            #[allow(unexpected_cfgs)] // the hints under `cfg(rust_analyzer)`
             {
                 let #builder: &mut ::ferisc::Builder = &mut __ferisc_program;
                 #body

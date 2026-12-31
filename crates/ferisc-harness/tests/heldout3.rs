@@ -5,6 +5,9 @@
 //! instead of panicking, so the same judge scores the reference, its broken
 //! copies and the authors' hand-ins.
 
+// The judges are sealed evidence: their leftovers stay as they are.
+#![allow(unused_assignments, unused_imports, unused_mut)]
+
 use ferisc::config::Pins;
 use ferisc::{instr, programs};
 use ferisc_harness::{Chip, Harness, Reg, SmSetup};

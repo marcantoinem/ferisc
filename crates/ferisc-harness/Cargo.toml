@@ -7,7 +7,3 @@ description = "The simulated ferisc chip and the host that drives it, with the w
 [dependencies]
 ferisc = { path = "../ferisc" }
 marlin = { version = "0.21.1", features = ["spade"] }
-
-# `#[program]` expands to a `cfg(rust_analyzer)` for editors.
-[lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(rust_analyzer)'] }

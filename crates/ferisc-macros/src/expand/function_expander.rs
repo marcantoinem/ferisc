@@ -50,7 +50,10 @@ impl FunctionExpander {
         quote! {
             #head -> impl ::ferisc::Fragment #where_clause {
                 move |#builder: &mut ::ferisc::Builder| {
-                    #body
+                    #[allow(unexpected_cfgs)] // the hints under `cfg(rust_analyzer)`
+                    {
+                        #body
+                    }
                 }
             }
         }
