@@ -46,14 +46,14 @@ add_files [file join $inputs ferisc_spi.sv]
 set_property verilog_define {FERISC_FLOP_RAM} [current_fileset]
 add_files -fileset constrs_1 [file join $inputs pynq_z2.xdc]
 create_ip -name clk_wiz -vendor xilinx.com -library ip -version 6.0 \
-    -module_name clk_wiz_200
+    -module_name clk_wiz_core
 set_property -dict [list \
     CONFIG.PRIM_IN_FREQ {125.000} \
-    CONFIG.CLKOUT1_REQUESTED_OUT_FREQ {200.000} \
+    CONFIG.CLKOUT1_REQUESTED_OUT_FREQ {62.500} \
     CONFIG.PRIM_SOURCE {Single_ended_clock_capable_pin} \
     CONFIG.USE_RESET {false} \
-    CONFIG.USE_LOCKED {true}] [get_ips clk_wiz_200]
-generate_target all [get_ips clk_wiz_200]
+    CONFIG.USE_LOCKED {true}] [get_ips clk_wiz_core]
+generate_target all [get_ips clk_wiz_core]
 set_property top pynq_top [current_fileset]
 update_compile_order -fileset sources_1
 close_project

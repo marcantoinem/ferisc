@@ -14338,18 +14338,18 @@ module pynq_top (
     assign leds_4bits_tri_o = \leds_4bits_tri_o_mut ;
     logic[5:0] \rgbleds_6bits_tri_o_mut ;
     assign rgbleds_6bits_tri_o = \rgbleds_6bits_tri_o_mut ;
-    (* src = "src/fpga.spade:17,34" *)
+    (* src = "src/fpga.spade:17,36" *)
     logic _e_7165;
-    (* src = "src/fpga.spade:17,34" *)
+    (* src = "src/fpga.spade:17,36" *)
     logic _e_7166_mut;
-    (* src = "src/fpga.spade:17,34" *)
+    (* src = "src/fpga.spade:17,36" *)
     logic _e_6534;
-    (* src = "src/fpga.spade:17,34" *)
+    (* src = "src/fpga.spade:17,36" *)
     logic _e_6534_mut;
     (* src = "src/fpga.spade:17,9" *)
-    logic \clk_200 ;
+    logic \core_clk ;
     (* src = "src/fpga.spade:17,9" *)
-    logic \clk_200_out_mut ;
+    logic \core_clk_out_mut ;
     (* src = "src/fpga.spade:18,32" *)
     logic _e_7167;
     (* src = "src/fpga.spade:18,32" *)
@@ -14363,10 +14363,10 @@ module pynq_top (
     (* src = "src/fpga.spade:18,9" *)
     logic \locked_out_mut ;
     localparam[0:0] _e_6545 = 0;
-    (* src = "src/fpga.spade:22,18" *)
+    (* src = "src/fpga.spade:22,19" *)
     reg \locked_meta ;
     localparam[0:0] _e_6549 = 0;
-    (* src = "src/fpga.spade:23,18" *)
+    (* src = "src/fpga.spade:23,19" *)
     reg \locked_sync ;
     (* src = "<compiler dir>/core/ops.spade:255,29" *)
     logic _e_29216;
@@ -14377,7 +14377,7 @@ module pynq_top (
     localparam[15:0] _e_6557 = 0;
     localparam[3:0] _e_6563 = 1;
     localparam[3:0] _e_6565 = 0;
-    (* src = "src/fpga.spade:26,69" *)
+    (* src = "src/fpga.spade:26,70" *)
     logic[3:0] _e_6560;
     (* src = "src/fpga.spade:26,16" *)
     logic[36:0] \pads ;
@@ -14404,8 +14404,8 @@ module pynq_top (
     assign _e_7165 = _e_7166_mut;
     assign _e_6534 = {_e_7165};
     assign {_e_7166_mut} = _e_6534_mut;
-    assign \clk_200  = _e_6534;
-    assign _e_6534_mut = \clk_200_out_mut ;
+    assign \core_clk  = _e_6534;
+    assign _e_6534_mut = \core_clk_out_mut ;
     
     assign _e_7167 = _e_7168_mut;
     assign _e_6535 = {_e_7167};
@@ -14414,17 +14414,17 @@ module pynq_top (
     assign _e_6535_mut = \locked_out_mut ;
     (* src = "src/fpga.spade:19,5" *)
     
-    clk_wiz_200 \clk_wiz_200_0 (.clk_in1(\clk ), .clk_out1(\clk_200_out_mut ), .locked(\locked_out_mut ));
+    clk_wiz_core \clk_wiz_core_0 (.clk_in1(\clk ), .clk_out1(\core_clk_out_mut ), .locked(\locked_out_mut ));
     initial begin
         \locked_meta  = 'b0;
     end
-    always @(posedge \clk_200 ) begin
+    always @(posedge \core_clk ) begin
         \locked_meta  <= \locked ;
     end
     initial begin
         \locked_sync  = 'b0;
     end
-    always @(posedge \clk_200 ) begin
+    always @(posedge \core_clk ) begin
         \locked_sync  <= \locked_meta ;
     end
     assign _e_29216 = {\locked_sync };
@@ -14433,7 +14433,7 @@ module pynq_top (
     assign _e_6560 = \ja_mosi  ? _e_6563 : _e_6565;
     (* src = "src/fpga.spade:26,16" *)
     
-    \ferisc::core::ferisc_core  \ferisc_core_0 (.clk_i(\clk_200 ), .rst_i(\rst ), .in_vec_i(_e_6557), .host_sck_i(\ja_sck ), .host_csn_i(\ja_csn ), .host_din_i(_e_6560), .output__(\pads ));
+    \ferisc::core::ferisc_core  \ferisc_core_0 (.clk_i(\core_clk ), .rst_i(\rst ), .in_vec_i(_e_6557), .host_sck_i(\ja_sck ), .host_csn_i(\ja_csn ), .host_din_i(_e_6560), .output__(\pads ));
     assign _e_6570 = \pads [4:1];
     assign \lhs  = _e_6570;
     assign \rhs  = _e_6572;

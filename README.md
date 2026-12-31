@@ -161,7 +161,7 @@ the difference between the flake's LibreLane and CI's.
 ## PYNQ-Z2
 
 The separate `pynq_top` in `chip/src/fpga.spade` runs the same core on a PYNQ-Z2
-(125 MHz board oscillator, 200 MHz generated core clock):
+(125 MHz board oscillator, 62.5 MHz generated core clock):
 
 ```sh
 make project     # Compile Spade and create the Vivado project

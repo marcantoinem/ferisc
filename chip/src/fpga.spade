@@ -1,7 +1,7 @@
 use super::core::ferisc_core;
 
 #[no_mangle(all)]
-extern entity clk_wiz_200(clk_in1: clock, clk_out1: inv clock, locked: inv bool);
+extern entity clk_wiz_core(clk_in1: clock, clk_out1: inv clock, locked: inv bool);
 
 /// PYNQ-Z2: host SPI on Pmod JA, GPIO outputs 8 to 11 on the LEDs.
 #[no_mangle(all)]
@@ -14,16 +14,16 @@ pub entity pynq_top(
     leds_4bits_tri_o: inv uint<4>,
     rgbleds_6bits_tri_o: inv uint<6>,
 ) {
-    let (clk_200, clk_200_out) = port();
+    let (core_clk, core_clk_out) = port();
     let (locked, locked_out) = port();
-    inst clk_wiz_200(clk, clk_200_out, locked_out);
+    inst clk_wiz_core(clk, core_clk_out, locked_out);
 
     // Synchronize LOCKED into the generated clock domain before releasing reset.
-    reg(clk_200) locked_meta initial(false) = locked;
-    reg(clk_200) locked_sync initial(false) = locked_meta;
+    reg(core_clk) locked_meta initial(false) = locked;
+    reg(core_clk) locked_sync initial(false) = locked_meta;
     let rst = !locked_sync;
 
-    let pads = inst ferisc_core(clk_200, rst, 0u16, ja_sck, ja_csn, if ja_mosi { 1u4 } else { 0u4 });
+    let pads = inst ferisc_core(core_clk, rst, 0u16, ja_sck, ja_csn, if ja_mosi { 1u4 } else { 0u4 });
     set ja_miso = (pads.miso & 1u4) == 1u4; // no quad lanes on the FPGA board
     set leds_4bits_tri_o = trunc(pads.out >> 8u16);
     set rgbleds_6bits_tri_o = 0u6;

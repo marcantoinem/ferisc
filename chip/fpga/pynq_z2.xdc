@@ -3,9 +3,9 @@
 
 # Enable peripheral constraints below only when their ports exist in main.spade.
 
-## Input stays at 125 MHz; clk_wiz_200 generates the 200 MHz design clock.
+## Input stays at 125 MHz; clk_wiz_core generates the 62.5 MHz design clock.
 ## Clocking Wizard supplies the 8 ns input constraint; Vivado derives the
-## 5 ns output clock from its MMCM.
+## 16 ns output clock from its MMCM.
 set_property -dict {PACKAGE_PIN H16 IOSTANDARD LVCMOS33} [get_ports clk]
 
 # LOCKED is asynchronous to clk_out1. Keep the two synchronizer stages together
