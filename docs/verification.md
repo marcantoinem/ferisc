@@ -40,7 +40,9 @@ They see only what the demo board's RP2350 sees: the pads and the SPI
 protocol. `crates/ferisc-harness` is that host: it runs the SPI port at the speed
 of the system clock (the hardest case), in single or quad lane, and offers
 `load`, `configure`, `exec`, `write`, `read` and a per-cycle pin monitor.
-There are 371 Rust tests in all (including 25 for the frontend and 17 examples of the documentation).
+There are 448 Rust tests in all: 314 in `crates/ferisc-harness/tests/` (nearly
+all on the whole chip), 114 in the crates themselves and for the frontend, and
+20 examples of the documentation.
 
 ## Protocol programs
 

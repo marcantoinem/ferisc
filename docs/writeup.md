@@ -255,7 +255,7 @@ full table; the outline:
 
 | Layer | What it shows | How |
 | --- | --- | --- |
-| Whole-chip tests | instructions, registers, FIFOs and every protocol program work | 371 Rust tests, most of them on the Verilated RTL, through the pads and the SPI port only, as the demo board's microcontroller sees the chip |
+| Whole-chip tests | instructions, registers, FIFOs and every protocol program work | 448 Rust tests, most of them on the Verilated RTL, through the pads and the SPI port only, as the demo board's microcontroller sees the chip |
 | Device and bus models | each program talks to a real counterpart | models of a DS18B20, a JTAG TAP, an SWD port, a PS/2 keyboard, a quad SPI flash...; error cases (corrupted CAN bits, a receiver 3 % slow, an absent device) |
 | Independent decoders | an outside implementation agrees | sigrok's decoders read the recorded pads at the real bit rate: 78 of the 108 programs, every one sigrok has a working decoder for; the measuring programs (pulse widths, sensing, a logic analyser, SSI, a Manchester reader) agree with sigrok's own measurements of their pins (11 more); Wireshark and community sigrok decoders at pinned commits read 17 more (Ethernet, DShot, DCC, SENT, PPM, MIL-STD-1553, Joybus, HDLC, ISO 7816, ARINC 429, HX711, QSPI, PS/2 host, PDM): 106 of 108; they share no code with ferisc |
 | Held-out and blind rounds | it works on protocols and frames nobody chose | two rounds of 8 protocols drawn from sealed pools, 8 of 8 read by sigrok each time; a third round of 18 written by AI agents from the docs alone, 14 of 18 right as handed in, 18 of 18 after one correction each; random frames from a seed given at run time on 12 protocols |
