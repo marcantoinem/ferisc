@@ -1,0 +1,8 @@
+[workspace]
+resolver = "3"
+members = ["ferisc", "ferisc-core", "ferisc-macros", "../chip/harness"]
+
+# The `#[program]` macro checks timing contracts while compiling: build it
+# and its dependencies optimised, even in debug builds.
+[profile.dev.build-override]
+opt-level = 3

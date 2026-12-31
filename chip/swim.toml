@@ -1,0 +1,5 @@
+name = "ferisc"
+
+verilog.sources = ["sv/ferisc_ram.sv", "sv/ferisc_spi.sv"]
+
+compiler = { git = "https://codeberg.org/spade-lang/spade.git", tag = "v0.20.0" }

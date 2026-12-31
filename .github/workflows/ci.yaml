@@ -63,7 +63,7 @@ jobs:
             echo "pages=$pages"
           } | tee -a "$GITHUB_OUTPUT"
 
-  # The committed Verilog (rtl/sv/ferisc.sv, as hardened and validated): docs
+  # The committed Verilog (chip/sv/ferisc.sv, as hardened and validated): docs
   # and gds take it as an artifact. The Spade compiler numbers modules in the
   # order the file system lists the sources, so a build on this runner can
   # differ from it by names only; the step below says so without failing.
@@ -78,7 +78,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: rtl
-          path: rtl/sv/ferisc.sv
+          path: chip/sv/ferisc.sv
           if-no-files-found: error
 
   test:
@@ -101,9 +101,9 @@ jobs:
         with:
           name: test-results
           path: |
-            build/ferisc.vcd
-            test/tb.fst
-            test/results.xml
+            chip/build/ferisc.vcd
+            chip/test/tb.fst
+            chip/test/results.xml
 
   docs:
     needs: [runners, rtl]
@@ -113,7 +113,7 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: rtl
-          path: rtl/sv
+          path: chip/sv
       - name: Build datasheet
         uses: TinyTapeout/tt-gds-action/docs@ttihp27a
         with:
@@ -132,7 +132,7 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: rtl
-          path: rtl/sv
+          path: chip/sv
       # Magic DRC is off in src/config.json: it is single-threaded and takes
       # about 1 h 30 on this design; its markers all lie inside the SRAM
       # macros (docs/physical-design.md).
@@ -234,13 +234,19 @@ jobs:
     runs-on: ${{ fromJSON(needs.runners.outputs.any) }}
     steps:
       - uses: actions/checkout@v6
+      # The action looks for the Python requirements in test/ whatever its
+      # test-dir is, and installs an older cocotb when they are missing.
+      - name: Requirements where the action looks for them
+        run: install -D chip/test/requirements.txt test/requirements.txt
       - name: GL test
         uses: TinyTapeout/tt-gds-action/gl_test@ttihp27a
+        with:
+          test-dir: chip/test
       # The netlist and the RTL, cycle for cycle, under random host traffic:
       # 8 seeds of 1,000 operations (about 1.5 M cycles, 6 min). Uses the PDK
       # and the Icarus the GL test step installed.
       - name: Gate-level lockstep against the RTL
-        run: make -C test/lockstep -j8 gl-seeds SEEDS="1 2 3 4 5 6 7 8" NOPS=1000
+        run: make -C chip/test/lockstep -j8 gl-seeds SEEDS="1 2 3 4 5 6 7 8" NOPS=1000
 
   viewer:
     needs: [runners, gds]

@@ -118,7 +118,7 @@ test("the #[program] functions of a source, for the call list", async () => {
   ]);
   // Every program of the library is found.
   const { readdir, readFile } = await import("node:fs/promises");
-  const dir = new URL("../../../crates/ferisc/src/programs/", import.meta.url);
+  const dir = new URL("../../../software/ferisc/src/programs/", import.meta.url);
   for (const f of await readdir(dir)) {
     const src = await readFile(new URL(f, dir), "utf8");
     assert.equal(rustPrograms(src).length, (src.match(/^#\[program/gm) ?? []).length, f);

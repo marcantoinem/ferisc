@@ -1,0 +1,62 @@
+use std::ports::new_mut_wire;
+use std::ports::read_mut_wire;
+
+// Implemented in chip/sv/ferisc_ram.sv.
+#[no_mangle(all)]
+extern entity ferisc_latch_ram<#uint WORDS, #uint AW, #uint WIDTH>(
+    clk: clock,
+    we: bool,
+    addr: uint<AW>,
+    odd_next: bool,
+    data: uint<WIDTH>,
+    q: inv [uint<WIDTH>; WORDS],
+);
+
+/// Storage of a FIFO: one write port, all words readable at once.
+///
+/// Behaves like a register array written with `data` when `we`, but stores
+/// the bits in latches (chip/sv/ferisc_ram.sv). Two writes in consecutive
+/// cycles must go to words of different parity, as the writes of a FIFO do.
+/// `odd_next` is the low bit that `addr` takes at the next clock edge.
+pub entity latch_ram<#uint WORDS, #uint AW, #uint WIDTH>(
+    clk: clock,
+    we: bool,
+    addr: uint<AW>,
+    odd_next: bool,
+    data: uint<WIDTH>,
+) -> [uint<WIDTH>; WORDS] {
+    let q = inst new_mut_wire();
+    let _ = inst ferisc_latch_ram::<WORDS, AW, WIDTH>(clk, we, addr, odd_next, data, q);
+    inst read_mut_wire(q)
+}
+
+#[no_mangle(all)]
+extern entity ferisc_read_port<#uint WORDS, #uint AW, #uint WIDTH>(
+    words: [uint<WIDTH>; WORDS],
+    addr: uint<AW>,
+    q: inv uint<WIDTH>,
+);
+
+/// Read port of `latch_ram`: the word at `addr`, on its way to flops. A
+/// delay cell per bit follows the read mux on silicon (chip/sv/ferisc_ram.sv);
+/// in simulation it is a plain mux.
+pub entity read_port<#uint WORDS, #uint AW, #uint WIDTH>(
+    words: [uint<WIDTH>; WORDS],
+    addr: uint<AW>,
+) -> uint<WIDTH> {
+    let q = inst new_mut_wire();
+    let _ = inst ferisc_read_port::<WORDS, AW, WIDTH>(words, addr, q);
+    inst read_mut_wire(q)
+}
+
+#[no_mangle(all)]
+extern entity ferisc_imem(clk: clock, we: bool, addr: uint<8>, data: uint<16>, q: inv uint<16>);
+
+/// Program memory of one state machine (chip/sv/ferisc_ram.sv): 256 x 16 bits,
+/// one port. The word at `addr` comes out in the next cycle; a write
+/// returns the written word.
+pub entity imem(clk: clock, we: bool, addr: uint<8>, data: uint<16>) -> uint<16> {
+    let q = inst new_mut_wire();
+    let _ = inst ferisc_imem(clk, we, addr, data, q);
+    inst read_mut_wire(q)
+}

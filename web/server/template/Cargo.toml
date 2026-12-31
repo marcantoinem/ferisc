@@ -8,7 +8,7 @@ publish = false
 [workspace]
 
 [dependencies]
-ferisc = { path = "@REPO@/crates/ferisc" }
+ferisc = { path = "@REPO@/software/ferisc" }
 ferisc-web = { path = "@REPO@/web/core" }
 
 [profile.dev]

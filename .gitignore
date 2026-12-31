@@ -3,38 +3,33 @@ target/
 .direnv/
 .Xil/
 .surfer/
+__pycache__/
+.DS_Store
 *.jou
 *.log
 *.str
 
-# Generated Tiny Tapeout sources and physical-design outputs
-src/config_merged.json
-runs/
-tt/
-tt_submission/
-gds_render.png
-pdk/
-__pycache__/
-test/sim_build/
-test/host/sim_build/
-test/identify/sim_build/
-test/lockstep/build*/
-test/sdf/build*/
-test/results.xml
-test/host/results.xml
-test/tb.fst
-test/tb.vcd
-test/gate_level_netlist.v
+# Tiny Tapeout and LibreLane: tools, PDK and what they write
+/pdk/
+/tt/
+/runs/
+/tt_submission/
+/gds_render.png
+/src/config_merged.json
+/src/user_config.json
 
-src/user_config.json
+# Chip: simulation, proofs and mutation testing
+sim_build/
+results.xml
+chip/test/tb.fst
+chip/test/tb.vcd
+chip/test/gate_level_netlist.v
+chip/test/*/build*/
+chip/formal/*/
+chip/formal/fifo_held.vh
+/mutation/
 
-.DS_Store
-# Formal proof and mutation testing outputs
-formal/*/
-mutation/
-formal/fifo_held.vh
-# Browser simulator build outputs
-web/build/
+# Browser simulator
 web/dist/
-web/core/target/
 web/node_modules
+web/server/data/

@@ -28,7 +28,7 @@ const INDEXED: [(&str, PerStateMachine); 10] = [
 ];
 
 /// A register of the chip, by its address (as `Register` of
-/// `crates/ferisc-harness`).
+/// `chip/harness`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Register(u8);
 

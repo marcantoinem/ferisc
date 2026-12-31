@@ -102,41 +102,46 @@ make tt-test       # cocotb on the Tiny Tapeout top level (Icarus)
 make host-test     # the MicroPython host of the demo board against the RTL
 make identify-test # unknown buses identified by the host on the RTL
 make tt-lockstep   # latch memories against flop memories, cycle by cycle
-make tt-sources    # compile Spade and export rtl/sv/ferisc.sv for Tiny Tapeout
+make tt-sources    # compile Spade and export chip/sv/ferisc.sv for Tiny Tapeout
 make replay        # every claim of the docs replayed, one line of result each
 nix develop .#web -c make web-test  # build the browser simulator and test it
 ```
 
-`make replay` (`scripts/replay.sh`) checks the held-out draw against its
+`make replay` (`chip/test/replay.sh`) checks the held-out draw against its
 sealed hashes and reruns the tests, the held-out protocols and the blind
 round under sigrok, the timing contracts and the loader's refusals, and the
 formal proofs, then prints what it measured; `BLIND_SEED=<value>` draws the
 blind round from a value of your choice, and `NETLIST=... LIBERTY=...` adds
 the formal equivalence of a routed netlist, `RUN_DIR=<hardening run>` its SDF simulation at three corners.
 
-`cargo test --test protocols serial::` runs one family of protocol tests;
+In `software/`, `cargo test --test protocols serial::` runs one family of
+protocol tests;
 [getting-started.md](docs/getting-started.md) walks through the rest.
 
 ## Repository
 
+One folder per project:
+
 | Path | Content |
 | --- | --- |
-| `rtl/spade/sm.spade` | One state machine: decode, shift registers, pins, stalls, line coder |
-| `rtl/spade/core.spade` | Four state machines, program memory, FIFOs, IRQ flags, register map, FIFO link |
-| `rtl/spade/host.spade`, `rtl/sv/ferisc_spi.sv` | Host SPI port: system clock side, and the flops SCK clocks |
-| `rtl/sv/ferisc_ram.sv` | Program SRAM wrapper and the latch storage of the FIFOs |
-| `rtl/spade/main.spade`, `rtl/spade/fpga.spade` | Tiny Tapeout and PYNQ-Z2 top levels |
-| `src/config.json`, `constraints/ferisc_pnr.sdc` | Layout settings and timing constraints |
-| `src/` | Where Tiny Tapeout and Swim look: the layout settings and links to `rtl/spade/` ([why](src/README.md)) |
-| `librelane_plugin_sram_pdn.py`, `odb_stripes.py` | Power stripes over the SRAMs, from the [Tiny Tapeout SRAM example](https://github.com/TinyTapeout/ttihp-cmos5l-sram-example), unchanged |
-| `crates/ferisc` | Host side: Rust frontend (`#[ferisc::program]`), the protocol programs, text assembler |
-| `crates/ferisc-core`, `crates/ferisc-macros` | Instruction set and configuration types; the frontend's macros |
-| `host/` | MicroPython driver and first test for the RP2350 of the demo board |
-| `crates/ferisc-harness` | The simulated chip and its host, for the tests: SPI transactions, a spare copy of a program ([spare-copy.md](docs/spare-copy.md)), the reference model of the line coder |
-| `crates/ferisc-harness/tests/` | Whole-chip tests (`crates/ferisc-harness/tests/protocols/` has one module per protocol family) |
-| `formal/` | SymbiYosys proofs and the mutation testing results |
-| `test/`, `test/host/`, `test/lockstep/` | cocotb test (RTL and gate level), test of `host/`, lockstep comparisons |
+| `chip/` | The chip, and all that builds and checks it |
+| `chip/src/` | The RTL in Spade: `sm.spade` (one state machine: decode, shift registers, pins, stalls, line coder), `core.spade` (four of them, program memory, FIFOs, IRQ flags, register map, FIFO link), `host.spade` (host SPI port, system clock side), `main.spade` and `fpga.spade` (Tiny Tapeout and PYNQ-Z2 top levels) |
+| `chip/sv/` | SystemVerilog: `ferisc.sv` (generated from Spade, committed as hardened), `ferisc_spi.sv` (the flops SCK clocks), `ferisc_ram.sv` (program SRAM wrapper and the latch storage of the FIFOs) |
+| `chip/harness/` | The simulated chip and its host: SPI transactions, a spare copy of a program ([spare-copy.md](docs/spare-copy.md)), the reference model of the line coder. Its `tests/` are the whole-chip tests (`tests/protocols/` has one module per protocol family) |
+| `chip/formal/` | SymbiYosys proofs and mutation testing |
+| `chip/test/` | cocotb test (RTL and gate level), lockstep comparisons, SDF simulation, netlist equivalence, `replay.sh` |
+| `chip/layout/` | Timing constraints, power grid and hardening scripts. `odb_stripes.py` is from the [Tiny Tapeout SRAM example](https://github.com/TinyTapeout/ttihp-cmos5l-sram-example), unchanged |
+| `chip/fpga/` | PYNQ-Z2 constraints and Vivado scripts |
+| `software/` | The Cargo workspace: `ferisc` (Rust frontend `#[ferisc::program]`, the protocol programs, text assembler), `ferisc-core` (instruction set and configuration types), `ferisc-macros` (the frontend's macros). `chip/harness` is a member too |
+| `firmware/` | MicroPython driver and first test for the RP2350 of the demo board; its tests against the RTL in `firmware/test/` |
 | `web/` | Browser simulator of the real RTL (Verilator + emscripten): programs in Rust (built with cargo by a self-hosted server, `web/server`) or assembly, a test that reruns as you type (stimulus, waveforms, protocol decoders, checks), a debugger, see [web/README.md](web/README.md) |
+| `heldout/` | The held-out rounds: sealed protocol pools, draws and results. Dated results keep the paths of their time |
+| `docs/` | Documentation |
+
+Tiny Tapeout's tools look for `info.yaml`, `src/config.json` and
+`docs/info.md` at these places, and LibreLane loads
+`librelane_plugin_sram_pdn.py` from the folder it runs in. Paths in
+`info.yaml` and `dir::` paths in the settings are relative to `src/`.
 
 ## Building the layout
 
@@ -155,7 +160,7 @@ the difference between the flake's LibreLane and CI's.
 
 ## PYNQ-Z2
 
-The separate `pynq_top` in `rtl/spade/fpga.spade` runs the same core on a PYNQ-Z2
+The separate `pynq_top` in `chip/src/fpga.spade` runs the same core on a PYNQ-Z2
 (125 MHz board oscillator, 200 MHz generated core clock):
 
 ```sh

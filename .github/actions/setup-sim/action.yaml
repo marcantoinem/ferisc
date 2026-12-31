@@ -19,16 +19,16 @@ runs:
     - uses: actions/cache@v4
       with:
         path: |
-          build/spade
-          build/spadec
-          build/compiler_hash
-          build/translator_hash
+          chip/build/spade
+          chip/build/spadec
+          chip/build/compiler_hash
+          chip/build/translator_hash
           ~/.cargo/registry
           ~/.cargo/git
-        key: spade-${{ runner.os }}-${{ hashFiles('swim.lock', 'swim.toml', 'flake.lock') }}
+        key: spade-${{ runner.os }}-${{ hashFiles('chip/swim.lock', 'chip/swim.toml', 'flake.lock') }}
     # Verilated test models and the test crate's dependencies.
     - uses: actions/cache@v4
       with:
-        path: target
-        key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'flake.lock') }}-${{ hashFiles('rtl/**') }}
-        restore-keys: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'flake.lock') }}-
+        path: software/target
+        key: cargo-${{ runner.os }}-${{ hashFiles('software/Cargo.lock', 'flake.lock') }}-${{ hashFiles('chip/src/**', 'chip/sv/**') }}
+        restore-keys: cargo-${{ runner.os }}-${{ hashFiles('software/Cargo.lock', 'flake.lock') }}-

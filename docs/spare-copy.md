@@ -8,7 +8,7 @@ cycle where it was due. The state machine that stopped can be loaded again
 while the frame goes on, and come back.
 
 It takes no logic of its own in the chip, only a way to start and feed the
-two copies. `crates/ferisc-harness/src/spare/` (Rust) and `host/spare.py` (MicroPython, for the
+two copies. `chip/harness/src/spare/` (Rust) and `firmware/spare.py` (MicroPython, for the
 [demo board](demo-board.md)) do it.
 
 ```python
@@ -55,7 +55,7 @@ Each copy fills its own RX FIFO: `get` reads both and compares them.
 
 ## How it is checked
 
-`crates/ferisc-harness/tests/spare.rs` records the pads at every clock, stops one copy, and
+`chip/harness/tests/spare.rs` records the pads at every clock, stops one copy, and
 compares them with a run where nothing stops. Main copy and spare are stopped
 in turn, at each clock of the message:
 
@@ -75,7 +75,7 @@ copy that the host finds and retires during a 60-byte message without a gap,
 copies that leave and come back six times, a change of program between two
 frames, and the two other state machines, which do not notice.
 
-`formal/spare.sby` proves it for **every** program, configuration, input and
+`chip/formal/spare.sby` proves it for **every** program, configuration, input and
 clock cycle: from any two states, one common restart puts the two state
 machines in the same state; they stay there while they get the same inputs;
 and once the main one stops, the pins, directions and IRQ flags get exactly

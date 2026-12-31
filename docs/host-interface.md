@@ -13,15 +13,15 @@ path.
 - [FIFOs](#fifos), [FIFO link](#fifo-link) and [forced instructions](#forced-instructions-exec)
 - [Typical host sequence](#typical-host-sequence), with a [worked example](#worked-example-a-115200-baud-uart)
 
-`host/ferisc.py` (MicroPython, for the demo board: [demo-board.md](demo-board.md)),
-[`crates/ferisc-harness`](../crates/ferisc-harness/src/host/) (Rust, used by every whole-chip test) and `test/test.py`
+`firmware/ferisc.py` (MicroPython, for the demo board: [demo-board.md](demo-board.md)),
+[`chip/harness`](../chip/harness/src/host/) (Rust, used by every whole-chip test) and `chip/test/test.py`
 (Python, cocotb) are three complete host implementations to read alongside
 this page.
 
 ## Transactions
 
 The port speaks SPI mode 0, most significant bit first. It is clocked by
-SCK itself (`rtl/sv/ferisc_spi.sv`): its shift register and its edge counter
+SCK itself (`chip/sv/ferisc_spi.sv`): its shift register and its edge counter
 are flops on SCK, and three event signals cross to the system clock, each
 through two flops. SCK is a clock of its own, unrelated to the system clock, and may be
 as fast as the system clock: 60 MHz.

@@ -1,0 +1,46 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 3
+cover: mode cover
+cover: depth 4
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read_verilog -sv -formal -DSYNTHESIS ferisc.sv ferisc_ram.sv ferisc_spi.sv
+read_verilog -sv -formal top.sv
+# The probes are driven only once the design is flat (connect below);
+# until then, everything the checks derive from them is undriven too.
+logger -nowarn "Wire top_formal.* is used but has no driver"
+# The FIFO latches are inside the cut core.
+logger -nowarn "Latch inferred for signal .*ferisc_latch_ram"
+hierarchy -top top_formal
+proc
+# The core has its own proofs (core.sby, slot.sby and those of its parts):
+# here its outputs are free.
+setattr -set keep 1 w:rst w:sck w:csn w:host_din w:in_vec w:in_meta w:pads
+setattr -set keep 1 top_formal/w:p_*
+cutpoint t:\ferisc::core::ferisc_core
+prep -top top_formal
+flatten
+cd top_formal
+connect -set p_rst dut.rst
+connect -set p_sck dut.sck
+connect -set p_csn dut.csn
+connect -set p_din dut.host_din
+connect -set p_in_vec dut.in_vec
+connect -set p_in_meta dut.in_meta
+connect -set p_pads dut.pads
+cd ..
+opt_clean
+
+[files]
+../sv/ferisc.sv
+../sv/ferisc_ram.sv
+../sv/ferisc_spi.sv
+top.sv

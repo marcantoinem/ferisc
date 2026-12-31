@@ -3,7 +3,7 @@
 Connect a bus nobody described to `uio[0]` to `uio[7]`, in any order. The
 chip listens, the host works out what the bus is, and the chip is
 reprogrammed as a listener of that protocol. No RTL was added for this: it
-is host software (`host/identify.py`) and twenty small programs.
+is host software (`firmware/identify.py`) and twenty small programs.
 
 ```python
 import ferisc, identify
@@ -14,7 +14,7 @@ for bus in identify.identify(chip):
     print(bus.items)   # the bytes received meanwhile
 ```
 
-Copy `host/ferisc.py`, `host/listeners.py` and `host/identify.py` to the
+Copy `firmware/ferisc.py`, `firmware/listeners.py` and `firmware/identify.py` to the
 demo board ([demo-board.md](demo-board.md)); `identify(chip, log=print)`
 shows each step. None of this has run on a real board yet.
 
@@ -50,16 +50,16 @@ is not disturbed.
 | NEC infrared | demodulated, active low | the command and its inverse |
 | USB low speed | D- and D+ on neighbouring pins | PID and its complement, CRC-5, CRC-16 |
 
-The programs are in `crates/ferisc/src/programs/listen.rs`, with a few of
-the [catalog](programs.md); `host/listeners.py` is written by
-`cargo run -p ferisc --example micropython listeners`.
+The programs are in `software/ferisc/src/programs/listen.rs`, with a few of
+the [catalog](programs.md); `firmware/listeners.py` is written by
+`cargo run -p ferisc --example micropython listeners` in `software/`.
 
 ## How often it is right
 
 On the RTL, against random buses: the kind, the pins, the rate, the format,
 the clock error and the data are drawn from a seed. The code and the rules
 were pushed before the seed existed
-([rules](../test/identify/README.md), [results](../test/identify/RESULTS.md)).
+([rules](../firmware/test/identify/README.md), [results](../firmware/test/identify/RESULTS.md)).
 
 | | Drawn | Right |
 | --- | --- | --- |

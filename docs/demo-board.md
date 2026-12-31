@@ -1,15 +1,15 @@
 # On the demo board
 
 The RP2350 of the Tiny Tapeout demo board is the host of ferisc. It runs
-MicroPython with Tiny Tapeout's SDK, and `host/` has what to add to it:
+MicroPython with Tiny Tapeout's SDK, and `firmware/` has what to add to it:
 
 | File | Content |
 | --- | --- |
-| `host/ferisc.py` | The driver: SPI link, registers, program loading, FIFOs |
-| `host/programs.py` | Programs of the `ferisc` crate as Python, written by the Rust frontend |
-| `host/spare.py` | A [spare copy](spare-copy.md) of a program on a second state machine |
-| `host/demo.py` | A first test that needs no wire |
-| `host/identify.py`, `host/listeners.py` | Finds out what an unknown bus is and listens to it ([identify.md](identify.md)) |
+| `firmware/ferisc.py` | The driver: SPI link, registers, program loading, FIFOs |
+| `firmware/programs.py` | Programs of the `ferisc` crate as Python, written by the Rust frontend |
+| `firmware/spare.py` | A [spare copy](spare-copy.md) of a program on a second state machine |
+| `firmware/demo.py` | A first test that needs no wire |
+| `firmware/identify.py`, `firmware/listeners.py` | Finds out what an unknown bus is and listens to it ([identify.md](identify.md)) |
 
 None of it has run on a real board yet: there is no chip. `make host-test`
 runs these same files against the RTL ([below](#how-it-is-tested)).
@@ -21,7 +21,7 @@ link), then copy the files with
 [mpremote](https://docs.micropython.org/en/latest/reference/mpremote.html):
 
 ```sh
-mpremote cp host/ferisc.py host/programs.py host/spare.py host/demo.py :
+mpremote cp firmware/ferisc.py firmware/programs.py firmware/spare.py firmware/demo.py :
 mpremote exec "import demo; demo.main()"
 ```
 
@@ -101,13 +101,13 @@ print(chip.late())                           # [] if every time was met
 
 ## Other programs
 
-`host/programs.py` has UART, SPI, I2C, 1-Wire, WS2812, DMX512, NEC,
+`firmware/programs.py` has UART, SPI, I2C, 1-Wire, WS2812, DMX512, NEC,
 quadrature and CAN programs, and the four of the shared clock; the comment on each gives its step rate, pins
 and word format. To add one, put it in `standard()` in
-`crates/ferisc/src/micropython/module.rs`, then:
+`software/ferisc/src/micropython/module.rs`, then, in `software/`:
 
 ```sh
-cargo run -p ferisc --example micropython > host/programs.py
+cargo run -p ferisc --example micropython > ../firmware/programs.py
 ```
 
 `ferisc::micropython::Module` does the same for programs of your own.
@@ -140,9 +140,9 @@ The pins are those of the demo board v3 (RP2350B): SCK GPIO 17, CS 18, MOSI
 
 ## How it is tested
 
-`make host-test` (cocotb, Icarus) imports the files of `host/` unchanged and
+`make host-test` (cocotb, Icarus) imports the files of `firmware/` unchanged and
 runs `demo.main()` on the RTL. MicroPython's own assembler translates the PIO
-program, and a model of the PIO (`test/host/_rp2.py`) executes it cycle by
+program, and a model of the PIO (`firmware/test/_rp2.py`) executes it cycle by
 cycle on the pads, with the input synchroniser of the RP2350 and a round trip
 of 20 ns. Other tests cover SCK from 1 to 15 MHz, the failure at 30 MHz that a
 20 ns round trip must cause, full and empty FIFOs, a program longer than a

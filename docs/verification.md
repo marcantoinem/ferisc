@@ -5,27 +5,27 @@ short version:
 
 | Claim | Evidence | Strength | Where |
 | --- | --- | --- | --- |
-| Each instruction, register and FIFO does what [isa.md](isa.md) and [host-interface.md](host-interface.md) say | 34 whole-chip tests through the pads and the SPI port | tested | `crates/ferisc-harness/tests/integration/` |
-| The line coder follows its reference model | 11 tests against `crates/ferisc-harness/src/line/` (CAN, USB framing, both directions) | tested | `crates/ferisc-harness/tests/coder.rs` |
-| The 108 protocol programs work | whole-chip tests against device and bus models | tested | `crates/ferisc-harness/tests/protocols/` (one module per family), `crates/ferisc-harness/tests/ethernet/`, `crates/ferisc-harness/tests/heldout.rs`, `crates/ferisc-harness/tests/heldout2.rs` |
-| ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 78 of the 108 programs, every one that sigrok has a working decoder for; 11 measuring or reading programs checked against sigrok's `timing`, `parallel`, `uart`, `spi` and `em4100`; 17 more read by Wireshark's `tshark` and community sigrok decoders at pinned commits: 106 of 108 | tested, independent | `crates/ferisc-harness/tests/sigrok/`, `crates/ferisc-harness/tests/protocols/`, `crates/ferisc-harness/tests/heldout.rs`, `crates/ferisc-harness/tests/heldout2.rs`, `crates/ferisc-harness/tests/outside_judges/`, `crates/ferisc-harness/tests/protocols/judged.rs`, `crates/ferisc-harness/tests/ethernet/` |
-| Their timing is what the protocol needs, on every path | static timing contracts on all 108 programs, for every parameter value the programs accept | checked on all paths | `crates/ferisc-harness/tests/timing_contracts.rs` |
-| A program that breaks its timing does not compile, and is never loaded | each program declares its contract in `#[program(timing(..))]`; the macro walks every path of the program for the parameter values it accepts and makes a late path a compile error at its statement (105 of the 108 programs checked while compiling, 16,277 parameter sets); every build checks the contract again, and the loader (`Contract::certify`, `Harness::load_certified`) refuses any interval a contract does not allow, saying which path | checked on all paths | `crates/ferisc-harness/tests/timing_contracts.rs`, `crates/ferisc/src/refusals.rs` |
-| No edge of any program is late without the chip saying so | the step of every pin event is the sum of 1 + delay along the path (`timing.sby`, any program), steps come at floor(k * P) cycles (`clkdiv.sby`), and an instruction is held back only by a `wait`, the line coder's bit clock, or a FIFO, which raises the FDEBUG stall flag | proved | `formal/timing.sby` |
-| Every instruction does what isa.md says from any state, the line coder sends and receives what line-coder.md says, the FIFOs never lose, duplicate or reorder a word (flop and latch versions), the CRC is the textbook CRC for every polynomial of 1 to 32 bits, the fractional clock divider never drifts, the bit helpers are exact; the core, the registers each state machine sees, the program memory path, the host port on each side of its clock crossing and across it, and the pins match the register map and pin tables | 16 of the 17 SymbiYosys proofs on the generated Verilog (15 unbounded, the clock crossing bounded) | proved | `formal/` |
-| A program goes on when the state machine that runs it stops | with a [spare copy](spare-copy.md): main copy or spare stopped at every clock of a message (UART, CAN, SPI, I2C; every 13th clock for 10BASE-T), 9,684 stops, pads identical clock for clock and no received byte lost (another 600 stops) | tested | `crates/ferisc-harness/tests/spare.rs` |
-| ...for any program | two state machines restarted together stay in the same state, and when one stops the pins, directions and IRQ flags do not change | proved | `formal/spare.sby` |
-| ...on protocols nobody chose | two held-out rounds: each time 8 protocols drawn from a pool of 24 sealed by hash before a public seed existed, written after the RTL freeze with no RTL change; 8 of 8 read correctly by sigrok in each round | tested, held out | `heldout/`, `crates/ferisc-harness/tests/heldout.rs`, `crates/ferisc-harness/tests/heldout2.rs` |
-| ...when someone else writes the programs | round 3: 18 drawn protocols written by six fresh AI agents from the documentation alone (no RTL, no simulator), judged by sigrok or device models sealed before they started: 13 of 18 on the first run, 14 of 18 once three judge errors were corrected, 18 of 18 after one correction each | tested, held out | `heldout/round3/`, `crates/ferisc-harness/tests/heldout3.rs` |
-| ...on frames nobody chose | blind round: frames drawn at random from a seed given at run time (a public beacon for a held-out round), 12 protocols, decoded by sigrok | tested, blind | `crates/ferisc-harness/tests/sigrok/` (`blind_*`) |
-| The tests would notice a bug | mutation testing on the final RTL: 147 of 149 mutants killed by the whole suite (134 by the script's own tests, 89.9 %), the 2 others equivalent | measured | `scripts/mutate.py`, [formal/README.md](../formal/README.md) |
+| Each instruction, register and FIFO does what [isa.md](isa.md) and [host-interface.md](host-interface.md) say | 34 whole-chip tests through the pads and the SPI port | tested | `chip/harness/tests/integration/` |
+| The line coder follows its reference model | 11 tests against `chip/harness/src/line/` (CAN, USB framing, both directions) | tested | `chip/harness/tests/coder.rs` |
+| The 108 protocol programs work | whole-chip tests against device and bus models | tested | `chip/harness/tests/protocols/` (one module per family), `chip/harness/tests/ethernet/`, `chip/harness/tests/heldout.rs`, `chip/harness/tests/heldout2.rs` |
+| ...as an outside implementation reads them | sigrok's decoders on the recorded pads: 78 of the 108 programs, every one that sigrok has a working decoder for; 11 measuring or reading programs checked against sigrok's `timing`, `parallel`, `uart`, `spi` and `em4100`; 17 more read by Wireshark's `tshark` and community sigrok decoders at pinned commits: 106 of 108 | tested, independent | `chip/harness/tests/sigrok/`, `chip/harness/tests/protocols/`, `chip/harness/tests/heldout.rs`, `chip/harness/tests/heldout2.rs`, `chip/harness/tests/outside_judges/`, `chip/harness/tests/protocols/judged.rs`, `chip/harness/tests/ethernet/` |
+| Their timing is what the protocol needs, on every path | static timing contracts on all 108 programs, for every parameter value the programs accept | checked on all paths | `chip/harness/tests/timing_contracts.rs` |
+| A program that breaks its timing does not compile, and is never loaded | each program declares its contract in `#[program(timing(..))]`; the macro walks every path of the program for the parameter values it accepts and makes a late path a compile error at its statement (105 of the 108 programs checked while compiling, 16,277 parameter sets); every build checks the contract again, and the loader (`Contract::certify`, `Harness::load_certified`) refuses any interval a contract does not allow, saying which path | checked on all paths | `chip/harness/tests/timing_contracts.rs`, `software/ferisc/src/refusals.rs` |
+| No edge of any program is late without the chip saying so | the step of every pin event is the sum of 1 + delay along the path (`timing.sby`, any program), steps come at floor(k * P) cycles (`clkdiv.sby`), and an instruction is held back only by a `wait`, the line coder's bit clock, or a FIFO, which raises the FDEBUG stall flag | proved | `chip/formal/timing.sby` |
+| Every instruction does what isa.md says from any state, the line coder sends and receives what line-coder.md says, the FIFOs never lose, duplicate or reorder a word (flop and latch versions), the CRC is the textbook CRC for every polynomial of 1 to 32 bits, the fractional clock divider never drifts, the bit helpers are exact; the core, the registers each state machine sees, the program memory path, the host port on each side of its clock crossing and across it, and the pins match the register map and pin tables | 16 of the 17 SymbiYosys proofs on the generated Verilog (15 unbounded, the clock crossing bounded) | proved | `chip/formal/` |
+| A program goes on when the state machine that runs it stops | with a [spare copy](spare-copy.md): main copy or spare stopped at every clock of a message (UART, CAN, SPI, I2C; every 13th clock for 10BASE-T), 9,684 stops, pads identical clock for clock and no received byte lost (another 600 stops) | tested | `chip/harness/tests/spare.rs` |
+| ...for any program | two state machines restarted together stay in the same state, and when one stops the pins, directions and IRQ flags do not change | proved | `chip/formal/spare.sby` |
+| ...on protocols nobody chose | two held-out rounds: each time 8 protocols drawn from a pool of 24 sealed by hash before a public seed existed, written after the RTL freeze with no RTL change; 8 of 8 read correctly by sigrok in each round | tested, held out | `heldout/`, `chip/harness/tests/heldout.rs`, `chip/harness/tests/heldout2.rs` |
+| ...when someone else writes the programs | round 3: 18 drawn protocols written by six fresh AI agents from the documentation alone (no RTL, no simulator), judged by sigrok or device models sealed before they started: 13 of 18 on the first run, 14 of 18 once three judge errors were corrected, 18 of 18 after one correction each | tested, held out | `heldout/round3/`, `chip/harness/tests/heldout3.rs` |
+| ...on frames nobody chose | blind round: frames drawn at random from a seed given at run time (a public beacon for a held-out round), 12 protocols, decoded by sigrok | tested, blind | `chip/harness/tests/sigrok/` (`blind_*`) |
+| The tests would notice a bug | mutation testing on the final RTL: 147 of 149 mutants killed by the whole suite (134 by the script's own tests, 89.9 %), the 2 others equivalent | measured | `chip/formal/mutate.py`, [chip/formal/README.md](../chip/formal/README.md) |
 | The latch memories of the chip behave like flop memories | random-traffic lockstep, every output every cycle | tested | `make tt-lockstep` |
 | The routed netlist computes what the RTL does | formal equivalence by key points (every register, latch and SRAM pin, the clock tree included): 6,802 of 6,802 points on the netlist of the reference layout (each of the two layouts LibreLane 3.1.0.dev4 can give) ([physical-design.md](physical-design.md#at-a-glance)) | proved | `make gl-equiv` |
 | ...and in simulation | gate-level lockstep on the reference layout: 8 seeds, 1,538,232 cycles, 0 mismatch; an earlier layout, before the shared clock: 16 seeds, 3,063,237 cycles, 0 mismatch, 0 X | tested | `make gl-lockstep` |
-| ...with its real delays, at every corner | the reference layout's netlist with the SDF of the slow, typical and fast corners at 60 MHz: 0 mismatch; in detail, on the layout of 13 December (every cell and wire delay annotated): cocotb 2/2 and a transaction-level lockstep against the RTL (454 transactions, ~41k reply bits, every pad sequence) at each corner, 0 mismatch, 0 X; the slow corner at 100 MHz and one critical path at twice its delay both fail | tested | `make gl-sdf`, [test/sdf/results.md](../test/sdf/results.md) |
-| The netlist answers on the Tiny Tapeout pins | cocotb on the RTL and on the gate-level netlist | tested | `test/test.py` |
-| The host of the demo board drives the chip | the MicroPython files of `host/`, unchanged, on the RTL, through a model of the RP2350's PIO; not yet on a board | tested | `make host-test`, [demo-board.md](demo-board.md#how-it-is-tested) |
-| The host identifies a bus it is told nothing about | `host/identify.py` on the RTL against 200 random buses of 8 protocols and 40 signals of other kinds, from a public seed later than the code: 199 identified with every pin, rate and byte right, 40 refused; not yet on a board | tested, sealed draw | `make identify-test`, [test/identify/](../test/identify/RESULTS.md) |
+| ...with its real delays, at every corner | the reference layout's netlist with the SDF of the slow, typical and fast corners at 60 MHz: 0 mismatch; in detail, on the layout of 13 December (every cell and wire delay annotated): cocotb 2/2 and a transaction-level lockstep against the RTL (454 transactions, ~41k reply bits, every pad sequence) at each corner, 0 mismatch, 0 X; the slow corner at 100 MHz and one critical path at twice its delay both fail | tested | `make gl-sdf`, [chip/test/sdf/results.md](../chip/test/sdf/results.md) |
+| The netlist answers on the Tiny Tapeout pins | cocotb on the RTL and on the gate-level netlist | tested | `chip/test/test.py` |
+| The host of the demo board drives the chip | the MicroPython files of `firmware/`, unchanged, on the RTL, through a model of the RP2350's PIO; not yet on a board | tested | `make host-test`, [demo-board.md](demo-board.md#how-it-is-tested) |
+| The host identifies a bus it is told nothing about | `firmware/identify.py` on the RTL against 200 random buses of 8 protocols and 40 signals of other kinds, from a public seed later than the code: 199 identified with every pin, rate and byte right, 40 refused; not yet on a board | tested, sealed draw | `make identify-test`, [firmware/test/identify/](../firmware/test/identify/RESULTS.md) |
 | The layout is manufacturable and meets timing | DRC, LVS, antenna, STA at 3 corners, IR drop, Tiny Tapeout precheck: all clean | signed off | [physical-design.md](physical-design.md) |
 | It works on silicon | no chip yet | not done | |
 
@@ -37,10 +37,10 @@ input sequence, within the stated assumptions.
 The whole-chip tests (`make test`) simulate the Spade RTL with Verilator
 through [Marlin](https://github.com/ethanuppal/marlin), driven from Rust.
 They see only what the demo board's RP2350 sees: the pads and the SPI
-protocol. `crates/ferisc-harness` is that host: it runs the SPI port at the speed
+protocol. `chip/harness` is that host: it runs the SPI port at the speed
 of the system clock (the hardest case), in single or quad lane, and offers
 `load`, `configure`, `exec`, `write`, `read` and a per-cycle pin monitor.
-There are 448 Rust tests in all: 314 in `crates/ferisc-harness/tests/` (nearly
+There are 448 Rust tests in all: 314 in `chip/harness/tests/` (nearly
 all on the whole chip), 114 in the crates themselves and for the frontend, and
 20 examples of the documentation.
 
@@ -70,24 +70,24 @@ protocol decoders, which share no code or assumptions with ferisc, and
 compare every annotation (bytes, fields, ACKs, CRC and parity verdicts,
 warnings) with what was sent. The capture's sample rate is chosen so that
 the test's step rate becomes the protocol's real rate, so the decoders check
-the timing too. `crates/ferisc-harness/tests/sigrok/` holds 49 tests written for sigrok; 44
-more tests in `crates/ferisc-harness/tests/protocols/` also hand their pins to it, receivers
+the timing too. `chip/harness/tests/sigrok/` holds 49 tests written for sigrok; 44
+more tests in `chip/harness/tests/protocols/` also hand their pins to it, receivers
 included (sigrok then reads the line the receiver decoded). **78 of the 108
 programs** are read by a sigrok decoder (the 6 of the first held-out round in
-`crates/ferisc-harness/tests/heldout.rs`, the 2 new ones of the second in `crates/ferisc-harness/tests/heldout2.rs`); the other 30 have none that
+`chip/harness/tests/heldout.rs`, the 2 new ones of the second in `chip/harness/tests/heldout2.rs`); the other 30 have none that
 sigrok ships, or none that reads them correctly. The list, program by
 program, is in [programs.md](programs.md#independent-decoders). The
-captures stay in `target/tmp/sigrok/` to open in PulseView.
+captures stay in `software/target/tmp/sigrok/` to open in PulseView.
 
 For 13 of those 30 another outside judge exists. Wireshark's `tshark`
 (in the sim shell) reads the 10BASE-T frames that `ethernet::tx` sends
 and that `ethernet::rx` receives, as a pcap, and checks the Ethernet FCS
-and the IPv4 and UDP checksums (`crates/ferisc-harness/tests/ethernet/`). Community sigrok
+and the IPv4 and UDP checksums (`chip/harness/tests/ethernet/`). Community sigrok
 decoders read DShot, DCC, SENT, PPM, MIL-STD-1553, Joybus, HDLC, ISO 7816,
 ARINC 429 and HX711, and SpaceWire, which runs on `parallel::out`
-(`crates/ferisc-harness/tests/outside_judges/`). They are other people's
-code: `scripts/outside_decoders.sh` fetches each at a pinned commit into
-`target/outside-decoders` (the tests run it if that is missing); it only
+(`chip/harness/tests/outside_judges/`). They are other people's
+code: `chip/harness/outside_decoders.sh` fetches each at a pinned commit into
+`software/target/outside-decoders` (the tests run it if that is missing); it only
 renames each decoder's id to its directory and two annotation rows whose
 ids clash, so that this libsigrokdecode loads them. Nothing of theirs is
 copied into the repository. Where the host can make a bad
@@ -98,7 +98,7 @@ so. The programs that measure or read (pulse widths, densities, keys, a
 logic analyser, an SSI encoder, a Manchester reader) are checked the other
 way round: sigrok measures or decodes the same pins with `timing`,
 `parallel`, `uart`, `spi` or `em4100`, and the program's numbers must agree
-with sigrok's (`crates/ferisc-harness/tests/protocols/judged.rs`). **106 of the 108 programs**
+with sigrok's (`chip/harness/tests/protocols/judged.rs`). **106 of the 108 programs**
 are then read or measured by an outside implementation; 2 are not
 (`quadrature::counter` and `biss::read`, with no decoder anywhere).
 
@@ -113,7 +113,7 @@ commit after 2026-12-13T16:15Z. Eight were drawn
 ([heldout/RESULTS.md](../heldout/RESULTS.md)): PJDL (PJON), AVR PDI, TI
 SDQ, SDA 2506 EEPROM, EM4305 and T55x7 RFID writes, Gray-code encoders and
 digital calipers. Each was then written for the frozen RTL and judged by
-sigrok on the whole chip's pads (`crates/ferisc-harness/tests/heldout.rs`): **8 of 8 read
+sigrok on the whole chip's pads (`chip/harness/tests/heldout.rs`): **8 of 8 read
 exactly**, and the new programs have timing contracts like the others.
 The round found one limit, met in the programs and not the RTL: with a
 side-set pin an instruction has at most 15 steps of delay, so the clocked
@@ -125,7 +125,7 @@ A second round ran the same way on 2026-12-19 with a new pool of 24
 commit after 21:45Z. Drawn: DS28EA00 1-Wire thermometer, AVR in-system
 programming, 24xx I2C EEPROM, SIPI over LFAST, STM32 JTAG debug port,
 X2444M NOVRAM, Z80 bus cycles, 93xx Microwire EEPROM. **8 of 8 read
-exactly** (`crates/ferisc-harness/tests/heldout2.rs`), with two new programs (`z80::bus`,
+exactly** (`chip/harness/tests/heldout2.rs`), with two new programs (`z80::bus`,
 `microwire::master`) and host helpers for the rest; no RTL change. The
 results list the decoder limits the tests had to work around, and a slip
 in the pool: four of its protocols ran on existing generic programs.
@@ -141,21 +141,21 @@ no RTL, no simulator. **13 of 18 passed on the first run**; three judge
 errors were then found and corrected in labelled commits (two of them had
 failed a correct hand-in or correction), giving **14 of 18 right as handed
 in**, and the other four passed after one correction each by their
-authors with the judge's message in hand (`crates/ferisc-harness/tests/heldout3.rs`). The
+authors with the judge's message in hand (`chip/harness/tests/heldout3.rs`). The
 authors' notes on what the documentation left out are published with the
 results.
 
 ### Blind round
 
 The frames of the tests above were chosen by whoever wrote them. The
-`blind_*` tests of `crates/ferisc-harness/tests/sigrok/blind.rs` draw them at random instead (lengths,
+`blind_*` tests of `chip/harness/tests/sigrok/blind.rs` draw them at random instead (lengths,
 bytes, addresses, identifiers, SPI mode and word size, UART baud rate,
 FlexRay sync and cycle fields, Modbus registers, ...), from a seed given
 at run time, and check that sigrok reads back exactly what was drawn. 12
 protocols: UART, SPI, I2C (writes, repeated start, reads), CAN, FlexRay,
 Modbus RTU, I2S, WS2812, DMX512, Wiegand, NEC, SIRC and RC5 remotes, LIN.
 
-    FERISC_BLIND_SEED=<any text> FERISC_BLIND_ROUNDS=200 cargo test --test sigrok blind
+    FERISC_BLIND_SEED=<any text> FERISC_BLIND_ROUNDS=200 cargo test --manifest-path software/Cargo.toml --test sigrok blind
 
 Without `FERISC_BLIND_SEED` the seed is the clock, so every run draws new
 frames; a failure prints its seed and draw to replay it. For a held-out
@@ -168,7 +168,7 @@ minutes) pass.
 
 `Timing::from_program` walks every path of a compiled program, without
 running it, and returns the step counts between pin events.
-`crates/ferisc-harness/tests/timing_contracts.rs` states, for every protocol program, the
+`chip/harness/tests/timing_contracts.rs` states, for every protocol program, the
 intervals it must have (a formula of its parameters, checked at two
 parameter sets, or the exact set). A branch one step longer than its twin or
 a forgotten delay fails the test; the test shows this on two deliberately
@@ -198,10 +198,10 @@ or a jump through `pc` without a waiver (the jump tables of `i2c::target`
 and `quadrature::counter`), and lists each violation with its path through
 the code. `Harness::load_certified` writes the program only when it is
 accepted. Every catalog program passes with its contract;
-`late_programs_are_refused` (`crates/ferisc/src/refusals.rs`) shows the refusals (a UART data bit one step
+`late_programs_are_refused` (`software/ferisc/src/refusals.rs`) shows the refusals (a UART data bit one step
 late, uneven branches, a counted busy wait).
 
-The contracts count steps; `formal/timing.sby` proves that steps are what
+The contracts count steps; `chip/formal/timing.sby` proves that steps are what
 the hardware does, for **every program**: with the instruction words free
 at each fetch, any configuration (line coder on or off), any inputs, any
 divider and host holds, pins and pin directions change only on the step an
@@ -221,8 +221,8 @@ does not refuse a program (the RTL is frozen). Details in
 ## Formal proofs
 
 `make formal` runs eighteen SymbiYosys proofs on the generated
-`rtl/sv/ferisc.sv`, the same Verilog that is hardened, against reference models
-written separately in `formal/` (about four minutes, with no warning left in
+`chip/sv/ferisc.sv`, the same Verilog that is hardened, against reference models
+written separately in `chip/formal/` (about four minutes, with no warning left in
 the logs). Together they cover every block of the chip, each against the
 document that specifies it; a block that another proof covers is cut out
 (its outputs left free), so each proof holds whatever the rest does.
@@ -248,7 +248,7 @@ document that specifies it; a block that another proof covers is cut out
 | `top.sby` | The Tiny Tapeout wrapper follows the pin tables of [architecture.md](architecture.md#pins): host pins, quad lanes, GPIO inputs through two flops, outputs and directions, reset | induction, core cut |
 
 Each proof has a cover task, so that its assumptions cannot hide the cases
-that matter. Details and assumptions: [formal/README.md](../formal/README.md).
+that matter. Details and assumptions: [chip/formal/README.md](../chip/formal/README.md).
 
 ### The timing of each program, on the RTL
 
@@ -262,25 +262,25 @@ only the paths the walk follows (a jump through `pc` included), keeps the
 exact pacing, and changes pins only at the instructions the walk counts.
 So each contract holds on the chip, not only in the model. **112 of 112
 prove** (about 11 minutes on 4 cores, in parallel), and 5 of 5 wrong walks
-are rejected. Details: [formal/README.md](../formal/README.md#the-timing-of-each-program-on-the-rtl-make-formal-programs).
+are rejected. Details: [chip/formal/README.md](../chip/formal/README.md#the-timing-of-each-program-on-the-rtl-make-formal-programs).
 
 ## Mutation testing
 
-`scripts/mutate.py` makes copies of the Spade source with one small bug each
+`chip/formal/mutate.py` makes copies of the Spade source with one small bug each
 and runs the chip tests on them. Of 148 mutants that compile, the tests
 alone killed 123 (83 %). The survivors pointed at four real gaps, which new
 tests and `bits.sby` now cover: **138 of 148 are killed (93 %)**, and each
 of the 10 left is shown to change nothing observable. The table is in
-[formal/README.md](../formal/README.md#result-december-2026-150-mutants-seed-1).
+[chip/formal/README.md](../chip/formal/README.md#result-december-2026-150-mutants-seed-1).
 
 Run again on the RTL with the shared clock (a new draw of 150): 134 of 149
 killed by the script's tests and proofs (89.9 %), and 147 of 149 once the
 15 survivors go through the rest of the suite; the 2 left change nothing
-observable ([formal/README.md](../formal/README.md#result-with-the-shared-clock-30-december-2026-150-mutants-seed-1)).
+observable ([chip/formal/README.md](../chip/formal/README.md#result-with-the-shared-clock-30-december-2026-150-mutants-seed-1)).
 
 ## Lockstep comparisons
 
-`test/lockstep/tb.sv` runs two builds of the chip side by side under the
+`chip/test/lockstep/tb.sv` runs two builds of the chip side by side under the
 same random host traffic (SPI transactions at random SCK speeds, random
 programs and configuration, random input pins) and compares every output on
 every cycle.
@@ -288,7 +288,7 @@ every cycle.
 | Target | Compares | Typical run |
 | --- | --- | --- |
 | `make tt-lockstep` | the latch memories of the chip against flop memories (the FPGA build) | CI, every push |
-| `make -C test/lockstep REF=old/ferisc.sv` | the current RTL against another generated `ferisc.sv` | before an RTL refactor |
+| `make -C chip/test/lockstep REF=old/ferisc.sv` | the current RTL against another generated `ferisc.sv` | before an RTL refactor |
 | `make gl-lockstep NETLIST=...` | the routed netlist of a hardening run, in zero delay, against the RTL | 8 seeds, about 1.5 M cycles (CI, and the reference layout: 1,538,232 cycles, 0 mismatch); an earlier layout: 16 seeds, 3,063,237 cycles, 0 mismatch |
 
 The gate-level comparison checks that synthesis, resizing, hold buffers and
@@ -308,7 +308,7 @@ input (data, clock, enable, reset, SRAM pins) equal on both sides; the
 clock pins being compared, the clock tree and the FIFO clock gates are
 checked too. The two small state machines that synthesis re-encodes
 one-hot go through the same Yosys pass in the RTL first. Method and limits:
-[scripts/gl_equiv/README.md](../scripts/gl_equiv/README.md).
+[chip/test/gl_equiv/README.md](../chip/test/gl_equiv/README.md).
 
 | Netlist | Registers paired | Compare points | Result |
 | --- | --- | --- | --- |
@@ -328,7 +328,7 @@ is static timing analysis's job.
 
 ## Gate-level smoke test
 
-`test/test.py` (cocotb, Icarus) resets the chip, reads `ID` at several SCK
+`chip/test/test.py` (cocotb, Icarus) resets the chip, reads `ID` at several SCK
 speeds, loads a program, reads it back and runs an instruction through
 `EXEC`. CI runs it on the RTL and on the hardened netlist (`gl_test` job).
 

@@ -14,7 +14,7 @@ try {
   ({ chromium } = createRequire(import.meta.url)("playwright"));
 } catch { /* the page test is skipped */ }
 const skip = base ? false : "FERISC_SERVER is not set";
-const programs = new URL("../../crates/ferisc/src/programs/", import.meta.url);
+const programs = new URL("../../software/ferisc/src/programs/", import.meta.url);
 const remote = new Remote(globalThis.fetch, base);
 
 const SQUARE = `use ferisc::prelude::*;

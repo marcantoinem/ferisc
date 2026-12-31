@@ -1,9 +1,0 @@
-[package]
-name = "ferisc-harness"
-version = "0.1.0"
-edition = "2024"
-description = "The simulated ferisc chip and the host that drives it, with the whole-chip tests"
-
-[dependencies]
-ferisc = { path = "../ferisc" }
-marlin = { version = "0.21.1", features = ["spade"] }

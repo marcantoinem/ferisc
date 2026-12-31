@@ -19,8 +19,8 @@ them: stuffing rule, code, CRC polynomial and bit period are all fields.
 
 The coder is off after reset; the frontend fills these fields from the
 `coder(...)` option of a program ([frontend.md](frontend.md#state-machine-setup)).
-The reference model of every rule below is `crates/ferisc-harness/src/line/`, and
-`crates/ferisc-harness/tests/coder.rs` checks the chip against it.
+The reference model of every rule below is `chip/harness/src/line/`, and
+`chip/harness/tests/coder.rs` checks the chip against it.
 
 ## How it works
 
@@ -137,7 +137,7 @@ The transmit and receive directions of one state machine share the coder
 state, so a link normally uses one state machine per direction. Restarting
 the state machine clears the state and keeps `CODECTRL`.
 
-`ferisc::programs` (in `crates/ferisc/src/programs/`, written with the Rust
+`ferisc::programs` (in `software/ferisc/src/programs/`, written with the Rust
 frontend of [frontend.md](frontend.md)) holds complete programs (see [programs.md](programs.md)). Those that use
 the coder are a CAN node whose receiver checks the CRC and acknowledges, a
 USB low-speed transmitter and receiver, an HDLC framer and a 10BASE-T

@@ -14,7 +14,7 @@
 #   make -C web server   the page and the build server (cargo for Rust
 #                        programs) on http://127.0.0.1:8080, see README.md
 #
-# The RTL is ../rtl/sv/ferisc.sv (make tt-sources), or build/spade.sv when it is
+# The RTL is ../chip/sv/ferisc.sv (make tt-sources), or chip/build/spade.sv when it is
 # missing.
 
 VERILATOR ?= verilator
@@ -23,8 +23,8 @@ CARGO ?= cargo
 NODE ?= node
 
 ROOT := $(abspath ..)
-RTL := $(firstword $(wildcard $(ROOT)/rtl/sv/ferisc.sv) $(ROOT)/build/spade.sv)
-SOURCES := $(ROOT)/rtl/sv/spade.vlt $(RTL) $(ROOT)/rtl/sv/ferisc_ram.sv $(ROOT)/rtl/sv/ferisc_spi.sv sim/sim_top.sv
+RTL := $(firstword $(wildcard $(ROOT)/chip/sv/ferisc.sv) $(ROOT)/chip/build/spade.sv)
+SOURCES := $(ROOT)/chip/sv/spade.vlt $(RTL) $(ROOT)/chip/sv/ferisc_ram.sv $(ROOT)/chip/sv/ferisc_spi.sv sim/sim_top.sv
 OBJ := build/verilated
 DIST := dist
 VROOT = $(shell $(VERILATOR) --getenv VERILATOR_ROOT)
@@ -49,7 +49,7 @@ $(DIST)/chip.js: $(OBJ)/Vferisc_sim_top.h sim/sim.cpp sim/wasm_stubs.cpp
 		-sENVIRONMENT=web,worker,node -sEXPORTED_FUNCTIONS=$(EXPORTS) \
 		-sEXPORTED_RUNTIME_METHODS=HEAPU32,HEAPU8 -o $@
 
-$(DIST)/ferisc_web.wasm: $(shell find core/src -name "*.rs") core/Cargo.toml $(shell find $(ROOT)/crates -path "*/src/*.rs")
+$(DIST)/ferisc_web.wasm: $(shell find core/src -name "*.rs") core/Cargo.toml $(shell find $(ROOT)/software -path "*/src/*.rs")
 	mkdir -p $(DIST)
 	cd core && $(CARGO) build --release --target wasm32-unknown-unknown
 	cp core/target/wasm32-unknown-unknown/release/ferisc_web.wasm $@

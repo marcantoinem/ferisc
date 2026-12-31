@@ -1,7 +1,7 @@
 # Protocol programs
 
 ferisc has no protocol logic: every protocol below is a program of
-`ferisc::programs` (`crates/ferisc/src/programs/`, one module per protocol,
+`ferisc::programs` (`software/ferisc/src/programs/`, one module per protocol,
 written with the Rust frontend of [frontend.md](frontend.md)). There are 108
 programs in 106 modules, covering the 126 protocols and device families of the
 tables, and 4 more in `timed` that put [the shared clock](#on-the-shared-clock)
@@ -26,13 +26,13 @@ or a second program on the same chip. Many are also checked by
 
 ## Catalog
 
-The tests live in `crates/ferisc-harness/tests/protocols/`, one module per family below:
+The tests live in `chip/harness/tests/protocols/`, one module per family below. In `software/`,
 `cargo test --test protocols serial::` runs one family,
 `cargo test --test protocols dmx512` the tests of one protocol.
 
 ### Serial links (UART family) and fieldbuses
 
-Tests: `crates/ferisc-harness/tests/protocols/serial/`.
+Tests: `chip/harness/tests/protocols/serial/`.
 
 | Protocol | Programs | SMs | Words | Pins | Test against |
 | --- | --- | --- | --- | --- | --- |
@@ -62,7 +62,7 @@ Tests: `crates/ferisc-harness/tests/protocols/serial/`.
 
 ### Synchronous buses: SPI, I2C and relatives
 
-Tests: `crates/ferisc-harness/tests/protocols/buses/`.
+Tests: `chip/harness/tests/protocols/buses/`.
 
 | Protocol | Programs | SMs | Words | Pins | Test against |
 | --- | --- | --- | --- | --- | --- |
@@ -84,7 +84,7 @@ Tests: `crates/ferisc-harness/tests/protocols/buses/`.
 
 ### Links that use the line coder
 
-Tests: `crates/ferisc-harness/tests/protocols/line_coded/` (10BASE-T: `crates/ferisc-harness/tests/ethernet/`).
+Tests: `chip/harness/tests/protocols/line_coded/` (10BASE-T: `chip/harness/tests/ethernet/`).
 
 | Protocol | Programs | SMs | Words | Pins | Test against |
 | --- | --- | --- | --- | --- | --- |
@@ -96,7 +96,7 @@ Tests: `crates/ferisc-harness/tests/protocols/line_coded/` (10BASE-T: `crates/fe
 | HDLC | `hdlc::tx` | 1 | 16 | TX | flags, stuffing, CRC-16 |
 | MIL-STD-1553B | `mil1553::tx`, `mil1553::rx` | 1 each (2 per bus) | 27, 29 | TX-/TX+ to a bus driver; receiver's positive and negative outputs | 1553 encoding; generated bus (1 % slow, parity error); buses A and B at once |
 | 10BASE-T | `ethernet::tx`, `ethernet::rx` | 2 | 32, 19 | TD+/TD-, comparator | 802.3 encoding |
-| 10BASE-T bridge, 2 ports | `ethernet::tx`, `ethernet::rx` twice | 4 | 32, 19 | two pairs, two comparators | the host forwards frames both ways (`crates/ferisc-harness/tests/ethernet/`) |
+| 10BASE-T bridge, 2 ports | `ethernet::tx`, `ethernet::rx` twice | 4 | 32, 19 | two pairs, two comparators | the host forwards frames both ways (`chip/harness/tests/ethernet/`) |
 | Manchester stream (RFID, radio modules) | `manchester::tx`, `manchester::rx` | 1 each | 3, 5 | output; input (and `jmp_pin`) | payload looped back with the sender 3 % slow (clock recovery) |
 | USB Power Delivery | `spdif::tx` (host coder `usb_pd::encode`), `bmc::rx` | 1 each | 1, 18 | CC line (through a PHY or level shifter) | Source_Capabilities, GoodCRC, SOP' Request, Hard Reset looped back; 4b5b, CRC-32, the line decoded on its own |
 | EM4100 125 kHz RFID | `manchester::rx` (+ `manchester::tx` as a tag; helpers `em4100`) | 1 (+ 1) | 5 (3) | demodulated envelope | frames of two tags with row and column parities, the tag 2 % slow |
@@ -104,7 +104,7 @@ Tests: `crates/ferisc-harness/tests/protocols/line_coded/` (10BASE-T: `crates/fe
 
 ### Single-wire and pulse-coded devices
 
-Tests: `crates/ferisc-harness/tests/protocols/pulse_coded/`.
+Tests: `chip/harness/tests/protocols/pulse_coded/`.
 
 | Protocol | Programs | SMs | Words | Pins | Test against |
 | --- | --- | --- | --- | --- | --- |
@@ -127,7 +127,7 @@ Tests: `crates/ferisc-harness/tests/protocols/pulse_coded/`.
 
 ### Audio and time codes
 
-Tests: `crates/ferisc-harness/tests/protocols/audio.rs`.
+Tests: `chip/harness/tests/protocols/audio.rs`.
 
 | Protocol | Programs | SMs | Words | Pins | Test against |
 | --- | --- | --- | --- | --- | --- |
@@ -142,7 +142,7 @@ Tests: `crates/ferisc-harness/tests/protocols/audio.rs`.
 
 ### Infrared
 
-Tests: `crates/ferisc-harness/tests/protocols/infrared.rs`.
+Tests: `chip/harness/tests/protocols/infrared.rs`.
 
 | Protocol | Programs | SMs | Words | Pins | Test against |
 | --- | --- | --- | --- | --- | --- |
@@ -154,7 +154,7 @@ Tests: `crates/ferisc-harness/tests/protocols/infrared.rs`.
 
 ### Debug probes
 
-Tests: `crates/ferisc-harness/tests/protocols/debug_probes.rs`.
+Tests: `chip/harness/tests/protocols/debug_probes.rs`.
 
 | Protocol | Programs | SMs | Words | Pins | Test against |
 | --- | --- | --- | --- | --- | --- |
@@ -163,7 +163,7 @@ Tests: `crates/ferisc-harness/tests/protocols/debug_probes.rs`.
 
 ### Displays, LEDs and shift registers
 
-Tests: `crates/ferisc-harness/tests/protocols/displays.rs`.
+Tests: `chip/harness/tests/protocols/displays.rs`.
 
 | Protocol | Programs | SMs | Words | Pins | Test against |
 | --- | --- | --- | --- | --- | --- |
@@ -174,7 +174,7 @@ Tests: `crates/ferisc-harness/tests/protocols/displays.rs`.
 
 ### Sensors and converters
 
-Tests: `crates/ferisc-harness/tests/protocols/sensors.rs`.
+Tests: `chip/harness/tests/protocols/sensors.rs`.
 
 | Protocol | Programs | SMs | Words | Pins | Test against |
 | --- | --- | --- | --- | --- | --- |
@@ -188,7 +188,7 @@ Tests: `crates/ferisc-harness/tests/protocols/sensors.rs`.
 
 ### Motion, timing and instruments
 
-Tests: `crates/ferisc-harness/tests/protocols/motion.rs`.
+Tests: `chip/harness/tests/protocols/motion.rs`.
 
 | Protocol | Programs | SMs | Words | Pins | Test against |
 | --- | --- | --- | --- | --- | --- |
@@ -208,7 +208,7 @@ an event, `wait(deadline())` acts when the clock reaches Y, and a deadline
 met late raises `FDEBUG[4 + sm]`. These programs run with `CLKDIV` 0, to
 the cycle (with a divider, within one step); the host reads the clock at
 `TIME` (`now()` in [the MicroPython driver](demo-board.md#the-shared-clock)).
-Tests: `crates/ferisc-harness/tests/shared_clock.rs`.
+Tests: `chip/harness/tests/shared_clock.rs`.
 
 | Use | Program | SMs | Words | Pins | Test against |
 | --- | --- | --- | --- | --- | --- |
@@ -224,7 +224,7 @@ the demo board does it with no wire.
 
 ### Written for sigrok's decoders
 
-Tests: `crates/ferisc-harness/tests/sigrok/`. Protocols chosen because sigrok ships a decoder
+Tests: `chip/harness/tests/sigrok/`. Protocols chosen because sigrok ships a decoder
 for them, written after the RTL freeze; each test is judged by that
 decoder (and by a device model where there is a reply).
 
@@ -242,7 +242,7 @@ decoder (and by a device model where there is a reply).
 
 ### Held-out round (drawn at random, written after the RTL freeze)
 
-Tests: `crates/ferisc-harness/tests/heldout.rs`. Protocols drawn from a sealed pool
+Tests: `chip/harness/tests/heldout.rs`. Protocols drawn from a sealed pool
 ([heldout/](../heldout/README.md)); every test is judged by sigrok's decoder.
 
 | Protocol | Programs | SMs | Words | Pins | Test against |
@@ -258,7 +258,7 @@ Tests: `crates/ferisc-harness/tests/heldout.rs`. Protocols drawn from a sealed p
 
 ### Held-out round 2
 
-Tests: `crates/ferisc-harness/tests/heldout2.rs`. A second draw from a new sealed pool
+Tests: `chip/harness/tests/heldout2.rs`. A second draw from a new sealed pool
 ([heldout/round2/](../heldout/round2/README.md)); every test is judged by
 sigrok's decoder.
 
@@ -282,9 +282,9 @@ no code or assumptions with ferisc: a capture's sample rate is chosen so
 that the test's step rate becomes the protocol's real rate, so the decoders
 also check the timing. The tests compare the decoders' annotations (bytes,
 fields, ACKs, CRC and parity verdicts, warnings) with what was sent, or for
-a receiver with what the program returned. `crates/ferisc-harness/tests/sigrok/` holds the tests
-written for sigrok; many tests of `crates/ferisc-harness/tests/protocols/` also decode their pins
-(`Harness::capture` and `Sigrok` of `crates/ferisc-harness`).
+a receiver with what the program returned. `chip/harness/tests/sigrok/` holds the tests
+written for sigrok; many tests of `chip/harness/tests/protocols/` also decode their pins
+(`Harness::capture` and `Sigrok` of `chip/harness`).
 
 **Read by sigrok: 78 of the 108 programs.** 13 more are read by other outside judges, and 15 measuring or reading programs are checked against outside measurements of their pins (both below): 106 in all.
 
@@ -328,8 +328,8 @@ written for sigrok; many tests of `crates/ferisc-harness/tests/protocols/` also 
 **Read by another outside judge: 13 more programs.** sigrok ships no
 decoder for these. Wireshark's `tshark` reads the 10BASE-T frames; the
 others are read by community sigrok decoders, which
-`scripts/outside_decoders.sh` fetches at pinned commits (the tests run it
-when `target/outside-decoders` is missing; they are other people's code,
+`chip/harness/outside_decoders.sh` fetches at pinned commits (the tests run it
+when `software/target/outside-decoders` is missing; they are other people's code,
 run as test tools, not copied into this repository). Each test also sends
 a bad frame where the program lets the host make one, and checks that the
 judge sees it as bad.
@@ -354,7 +354,7 @@ programs turn what they see on their pins into numbers or words, so no
 protocol decoder reads them directly. Here sigrok records the same pins and
 measures or decodes them with its own tools, and the program's numbers must
 agree with sigrok's, not only with the test's device model
-(`crates/ferisc-harness/tests/protocols/judged.rs`, and `crates/ferisc-harness/tests/outside_judges/` for the
+(`chip/harness/tests/protocols/judged.rs`, and `chip/harness/tests/outside_judges/` for the
 community decoders):
 
 | Judge | Programs | What it checks |
@@ -371,7 +371,7 @@ community decoders):
 
 The DSView and PDM decoders need small compatibility fixes to load in this
 libsigrokdecode (colour codes in annotation tuples, row ids, a bit mask
-read as a tuple, NumPy 2 scalars); `scripts/outside_decoders.sh` makes
+read as a tuple, NumPy 2 scalars); `chip/harness/outside_decoders.sh` makes
 them with `sed` and says why, without changing what they decode. The PDM
 decoder's own amplitude output is not used: with this SciPy it filters
 each block of 10 bits alone, so its values do not follow the level.
@@ -384,7 +384,7 @@ community decoders.
 quadrature decoder in sigrok or DSView) and `biss::read` (no BiSS decoder;
 `spi` cannot read it: the last bit is read at the end of a high half of
 MA, with no clock edge after it). They rest on the models of
-`crates/ferisc-harness/tests/protocols/` and on their timing contracts. Among the protocols on programs that sigrok does read, JVC and Samsung IR (the `ir_irmp` decoder needs a library that the sim
+`chip/harness/tests/protocols/` and on their timing contracts. Among the protocols on programs that sigrok does read, JVC and Samsung IR (the `ir_irmp` decoder needs a library that the sim
 shell lacks) have no decoder of their own.
 
 ## Timing contracts
@@ -397,7 +397,7 @@ start at its completion and never cross it; FIFOs are taken not to stall,
 and both ways of every branch are followed. The result is the set of step
 counts between events, plus whether a loop without events (a delay counted
 by X or Y) or a jump through `pc` makes timing depend on data.
-`crates/ferisc-harness/tests/timing_contracts.rs` holds a contract for each of the protocol
+`chip/harness/tests/timing_contracts.rs` holds a contract for each of the protocol
 programs: for those whose timing follows from their parameters (UART, LIN,
 SDI-12 and RS-485 bit times and sample points, Manchester, BMC and DALI
 half bits, I2C quarters, WS2812 phases, SPI and clock phases...) the
@@ -410,7 +410,7 @@ a path outside the contract is a compile error at its statement
 ([frontend.md](frontend.md#timing-contracts)). The loader uses the same walk:
 `Contract::certify` (and `Harness::load_certified`) refuses a program
 whose paths break its `Contract`, with the path of each violation. The
-steps it counts are the hardware's: `formal/timing.sby`
+steps it counts are the hardware's: `chip/formal/timing.sby`
 proves for any program that pins change only when an instruction issues,
 that the next instruction issues exactly 1 + delay steps after one
 completes, and that only a `wait`, the line coder's bit clock or a FIFO
@@ -436,7 +436,7 @@ hardware:
   when the host queues a packet it takes the pair with `set pindirs`,
   sends it and lets go. With `usb::rx` it is a whole low-speed device on
   two state machines, so a chip runs it next to 10BASE-T (tested in
-  `crates/ferisc-harness/tests/ethernet/`): every state machine has its own line coder.
+  `chip/harness/tests/ethernet/`): every state machine has its own line coder.
 - MIL-STD-1553: the sync, 1.5 bits positive then 1.5 negative, breaks the
   Manchester code on purpose, so it goes out as raw `set pins` levels; the
   receiver finds it as a level held longer than any data bit can hold it.
@@ -449,7 +449,7 @@ hardware:
   speed of the system clock (240 Mbit/s raw in quad mode) the bridge keeps
   up with both lines at full rate, frames one 802.3 gap apart; with SCK at
   clk / 8 (30 Mbit/s) it holds at about 60 % of the line's capacity
-  (`two_port_bridge` in `crates/ferisc-harness/tests/ethernet/`).
+  (`two_port_bridge` in `chip/harness/tests/ethernet/`).
 - Computed jumps: the quadrature counter jumps through a 16-entry table
   with `mov pc, isr`, indexed by the previous and the new pin state. The
   frontend's `place(32)` puts the table at address 32, after set-up code

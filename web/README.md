@@ -9,8 +9,8 @@ the RX FIFOs give. With **Live** on, the test runs again each time the
 program or the test changes, so the waveforms and the checks follow the
 code as it is typed.
 
-- **The chip is the real RTL.** `rtl/sv/ferisc.sv` (from the Spade sources),
-  `rtl/sv/ferisc_ram.sv` and `rtl/sv/ferisc_spi.sv` go through Verilator, and
+- **The chip is the real RTL.** `chip/sv/ferisc.sv` (from the Spade sources),
+  `chip/sv/ferisc_ram.sv` and `chip/sv/ferisc_spi.sv` go through Verilator, and
   emscripten compiles the model to WebAssembly (`sim/`). Only
   `sim/sim_top.sv` is added: it instantiates `tt_um_marcantoinem_ferisc`
   unchanged and brings out read-only probes (PC, X, Y, ISR, OSR, counters,
@@ -19,7 +19,7 @@ code as it is typed.
   of `ferisc_imem`, as the Rust tests do.
 - **The host is the board's host.** `core/src/host/` loads programs and
   talks to the chip only through the SPI protocol of
-  `docs/host-interface.md`, a port of `crates/ferisc-harness`, at SCK = clk / 8.
+  `docs/host-interface.md`, a port of `chip/harness`, at SCK = clk / 8.
   Its transactions show on the host rows of the waveforms (Signals).
 - **The logic is Rust.** `core/` is one crate compiled to
   `wasm32-unknown-unknown`: the assembler, the SPI host, the board, the
@@ -45,13 +45,13 @@ code as it is typed.
 ## Build and run
 
 ```sh
-nix develop .#web -c make web-test   # rtl/sv/ferisc.sv, web/dist, then every test
+nix develop .#web -c make web-test   # chip/sv/ferisc.sv, web/dist, then every test
 make -C web serve                    # http://localhost:8000
 ```
 
 `make -C web` needs `verilator`, `em++`, and `cargo` with the
-`wasm32-unknown-unknown` target; it takes `rtl/sv/ferisc.sv`, or
-`build/spade.sv` when that is missing. `web/dist/` is a static site: any
+`wasm32-unknown-unknown` target; it takes `chip/sv/ferisc.sv`, or
+`chip/build/spade.sv` when that is missing. `web/dist/` is a static site: any
 web server, or GitHub Pages, can serve it.
 
 Only the chip (`dist/chip.js`, `dist/chip.wasm`) needs the RTL, Verilator
@@ -339,7 +339,7 @@ tabs. The line between the waveforms and the tabs can be dragged.
 - **Board pads** tab: what each input pad reads.
 
 The assembler syntax is in the page (How it works) and in
-`crates/ferisc/src/asm/`. Besides `.side_set`, `.wrap_target` and
+`software/ferisc/src/asm/`. Besides `.side_set`, `.wrap_target` and
 `.wrap`, the settings that `#[program(...)]` takes are directives:
 `.out_count`, `.set_count`, `.jmp_irq`, `.wait_timeout`, `.shift ...` and
 `.coder ...`.

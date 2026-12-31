@@ -215,7 +215,7 @@ After reset every state machine is disabled with `CLKDIV = 0`,
    inputs.
 2. From the RP2350, use SPI mode 0 on `ui[0]` (SCK), `ui[1]` (CS),
    `ui[2]` (MOSI) and `uo[7]` (MISO), at any SCK up to the system clock.
-   `host/` in the repository has a MicroPython driver; its `demo.main()`
+   `firmware/` in the repository has a MicroPython driver; its `demo.main()`
    does the steps below and a UART loopback.
 3. Read `ID`: send `0x26` and a dummy byte, then clock 32 bits. MISO
    returns `0x4652000C`.

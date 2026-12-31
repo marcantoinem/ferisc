@@ -33,23 +33,23 @@ larger and only needed for the layout.
 make test
 ```
 
-`swim build` compiles the Spade sources into `build/spade.sv`, then
+`swim build` compiles the Spade sources into `chip/build/spade.sv`, then
 `cargo test --workspace` runs every Rust test: the frontend and the
 assembler, then the whole-chip tests, which build a Verilator model of the
 chip on first use (a minute or two). The test files:
 
 | File | What it checks |
 | --- | --- |
-| `crates/ferisc-harness/tests/integration/` | Instructions, registers, FIFOs, IRQs, the SPI port at every SCK speed |
-| `crates/ferisc-harness/tests/protocols/` | The protocol programs, one module per family of [programs.md](programs.md) |
-| `crates/ferisc-harness/tests/ethernet/` | 10BASE-T against 802.3, with clock drift |
-| `crates/ferisc-harness/tests/coder.rs` | The line coder against its reference model |
-| `crates/ferisc-harness/tests/sigrok/` | Recorded pins read by sigrok's decoders (`sigrok-cli` comes with the shell) |
-| `crates/ferisc-harness/tests/outside_judges/` | Recorded pins read by community sigrok decoders, fetched at pinned commits by `scripts/outside_decoders.sh` |
-| `crates/ferisc-harness/tests/timing_contracts.rs` | The timing of every program, on every path |
-| `crates/ferisc-harness/tests/getting_started.rs` | The example of this page |
+| `chip/harness/tests/integration/` | Instructions, registers, FIFOs, IRQs, the SPI port at every SCK speed |
+| `chip/harness/tests/protocols/` | The protocol programs, one module per family of [programs.md](programs.md) |
+| `chip/harness/tests/ethernet/` | 10BASE-T against 802.3, with clock drift |
+| `chip/harness/tests/coder.rs` | The line coder against its reference model |
+| `chip/harness/tests/sigrok/` | Recorded pins read by sigrok's decoders (`sigrok-cli` comes with the shell) |
+| `chip/harness/tests/outside_judges/` | Recorded pins read by community sigrok decoders, fetched at pinned commits by `chip/harness/outside_decoders.sh` |
+| `chip/harness/tests/timing_contracts.rs` | The timing of every program, on every path |
+| `chip/harness/tests/getting_started.rs` | The example of this page |
 
-To run part of them: `cargo test --test protocols serial::` (one family),
+To run part of them, in `software/`: `cargo test --test protocols serial::` (one family),
 `cargo test --test protocols dmx512` (by name). Other checks are
 `make formal` (proofs, about four minutes), `make tt-test` (cocotb on the Tiny Tapeout
 top level) and `make tt-lockstep`; see [verification.md](verification.md).
@@ -104,9 +104,9 @@ frontend in full (parameters, labels, side-set, the line coder), and
 
 ## 4. Run it on the chip
 
-`crates/ferisc-harness/tests/getting_started.rs` loads that program on the simulated chip and
+`chip/harness/tests/getting_started.rs` loads that program on the simulated chip and
 checks what comes out of the pin. Its core is the host's side of the
-conversation, written with the harness of `crates/ferisc-harness`:
+conversation, written with the harness of `chip/harness`:
 
 ```rust
 h.load(&program);                                   // into program memory
@@ -131,7 +131,8 @@ would send them:
   `txf(0)` queues a word on its TX FIFO, `enable` starts it.
 
 The test records `uo_out[0]` at every clock and decodes it the way a UART
-receiver would: it finds "hi". Run it, with the listing:
+receiver would: it finds "hi". Run it in `software/`,
+with the listing:
 
 ```sh
 cargo test --test getting_started -- --nocapture
@@ -139,17 +140,17 @@ cargo test --test getting_started -- --nocapture
 
 Change the program or the bytes, and the test tells you what the line
 did. To see the waves, `make waveform` opens in Surfer (from the default
-shell, `nix develop`) the trace a test of `crates/ferisc-harness/tests/integration/` writes to
-`build/ferisc.vcd`; any test can write one with `chip.open_trace`.
+shell, `nix develop`) the trace a test of `chip/harness/tests/integration/` writes to
+`chip/build/ferisc.vcd`; any test can write one with `chip.open_trace`.
 
 ## On the real chip
 
 On the Tiny Tapeout demo board the RP2350 is the host: it drives the SPI
 pins (SCK `ui[0]`, CS `ui[1]`, MOSI `ui[2]`, MISO `uo[7]`) and sends the
-same transactions. `host/` has a MicroPython driver for it and a first test,
+same transactions. `firmware/` has a MicroPython driver for it and a first test,
 [demo-board.md](demo-board.md) how to run them. [host-interface.md](host-interface.md#worked-example-a-115200-baud-uart)
 lists the bytes for a UART like the one above, command by command, and
-`test/test.py` is a small host in Python (cocotb) that loads a program and
+`chip/test/test.py` is a small host in Python (cocotb) that loads a program and
 runs an instruction through the pins alone; it also runs against the
 gate-level netlist.
 

@@ -49,7 +49,7 @@ they cost several instructions per bit, which the bit periods of USB or
 Ethernet do not leave; in hardware they cost a few hundred cells per state
 machine and keep programs short.
 
-**Evidence.** `crates/ferisc-harness/tests/coder.rs` checks the coder against a separate model;
+**Evidence.** `chip/harness/tests/coder.rs` checks the coder against a separate model;
 CAN, USB and 10BASE-T run on it in the protocol tests.
 
 ### D4. One CRC polynomial register per state machine
@@ -63,7 +63,7 @@ with one register instead of two places that held a polynomial. The
 synthesis area went down by 6,235 µm², which helped the final design route.
 
 **Evidence.** A SymbiYosys proof shows the CRC equals the textbook CRC for
-every polynomial of 1 to 32 bits ([formal/README.md](../formal/README.md)).
+every polynomial of 1 to 32 bits ([chip/formal/README.md](../chip/formal/README.md)).
 
 ### D5. A fractional clock divider
 
@@ -139,7 +139,7 @@ after routing, which the SDC compensates with a targeted hold margin (D13).
 ### D10. FIFOs in latches, 8 words everywhere
 
 **Decision.** Each TX and RX FIFO is 8 words of 32 bits in latches
-(`rtl/sv/ferisc_ram.sv`), on all four state machines.
+(`chip/sv/ferisc_ram.sv`), on all four state machines.
 
 **Why.** 8 words cover one Ethernet or CAN burst between host reads. A
 second SRAM per state machine as a FIFO was tried and could not route
@@ -219,7 +219,7 @@ arguments rather than a macro language.
 ### D17. Tests through the pads only
 
 **Decision.** Whole-chip tests see only the pads and the SPI protocol, as
-the demo board's microcontroller does; the host side is `crates/ferisc-harness`.
+the demo board's microcontroller does; the host side is `chip/harness`.
 
 **Why.** What passes in simulation then needs no other access on silicon:
 the same sequences drive the real chip. Bugs in register decoding, pin

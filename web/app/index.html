@@ -192,12 +192,12 @@
   <article>
     <header><h2>How it works</h2><form method="dialog"><button id="tour-start" value="tour">Take the tour</button> <button class="ghost">Close</button></form></header>
     <p>This page runs the <b>real RTL</b> of ferisc, the Verilog that becomes
-    the chip (<code>rtl/sv/ferisc.sv</code>, from the Spade sources), compiled
+    the chip (<code>chip/sv/ferisc.sv</code>, from the Spade sources), compiled
     with Verilator and emscripten to WebAssembly. Every waveform here is
     what the silicon does, cycle for cycle, at 60 MHz.</p>
     <p>Programs are written in <b>Rust</b>, with the frontend of the
     <code>ferisc</code> crate (<code>#[program]</code> functions, as in
-    <code>crates/ferisc/src/programs</code>), or in <b>assembly</b>. Rust is
+    <code>software/ferisc/src/programs</code>), or in <b>assembly</b>. Rust is
     built with the real cargo and rustc by the build server (<code>web/server</code>);
     assembly is built in the page by the project's assembler compiled to
     WebAssembly. Both are built as you type. Without a server, the Rust examples load as

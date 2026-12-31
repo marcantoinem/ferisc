@@ -328,17 +328,17 @@ structural guard that reconnects any such orphan gate after clock tree
 synthesis and does nothing otherwise; it was validated on the very state that
 failed. The `Makefile` now runs the Spade compiler on one thread, which makes
 the Verilog the same byte for byte on one machine, and the hardened file
-(`rtl/sv/ferisc.sv`) is committed, so every CI run starts from the same Verilog.
+(`chip/sv/ferisc.sv`) is committed, so every CI run starts from the same Verilog.
 
 ## Toolchain
 
 | Need | What ferisc provides |
 | --- | --- |
-| RTL | Spade (`rtl/spade/*.spade`), compiled to `rtl/sv/ferisc.sv`; a SystemVerilog wrapper for the SRAM and latch RAM |
-| Programs | the Rust frontend `#[ferisc::program]` and 108 ready programs in `crates/ferisc/src/programs/`; a text assembler |
-| Host side | `ferisc::config` computes divider and configuration words; `crates/ferisc-harness` is a reference host that speaks the SPI protocol; `host/` is the MicroPython driver for the demo board ([demo-board.md](demo-board.md)) |
+| RTL | Spade (`chip/src/*.spade`), compiled to `chip/sv/ferisc.sv`; a SystemVerilog wrapper for the SRAM and latch RAM |
+| Programs | the Rust frontend `#[ferisc::program]` and 108 ready programs in `software/ferisc/src/programs/`; a text assembler |
+| Host side | `ferisc::config` computes divider and configuration words; `chip/harness` is a reference host that speaks the SPI protocol; `firmware/` is the MicroPython driver for the demo board ([demo-board.md](demo-board.md)) |
 | Simulation | `make test` (Verilator through Marlin), `make tt-test` (cocotb), `make tt-lockstep`, `make gl-lockstep`, `make gl-sdf` (3 corners) |
-| Proofs | `make formal` (17 SymbiYosys proofs), `make gl-equiv`, `scripts/mutate.py` |
+| Proofs | `make formal` (17 SymbiYosys proofs), `make gl-equiv`, `chip/formal/mutate.py` |
 | Replay | `make replay`: every claim of the documentation, one line of result each |
 | Layout | `make gds` locally, the Tiny Tapeout action in CI |
 | FPGA | the same core on a PYNQ-Z2 (`make bitstream`) |

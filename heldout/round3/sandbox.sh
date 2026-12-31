@@ -8,9 +8,9 @@ dest=$1; shift
 rm -rf "$dest"; mkdir -p "$dest/crates" "$dest/handin/src"
 cp -r docs "$dest/docs"
 for c in ferisc ferisc-core ferisc-macros; do
-    cp -r "crates/$c" "$dest/crates/$c"
+    cp -r "software/$c" "$dest/crates/$c"
 done
-cp Cargo.lock "$dest/Cargo.lock" 2>/dev/null || true
+cp software/Cargo.lock "$dest/Cargo.lock" 2>/dev/null || true
 cat > "$dest/Cargo.toml" <<TOML
 [workspace]
 members = ["crates/ferisc", "crates/ferisc-core", "crates/ferisc-macros", "handin"]

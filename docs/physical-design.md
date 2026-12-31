@@ -5,7 +5,7 @@ on an **8x4 Tiny Tapeout tile**, at a
 **60 MHz** system clock. This page gives the signed-off numbers, the
 floorplan, why the flow settings differ from the defaults, and how to
 rebuild the layout. The settings live in `src/config.json` and the
-constraints in `constraints/ferisc_pnr.sdc`. The SDC explains each of its parts
+constraints in `chip/layout/ferisc_pnr.sdc`. The SDC explains each of its parts
 in comments; the commit that introduced a setting gives the measurements
 behind it (`git log -S'"SETTING"' -- src/config.json`).
 
@@ -64,7 +64,7 @@ colour of the block that owns most of its cells.
 The power grid is the Tiny Tapeout one: vertical Metal4 stripes every
 67.44 µm. Over the SRAMs, LibreLane's power grid step is replaced by
 `Project.ExtendPowerStripes` (`librelane_plugin_sram_pdn.py`,
-`odb_stripes.py`), taken unchanged from the
+`chip/layout/odb_stripes.py`), taken unchanged from the
 [Tiny Tapeout SRAM example](https://github.com/TinyTapeout/ttihp-cmos5l-sram-example):
 it extends the stripes across the macros and connects them to the SRAM's
 `VDD!`, `VDDARRAY!` and `VSS!` rails.
@@ -99,7 +99,7 @@ corners. That path is a latch borrowing time (SRAM `A_DOUT` into a FIFO
 master latch, which is transparent while the data arrives): STA reports
 borrowing as zero slack, and it is not a violation.
 
-The constraints in `constraints/ferisc_pnr.sdc` add to LibreLane's default SDC:
+The constraints in `chip/layout/ferisc_pnr.sdc` add to LibreLane's default SDC:
 
 - **the SCK clock** and the input and output timing of the SPI pins seen
   from SCK;
@@ -212,7 +212,7 @@ python -m venv venv && . venv/bin/activate
 pip install librelane==3.1.0.dev4 ciel==3.3.0
 git clone https://github.com/TinyTapeout/tt-support-tools tt
 pip install -r tt/requirements.txt
-make tt-sources                       # rtl/sv/ferisc.sv from the Spade sources
+make tt-sources                       # chip/sv/ferisc.sv from the Spade sources
 ciel enable --pdk ihp-sg13cmos5l <PDK_VERSION>
 ./tt/tt_tool.py --create-user-config --pdk ihp-sg13cmos5l
 ./tt/tt_tool.py --harden --pdk ihp-sg13cmos5l
@@ -264,6 +264,6 @@ With the earlier global routing reserve (30 %) the 3.1.0 build failed
 setup by 0.376 ns; the thread count (4 or 24) gives the same layout to
 the via.
 
-`scripts/precheck.sh` runs the Tiny Tapeout precheck with KLayout's deep
+`chip/layout/precheck.sh` runs the Tiny Tapeout precheck with KLayout's deep
 mode; the precheck's default flat mode spends hours in connectivity setup
 on a tile this size, without checking anything more.

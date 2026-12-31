@@ -1,0 +1,33 @@
+[tasks]
+prove
+cover
+
+[options]
+cover: mode cover
+cover: depth 20
+prove: mode prove
+prove: depth 4
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -sv -formal -DFERISC_FLOP_RAM ferisc.sv ferisc_ram.sv ferisc_spi.sv
+read_verilog -sv -formal fifo.sv
+# The probes are driven only once the design is flat (connect below).
+logger -nowarn "Wire fifo_formal..p_[a-z]+( .[0-9]+.)? is used but has no driver"
+prep -top fifo_formal
+flatten
+cd fifo_formal
+connect -set p_wr dut.wr_ptr
+connect -set p_rd dut.rd_ptr
+connect -set p_mem dut.mem
+cd ..
+opt_clean
+
+[files]
+../sv/ferisc.sv
+../sv/ferisc_ram.sv
+../sv/ferisc_spi.sv
+fifo.sv
+fifo_held.vh

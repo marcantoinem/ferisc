@@ -1,6 +1,6 @@
 """
 LibreLane plugin: extend the tile's Metal4 power stripes over the IHP SRAM
-macro (see odb_stripes.py for what the step does and why).
+macro (see chip/layout/odb_stripes.py for what the step does and why).
 
 Based on Ken Pettit's librelane_plugin_prism_pdn.py from
 https://github.com/kdp1965/ihp-um-janestreet-prism.
@@ -32,7 +32,7 @@ class ExtendPowerStripes(OdbpyStep):
     ]
 
     def get_script_path(self):
-        return os.path.join(HERE, "odb_stripes.py")
+        return os.path.join(HERE, "chip/layout/odb_stripes.py")
 
     def get_command(self):
         cmd = super().get_command() + [

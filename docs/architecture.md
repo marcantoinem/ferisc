@@ -12,14 +12,14 @@ bounded waits.
 
 This page explains how the parts fit together. The references are separate:
 
-| Page | Content |
-| --- | --- |
-| [isa.md](isa.md) | The instruction set, encoding and registers of a state machine |
-| [line-coder.md](line-coder.md) | Stuffing, NRZI, Manchester, CRC and clock recovery |
-| [host-interface.md](host-interface.md) | The SPI port, the register map, FIFOs and the load sequence |
-| [frontend.md](frontend.md) | Writing programs in Rust |
-| [programs.md](programs.md) | The protocol programs and how each is tested |
-| [decisions.md](decisions.md) | Why the chip is built this way |
+| Page                                   | Content                                                        |
+| -------------------------------------- | -------------------------------------------------------------- |
+| [isa.md](isa.md)                       | The instruction set, encoding and registers of a state machine |
+| [line-coder.md](line-coder.md)         | Stuffing, NRZI, Manchester, CRC and clock recovery             |
+| [host-interface.md](host-interface.md) | The SPI port, the register map, FIFOs and the load sequence    |
+| [frontend.md](frontend.md)             | Writing programs in Rust                                       |
+| [programs.md](programs.md)             | The protocol programs and how each is tested                   |
+| [decisions.md](decisions.md)           | Why the chip is built this way                                 |
 
 ## Block diagram
 
@@ -28,15 +28,15 @@ This page explains how the parts fit together. The references are separate:
         (quad mode adds lanes on ui[5:3] and uo[6:4])
                               │
                  ┌────────────┴────────────┐
-                 │  host port (SCK domain) │  rtl/sv/ferisc_spi.sv
+                 │  host port (SCK domain) │  chip/sv/ferisc_spi.sv
                  ├─────────────────────────┤
-                 │  register file, 8 IRQ   │  rtl/spade/host.spade, rtl/spade/core.spade
+                 │  register file, 8 IRQ   │  chip/src/host.spade, chip/src/core.spade
                  │  flags, FIFO link bus   │
                  └──┬──────┬──────┬──────┬─┘
      program,       │      │      │      │     TX and RX FIFOs,
      config         │      │      │      │     8 x 32 bits each
               ┌─────┴┐ ┌───┴──┐ ┌─┴────┐ ┌┴─────┐
-              │ SM0  │ │ SM1  │ │ SM2  │ │ SM3  │  rtl/spade/sm.spade
+              │ SM0  │ │ SM1  │ │ SM2  │ │ SM3  │  chip/src/sm.spade
               │coder │ │coder │ │coder │ │coder │  line coder each
               ├──────┤ ├──────┤ ├──────┤ ├──────┤
               │imem0 │ │imem1 │ │imem2 │ │imem3 │  256 x 16 SRAM each
@@ -49,14 +49,14 @@ This page explains how the parts fit together. The references are separate:
 
 Each state machine has:
 
-| Part | Size | Details |
-| --- | --- | --- |
-| Program memory | 256 x 16 bits, IHP SRAM macro | 8 pages of 32 words ([isa.md](isa.md#jmp-cond-addr)) |
-| Registers | `X`, `Y`, `ISR`, `OSR`: 32 bits | [isa.md](isa.md#state-machine-registers) |
-| FIFOs | TX and RX, 8 words of 32 bits each, in latches | [host-interface.md](host-interface.md#fifos) |
-| Clock divider | 16.8 fractional | [Timing](#timing) |
-| Pin groups | OUT, SET, SIDE, IN over 16 GPIOs | [Pins](#pins) |
-| Line coder | stuffing, NRZI, Manchester, CRC up to 32 bits, resync | [line-coder.md](line-coder.md) |
+| Part           | Size                                                  | Details                                              |
+| -------------- | ----------------------------------------------------- | ---------------------------------------------------- |
+| Program memory | 256 x 16 bits, IHP SRAM macro                         | 8 pages of 32 words ([isa.md](isa.md#jmp-cond-addr)) |
+| Registers      | `X`, `Y`, `ISR`, `OSR`: 32 bits                       | [isa.md](isa.md#state-machine-registers)             |
+| FIFOs          | TX and RX, 8 words of 32 bits each, in latches        | [host-interface.md](host-interface.md#fifos)         |
+| Clock divider  | 16.8 fractional                                       | [Timing](#timing)                                    |
+| Pin groups     | OUT, SET, SIDE, IN over 16 GPIOs                      | [Pins](#pins)                                        |
+| Line coder     | stuffing, NRZI, Manchester, CRC up to 32 bits, resync | [line-coder.md](line-coder.md)                       |
 
 Shared by all four: a 32-bit clock that counts system clock cycles (`mov
 y, time` stamps an event, `wait 1 time` acts at a set time), eight IRQ flags (also readable and writable by the
@@ -82,15 +82,15 @@ in [host-interface.md](host-interface.md#register-reference).
 
 ### Tiny Tapeout pads
 
-| Pad | Use |
-| --- | --- |
-| `ui[0]` | Host SPI SCK |
-| `ui[1]` | Host SPI CS (active low) |
-| `ui[2]` | Host SPI MOSI |
-| `ui[7:3]` | General inputs, GPIO input 8 to 12 |
-| `uo[6:0]` | General outputs, GPIO output 8 to 14 |
-| `uo[7]` | Host SPI MISO |
-| `uio[7:0]` | Bidirectional, GPIO 0 to 7 |
+| Pad        | Use                                  |
+| ---------- | ------------------------------------ |
+| `ui[0]`    | Host SPI SCK                         |
+| `ui[1]`    | Host SPI CS (active low)             |
+| `ui[2]`    | Host SPI MOSI                        |
+| `ui[7:3]`  | General inputs, GPIO input 8 to 12   |
+| `uo[6:0]`  | General outputs, GPIO output 8 to 14 |
+| `uo[7]`    | Host SPI MISO                        |
+| `uio[7:0]` | Bidirectional, GPIO 0 to 7           |
 
 In host quad mode (`HOST_CFG[0]`), `ui[5:3]` carry host data lanes 3 to 1
 in and `uo[6:4]` carry them out instead of GPIO output 12 to 14. The state
@@ -103,12 +103,12 @@ State machines see a 16-bit GPIO space. Input and output vectors are
 separate, because the Tiny Tapeout pads are split into inputs, outputs and
 bidirectional pins.
 
-| GPIO | Output drives | Input reads |
-| --- | --- | --- |
-| 0 to 7 | `uio_out[n]`, enabled by `uio_oe[n]` | `uio_in[n]` (the pad, so it also reads back a driven value) |
-| 8 to 12 | `uo_out[n-8]` | `ui_in[n-5]` |
-| 13, 14 | `uo_out[n-8]` | 0 |
-| 15 | nothing | 0 |
+| GPIO    | Output drives                        | Input reads                                                 |
+| ------- | ------------------------------------ | ----------------------------------------------------------- |
+| 0 to 7  | `uio_out[n]`, enabled by `uio_oe[n]` | `uio_in[n]` (the pad, so it also reads back a driven value) |
+| 8 to 12 | `uo_out[n-8]`                        | `ui_in[n-5]`                                                |
+| 13, 14  | `uo_out[n-8]`                        | 0                                                           |
+| 15      | nothing                              | 0                                                           |
 
 Pin directions (`PINDIRS`) only matter for GPIO 0 to 7. Open-drain signals
 such as I2C SDA and SCL are written by driving 0 and switching direction:
@@ -122,12 +122,12 @@ All GPIO outputs and directions are reset to 0 (inputs).
 Each state machine has four pin groups, set in `PINCTRL`. Every group wraps
 around modulo 16.
 
-| Group | Base | Count | Used by |
-| --- | --- | --- | --- |
-| OUT | `out_base` | `out_count` (0 to 16) | `out pins`, `out pindirs`, `mov pins` |
-| SET | `set_base` | `set_count` (0 to 5) | `set pins`, `set pindirs` |
-| SIDE | `side_base` | `side_count` (0 to 5) | side-set field of every instruction |
-| IN | `in_base` | always 16 | `in pins`, `mov x, pins`, `wait pin` |
+| Group | Base        | Count                 | Used by                               |
+| ----- | ----------- | --------------------- | ------------------------------------- |
+| OUT   | `out_base`  | `out_count` (0 to 16) | `out pins`, `out pindirs`, `mov pins` |
+| SET   | `set_base`  | `set_count` (0 to 5)  | `set pins`, `set pindirs`             |
+| SIDE  | `side_base` | `side_count` (0 to 5) | side-set field of every instruction   |
+| IN    | `in_base`   | always 16             | `in pins`, `mov x, pins`, `wait pin`  |
 
 When several state machines write the same GPIO in one cycle, the highest
 numbered state machine wins. Within one state machine, side-set wins over
@@ -160,26 +160,25 @@ two system clocks earlier. A program that drives a pin and samples the reply
 (an SPI master, for example) must leave that round trip between the output
 step and the `in`.
 
-
 ## Compared with the RP2040 PIO
 
 The encoding and most semantics follow the PIO, so a PIO program usually
 translates line by line. What differs:
 
-| | RP2040 PIO | ferisc |
-| --- | --- | --- |
-| State machines | 2 blocks of 4 | 4 |
-| Program memory | 32 instructions shared by the 4 SMs of a block | 256 words per state machine, `jmp` within a 32-word page |
-| `out pc`, `mov pc` | 5-bit address | 8-bit address, any page |
-| FIFOs | 4 words each way, joinable to 8 | 8 words each way, plus [FIFO links](host-interface.md#fifo-link) between state machines |
-| Clock divider | 16.8 fractional | 16.8 fractional |
-| Pins | 30 GPIOs, one bidirectional vector | 16 GPIOs, separate input and output vectors (the Tiny Tapeout pads) |
-| Side-set | optional per instruction (enable bit) | every instruction of a program with side-set |
-| Shared clock | none | 32 bits: timestamps, deadlines, late flags |
-| `wait` | GPIO, pin, IRQ | GPIO, pin, IRQ, the shared clock, and an optional timeout counted in X (`wait_timeout`) |
-| `jmp pin` | a pin | a pin, or an IRQ flag that a taken jump clears (`jmp_irq`) |
-| `irq` | set, clear, wait for clear, relative index | set and clear |
-| `mov` status | FIFO level, configurable | TX FIFO empty |
-| `out exec`, `mov exec` | yes | no (the host has `EXEC`) |
-| Line coding | none | per SM: stuffing, NRZI, Manchester, CRC of 1 to 32 bits, resync ([line-coder.md](line-coder.md)) |
-| Control | memory-mapped registers of the SoC | an SPI port, single or quad lane ([host-interface.md](host-interface.md)) |
+|                        | RP2040 PIO                                     | ferisc                                                                                           |
+| ---------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| State machines         | 2 blocks of 4                                  | 4                                                                                                |
+| Program memory         | 32 instructions shared by the 4 SMs of a block | 256 words per state machine, `jmp` within a 32-word page                                         |
+| `out pc`, `mov pc`     | 5-bit address                                  | 8-bit address, any page                                                                          |
+| FIFOs                  | 4 words each way, joinable to 8                | 8 words each way, plus [FIFO links](host-interface.md#fifo-link) between state machines          |
+| Clock divider          | 16.8 fractional                                | 16.8 fractional                                                                                  |
+| Pins                   | 30 GPIOs, one bidirectional vector             | 16 GPIOs, separate input and output vectors (the Tiny Tapeout pads)                              |
+| Side-set               | optional per instruction (enable bit)          | every instruction of a program with side-set                                                     |
+| Shared clock           | none                                           | 32 bits: timestamps, deadlines, late flags                                                       |
+| `wait`                 | GPIO, pin, IRQ                                 | GPIO, pin, IRQ, the shared clock, and an optional timeout counted in X (`wait_timeout`)          |
+| `jmp pin`              | a pin                                          | a pin, or an IRQ flag that a taken jump clears (`jmp_irq`)                                       |
+| `irq`                  | set, clear, wait for clear, relative index     | set and clear                                                                                    |
+| `mov` status           | FIFO level, configurable                       | TX FIFO empty                                                                                    |
+| `out exec`, `mov exec` | yes                                            | no (the host has `EXEC`)                                                                         |
+| Line coding            | none                                           | per SM: stuffing, NRZI, Manchester, CRC of 1 to 32 bits, resync ([line-coder.md](line-coder.md)) |
+| Control                | memory-mapped registers of the SoC             | an SPI port, single or quad lane ([host-interface.md](host-interface.md))                        |
