@@ -40,9 +40,9 @@ precheck all clean.
 The judging puts flexibility first: can the chip be reprogrammed for
 protocols it was not designed for? ferisc answers this with its own history.
 
-**About 50 protocols were written after the RTL was frozen.** The last
-change to the RTL (commit `12dde04`, 12 December 2026) closed the feature
-set. After it, without touching a line of hardware, we added USB full
+**About 50 protocols were written after the RTL was frozen.** Commit
+`12dde04` (12 December 2026) closed the feature set, and the RTL did not
+change for 18 days. In that time, without touching a line of hardware, we added USB full
 speed, SAE J1850 VPW, ISO 7816-3 smart cards, FlexRay at 10 Mbit/s, SD
 cards on the SD bus and in SPI mode, CAN FD with frames up to 64 bytes and
 its CRC-17 and CRC-21, then 25 more (SpaceWire, ARINC 429, PROFIBUS DP,
@@ -53,6 +53,23 @@ stepper STEP/DIR). This is exactly the
 situation the competition describes: protocols that a user of the
 fabricated chip brings later. Each is a program plus, where needed, a
 configuration of the line coder, and each passes its whole-chip test.
+One change to the RTL came after (30 December, commit `1832a9b`): the
+shared clock below. It only adds a counter, two instruction encodings that
+were reserved and four flag bits; every program, test and proof passed
+again on it unchanged, and the layout was signed off again.
+
+**Time as a resource: the shared clock.** The four state machines read one
+32-bit clock of system clock cycles. `isr = time` stamps an event to the
+cycle; `wait(deadline())` acts in the very cycle the clock reaches a time
+the host gave, however slow the host link was; a deadline met late raises a
+flag for that state machine (`FDEBUG[4 + sm]`), so a missed time never goes
+unnoticed. Four library programs put it to use
+([programs.md](programs.md#on-the-shared-clock)): timestamps of every edge
+(a logic analyser that sends times, not samples), a pulse at a set time,
+pins set on a schedule, a UART byte that starts at a set time. A stimulus on
+one state machine and its answer stamped on another give a device's delay
+to 16.7 ns. A proof (`deadline.sby`) shows that such a wait is never early
+and that a late one always raises the flag.
 
 **Protocols nobody chose.** We picked those ourselves, so we also ran a
 held-out round ([heldout/](../heldout/README.md)). A pool of 24 protocols
@@ -340,7 +357,7 @@ The same commit now gives the same Verilog byte for byte on any machine. The CI 
 | Programs | the Rust frontend `#[ferisc::program]` and 108 ready programs in `software/ferisc/src/programs/`; a text assembler |
 | Host side | `ferisc::config` computes divider and configuration words; `chip/harness` is a reference host that speaks the SPI protocol; `firmware/` is the MicroPython driver for the demo board ([demo-board.md](demo-board.md)) |
 | Simulation | `make test` (Verilator through Marlin), `make tt-test` (cocotb), `make tt-lockstep`, `make gl-lockstep`, `make gl-sdf` (3 corners) |
-| Proofs | `make formal` (17 SymbiYosys proofs), `make gl-equiv`, `chip/formal/mutate.py` |
+| Proofs | `make formal` (18 SymbiYosys proofs), `make gl-equiv`, `chip/formal/mutate.py` |
 | Replay | `make replay`: every claim of the documentation, one line of result each |
 | Layout | `make gds` locally, the Tiny Tapeout action in CI |
 | FPGA | the same core on a PYNQ-Z2 (`make bitstream`) |
@@ -350,17 +367,21 @@ program on the simulated chip.
 
 ## Limits and what comes next
 
-- No silicon and no recorded FPGA bench run yet. The first thing to do with
-  a chip is to replay the whole-chip test sequences from the demo board's
-  RP2350, since they only use the pads.
+- No silicon, and a first FPGA bench only: the chip runs on a PYNQ-Z2 at
+  62.5 MHz, and a self-test of one state machine (a program that switches
+  LED patterns) passed there
+  ([fpga-testing.md](fpga-testing.md)); the protocols have not met real
+  devices yet. The first thing to do with a chip is to replay the whole-chip
+  test sequences from the demo board's RP2350, since they only use the pads.
 - 16 GPIOs and 4 state machines bound what runs at once: a 10BASE-T node
   takes two state machines, a CAN FD node with its CRC checkers four.
 - The proofs cover each block against its document; the chip as one piece
   rests on the whole-chip tests, and the host clock crossing is proved for a
   bounded number of cycles.
 - The chip does not refuse a late program by itself: the checks run in the
-  compiler and the host's loader. Doing it on chip (a guard that stops a state machine
-  before an edge outside its contract) needs RTL, which was frozen first.
+  compiler and the host's loader. On chip, only a wait for a deadline knows
+  it is late (it raises a flag); a guard that stops a state machine before
+  any edge outside its contract would need more RTL.
 - 2 of the 108 programs (`quadrature::counter`, `biss::read`) have no
   outside decoder to check them against, only our own models.
 - The host port at high SCK is limited by pads and board delay, which the
