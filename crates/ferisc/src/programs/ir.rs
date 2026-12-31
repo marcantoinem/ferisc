@@ -1,23 +1,21 @@
-//! Infrared remote controls, sent through an IR LED: bursts of a carrier
-//! (36 to 40 kHz) and spaces. [`tx`] plays any sequence of bursts and
-//! spaces; [`nec`], [`rc5`] and [`sirc`] build the sequences of three
-//! common protocols. To receive, a demodulating receiver (TSOP38238 and the
-//! like) gives the envelope: [`nec::rx`](super::nec::rx) decodes NEC, and
-//! [`pulse::levels`](super::pulse::levels) times every level for any other
-//! protocol.
+//! Infrared remote controls, sent through an IR LED as bursts of a carrier (36
+//! to 40 kHz) and spaces. [`tx`] plays any sequence; the other functions build
+//! and decode those of common protocols. To receive, a demodulating receiver
+//! (TSOP38238 and the like) gives the envelope: [`nec::rx`](super::nec::rx)
+//! decodes NEC, and [`pulse::levels`](super::pulse::levels) times every level
+//! for any other protocol.
 
 use crate::prelude::*;
 
 /// Carrier transmitter: the OUT pin drives the LED. A carrier period is
-/// `high_steps` steps high (1 to 32) then `low_steps` low (2 to 33); a duty
-/// cycle of 1/3 to 1/4 is usual. 38 kHz with 1 + 2 steps is a step rate of
-/// 114 kHz, `CLKDIV` 0x0051020D at 60 MHz (526.3 clocks, exact on average
-/// with the fractional divider).
+/// `high_steps` steps high (1 to 32) then `low_steps` low (2 to 33), usually a
+/// duty cycle of 1/3 to 1/4. 38 kHz with 1 + 2 steps is `CLKDIV` 0x0051020D at
+/// 60 MHz (exact on average).
 ///
 /// Each word the host queues is a burst or a space of a number of carrier
 /// periods ([`segment`]). Every segment starts with 2 more steps low, which
-/// lengthens the spaces by less than a carrier period. When the FIFO runs
-/// dry the LED stays off.
+/// lengthens the spaces by less than a carrier period. When the FIFO runs dry
+/// the LED stays off.
 #[program(out_count = 1, shift(autopull, pull_threshold = 32), timing(steps = [high_steps, low_steps, low_steps + 2]))]
 pub fn tx(high_steps: u8, low_steps: u8) {
     assert!(
@@ -90,11 +88,11 @@ pub fn nec_repeat() -> Vec<u32> {
     segments(&[(true, 9000), (false, 2250), (true, 562)], 38_000)
 }
 
-/// An RC5 frame at 36 kHz: 14 bi-phase bits of 1.778 ms (a 1 is a space
-/// then a burst, a 0 the opposite): two start bits (the second is the
-/// inverse of command bit 6, RC5X), the toggle bit, 5 address bits and 6
-/// command bits, most significant first. The leading space of the first
-/// start bit is the idle line, so the sequence starts with a burst.
+/// An RC5 frame at 36 kHz: 14 bi-phase bits of 1.778 ms (a 1 is a space then a
+/// burst, a 0 the opposite): two start bits (the second is the inverse of
+/// command bit 6, RC5X), the toggle bit, 5 address bits and 6 command bits,
+/// most significant first. The first space is the idle line, so the sequence
+/// starts with a burst.
 pub fn rc5(toggle: bool, address: u8, command: u8) -> Vec<u32> {
     let mut bits = vec![true, command & 0x40 == 0, toggle];
     bits.extend((0..5).rev().map(|i| address >> i & 1 == 1));
@@ -140,10 +138,7 @@ pub fn samsung(address: u8, command: u8) -> Vec<u32> {
 /// each a burst of `burst` us and a space of `zero` or `one` us, and a
 /// final burst.
 pub fn pulse_distance(leader: Option<(u32, u32)>, burst: u32, zero: u32, one: u32, bits: u64, count: u32) -> Vec<(bool, u32)> {
-    let mut pieces = Vec::new();
-    if let Some((b, s)) = leader {
-        pieces.extend([(true, b), (false, s)]);
-    }
+    let mut pieces: Vec<_> = leader.into_iter().flat_map(|(b, s)| [(true, b), (false, s)]).collect();
     for i in 0..count {
         pieces.extend([(true, burst), (false, if bits >> i & 1 == 1 { one } else { zero })]);
     }
@@ -157,32 +152,36 @@ fn near(us: u32, nominal: u32) -> bool {
 }
 
 /// Decodes a pulse-distance code (as built by [`pulse_distance`]) from the
-/// receiver's envelope, as (burst, us) pieces with idle spaces at either
-/// end allowed: the bits, least significant first, or `None` when a
-/// timing is off by more than 25 %.
+/// receiver's envelope, as (burst, us) pieces with idle spaces at either end
+/// allowed. `None` when a timing is off by more than 25 %.
 pub fn decode_pulse_distance(pieces: &[(bool, u32)], leader: Option<(u32, u32)>, burst: u32, zero: u32, one: u32, count: u32) -> Option<u64> {
     let start = pieces.iter().position(|p| p.0)?;
-    let mut p = &pieces[start..];
-    if let Some((b, s)) = leader {
-        if p.len() < 2 || !near(p[0].1, b) || !near(p[1].1, s) {
-            return None;
-        }
-        p = &p[2..];
-    }
+    let p = after_leader(&pieces[start..], leader)?;
     let mut bits = 0u64;
     for i in 0..count as usize {
         let (b, s) = (*p.get(2 * i)?, *p.get(2 * i + 1)?);
         if !b.0 || b.1 == 0 || !near(b.1, burst) {
             return None;
         }
-        if near(s.1, one) {
-            bits |= 1 << i;
-        } else if !near(s.1, zero) {
+        let is_one = near(s.1, one);
+        if !is_one && !near(s.1, zero) {
             return None;
         }
+        bits |= u64::from(is_one) << i;
     }
     let last = p.get(2 * count as usize)?;
     (last.0 && near(last.1, burst)).then_some(bits)
+}
+
+/// The pieces after the leader, if they start with it.
+fn after_leader(pieces: &[(bool, u32)], leader: Option<(u32, u32)>) -> Option<&[(bool, u32)]> {
+    let Some((burst, space)) = leader else {
+        return Some(pieces);
+    };
+    let [first, second, rest @ ..] = pieces else {
+        return None;
+    };
+    (near(first.1, burst) && near(second.1, space)).then_some(rest)
 }
 
 /// Half-bit unit of RC6, in us.

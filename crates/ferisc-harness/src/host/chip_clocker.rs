@@ -1,5 +1,3 @@
-//! The system clock, and what runs around its rising edges.
-
 use crate::Chip;
 use marlin::spade::prelude::*;
 

@@ -45,21 +45,23 @@ pub fn decode(words: &[u32]) -> Vec<(u8, u32)> {
     let bits: Vec<bool> = words.iter().flat_map(|&w| (0..32).rev().map(move |i| w >> i & 1 == 1)).collect();
     for invert in [false, true] {
         let bits: Vec<bool> = bits.iter().map(|&b| b ^ invert).collect();
-        let mut found = Vec::new();
-        let mut i = 0;
-        while i + 64 <= bits.len() {
-            if let Some(tag) = check(&bits[i..i + 64]) {
-                found.push(tag);
-                i += 64;
-            } else {
-                i += 1;
-            }
-        }
+        let found = tags(&bits);
         if !found.is_empty() {
             return found;
         }
     }
     Vec::new()
+}
+
+fn tags(bits: &[bool]) -> Vec<(u8, u32)> {
+    let mut found = Vec::new();
+    let mut i = 0;
+    while let Some(frame) = bits.get(i..i + 64) {
+        let tag = check(frame);
+        i += if tag.is_some() { 64 } else { 1 };
+        found.extend(tag);
+    }
+    found
 }
 
 fn check(f: &[bool]) -> Option<(u8, u32)> {

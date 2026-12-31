@@ -1,17 +1,15 @@
-//! FlexRay (ISO 17458) frames at 10, 5 or 2.5 Mbit/s, on the logic side of
-//! a FlexRay transceiver (TxD, TxEN low to drive the bus, RxD).
+//! FlexRay (ISO 17458) frames at 10, 5 or 2.5 Mbit/s, on the logic side of a
+//! FlexRay transceiver (TxD, TxEN low to drive the bus, RxD).
 //!
-//! A frame on the line is a transmission start sequence (TSS, low for 3 to
-//! 15 bits), a frame start sequence (FSS, one high bit), each byte behind
-//! a byte start sequence (BSS: high, low) most significant bit first, and
-//! a frame end sequence (FES: low, high). The bytes are a 5-byte header
-//! with its own CRC-11 ([`header`]), the payload, and a 24-bit frame CRC
-//! over header and payload, which the line coder computes on both sides:
-//! polynomial `0x5D6DCB`, started at [`CHANNEL_A`] or [`CHANNEL_B`].
+//! A frame on the line is a transmission start sequence (TSS, low for 3 to 15
+//! bits), a frame start sequence (FSS, one high bit), each byte behind a byte
+//! start sequence (BSS: high, low) most significant bit first, and a frame end
+//! sequence (FES: low, high). The bytes are a 5-byte header with its own CRC-11
+//! ([`header`]), the payload, and a 24-bit frame CRC over both, which the line
+//! coder computes on both sides, started at [`CHANNEL_A`] or [`CHANNEL_B`].
 //!
-//! 10 Mbit/s is 6 clocks per bit at 60 MHz: 6 steps with `CLKDIV` 0. The
-//! receiver follows the transmitter's clock on the falling edge of every
-//! BSS (resync), as FlexRay receivers do.
+//! 10 Mbit/s is 6 steps per bit with `CLKDIV` 0 at 60 MHz. The receiver follows
+//! the transmitter's clock on the falling edge of every BSS (resync).
 
 use crate::prelude::*;
 
@@ -34,14 +32,15 @@ fn send_byte() {
     }
 }
 
-/// Transmitter, `steps` steps per bit (2 to 32): OUT and SET start at
-/// TxD, and SET's second pin is TxEN (low while the frame is on the bus).
-/// The host queues the CRC start value ([`CHANNEL_A`] or [`CHANNEL_B`]),
-/// the number of bytes minus one (header and payload), then the bytes,
-/// first byte at the top of each word ([`frame`] builds the words). The
-/// program sends the TSS (`tss_bits`, 3 to 15), FSS, the bytes, the frame
-/// CRC and FES, and lets the bus go one bit later. Set the pins idle
-/// (`set(pins, 3)`) before enabling.
+/// Transmitter, `steps` steps per bit (2 to 32): OUT and SET start at TxD, and
+/// SET's second pin is TxEN (low while the frame is on the bus). Set the pins
+/// idle (`set(pins, 3)`) before enabling.
+///
+/// The host queues the CRC start value ([`CHANNEL_A`] or [`CHANNEL_B`]), the
+/// number of bytes minus one (header and payload), then the bytes, first byte
+/// at the top of each word ([`frame`]). The program sends the TSS (`tss_bits`,
+/// 3 to 15), FSS, the bytes, the frame CRC and FES, and lets the bus go one bit
+/// later.
 #[program(
     out_count = 1,
     set_count = 2,
@@ -75,13 +74,12 @@ pub fn tx(steps: u8, tss_bits: u8) {
     }
 }
 
-/// Receiver, `steps` steps per bit (4 to 32): IN and `jmp_pin` are RxD
-/// (high when the bus is idle). The host queues the CRC start value once,
-/// before or after enabling; the program keeps it. For each frame it
-/// returns the bytes, 32 bits per word, then a last word with the
-/// remaining bytes at its bottom (0 when there are none), then the frame
-/// CRC's remainder: 0 when the frame CRC matches. The header's payload
-/// length tells the host how many words to read ([`decode`]).
+/// Receiver, `steps` steps per bit (4 to 32): IN and `jmp_pin` are RxD (high
+/// when the bus is idle). The host queues the CRC start value once, before or
+/// after enabling. For each frame the program returns the bytes, 32 bits per
+/// word, then a last word with the remaining bytes at its bottom (0 when there
+/// are none), then the frame CRC's remainder, 0 when it matches ([`decode`]).
+/// [`words_of`] tells how many words to read.
 #[program(
     shift(autopush, in_right = false, out_right = false),
     coder(rx, resync, crc32, bit_steps = steps, crc_poly32 = CRC24),

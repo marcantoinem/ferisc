@@ -1,17 +1,11 @@
-//! The host side of the pair.
-
 use super::UsbPacket;
 use super::usb_pair::{J, K, SE0};
 use crate::Chip;
 use std::collections::VecDeque;
 
-/// A USB low-speed host on a pair of bidirectional GPIOs, for the tests of a
-/// device on the chip: it drives packets onto the pair, lets the device
-/// drive it when its outputs are on, and records what the device sends.
-///
-/// # Assumptions
-///
-/// D- is on GPIO 0 to 6 and D+ on the next one.
+/// A USB low-speed host on a pair of bidirectional GPIOs, D+ right after D-. It
+/// drives packets onto the pair, lets the device drive it when its outputs are
+/// on, and records what the device sends.
 pub struct UsbHost {
     bit_clocks: usize,
     d_minus: u8,
@@ -25,7 +19,7 @@ pub struct UsbHost {
 }
 
 impl UsbHost {
-    /// A host at `bit_clocks` clocks per bit, D- on GPIO `d_minus`.
+    /// A host at `bit_clocks` clocks per bit, D- on GPIO `d_minus` (0 to 6).
     pub fn new(bit_clocks: usize, d_minus: u8) -> Self {
         UsbHost {
             bit_clocks,

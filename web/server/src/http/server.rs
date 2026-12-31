@@ -1,5 +1,3 @@
-//! The HTTP server.
-
 use crate::builds::{Config, Failure, ProgramBuilder, Request, Sandbox};
 use axum::Router;
 use axum::extract::{DefaultBodyLimit, State};
@@ -98,9 +96,11 @@ async fn build(
 ) -> (StatusCode, Json<Value>) {
     match service.builder.get() {
         Some(Ok(builder)) => (StatusCode::OK, Json(builder.build(&request).await)),
-        _ => {
-            let failure = Failure::from_message("the build server is not ready");
-            (StatusCode::SERVICE_UNAVAILABLE, Json(failure.to_value()))
-        }
+        _ => not_ready(),
     }
+}
+
+fn not_ready() -> (StatusCode, Json<Value>) {
+    let failure = Failure::from_message("the build server is not ready");
+    (StatusCode::SERVICE_UNAVAILABLE, Json(failure.to_value()))
 }

@@ -3,17 +3,14 @@
 
 use crate::prelude::*;
 
-/// Transmitter on the side-set pin. A bit lasts `t1 + t2 + t3` steps: high
-/// for `t1` steps for a 0 and `t1 + t2` for a 1, then low (each 1 to 16).
+/// Transmitter on the side-set pin. A bit lasts `t1 + t2 + t3` steps: high for
+/// `t1` steps for a 0 and `t1 + t2` for a 1, then low (each 1 to 16). The
+/// datasheet's 1.25 us bit is `(3, 4, 3)` at `CLKDIV` 0x00800006 and 60 MHz:
+/// high for 0.37 or 0.38 us (0) and 0.87 or 0.88 us (1).
 ///
-/// The datasheet's 1.25 us bit (0.4 us and 0.8 us high) is exactly
-/// `CLKDIV` 0x00800006 (7.5 clocks a step, 8 MHz) with `(3, 4, 3)` at
-/// 60 MHz: every bit 75 clocks, high for 0.37 or 0.38 us (0) and 0.87 or
-/// 0.88 us (1). Without the fraction, `CLKDIV` 7 gives 1.33 us bits.
-///
-/// The host queues one LED per word: green, red and blue in bits 31 to 8
-/// (24 bits, most significant first). The line rests low between words;
-/// a pause of 50 us (280 us for newer parts) latches the colours.
+/// The host queues one LED per word: green, red and blue in bits 31 to 8, most
+/// significant first. The line rests low between words; a pause of 50 us (280
+/// us for newer parts) latches the colours.
 #[program(side_set = 1, shift(autopull, out_right = false, pull_threshold = 24), timing(steps = [t1, t3, t1 + t2, t2 + t3]))]
 pub fn tx(t1: u8, t2: u8, t3: u8) {
     assert!(
@@ -38,9 +35,8 @@ pub const fn rgb(red: u8, green: u8, blue: u8) -> u32 {
 }
 
 /// SK6812 RGBW and other four-colour parts: [`tx`] with 32 bits per word
-/// ([`rgbw`]); SK6812 bit timing is close enough to WS2812's to share
-/// `(3, 4, 3)` at 8 MHz (0.3/0.6 us high, 1.25 us bits). WS2811 at 400
-/// kHz is [`tx`] at half the step rate.
+/// ([`rgbw`]), and `(3, 4, 3)` at 8 MHz too. WS2811 at 400 kHz is [`tx`] at
+/// half the step rate.
 #[program(side_set = 1, shift(autopull, out_right = false, pull_threshold = 32), timing(steps = [t1, t3, t1 + t2, t2 + t3]))]
 pub fn tx_rgbw(t1: u8, t2: u8, t3: u8) {
     assert!(

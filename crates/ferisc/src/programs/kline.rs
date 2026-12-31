@@ -1,11 +1,10 @@
-//! K-line diagnostics (ISO 14230 KWP2000 and ISO 9141-2 OBD-II): a
-//! single wire to the car through an L9637 or similar, 10,400 baud 8N1
-//! (`uart::tx`, `uart::rx` on the transceiver's RX, which echoes the
-//! tester's own bytes). Fast initialisation: the line low for 25 ms then
-//! high for 25 ms (the host drives it with `EXEC set pins`), then
-//! StartCommunication. Messages: a format byte (0x80 plus the length, 0xC0
-//! with functional addressing),
-//! target, source, service bytes and a checksum (the sum modulo 256).
+//! K-line diagnostics (ISO 14230 KWP2000 and ISO 9141-2 OBD-II): a single wire
+//! to the car through an L9637 or similar, 10,400 baud 8N1 (`uart::tx`,
+//! `uart::rx` on the transceiver's RX, which echoes the tester's own bytes).
+//! Fast initialisation: the line low for 25 ms then high for 25 ms
+//! (`EXEC set pins`), then StartCommunication. Messages: a format byte (0x80
+//! plus the length, 0xC0 with functional addressing), target, source, service
+//! bytes and a checksum (the sum modulo 256).
 
 /// Tester address and the functional address of OBD ECUs.
 pub const TESTER: u8 = 0xF1;

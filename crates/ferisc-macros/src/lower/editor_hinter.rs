@@ -1,5 +1,3 @@
-//! Code that only an editor looks at.
-
 use super::builtin_qualifier::BuiltinQualifier;
 use super::while_test::WhileTest;
 use crate::vocabulary::{ExprView, Word};
@@ -13,9 +11,8 @@ pub struct EditorHinter;
 
 impl EditorHinter {
     /// The builtin call of a statement or of a condition as Rust reads it, on
-    /// the items of `ferisc::builtins`, for rust-analyzer alone: this is
-    /// where it finds the parameters to show while the arguments are typed.
-    /// rustc never sees it, so it costs a build nothing and cannot fail one.
+    /// the items of `ferisc::builtins`: rust-analyzer finds there the
+    /// parameters to show while the arguments are typed. rustc never sees it.
     pub fn hint_call(statement: &Expr) -> TokenStream {
         let Some(mut call) = builtin_call(statement).cloned() else {
             return TokenStream::new();
@@ -24,8 +21,8 @@ impl EditorHinter {
         quote!(#[cfg(rust_analyzer)] let _ = || #call;)
     }
 
-    /// `let _ = ::ferisc::builtins::name;` for every builtin that `stmts`
-    /// name, with the span of the name: an editor then shows the builtin's
+    /// `let _ = ::ferisc::builtins::name;` for every builtin that `stmts` name,
+    /// with the span of the name: an editor then shows the builtin's
     /// documentation on hover and can go to its definition.
     pub fn hint_names(stmts: &[Stmt]) -> TokenStream {
         stmts

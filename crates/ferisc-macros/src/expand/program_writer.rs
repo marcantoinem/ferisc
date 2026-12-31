@@ -1,5 +1,3 @@
-//! The expression that builds a program.
-
 use super::config_writer::ConfigWriter;
 use crate::lower::BodyCompiler;
 use crate::options::{ProgramOptions, TimingSpec};

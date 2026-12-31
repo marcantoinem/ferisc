@@ -1,5 +1,3 @@
-//! How a program breaks its contract.
-
 use std::fmt;
 
 /// Why a program breaks its contract. Each carries a path through the code
@@ -26,9 +24,9 @@ impl Violation {
         }
     }
 
-    /// The violation with its path told by source statement: `sources`
-    /// holds the statement of each instruction, by address (as
-    /// `Builder::finish_with_sources` gives them).
+    /// The violation with its path told by source statement: `sources` holds
+    /// the statement of each instruction, by address, from
+    /// `Builder::finish_with_sources`.
     pub fn describe(&self, sources: &[&str]) -> String {
         let route = route(self.path(), sources);
         match self {

@@ -1,5 +1,3 @@
-//! What an instruction does, and the opcode and arguments that encode it.
-
 use super::{Cond, InSource, MovDest, MovOp, MovSource, OutDest, PAGE_WORDS, SetDest, WaitSource};
 use std::fmt;
 
@@ -78,10 +76,14 @@ impl Op {
             Op::Push { if_full, block } => (4, fifo_args(if_full, block)),
             Op::Pull { if_empty, block } => (4, PULL | fifo_args(if_empty, block)),
             Op::Mov { dest, op, source } => (5, dest.to_code() << 5 | mov_args(op, source)?),
-            Op::Irq { clear, index } => {
-                (6, u16::from(clear) << 6 | at_most("irq index", index, 7)?)
-            }
-            Op::Set { dest, value } => (7, dest.to_code() << 5 | at_most("set value", value, 31)?),
+            Op::Irq { clear, index } => (
+                6,
+                u16::from(clear) << 6 | at_most("irq index", index, LAST_IRQ_INDEX)?,
+            ),
+            Op::Set { dest, value } => (
+                7,
+                dest.to_code() << 5 | at_most("set value", value, MAX_SET_VALUE)?,
+            ),
         };
         Ok(opcode << 13 | args)
     }
@@ -254,6 +256,10 @@ impl fmt::Display for Op {
 const PULL: u16 = 1 << 7;
 /// The highest target that `jmp` encodes.
 const LAST_IN_PAGE: u8 = PAGE_WORDS as u8 - 1;
+
+const LAST_IRQ_INDEX: u8 = 7;
+
+const MAX_SET_VALUE: u8 = 31;
 /// The option of a `push` or `pull` that does not stall.
 const NOBLOCK: &str = " noblock";
 

@@ -1,5 +1,3 @@
-//! Where a run stops.
-
 use serde::Serialize;
 
 /// A state machine reaching an address. In JSON, the pair of both.

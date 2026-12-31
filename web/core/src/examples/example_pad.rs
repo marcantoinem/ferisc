@@ -1,5 +1,3 @@
-//! The pads around an example's chip.
-
 use crate::chip::PadMode;
 use serde_json::{Value, json};
 

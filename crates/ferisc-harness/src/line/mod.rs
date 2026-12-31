@@ -1,6 +1,5 @@
-//! Reference model of the line coder (docs/line-coder.md), written the way
-//! the protocol documents describe it and independent of the hardware's
-//! structure.
+//! Reference model of the line coder (docs/line-coder.md), written from the
+//! protocol documents, independently of the hardware's structure.
 
 mod bit_order;
 mod can_frame;

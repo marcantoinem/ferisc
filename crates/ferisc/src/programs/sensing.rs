@@ -4,14 +4,13 @@
 
 use crate::prelude::*;
 
-/// Sigma-delta ADC: a capacitor is charged from the input voltage and from
-/// the OUT pin through two equal resistors; the IN pin is a comparator
-/// (or a Schmitt input) telling whether the capacitor is above half the
-/// supply. Each step the OUT pin is driven to the opposite of the
-/// comparator, which holds the capacitor at the threshold, and the
-/// comparator is sampled: the density of ones is the input voltage over
-/// the supply. 32 samples per word (3 steps each), the host counts them
-/// (and filters the sums for more bits).
+/// Sigma-delta ADC: a capacitor is charged from the input voltage and from the
+/// OUT pin through two equal resistors; the IN pin is a comparator (or a
+/// Schmitt input) telling whether it is above half the supply. The OUT pin is
+/// driven to the opposite of the comparator, which holds the capacitor at the
+/// threshold: the density of ones is the input voltage over the supply. 32
+/// samples per word (3 steps each), which the host counts, and filters for more
+/// bits.
 #[program(out_count = 1, shift(autopush, in_right = false, push_threshold = 32), timing(steps = [1, 2]))]
 pub fn sigma_delta() {
     loop {
@@ -21,12 +20,11 @@ pub fn sigma_delta() {
     }
 }
 
-/// Capacitive touch key: the SET pin (GPIO 0 to 7, also the `jmp_pin`) is
-/// the electrode, with a resistor of about 1 MOhm to ground. For each word
-/// the host queues (any value) the program charges it for 32 steps, lets it
-/// go and times its discharge: one word, the time it stayed high in units
-/// of 2 steps. A finger adds capacitance: the time grows by tens of
-/// percent. Steps of 0.1 to 1 us suit tens of pF.
+/// Capacitive touch key: the SET pin (GPIO 0 to 7, also the `jmp_pin`) is the
+/// electrode, with a resistor of about 1 MOhm to ground. For each word the host
+/// queues (any value) the program charges it for 32 steps, lets it go and
+/// returns the time it stayed high, in units of 2 steps. A finger lengthens it
+/// by tens of percent. Steps of 0.1 to 1 us suit tens of pF.
 #[program(set_count = 1, timing(steps = [2, 5, 32]))]
 pub fn touch() {
     set(pins, 1);
@@ -46,12 +44,12 @@ pub fn touch() {
 }
 
 /// Key matrix scanner: `rows` rows (1 to 5) on the SET pins (GPIO 0 to 7,
-/// driven low one at a time, open drain), `cols` columns (rows * cols up
-/// to 32) on IN pins with pull-ups. For each word the host queues (any
-/// value), one scan: one word with a bit per key, 0 when pressed: row 0
-/// in the highest of the `rows * cols` low bits' groups, column 0 the low
-/// bit of each group ([`pressed`]). Each row
-/// settles `settle` steps (1 to 32) before its columns are read: more
+/// driven low one at a time, open drain), `cols` columns (rows * cols up to 32)
+/// on IN pins with pull-ups. For each word the host queues (any value), one
+/// word with a bit per key, 0 when pressed ([`pressed`]): row 0 in the highest
+/// of the `rows` groups of `cols` bits, column 0 the low bit of each group.
+///
+/// Each row settles `settle` steps (1 to 32) before its columns are read: more
 /// than 2 system clocks (input synchroniser) plus the wiring's RC. Diodes in
 /// series with the keys avoid ghost keys when several are pressed.
 #[program(set_count = rows, shift(in_right = false), timing(steps = [1, 3, settle]))]

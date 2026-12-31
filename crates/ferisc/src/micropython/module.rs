@@ -1,18 +1,11 @@
-//! A Python file of programs.
-
 use super::Export;
 use crate::programs::*;
 use std::fmt;
 
-/// A Python module that defines programs for `host/ferisc.py`.
-///
-/// # Guarantees
-///
-/// The programs are defined in the order given.
+/// A Python module that defines programs for `host/ferisc.py`, in the order
+/// given.
 ///
 /// # Examples
-///
-/// A module of programs of your own:
 ///
 /// ```
 /// use ferisc::micropython::{Export, Module};

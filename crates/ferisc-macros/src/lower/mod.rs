@@ -1,8 +1,8 @@
 //! Lowers the statements of a ferisc function to calls on `ferisc::Builder`.
 //!
-//! Everything that names a state machine register or an instruction becomes
-//! an instruction; every other expression is left to Rust and evaluated when
-//! the program is built.
+//! What names a state machine register or an instruction becomes an
+//! instruction; every other expression is left to Rust and evaluated when the
+//! program is built.
 
 mod assignment_lowerer;
 mod body_compiler;

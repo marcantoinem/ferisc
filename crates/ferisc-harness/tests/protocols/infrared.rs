@@ -1,5 +1,4 @@
-//! Infrared: the programs of this family in
-//! [docs/programs.md](../../docs/programs.md), on the whole chip.
+//! Infrared.
 
 use crate::bench::*;
 
@@ -311,9 +310,9 @@ fn rc6_remote_frames() -> TestResult {
     })
 }
 
-/// Plays level samples through `parallel::out` (one pin, GPIO 8, a sample
-/// every `sample` clocks) looped to GPIO 9 and timed by `pulse::levels`:
-/// the runs as (level, clocks), from the first high one.
+/// Plays level samples through `parallel::out` (GPIO 8, a sample every `sample`
+/// clocks) looped to GPIO 9 and timed by `pulse::levels`: the runs as (level,
+/// clocks), from the first high one.
 pub(crate) fn key_line(h: &mut Harness<'_>, words: &[u32], sample: usize) -> Vec<(bool, u32)> {
     use programs::{parallel, pulse};
     let steps = 16;

@@ -1,20 +1,19 @@
 //! Classical CAN node, base frames: a transmitter and a receiver that
 //! acknowledges, on two state machines.
 //!
-//! Both use the line coder: stuffing after 5 equal levels, CRC-15
-//! (polynomial `0x4599 << 1`), 10 steps per bit. The bit rate is the step
-//! rate divided by 10: `CLKDIV` 5 gives 1 Mbit/s at 60 MHz.
+//! The line coder does the stuffing after 5 equal levels and the CRC-15. A bit
+//! is 10 steps: `CLKDIV` 5 gives 1 Mbit/s at 60 MHz.
 
 use crate::prelude::*;
 
-/// Transmitter: OUT and SET are the TX pin, IN is the RX pin.
+/// Transmitter: OUT and SET are the TX pin, IN is the RX pin. It does not
+/// arbitrate.
 ///
-/// The host queues the number of bits from start of frame to the end of the data
-/// field, minus one, then those bits, first bit at the top of each word. The
-/// coder adds the stuff bits and the CRC. One word comes back per frame: 0
-/// when a receiver acknowledged it, 1 otherwise. It does not arbitrate. The
-/// CRC needs no seed: sending it through the coder leaves the register at
-/// zero.
+/// The host queues the number of bits from start of frame to the end of the
+/// data field, minus one, then those bits, first bit at the top of each word.
+/// The coder adds the stuff bits and the CRC. One word comes back per frame: 0
+/// when a receiver acknowledged it, 1 otherwise. The CRC needs no seed: sending
+/// it leaves the register at zero.
 #[program(
     out_count = 1,
     set_count = 1,
@@ -45,12 +44,11 @@ pub fn tx() {
 }
 
 /// Receiver: IN is the RX pin, OUT and SET are the TX pin, used for the
-/// acknowledge only.
+/// acknowledge only. Remote frames and data lengths above 8 are not handled.
 ///
 /// It returns every bit from start of frame to the end of the CRC, destuffed,
 /// and drives the ACK slot dominant when the CRC matches. On a CRC error it
-/// raises IRQ flag `crc_error_irq` instead and lets the ACK slot pass. Remote
-/// frames and data lengths above 8 are not handled.
+/// raises IRQ flag `crc_error_irq` instead and lets the ACK slot pass.
 #[program(
     out_count = 1,
     set_count = 1,

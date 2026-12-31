@@ -1,5 +1,3 @@
-//! The timing contract as written.
-
 use super::{OptionValue, ProgramOptions};
 use proc_macro2::Span;
 use syn::{Error, Expr, ExprLit, Ident, Lit};

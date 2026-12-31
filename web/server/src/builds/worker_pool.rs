@@ -1,5 +1,3 @@
-//! The worker crates that are free.
-
 use super::worker_crate::WorkerCrate;
 use std::ops::Deref;
 use std::sync::{Mutex, MutexGuard, PoisonError};

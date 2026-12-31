@@ -1,21 +1,18 @@
-//! What a protocol allows.
-
 use super::walker::Walker;
 use super::{Refusal, Violation};
 use crate::program::Program;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// The timing a protocol allows a program: the step counts that may
-/// separate two events (and an event from the `wait` before it), and
-/// whether gaps set by data (a delay loop counted by X or Y, a busy time
-/// the host chooses) are part of the protocol.
+/// The timing a protocol allows a program: the step counts that may separate
+/// two events, or an event from the `wait` before it, and whether data (a delay
+/// loop counted by X or Y) may set gaps.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Contract {
     pub intervals: BTreeSet<u32>,
     pub after_wait: BTreeSet<u32>,
     pub data_dependent: bool,
-    /// Jumps through `pc` (jump tables) accepted without being walked: the
-    /// timing of their targets is then the program author's word.
+    /// Accepts jumps through `pc` (jump tables) without walking their targets,
+    /// whose timing is then up to the program's author.
     pub computed_jump: bool,
 }
 
@@ -28,8 +25,9 @@ impl Contract {
         }
     }
 
-    /// A contract from step counts of any integer type, as `#[program(timing(...))]`
-    /// writes them; a count that does not fit is left out (no interval has it).
+    /// A contract from step counts of any integer type, as
+    /// `#[program(timing(...))]` writes them. A count that does not fit is left
+    /// out, as no interval has it.
     pub fn from_steps<T: TryInto<u32>>(
         intervals: impl IntoIterator<Item = T>,
         after_wait: impl IntoIterator<Item = T>,
@@ -53,8 +51,8 @@ impl Contract {
         }
     }
 
-    /// The contract that also accepts jumps through `pc` (a waiver: their
-    /// targets are not walked).
+    /// The contract that also accepts jumps through `pc`, their targets not
+    /// walked.
     pub fn computed_jump(self) -> Self {
         Contract {
             computed_jump: true,
@@ -70,17 +68,16 @@ impl Contract {
         }
     }
 
-    /// Checks `program` against the contract on every path through its code:
-    /// every interval between events (and after each `wait`) must be one the
-    /// contract allows, a loop without events needs a contract with data-set
-    /// gaps, and a jump through `pc` needs the waiver.
+    /// Checks every path through `program`: each interval between events, and
+    /// after each `wait`, must be one the contract allows, a loop without
+    /// events needs a contract with data-set gaps, and a jump through `pc`
+    /// needs the waiver.
     ///
     /// `formal/timing.sby` proves that the chip runs any program at exactly
-    /// the step counts this walk adds up (1 + delay a step), holding one back
-    /// only at a `wait`, at the line coder's bit clock, or at a FIFO, which
-    /// sets the FDEBUG stall flag. So a program this accepts never moves a pin
-    /// early or late while FDEBUG shows no stall: this check is the loader's
-    /// half of that guarantee, the host's FIFO service the other.
+    /// these step counts, except when it stalls at a `wait`, at the line
+    /// coder's bit clock or at a FIFO, which sets the FDEBUG stall flag. An
+    /// accepted program thus never moves a pin early or late while FDEBUG shows
+    /// no stall.
     ///
     /// # Errors
     ///

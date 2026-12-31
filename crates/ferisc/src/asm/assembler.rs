@@ -1,5 +1,3 @@
-//! From text to words.
-
 use super::AsmError;
 use super::instr_parser::InstrParser;
 use super::number::Number;
@@ -7,6 +5,9 @@ use super::setting_reader::SettingReader;
 use crate::Program;
 use crate::isa::MEMORY_WORDS;
 use std::collections::HashMap;
+
+/// The pins that a program can side-set.
+const MAX_SIDE_COUNT: u8 = 5;
 
 /// An instruction to encode once every label is known.
 struct Statement {
@@ -141,6 +142,6 @@ fn split_label(text: &str) -> Option<(&str, &str)> {
 fn side_count(words: &[&str]) -> Result<u8, String> {
     let count = Number::from_text(words.first().unwrap_or(&""))?;
     count
-        .at_most(5, "side_set")
+        .at_most(MAX_SIDE_COUNT, "side_set")
         .map_err(|_| "side_set takes 0 to 5 bits".into())
 }

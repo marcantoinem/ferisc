@@ -1,5 +1,3 @@
-//! The chip under test.
-
 use marlin::spade::prelude::*;
 
 /// The Tiny Tapeout top level: the whole chip as seen from its pads.
@@ -20,9 +18,8 @@ impl Chip<'_> {
     /// Verilator settings the model needs.
     ///
     /// With a FIFO link in both directions the latches of two state machines
-    /// form a ring (master, word, the next master, ...). The two clock phases
-    /// keep it from ever being transparent all the way round, but Verilator
-    /// cannot order such a ring statically and says so (UNOPTFLAT); it then
+    /// form a ring. The two clock phases keep it from being transparent all the
+    /// way round, but Verilator cannot order it statically (UNOPTFLAT) and
     /// iterates until the values settle.
     pub fn model_config() -> SpadeModelConfig {
         SpadeModelConfig::default().with_inner(|mut config| {

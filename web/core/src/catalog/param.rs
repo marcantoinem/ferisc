@@ -1,5 +1,3 @@
-//! A parameter in the page's forms.
-
 use serde_json::{Value, json};
 
 /// What a person gives for a parameter.

@@ -7,14 +7,14 @@
 use crate::prelude::*;
 
 /// Sends bytes: one byte per word, least significant bit first, each bit
-/// `bit_steps` steps (12 to 32, a multiple of 4): low for a quarter of it
-/// for a 1, three quarters for a 0, then high. The SET and OUT pin is the
-/// line (drive it open drain through an external transistor, or let the
-/// chip drive it on a point-to-point link). The line rests high while the
-/// FIFO is empty. [`break_instructions`] send a break through `EXEC`.
+/// `bit_steps` steps (12 to 32, a multiple of 4): low for a quarter of it for a
+/// 1, three quarters for a 0, then high. The SET and OUT pin is the line
+/// (through an external open-drain transistor, or directly on a point-to-point
+/// link), high while the FIFO is empty. [`break_instructions`] send a break
+/// through `EXEC`.
 #[program(set_count = 1, out_count = 1, shift(out_right = true, pull_threshold = 8), timing(steps = [bit_steps / 2, bit_steps / 4]))]
 pub fn tx(bit_steps: u8) {
-    assert!((12..=32).contains(&bit_steps) && bit_steps % 4 == 0, "sdq::tx: 12 to 32 steps a bit, a multiple of 4");
+    assert!((12..=32).contains(&bit_steps) && bit_steps.is_multiple_of(4), "sdq::tx: 12 to 32 steps a bit, a multiple of 4");
     let q = bit_steps / 4;
     loop {
         // Waits here with the line high when there is nothing to send.

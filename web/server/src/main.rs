@@ -37,11 +37,13 @@ async fn main() -> ExitCode {
     };
     match served {
         Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            eprintln!("ferisc-web-server: {error}");
-            ExitCode::FAILURE
-        }
+        Err(error) => fail(&error),
     }
+}
+
+fn fail(error: &str) -> ExitCode {
+    eprintln!("ferisc-web-server: {error}");
+    ExitCode::FAILURE
 }
 
 /// Serves until the process is stopped.

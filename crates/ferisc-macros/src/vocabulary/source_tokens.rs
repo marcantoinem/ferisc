@@ -1,5 +1,3 @@
-//! Questions about tokens that no syntax tree answers.
-
 use super::Register;
 use proc_macro2::{Ident, TokenStream, TokenTree};
 use quote::ToTokens;

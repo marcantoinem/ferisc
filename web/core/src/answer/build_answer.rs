@@ -1,5 +1,3 @@
-//! What the build of a program answers.
-
 use crate::contract::ContractText;
 use crate::json_object::JsonObject;
 use ferisc::Program;
@@ -11,14 +9,11 @@ use std::fmt;
 
 /// A built program as the page takes it, or why it did not build.
 ///
-/// It prints as JSON. A program: `{ok: true, words, origin, side_count,
-/// wrap_bottom, wrap_top, labels, registers, listing, timing}`, the
-/// registers being those for its pins and clock divider. Else `{ok: false,
-/// errors: [{line, column, message}]}`.
-///
-/// # Guarantees
-///
-/// - `listing` assembles back into the same words and settings.
+/// It prints as JSON. A program:
+/// `{ok: true, words, origin, side_count, wrap_bottom, wrap_top, labels, registers, listing, timing}`,
+/// with the registers for its pins and clock divider, and a `listing` that
+/// assembles back into the same words and settings. Else
+/// `{ok: false, errors: [{line, column, message}]}`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BuildAnswer(Value);
 

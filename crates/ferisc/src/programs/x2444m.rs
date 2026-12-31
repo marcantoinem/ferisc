@@ -1,7 +1,7 @@
 //! Xicor X2444 nonvolatile static RAM (16 words of 16 bits, each backed by
 //! EEPROM): 8-bit instructions `1 A3 A2 A1 A0 I2 I1 I0` with chip select
 //! active high, a 16-bit word after WRITE and READ. Words for
-//! [`microwire::master`](super::microwire::master), which drives SK, CS
+//! [`microwire::master`], which drives SK, CS
 //! and DI and reads DO.
 
 use super::microwire;

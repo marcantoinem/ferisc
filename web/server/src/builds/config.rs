@@ -1,5 +1,3 @@
-//! How the server builds.
-
 use std::path::PathBuf;
 use std::time::Duration;
 

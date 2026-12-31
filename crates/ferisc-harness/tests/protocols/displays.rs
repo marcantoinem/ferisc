@@ -1,5 +1,4 @@
-//! Displays, LEDs and shift registers: the programs of this family in
-//! [docs/programs.md](../../docs/programs.md), on the whole chip.
+//! Displays, LEDs and shift registers.
 
 use crate::bench::*;
 

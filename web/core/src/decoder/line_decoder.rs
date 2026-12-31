@@ -1,5 +1,3 @@
-//! Any line, as words.
-
 use super::clocked_bit_reader::{ClockedBitReader, ClockedLine};
 use super::decoder_params::DecoderParams;
 use super::frame::{Frame, FrameKind};
@@ -8,6 +6,9 @@ use super::manchester_bit_reader::ManchesterBitReader;
 use crate::coding::{LineCode, WordOrder};
 use crate::trace::{CycleSpan, EdgeList, LevelReader, Row};
 use crate::words::Number;
+
+/// A line at rest never toggles, which reads as ones.
+const NRZI_QUIET_BIT: u32 = 1;
 
 /// Decodes the bits of a line in a generic code as words. A frame starts at
 /// the first edge after the line was idle, and each edge sets the bit clock
@@ -51,7 +52,7 @@ impl LineDecoder {
             |zero_level| ManchesterBitReader::new(edges, self.bit_cycles, zero_level).read();
         let frames = match self.code {
             LineCode::Nrz => clocked(false, self.idle_level),
-            LineCode::Nrzi => clocked(true, 1),
+            LineCode::Nrzi => clocked(true, NRZI_QUIET_BIT),
             LineCode::Manchester => manchester(0),
             LineCode::ManchesterInverted => manchester(1),
         };

@@ -3,19 +3,17 @@
 
 use crate::prelude::*;
 
-/// Receiver for frames a device sends: IN starts at DATA, and CLK is the
-/// next GPIO (`pin(1)`). Both are open collector on the device side, with
-/// pull-ups; the program only reads them. Data is valid on the falling edge
-/// of CLK (10 to 16.7 kHz). A step is 2.5 to 5 us: `CLKDIV` 239 at 60 MHz
-/// (4 us).
+/// Receiver for frames a device sends: IN starts at DATA, and CLK is the next
+/// GPIO (`pin(1)`), both open collector with pull-ups. Data is valid on the
+/// falling edge of CLK (10 to 16.7 kHz). A step is 2.5 to 5 us: `CLKDIV` 239 at
+/// 60 MHz (4 us).
 ///
-/// One word per frame, the 11 bits in order from bit 0: start (0), the
-/// byte, parity, stop (1). [`decode`] checks them.
+/// One word per frame, the 11 bits in order from bit 0: start (0), the byte,
+/// parity, stop (1). [`decode`] checks them.
 ///
-/// Inside a frame, CLK that stays high or low for 31 steps (124 us at
-/// 4 us, more than a whole clock period) ends it: a frame the device gave
-/// up, or one the host stopped by holding CLK low, is dropped, and the next
-/// one starts at its start bit.
+/// Inside a frame, CLK that stays high or low for 31 steps (124 us at 4 us,
+/// more than a clock period) ends it: a frame the device gave up, or one the
+/// host stopped by holding CLK low, is dropped.
 #[program(wait_timeout, shift(in_right = true), timing(steps = [3], after_wait = [3]))]
 pub fn rx() {
     'frame: loop {
@@ -67,30 +65,29 @@ pub enum FrameError {
 
 /// The byte of a frame from [`rx`], after checking start, parity and stop.
 pub fn decode(word: u32) -> Result<u8, FrameError> {
-    let byte = (word >> 1) as u8;
     if word & 1 != 0 {
-        Err(FrameError::Start)
-    } else if (word >> 1 & 0x1FF).count_ones() % 2 != 1 {
-        Err(FrameError::Parity)
-    } else if word >> 10 & 1 != 1 {
-        Err(FrameError::Stop)
-    } else {
-        Ok(byte)
+        return Err(FrameError::Start);
     }
+    if (word >> 1 & 0x1FF).count_ones() % 2 != 1 {
+        return Err(FrameError::Parity);
+    }
+    if word >> 10 & 1 != 1 {
+        return Err(FrameError::Stop);
+    }
+    Ok((word >> 1) as u8)
 }
 
-/// Sender of host-to-device frames (commands to a keyboard: set LEDs
-/// 0xED, reset 0xFF, ...): DATA and CLK on GPIO 0 to 7 in a row, open
-/// drain (the SET pins are DATA then CLK, OUT and IN start at DATA). Steps
-/// of 4 us (`CLKDIV` 239 at 60 MHz). For each word from [`command`] the
-/// program holds CLK low for 128 us, pulls DATA low (the start bit) and
-/// releases CLK; the device then clocks the 8 data bits, the parity and
-/// the stop bit in, the program setting each one after a falling edge of
-/// CLK, and answers with its ACK bit. One word comes back per command: 0
-/// if the device acknowledged it. The device's answer (0xFA, ...) is a
-/// device-to-host frame for [`rx`], which also sees this frame go by and
-/// returns it: the host drops that echo. Before enabling, the host runs
-/// `set(pins, 0)` and `set(pindirs, 0)`.
+/// Sender of host-to-device frames (commands to a keyboard: set LEDs 0xED,
+/// reset 0xFF, ...): DATA and CLK on GPIO 0 to 7 in a row, open drain (the SET
+/// pins are DATA then CLK, OUT and IN start at DATA). Before enabling, the host
+/// runs `set(pins, 0)` and `set(pindirs, 0)`. Steps of 4 us (`CLKDIV` 239 at 60
+/// MHz).
+///
+/// For each word from [`command`] the program holds CLK low for 128 us, pulls
+/// DATA low (the start bit) and releases CLK; the device then clocks the data,
+/// parity and stop bits in, set after its falling edges, and answers with an
+/// ACK bit. One word comes back per command: 0 if acknowledged. [`rx`] also
+/// sees this frame go by, before the device's answer: the host drops that echo.
 #[program(set_count = 2, out_count = 1, shift(out_right = true, in_right = false), timing(steps = [1, 3, 5, 32], after_wait = [1, 3]))]
 pub fn host_tx() {
     loop {

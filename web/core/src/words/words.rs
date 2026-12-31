@@ -1,17 +1,15 @@
-//! Words and their text.
-
 use super::word_scanner::WordScanner;
 
 const LINE_FEED: u32 = 10;
 
 /// Words that a person reads and types: the content of a FIFO, a device's
-/// message, what a check expects.
-///
-/// # Guarantees
-///
-/// - `Words::from_text(&words.to_source())` gives the same words.
+/// message, what a check expects. [`from_text`](Self::from_text) reads
+/// [`to_source`](Self::to_source) back as the same words.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Words(Vec<u32>);
+pub struct Words(
+    /// Arrival Usage: in the order of the text.
+    Vec<u32>,
+);
 
 impl Words {
     pub fn from_values(values: Vec<u32>) -> Self {

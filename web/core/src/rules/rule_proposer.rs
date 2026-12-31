@@ -1,5 +1,3 @@
-//! Rules as a start.
-
 use super::duration::Duration;
 use crate::trace::{CycleSpan, EdgeList, LevelReader, Row};
 

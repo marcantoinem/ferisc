@@ -1,5 +1,3 @@
-//! The timing of a program.
-
 use super::walker::Walker;
 use crate::program::Program;
 use std::collections::BTreeSet;

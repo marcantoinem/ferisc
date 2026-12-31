@@ -1,5 +1,3 @@
-//! Bits in Manchester code.
-
 use super::line_bit::LineBit;
 use crate::trace::{CycleSpan, LevelEdge};
 

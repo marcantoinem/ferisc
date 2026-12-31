@@ -1,9 +1,11 @@
-//! SMPTE linear timecode (LTC, SMPTE 12M): 80-bit frames, one per video
-//! frame, biphase-mark coded on an audio line: hours, minutes, seconds,
-//! frames in BCD, user bits, and a sync word. The host codes the line
-//! ([`encode`]) and [`spdif::tx`](super::spdif::tx) puts one half cell out
-//! per step: 160 half cells per frame, 4,800 steps per second at 30
-//! frames (`CLKDIV` 12499 at 60 MHz), 4,000 at 25 (14999).
+//! SMPTE linear timecode (LTC, SMPTE 12M): 80-bit frames, one per video frame,
+//! biphase-mark coded on an audio line: hours, minutes, seconds, frames in BCD,
+//! user bits, and a sync word. The host codes the line ([`encode`]) and
+//! [`spdif::tx`](super::spdif::tx) puts one half cell out per step
+//! ([`step_hz`]): `CLKDIV` 12499 at 60 MHz for 30 frames a second, 14999 for
+//! 25.
+
+use super::spdif::Coder;
 
 /// A timecode: hours, minutes, seconds, frames.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,18 +50,11 @@ pub fn bits(tc: Timecode, user: u32) -> [bool; 80] {
 /// for `spdif::tx`, first at the top: each bit starts with a transition,
 /// and a 1 has another in its middle.
 pub fn encode(frames: &[(Timecode, u32)]) -> Vec<u32> {
-    let mut level = false;
-    let mut cells = Vec::new();
+    let mut coder = Coder::default();
     for &(tc, user) in frames {
-        for b in bits(tc, user) {
-            level = !level;
-            cells.push(level);
-            if b {
-                level = !level;
-            }
-            cells.push(level);
-        }
+        bits(tc, user).into_iter().for_each(|b| coder.bit(b));
     }
+    let Coder { level, cells } = coder;
     cells
         .chunks(32)
         .map(|c| (0..32).fold(0u32, |w, i| w << 1 | u32::from(c.get(i).copied().unwrap_or(level))))

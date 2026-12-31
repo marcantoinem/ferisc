@@ -3,6 +3,8 @@
 //! (`uart::tx(8)` and `uart::rx(8, irq)` at [`STEP_HZ`]), each
 //! `0xC8, length, type, payload, CRC-8/DVB-S2`.
 
+use super::sbus::pack_channels;
+
 /// Address byte of frames to the flight controller.
 pub const SYNC: u8 = 0xC8;
 /// Frame types.
@@ -10,9 +12,8 @@ pub const RC_CHANNELS_PACKED: u8 = 0x16;
 pub const LINK_STATISTICS: u8 = 0x14;
 pub const BATTERY_SENSOR: u8 = 0x08;
 
-/// Step rate of the UART programs for 420,000 baud at 8 steps per bit:
-/// `ClockDivider::from_rates(60_000_000, STEP_HZ)` is 0x00DB0010 at 60 MHz
-/// (17.86 clocks a step, exact on average).
+/// Step rate of the UART programs for 420,000 baud at 8 steps per bit: `CLKDIV`
+/// 0x00DB0010 at 60 MHz (17.86 clocks a step, exact on average).
 pub const STEP_HZ: u64 = 420_000 * 8;
 
 /// CRC-8/DVB-S2 (polynomial 0xD5) of a frame's type and payload.
@@ -37,16 +38,7 @@ pub fn frame(kind: u8, payload: &[u8]) -> Vec<u8> {
 /// The RC channels frame: 16 channels of 11 bits (172 to 1811 for 988 to
 /// 2012 us, 992 centre), packed least significant bit first.
 pub fn rc_channels(channels: &[u16; 16]) -> Vec<u8> {
-    let mut payload = vec![0u8; 22];
-    for (i, &c) in channels.iter().enumerate() {
-        for b in 0..11 {
-            if c >> b & 1 == 1 {
-                let at = i * 11 + b;
-                payload[at / 8] |= 1 << (at % 8);
-            }
-        }
-    }
-    frame(RC_CHANNELS_PACKED, &payload)
+    frame(RC_CHANNELS_PACKED, &pack_channels(channels))
 }
 
 /// A channel value for a pulse width in microseconds.

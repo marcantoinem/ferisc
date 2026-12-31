@@ -1,10 +1,7 @@
-//! Measuring and reading programs checked against sigrok. These programs
-//! turn what they see on their pins into numbers (widths, periods, a bit
-//! density, keys) or words (an encoder position, a display transfer).
-//! Here sigrok-cli records the same pins and measures or decodes them with
-//! its own decoders (`timing`, `pwm`, `parallel`, `spi`), and the
-//! program's numbers must agree with sigrok's, not only with the test's
-//! model of the device.
+//! Programs that measure or read their pins (widths, periods, a bit density,
+//! keys, an encoder position, a display transfer), checked against sigrok:
+//! sigrok-cli records the same pins, and its `timing`, `pwm`, `parallel` and
+//! `spi` decoders must give the program's numbers.
 
 use crate::bench::*;
 

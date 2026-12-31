@@ -1,32 +1,28 @@
 //! Commodore serial IEC bus (VIC-20, C64, C128 and their disk drives and
 //! printers): three open-collector lines, ATN, CLK and DATA, low when any
-//! device pulls them ("true"). Bytes go least significant bit first, a bit
-//! being valid on DATA (high for a 1) while CLK is released.
+//! device pulls them. Bytes go least significant bit first, a bit being valid
+//! on DATA (high for a 1) while CLK is released.
 //!
-//! A byte: the talker releases CLK (ready to send); every listener
-//! releases DATA when ready for data; the talker pulls CLK and sends the 8
-//! bits; a listener pulls DATA to accept the byte. Before the last byte
-//! the talker waits over 200 us before pulling CLK, and the listener
-//! answers by pulsing DATA (EOI). With ATN pulled by the controller, every
-//! device listens: the bytes are commands (LISTEN, TALK, OPEN, CLOSE and
-//! the secondary addresses).
+//! A byte: the talker releases CLK (ready to send); every listener releases
+//! DATA when ready; the talker pulls CLK and sends the 8 bits; a listener pulls
+//! DATA to accept the byte. Before the last byte the talker waits over 200 us
+//! before pulling CLK, and the listener answers by pulsing DATA (EOI). With ATN
+//! pulled by the controller, the bytes are commands to every device (LISTEN,
+//! TALK, OPEN, CLOSE and the secondary addresses).
 
 use crate::prelude::*;
 
-/// Controller as talker, the role of the computer: the chip drives the
-/// lines through open-collector inverters (7406 or transistors, high =
-/// line pulled), as the C64 does: OUT pin ATN, SET pins CLK then DATA; IN
-/// pin the DATA line (high = released). A bit's DATA is set up for
-/// `t_steps` steps (3 to 32) and valid for as long with CLK released: 60
-/// us at `t_steps` 30 and `CLKDIV` 119 at 60 MHz.
+/// Controller as talker, the role of the computer. The chip drives the lines
+/// through open-collector inverters (7406 or transistors, high = line pulled):
+/// OUT pin ATN, SET pins CLK then DATA; the IN pin is the DATA line (high =
+/// released). A bit's DATA is set up for `t_steps` steps (3 to 32) and valid
+/// for as long with CLK released: 60 us at `t_steps` 30 and `CLKDIV` 119 at 60
+/// MHz.
 ///
-/// One byte per word, from [`command`] (sent with ATN pulled) and
-/// [`data`]: bit 0 pulls ATN for this byte, bit 1 asks for EOI (last byte
-/// of a transfer), bits 2 to 9 are the byte, bit 10 keeps ATN pulled after
-/// it (between the commands of one ATN sequence). The program waits for
-/// the listeners (holding DATA, then releasing it, then accepting the
-/// byte) without a time limit: a host that wants the 1 ms "device not
-/// present" check times the transfer.
+/// One byte per word, from [`command`] and [`data`]: bit 0 pulls ATN for this
+/// byte, bit 1 asks for EOI, bits 2 to 9 are the byte, bit 10 keeps ATN pulled
+/// after it. The program waits for the listeners without a time limit: a host
+/// that wants the 1 ms "device not present" check times the transfer.
 #[program(out_count = 1, set_count = 2, shift(out_right = true), timing(steps = [1, 2, t_steps, t_steps + 1, t_steps + 3], after_wait = [1, 2]))]
 pub fn controller(t_steps: u8) {
     assert!((3..=32).contains(&t_steps), "iec::controller: phases of 3 to 32 steps");

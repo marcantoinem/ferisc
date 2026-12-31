@@ -4,11 +4,10 @@
 
 use crate::prelude::*;
 
-/// Pulse train: the SET pin is `pulse_level` for a pulse, the other level
-/// for the gap after it. Each word is a pulse and its gap, in steps
-/// ([`word`]); the line rests at the gap level when the FIFO runs dry.
-/// With 1 us steps (`CLKDIV` 59 at 60 MHz) [`frame`] makes the usual 22.5
-/// ms frames. Any pulse train: servo pulses are `pulse_level` high.
+/// Pulse train: the SET pin is `pulse_level` for a pulse, the other level for
+/// the gap after it and while the FIFO is empty. Each word is a pulse and its
+/// gap, in steps ([`word`]). With 1 us steps (`CLKDIV` 59 at 60 MHz) [`frame`]
+/// makes the usual 22.5 ms frames. Servo pulses are `pulse_level` high.
 #[program(set_count = 1, shift(autopull, out_right = true, pull_threshold = 32), timing(steps = [3], data_dependent))]
 pub fn tx(pulse_level: bool) {
     let (on, off) = if pulse_level { (1, 0) } else { (0, 1) };

@@ -1,27 +1,24 @@
 //! SAE J1850 VPW (variable pulse width, 10.4 kbit/s): the GM and Chrysler
 //! OBD-II bus. Each bit is one symbol, and the line changes level at every
-//! symbol: the first symbol after the start of frame is passive (low),
-//! the next active (high), and so on. A short symbol is 64 us and a long one
-//! 128 us: a 1 is a long passive or a short active symbol, a 0 a short
-//! passive or a long active one. A frame is a start of frame (active,
-//! 200 us), bytes most significant bit first, the last one a CRC-8
-//! ([`crc8`]), then an end of data (passive, 200 us), and at least
-//! 280 us of idle line (end of frame) before the next one.
+//! symbol, the first after the start of frame being passive (low). A short
+//! symbol is 64 us and a long one 128 us: a 1 is a long passive or a short
+//! active symbol, a 0 the opposite. A frame is a start of frame (active, 200
+//! us), bytes most significant bit first, the last one a CRC-8 ([`crc8`]), then
+//! an end of data (passive, 200 us), and at least 280 us of idle line before
+//! the next one.
 //!
-//! Both programs count in steps of 4 us (`CLKDIV` 239 at 60 MHz). With
-//! steps of 1 us (`CLKDIV` 59) they run the 4x mode (41.6 kbit/s) used for
-//! reflashing. The pins go to a J1850 transceiver: active is high.
+//! Both programs count in steps of 4 us (`CLKDIV` 239 at 60 MHz); steps of 1 us
+//! (`CLKDIV` 59) give the 4x mode (41.6 kbit/s) used for reflashing. The pins
+//! go to a J1850 transceiver: active is high.
 
 use crate::prelude::*;
 
 /// Transmitter: the OUT and SET pin drives the transceiver's TX (high =
-/// active). The host queues the number of bytes × 4 minus one (bit pairs
-/// minus one), then the bits, first bit at the top of each word, CRC
-/// included: [`frame`] builds the words. The program sends the start of
-/// frame and the symbols, then keeps the line passive for 312 us (end of
-/// data, end of frame and separation) before the next frame. It does not
-/// arbitrate: it is the only transmitter, or the host checks the bus with
-/// [`rx`].
+/// active). The host queues the number of bytes × 4 minus one (bit pairs minus
+/// one), then the bits, first bit at the top of each word, CRC included
+/// ([`frame`]). After the symbols the line stays passive for 312 us before the
+/// next frame. It does not arbitrate: it is the only transmitter, or the host
+/// checks the bus with [`rx`].
 #[program(out_count = 1, set_count = 1, shift(autopull, out_right = false), timing(steps = [16, 32, 50, 78]))]
 pub fn tx() {
     loop {
@@ -51,14 +48,12 @@ pub fn tx() {
     }
 }
 
-/// Receiver: the IN pin is the transceiver's RX (high = active). It waits
-/// for a start of frame (active for 33 steps or more: 132 us, longer than
-/// a long data symbol), then classes each symbol by its length (short up
-/// to 96 us) and level. It returns one word per byte (the byte in bits 7
-/// to 0), then the word `0xFFFF_FFFF` at the end of data (passive for
-/// 164 us or more); a last byte cut short is dropped. [`decode`]
-/// gives the bytes and checks the CRC. Shorter active pulses between
-/// frames are ignored.
+/// Receiver: the IN pin is the transceiver's RX (high = active). It waits for a
+/// start of frame (active for 132 us or more; shorter pulses are ignored), then
+/// classes each symbol by its length (short up to 96 us) and level. It returns
+/// one word per byte (in bits 7 to 0), then `0xFFFF_FFFF` at the end of data
+/// (passive for 164 us or more); a last byte cut short is dropped. [`decode`]
+/// gives the bytes and checks the CRC.
 #[program(wait_timeout, shift(autopush, in_right = false, push_threshold = 8), timing(steps = []))]
 pub fn rx() {
     osr = !null; // ones, shifted in for the 1 bits (runs once)

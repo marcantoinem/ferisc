@@ -1,5 +1,3 @@
-//! A quadrature encoder.
-
 use super::example::Example;
 use super::example_builder::ExampleBuilder;
 use super::example_machine::{ExampleMachine, ExampleProgram};

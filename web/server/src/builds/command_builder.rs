@@ -1,5 +1,3 @@
-//! Commands in the sandbox.
-
 use super::config::{Config, Sandbox};
 use super::toolchain::Toolchain;
 use super::worker_crate::WorkerCrate;

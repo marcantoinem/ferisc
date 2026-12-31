@@ -1,5 +1,3 @@
-//! Runs the generated code of a program.
-
 use super::builder_call::BuilderCall;
 use super::give_up::{Eval, GiveUp};
 use super::program_file::ProgramFile;
@@ -16,8 +14,8 @@ use syn::parse::{ParseStream, Parser};
 use syn::punctuated::Punctuated;
 use syn::{
     Arm, Block, Expr, ExprArray, ExprBinary, ExprCall, ExprClosure, ExprForLoop, ExprIf, ExprLit,
-    ExprMatch, ExprMethodCall, ExprPath, ExprRange, ExprWhile, Item, Lit, Local, Macro, Pat,
-    PatRange, RangeLimits, Stmt, Token,
+    ExprMatch, ExprMethodCall, ExprPath, ExprRange, ExprWhile, Ident, Item, ItemConst, Lit, Local,
+    Macro, Pat, PatRange, RangeLimits, Stmt, Token,
 };
 
 /// Steps of evaluation before the check gives up (a long build-time loop).
@@ -179,10 +177,7 @@ impl Evaluator {
     fn stmt(&mut self, stmt: &Stmt) -> Eval<Value> {
         match stmt {
             Stmt::Local(local) => self.local(local)?,
-            Stmt::Item(Item::Const(item)) => {
-                let value = self.evaluate(&item.expr)?;
-                self.scopes.bind(item.ident.to_string(), value);
-            }
+            Stmt::Item(Item::Const(item)) => self.constant(item)?,
             Stmt::Item(_) => {}
             // `assert!` and the like: they cannot add instructions, but in a
             // sweep an `assert!` rejects parameter values.
@@ -191,6 +186,12 @@ impl Evaluator {
             Stmt::Expr(expr, Some(_)) => drop(self.evaluate(expr)?),
         }
         Ok(Value::Unit)
+    }
+
+    fn constant(&mut self, item: &ItemConst) -> Eval<()> {
+        let value = self.evaluate(&item.expr)?;
+        self.scopes.bind(item.ident.to_string(), value);
+        Ok(())
     }
 
     fn local(&mut self, local: &Local) -> Eval<()> {
@@ -309,25 +310,36 @@ impl Evaluator {
                 if ident.subpat.is_none()
                     && ident.ident.to_string().starts_with(char::is_lowercase) =>
             {
-                self.scopes.bind(ident.ident.to_string(), Value::Int(n));
-                Ok(true)
+                Ok(self.name_takes(&ident.ident, n))
             }
             Pat::Lit(lit) => Ok(self.evaluate(&Expr::Lit(lit.clone()))?.to_int()? == n),
             Pat::Range(range) => self.range_pattern_takes(range, n),
-            Pat::Or(or) => {
-                for case in &or.cases {
-                    if self.pattern_takes(case, n)? {
-                        return Ok(true);
-                    }
-                }
-                Ok(false)
-            }
+            Pat::Or(or) => self.any_pattern_takes(or.cases.iter(), n),
             Pat::Paren(paren) => self.pattern_takes(&paren.pat, n),
             Pat::Guard(guard) => {
                 Ok(self.pattern_takes(&guard.pat, n)? && self.evaluate(&guard.guard)?.to_bool()?)
             }
             _ => Err(GiveUp),
         }
+    }
+
+    /// A name takes any value, and is bound to it.
+    fn name_takes(&mut self, name: &Ident, n: i128) -> bool {
+        self.scopes.bind(name.to_string(), Value::Int(n));
+        true
+    }
+
+    fn any_pattern_takes<'p>(
+        &mut self,
+        cases: impl Iterator<Item = &'p Pat>,
+        n: i128,
+    ) -> Eval<bool> {
+        for case in cases {
+            if self.pattern_takes(case, n)? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     fn range_pattern_takes(&mut self, range: &PatRange, n: i128) -> Eval<bool> {
@@ -611,13 +623,11 @@ fn range_of(expr: &Expr) -> Option<&ExprRange> {
 
 /// The array in `[a, b].iter()`.
 fn iterated_array(expr: &Expr) -> Option<&ExprArray> {
-    match expr {
-        Expr::MethodCall(call) if call.method == "iter" && call.args.is_empty() => {
-            match &*call.receiver {
-                Expr::Array(array) => Some(array),
-                _ => None,
-            }
-        }
+    let Expr::MethodCall(call) = expr else {
+        return None;
+    };
+    match &*call.receiver {
+        Expr::Array(array) if call.method == "iter" && call.args.is_empty() => Some(array),
         _ => None,
     }
 }

@@ -1,5 +1,3 @@
-//! `loop`.
-
 use super::body_compiler::BodyCompiler;
 use super::break_finder::BreakFinder;
 use super::frame::{Frame, FrameKind};
@@ -18,9 +16,8 @@ impl<'c> LoopLowerer<'c> {
         LoopLowerer { compiler }
     }
 
-    /// Lowers `node`. When it is the `last` statement of a program and is
-    /// never left, it costs nothing: the hardware wraps from its last
-    /// instruction to its first.
+    /// Lowers `node`. The `last` statement of a program, when never left, costs
+    /// nothing: the hardware wraps from its last instruction to its first.
     pub fn lower(self, node: &ExprLoop, modifiers: &Modifiers, last: bool) -> TokenStream {
         let wraps = last && modifiers.is_empty() && !BreakFinder::find(node);
         let (top, end) = (self.compiler.next_label(), self.compiler.next_label());

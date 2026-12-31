@@ -1,5 +1,3 @@
-//! Programs that cannot be built.
-
 use super::evaluator::Evaluator;
 use super::program_file::ProgramFile;
 use crate::vocabulary::SourceTokens;

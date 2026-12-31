@@ -7,14 +7,13 @@
 
 use crate::prelude::*;
 
-/// Controller: side-set is CLK (idle high, through an RS-422 driver), the
-/// IN pin is DATA. For each word the host queues (any value), `bits` clock
-/// periods (1 to 32) of `half_steps` steps high and low (2 to 16), then
-/// one word with the position at the bottom ([`gray_to_binary`] if the
-/// encoder sends Gray code). The bits are read as CLK falls, half a period
-/// after the encoder put them out. The host waits out the monoflop time
-/// between reads, or checks the DATA level it reads back by asking one bit
-/// more than the position (a 0 after the position).
+/// Controller: side-set is CLK (idle high, through an RS-422 driver), the IN
+/// pin is DATA. For each word the host queues (any value), `bits` clock periods
+/// (1 to 32) of `half_steps` steps high and low (2 to 16), then one word with
+/// the position at the bottom ([`gray_to_binary`] if the encoder sends Gray
+/// code). The bits are read as CLK falls, half a period after the encoder put
+/// them out. Between reads the host waits out the monoflop time, or asks for
+/// one bit more than the position, which reads 0.
 #[program(side_set = 1, shift(in_right = false), timing(steps = [2, 3, half_steps]))]
 pub fn read(bits: u8, half_steps: u8) {
     assert!((1..=32).contains(&bits), "ssi::read: 1 to 32 bits");

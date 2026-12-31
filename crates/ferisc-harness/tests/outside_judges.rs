@@ -1,12 +1,9 @@
-//! Outside judges for the programs that sigrok's own decoders do not
-//! cover: community sigrok decoders, each fetched at a pinned commit by
-//! `scripts/outside_decoders.sh` (into `target/outside-decoders`, or
-//! `$OUTSIDE_DECODERS`) and loaded with `SIGROKDECODE_DIR`. They share no
-//! code with ferisc; they are other people's code, run as test tools only.
+//! Judges for the programs that sigrok's own decoders do not cover: community
+//! sigrok decoders, which `scripts/outside_decoders.sh` fetches at pinned
+//! commits (into `target/outside-decoders`, or `$OUTSIDE_DECODERS`). They share
+//! no code with ferisc.
 //!
-//! As in `tests/sigrok.rs`, each test records pads once per system clock
-//! into a raw logic capture and declares the sample rate that turns the
-//! test's step rate back into the protocol's real one.
+//! Pads are recorded as in `tests/sigrok.rs`.
 
 use ferisc::config::Pins;
 use ferisc::{instr, programs};

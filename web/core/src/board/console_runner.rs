@@ -1,5 +1,3 @@
-//! The host console.
-
 use super::board::Board;
 use super::console_answer::ConsoleAnswer;
 use super::console_line::ConsoleLine;

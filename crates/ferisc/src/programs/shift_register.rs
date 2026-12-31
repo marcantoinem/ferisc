@@ -5,10 +5,9 @@ use crate::prelude::*;
 
 /// 74HC595 chain: the OUT pin is SER (data), side-set bit 0 SRCLK (shift
 /// clock), side-set bit 1 RCLK (latch). For each word the host queues, the
-/// program shifts `bits` bits (1 to 32, most significant first, at the top
-/// of the word) then pulses RCLK, so the outputs change all at once. A
-/// bit takes 2 steps (the 74HC595 runs at 25 MHz and more, so `CLKDIV` 0
-/// works with short wires).
+/// program shifts `bits` bits (1 to 32, most significant first, at the top of
+/// the word) then pulses RCLK, so the outputs change all at once. A bit takes 2
+/// steps; `CLKDIV` 0 works with short wires.
 #[program(side_set = 2, out_count = 1, shift(autopull, out_right = false, pull_threshold = bits), timing(steps = [1, 2]))]
 pub fn out(bits: u8) {
     assert!((1..=32).contains(&bits), "shift_register::out: 1 to 32 bits");
@@ -24,13 +23,12 @@ pub fn out(bits: u8) {
     }
 }
 
-/// 74HC165 chain: the IN pin is QH (data), side-set bit 0 CLK, side-set
-/// bit 1 SH/LD (low loads the inputs). For each word the host queues (any
-/// value), the program loads the inputs, then reads `bits` bits (1 to 32)
-/// and returns them at the bottom of a word, the first one read (H of the
-/// last chip) as the most significant. A bit takes 3 steps; the data is
-/// read two steps after the clock edge, so `CLKDIV` must be at least 1 (the
-/// input synchroniser takes two system clocks).
+/// 74HC165 chain: the IN pin is QH (data), side-set bit 0 CLK, side-set bit 1
+/// SH/LD (low loads the inputs). For each word the host queues (any value), the
+/// program loads the inputs, then returns `bits` bits (1 to 32) at the bottom
+/// of a word, the first one read (H of the last chip) as the most significant.
+/// A bit takes 3 steps, read two steps after the clock edge, so `CLKDIV` must
+/// be at least 1 for the input synchroniser.
 #[program(side_set = 2, shift(in_right = false), timing(steps = [1, 2]))]
 pub fn input(bits: u8) {
     assert!((1..=32).contains(&bits), "shift_register::input: 1 to 32 bits");

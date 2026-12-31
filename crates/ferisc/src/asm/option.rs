@@ -1,5 +1,3 @@
-//! The options of a settings directive.
-
 use super::number::Number;
 
 /// `name` or `name=value`.

@@ -1,5 +1,3 @@
-//! UART.
-
 use super::decoder_params::DecoderParams;
 use super::frame::{Frame, FrameKind};
 use crate::coding::Parity;

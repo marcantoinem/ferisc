@@ -1,5 +1,3 @@
-//! The end of a log.
-
 /// The last lines of a text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LogTail<'a> {

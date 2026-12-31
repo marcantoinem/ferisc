@@ -1,5 +1,3 @@
-//! Conditions the hardware can jump on.
-
 use super::modifiers::Modifiers;
 use crate::vocabulary::{ExprView, Register, SourceTokens, Word};
 use proc_macro2::TokenStream;

@@ -1,5 +1,3 @@
-//! The checks of a run.
-
 use super::value_reading::ValueReading;
 use super::wave_checker::WaveChecker;
 use crate::board::Board;

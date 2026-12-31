@@ -1,5 +1,3 @@
-//! Which bit goes first.
-
 /// Order in which a link sends the bits of a number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BitOrder {

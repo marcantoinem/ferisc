@@ -71,16 +71,19 @@ pub const fn byte(word: u32) -> Option<u8> {
 pub fn encode(channels: &[u16; 16], flags: u8) -> [u8; 25] {
     let mut frame = [0u8; 25];
     frame[0] = 0x0F;
-    for (i, &c) in channels.iter().enumerate() {
-        for b in 0..11 {
-            if c >> b & 1 == 1 {
-                let bit = i * 11 + b;
-                frame[1 + bit / 8] |= 1 << (bit % 8);
-            }
-        }
-    }
+    frame[1..23].copy_from_slice(&pack_channels(channels));
     frame[23] = flags;
     frame
+}
+
+/// 16 channels of 11 bits, least significant bit first.
+pub(super) fn pack_channels(channels: &[u16; 16]) -> [u8; 22] {
+    let mut packed = [0u8; 22];
+    for bit in 0..16 * 11 {
+        let level = channels[bit / 11] >> (bit % 11) & 1;
+        packed[bit / 8] |= (level as u8) << (bit % 8);
+    }
+    packed
 }
 
 /// The channels and flags of a frame, `None` without its header and

@@ -27,19 +27,27 @@ pub const SYNC: [u8; 6] = [0, 0, 0, 0, 0, 0x80];
 pub fn decode(bytes: &[u8]) -> Vec<(u8, u32, u8)> {
     let mut out = Vec::new();
     let mut i = 0;
-    while i < bytes.len() {
-        let h = bytes[i];
-        if h & 3 != 0 && h & 4 == 0 {
-            let size = [0, 1, 2, 4][usize::from(h & 3)];
-            if i + size >= bytes.len() {
-                break;
-            }
-            let value = bytes[i + 1..i + 1 + size].iter().rev().fold(0u32, |v, &b| v << 8 | u32::from(b));
-            out.push((h >> 3, value, size as u8));
-            i += 1 + size;
-        } else {
-            i += 1;
-        }
+    while let Some(&header) = bytes.get(i) {
+        i += 1;
+        let Some(size) = payload_len(header) else {
+            continue;
+        };
+        let Some(payload) = bytes.get(i..i + size) else {
+            break;
+        };
+        let value = payload.iter().rev().fold(0u32, |v, &b| v << 8 | u32::from(b));
+        out.push((header >> 3, value, size as u8));
+        i += size;
     }
     out
+}
+
+/// The bytes after the header of a stimulus write; `None` for another packet.
+fn payload_len(header: u8) -> Option<usize> {
+    match header & 7 {
+        1 => Some(1),
+        2 => Some(2),
+        3 => Some(4),
+        _ => None,
+    }
 }

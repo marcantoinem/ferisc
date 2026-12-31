@@ -1,5 +1,3 @@
-//! The levels of one pin over time.
-
 use super::cycle_span::CycleSpan;
 use super::level_reader::LevelReader;
 use super::level_run::LevelRun;

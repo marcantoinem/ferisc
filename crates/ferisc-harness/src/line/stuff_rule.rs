@@ -1,5 +1,3 @@
-//! When a stuff bit is due.
-
 /// What run of data makes the sender insert a bit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StuffRule {

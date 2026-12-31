@@ -1,5 +1,3 @@
-//! The crate a program is built in.
-
 use std::io;
 use std::path::{Path, PathBuf};
 

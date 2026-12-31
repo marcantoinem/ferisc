@@ -1,5 +1,3 @@
-//! Speed and phase of SCK.
-
 /// How the host clocks SCK, in half periods of the system clock. SCK edges
 /// fall between the edges of the system clock, never on them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

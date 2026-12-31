@@ -1,11 +1,4 @@
-//! The integers a program is built from.
-
-/// A build-time integer operand: any primitive integer, or a `bool`.
-///
-/// # Guarantees
-///
-/// - A `bool` counts as 0 or 1.
-/// - Reading the value twice gives the same integer.
+/// A build-time integer operand: any primitive integer, or a `bool` as 0 or 1.
 pub trait Value: Copy {
     /// `None` when negative.
     fn value(self) -> Option<u64>;

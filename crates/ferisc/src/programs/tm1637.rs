@@ -1,11 +1,9 @@
-//! TM1637 (and TM1650-like) LED display drivers: 4 to 6 seven-segment
-//! digits and a key scan over two wires, CLK and DIO. The bus is I2C-like
-//! (start, bytes with an ACK, stop) but without addresses and least
-//! significant bit first, so [`i2c::controller`](super::i2c::controller)
-//! drives it: these helpers build its words, bytes bit reversed. DIO and
-//! CLK on GPIO 0 to 7 in a row, with pull-ups (the TM1637 boards have
-//! them). The TM1637 runs up to about 250 kHz: `quarter` 2 at `CLKDIV`
-//! 59 (100 kHz) is safe.
+//! TM1637 (and TM1650-like) LED display drivers: 4 to 6 seven-segment digits
+//! and a key scan over two wires, CLK and DIO. The bus is I2C without addresses
+//! and least significant bit first, so
+//! [`i2c::controller`] drives it with bit-reversed
+//! bytes. DIO and CLK are on GPIO 0 to 7 in a row, with pull-ups. The TM1637
+//! runs up to about 250 kHz: `quarter` 2 at `CLKDIV` 59 (100 kHz) is safe.
 
 use super::i2c;
 

@@ -1,5 +1,3 @@
-//! The options written with fields.
-
 use syn::{Error, Ident};
 
 /// Fields that an option such as `shift(..)` takes.

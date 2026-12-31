@@ -1,5 +1,3 @@
-//! A pin against a reference waveform.
-
 use crate::rules::Duration;
 use crate::trace::{CycleSpan, LevelDifference, LevelReader, Row, Waveform};
 use serde_json::{Value, json};

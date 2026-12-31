@@ -1,5 +1,3 @@
-//! Which state machines run the program.
-
 /// The two state machines of a pair, and which of them still count.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Copies {

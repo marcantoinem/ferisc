@@ -1,10 +1,8 @@
-//! The control flow of a program.
-
 use crate::isa::{Cond, Instr, Op};
 use crate::program::Program;
 
-/// What the walk assumes of one instruction. The formal proofs of each
-/// program (`formal/program.sv`) check the chip against exactly this.
+/// What the walk assumes of one instruction. The formal proof of each program
+/// (`formal/program.sv`) checks the chip against exactly this.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FlowStep {
     /// Addresses that can run next; `None` for a jump through `pc`, which
@@ -25,11 +23,10 @@ impl FlowStep {
         };
         let next = match instr.op {
             op if op.writes_pc() => None,
-            Op::Jmp { cond, target } => {
-                let taken = (at & !31) | usize::from(target);
-                let not_taken = (cond != Cond::Always).then_some(following);
-                Some([Some(taken), not_taken])
-            }
+            Op::Jmp { cond, target } => Some([
+                Some((at & !31) | usize::from(target)),
+                (cond != Cond::Always).then_some(following),
+            ]),
             _ => Some([Some(following), None]),
         };
         FlowStep {

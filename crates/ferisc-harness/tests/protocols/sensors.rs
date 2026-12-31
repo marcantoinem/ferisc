@@ -1,5 +1,4 @@
-//! Sensors and converters: the programs of this family in
-//! [docs/programs.md](../../docs/programs.md), on the whole chip.
+//! Sensors and converters.
 
 use crate::bench::*;
 

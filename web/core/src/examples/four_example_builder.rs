@@ -1,5 +1,3 @@
-//! All four state machines at work.
-
 use super::example::Example;
 use super::example_builder::ExampleBuilder;
 use super::example_check::ExampleCheck;

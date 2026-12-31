@@ -1,5 +1,3 @@
-//! `while`.
-
 use super::body_compiler::BodyCompiler;
 use super::condition::Condition;
 use super::frame::{Frame, FrameKind};

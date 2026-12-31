@@ -1,5 +1,3 @@
-//! What the host queues.
-
 use serde_json::{Value, json};
 
 /// Words for the TX FIFO of a state machine.

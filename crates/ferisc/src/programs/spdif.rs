@@ -1,13 +1,11 @@
-//! S/PDIF (IEC 60958 consumer) and AES3 digital audio out: biphase-mark
-//! coded subframes of 32 time slots, two per stereo frame, with a preamble
-//! that breaks the coding to mark subframes and blocks of 192 frames.
+//! S/PDIF (IEC 60958 consumer) and AES3 digital audio out: biphase-mark coded
+//! subframes of 32 time slots, two per stereo frame, with a preamble that
+//! breaks the coding to mark subframes and blocks of 192 frames.
 //!
-//! The host codes the line: [`encode`] turns samples into the levels of
-//! the half cells, 4 words per stereo frame, and [`tx`] puts one level out
-//! per step. 48 kHz is 128 half cells per frame, 6.144 MHz: `CLKDIV`
-//! 0x00C40008 at 60 MHz (9.765625 clocks, exact on average; every half
-//! cell 9 or 10 clocks, within the jitter receivers lock to). The host
-//! streams 6.144 Mbit/s.
+//! [`encode`] turns samples into the levels of the half cells, 4 words per
+//! stereo frame, and [`tx`] puts one level out per step. 48 kHz is `CLKDIV`
+//! 0x00C40008 at 60 MHz (9.765625 clocks a half cell, exact on average, within
+//! the jitter receivers lock to); the host streams 6.144 Mbit/s.
 
 use crate::prelude::*;
 
@@ -40,10 +38,14 @@ fn slots(sample: i32, status: bool) -> u32 {
     bits | ((bits.count_ones() & 1) << 27)
 }
 
-/// Biphase-mark coder state: the level of the line and the half cells.
-struct Coder {
-    level: bool,
-    cells: Vec<bool>,
+/// Codes bits in biphase mark: each starts with a transition, and a 1 has
+/// another in its middle.
+#[derive(Default)]
+pub(super) struct Coder {
+    /// The level of the line after the last half cell.
+    pub(super) level: bool,
+    /// Arrival Usage: the half cells so far.
+    pub(super) cells: Vec<bool>,
 }
 
 impl Coder {
@@ -56,12 +58,10 @@ impl Coder {
         self.level = *self.cells.last().unwrap_or(&false);
     }
 
-    fn bit(&mut self, b: bool) {
+    pub(super) fn bit(&mut self, b: bool) {
         self.level = !self.level;
         self.cells.push(self.level);
-        if b {
-            self.level = !self.level;
-        }
+        self.level ^= b;
         self.cells.push(self.level);
     }
 }
@@ -71,7 +71,7 @@ impl Coder {
 /// consumer channel status `status` (bit 0 of byte 0 first; 192 bits, the
 /// rest zeros). Frame 0 of each block of 192 has the B preamble.
 pub fn encode(frames: &[(i32, i32)], status: &[u8]) -> Vec<u32> {
-    let mut coder = Coder { level: false, cells: Vec::new() };
+    let mut coder = Coder::default();
     for (i, &(left, right)) in frames.iter().enumerate() {
         let n = i % 192;
         let c = status.get(n / 8).is_some_and(|b| b >> (n % 8) & 1 == 1);

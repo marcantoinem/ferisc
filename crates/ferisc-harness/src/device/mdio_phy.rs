@@ -1,5 +1,3 @@
-//! An Ethernet PHY's management port.
-
 use super::MdioFrame;
 use crate::{BitOrder, Chip};
 
@@ -8,11 +6,12 @@ use crate::{BitOrder, Chip};
 pub struct MdioPhy {
     address: u8,
     registers: [u16; 32],
+    /// Arrival Usage: every frame received.
     frames: Vec<MdioFrame>,
     mdc: bool,
     /// Ones in a row, before a frame.
     preamble: usize,
-    /// The frame so far, from its start; empty between frames.
+    /// Arrival Usage: the frame so far, from its start; empty between frames.
     bits: Vec<bool>,
     /// Whether the PHY pulls MDIO low.
     is_pulling: bool,
@@ -60,12 +59,11 @@ impl MdioPhy {
 impl MdioPhy {
     fn sample(&mut self, line: bool) {
         if self.bits.is_empty() {
-            self.look_for_start(line);
-        } else {
-            self.bits.push(line);
-            self.answer();
-            self.end_frame();
+            return self.look_for_start(line);
         }
+        self.bits.push(line);
+        self.answer();
+        self.end_frame();
     }
 
     fn look_for_start(&mut self, line: bool) {
@@ -86,11 +84,12 @@ impl MdioPhy {
             return;
         };
         let frame = MdioFrame::from_bits(&self.bits);
-        if frame.op == MdioFrame::READ && frame.phy == self.address {
-            let value = self.registers[usize::from(frame.register)];
-            let bits = BitOrder::MsbFirst.to_word_bits(u32::from(value), 17);
-            self.is_pulling = bits.get(index) == Some(&false);
+        if frame.op != MdioFrame::READ || frame.phy != self.address {
+            return;
         }
+        let value = self.registers[usize::from(frame.register)];
+        let bits = BitOrder::MsbFirst.to_word_bits(u32::from(value), 17);
+        self.is_pulling = bits.get(index) == Some(&false);
     }
 
     fn end_frame(&mut self) {

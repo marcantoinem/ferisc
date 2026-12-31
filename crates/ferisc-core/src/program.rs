@@ -61,17 +61,12 @@ impl Program {
         }
     }
 
-    /// Like [`registers`](Self::registers), with the clock divider for one
-    /// step at `step_hz` from a `clk_hz` system clock, fraction included (see
-    /// [`ClockDivider`]).
-    ///
-    /// # Assumptions
-    ///
-    /// A step lasts 1 to 65,536 cycles of the system clock.
+    /// [`registers`](Self::registers) with the [`ClockDivider`] for one step at
+    /// `step_hz` from a `clk_hz` system clock, fraction included.
     ///
     /// # Panics
     ///
-    /// When a step is shorter or longer than that.
+    /// When a step is shorter than 1 or longer than 65,536 system clock cycles.
     pub fn registers_at(&self, clk_hz: u64, step_hz: u64, pins: Pins) -> Registers {
         let divider = ClockDivider::from_rates(clk_hz, step_hz)
             .unwrap_or_else(|| panic!("no clock divider for {step_hz} Hz steps from {clk_hz} Hz"));
@@ -111,16 +106,12 @@ impl Program {
     /// The same program placed `offset` words further in instruction memory:
     /// `jmp` targets, wrap addresses and labels move with it.
     ///
-    /// # Assumptions
-    ///
-    /// - The program fits in instruction memory at its new place.
-    /// - Every `jmp` and its target end up in the same 32-word page.
-    /// - With an `offset`, the program has no `out pc` or `mov pc`: the
-    ///   addresses it computes at run time are those it was built for.
-    ///
     /// # Panics
     ///
-    /// When one of these does not hold.
+    /// - When the program does not fit in instruction memory at its new place.
+    /// - When a `jmp` and its target end up in different 32-word pages.
+    /// - When a program moved by a non-zero `offset` has an `out pc` or
+    ///   `mov pc`, which computes addresses for the original place.
     pub fn relocated_by_words(&self, offset: u8) -> Program {
         let computed = self.instrs().flatten().any(|instr| instr.op.writes_pc());
         assert!(
@@ -198,8 +189,7 @@ impl Program {
     }
 }
 
-/// Assembler listing. Assembling it again gives the same program back
-/// (at address 0: the listing is position independent).
+/// Assembler listing, which assembles back to the same program at address 0.
 impl fmt::Display for Program {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         if self.side_count > 0 {

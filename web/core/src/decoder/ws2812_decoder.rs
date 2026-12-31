@@ -1,5 +1,3 @@
-//! WS2812.
-
 use super::decoder_params::DecoderParams;
 use super::frame::{Frame, FrameKind};
 use crate::trace::{CycleSpan, EdgeList, LevelReader, Row};

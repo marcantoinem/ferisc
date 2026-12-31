@@ -1,9 +1,7 @@
-//! Absolute rotary encoders with a Gray-code output: `n` lines give the
-//! shaft position as one of 2^n codes, and only one line changes from one
-//! position to the next. The host turns positions into codes
-//! ([`code`]) and [`parallel::out`](super::parallel::out) plays them on 4
-//! or 8 lines, one position every `steps` steps, to emulate an encoder
-//! (or a turning shaft) for a controller; no program of its own is needed.
+//! Absolute rotary encoders with a Gray-code output: `n` lines give the shaft
+//! position as one of 2^n codes, and only one line changes from one position to
+//! the next. To emulate one, the host turns positions into [`words`] that
+//! [`parallel::out`](super::parallel::out) plays on 4 or 8 lines.
 
 /// The Gray code of `position`.
 pub fn code(position: u32) -> u32 {

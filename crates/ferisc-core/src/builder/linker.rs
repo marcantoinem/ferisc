@@ -1,5 +1,3 @@
-//! Gives every instruction its address.
-
 use super::Label;
 use super::item::{Code, Item, Place};
 use super::reporter::Reporter;
@@ -7,12 +5,12 @@ use crate::config::Config;
 use crate::isa::{Cond, Instr, MEMORY_WORDS, Op, PAGE_WORDS};
 use crate::program::Program;
 
-/// Clean-up passes before [`Linker::link`] stops looking for more. Each pass
-/// shortens a jump chain or the program, so none needs as many.
+/// Clean-up passes before [`Linker::link`] gives up. Each pass shortens a jump
+/// chain or the program, so none needs as many.
 const MAX_PASSES: usize = 4 * MEMORY_WORDS * MEMORY_WORDS;
 
-/// Links instructions that jump to labels into a program: drops the jumps
-/// that do nothing, puts code where [`Place`]s ask, resolves the labels.
+/// Turns instructions that jump to labels into a program: drops the jumps that
+/// do nothing, puts code where [`Place`]s ask, resolves the labels.
 #[derive(Debug)]
 pub struct Linker {
     side_count: u8,
@@ -151,8 +149,8 @@ impl Linker {
         )
     }
 
-    /// The instruction a jump to `label` lands on. Running off the end of the
-    /// program goes to the wrap target, so that is where a label at the end points.
+    /// The instruction a jump to `label` lands on: the wrap target for a label
+    /// at the end of the program.
     fn resolve(&self, label: Label) -> usize {
         let position = self.position(label);
         if position >= self.items.len() {
@@ -171,8 +169,8 @@ impl Linker {
         next
     }
 
-    /// Jumps to an unconditional jump go straight to its destination, then
-    /// synthetic jumps that do nothing or cannot be reached are dropped.
+    /// Points jumps to an unconditional jump straight at its destination, then
+    /// drops synthetic jumps that do nothing or cannot be reached.
     fn tidy(&mut self) {
         for _ in 0..MAX_PASSES {
             let shortened = self.shorten_jumps();
@@ -298,7 +296,10 @@ impl Linker {
 
     fn report_size(&self, reporter: &mut Reporter) {
         if self.items.is_empty() {
-            reporter.report_at("program", "a program needs at least one instruction");
+            reporter.report_at(
+                Reporter::WHOLE_PROGRAM,
+                "a program needs at least one instruction",
+            );
         }
         let Some(beyond) = self.items.get(MEMORY_WORDS) else {
             return;

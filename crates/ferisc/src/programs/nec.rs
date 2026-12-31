@@ -3,23 +3,19 @@
 
 use crate::prelude::*;
 
-/// Receiver: IN is the receiver's output and `jmp_pin` too. A step is an
-/// eighth of the 562.5 us unit of the protocol, 70.3125 us: exactly
-/// `CLKDIV` 0x00C01079 at 60 MHz (4,218.75 clocks), or `CLKDIV` 4218
-/// (+0.006 %, as good for a remote control).
+/// Receiver: IN is the receiver's output and `jmp_pin` too. A step is an eighth
+/// of the protocol's 562.5 us unit: exactly `CLKDIV` 0x00C01079 at 60 MHz, or
+/// `CLKDIV` 4218 (+0.006 %).
 ///
-/// A frame is a 9 ms burst, 4.5 ms space, then 32 bits, each a 562.5 us
-/// burst and a 562.5 us (0) or 1687.5 us (1) space, least significant bit
-/// first. The program checks the leader, samples each space 844 us after it
-/// starts, and returns the 32 bits as one word: address, inverted address
-/// (or the high byte of an extended address), command, inverted command,
-/// from bit 0. A repeat code (9 ms burst, 2.25 ms space) returns
-/// [`REPEAT`], which no frame can give, its command byte and inverse
-/// disagreeing.
+/// A frame is a 9 ms burst, 4.5 ms space, then 32 bits, each a 562.5 us burst
+/// and a 562.5 us (0) or 1687.5 us (1) space, least significant bit first. The
+/// program checks the leader and returns the 32 bits as one word: address,
+/// inverted address (or the high byte of an extended address), command,
+/// inverted command, from bit 0. A repeat code (9 ms burst, 2.25 ms space)
+/// returns [`REPEAT`].
 ///
-/// A burst that does not come within 2.2 ms (31 steps) ends the frame: one
-/// cut short, by a hand in front of the remote for example, returns
-/// nothing, and the next frame is read from its leader.
+/// A burst that does not come within 2.2 ms (31 steps) ends the frame: a frame
+/// cut short returns nothing, and the next one is read from its leader.
 #[program(wait_timeout, shift(in_right = true), timing(steps = [1, 12, 36, 67], after_wait = [12, 36, 67]))]
 pub fn rx() {
     'frame: loop {
@@ -78,5 +74,6 @@ pub fn rx() {
     }
 }
 
-/// What [`rx`] returns for a repeat code.
+/// What [`rx`] returns for a repeat code. No frame gives it: its command byte
+/// and inverse disagree.
 pub const REPEAT: u32 = u32::MAX;

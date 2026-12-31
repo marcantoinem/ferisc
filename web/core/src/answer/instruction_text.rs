@@ -1,5 +1,3 @@
-//! One instruction as text.
-
 use ferisc::asm::Listing;
 use ferisc::isa::Instr;
 

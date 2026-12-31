@@ -1,5 +1,3 @@
-//! One packet on the pair.
-
 use super::usb_pair::{J, K, SE0};
 use crate::line::{BitOrder, LineCode};
 
@@ -13,14 +11,9 @@ impl UsbPacket {
     /// First byte of every packet.
     const SYNC: u8 = 0x80;
 
-    /// Reads a packet from the pair at each clock, `bit_clocks` clocks per
-    /// bit.
-    ///
-    /// # Assumptions
-    ///
-    /// `samples` hold one whole packet that follows the specification: J, a
-    /// SYNC, whole bytes with their stuff bits, two bits of SE0, then J for
-    /// at least one bit.
+    /// Reads one whole packet from the pair at each clock, `bit_clocks` clocks
+    /// per bit: J, a SYNC, whole bytes with their stuff bits, two bits of SE0,
+    /// then J for at least one bit.
     ///
     /// # Panics
     ///

@@ -1,5 +1,3 @@
-//! Times of the run.
-
 use std::fmt;
 
 /// The chip's clock.

@@ -12,33 +12,27 @@
 
 use crate::prelude::*;
 
-/// SD bus in 1-bit mode: CLK is the side-set pin; OUT, SET and the second
-/// IN pin are CMD, on GPIO 0 to 7 (it changes direction; the card pulls
-/// it up); IN starts at DAT0, and `jmp_pin` is CMD. A clock period is 2
-/// steps (4 while it waits for a data block), and the program reads the
-/// card's bits as CLK falls, through the 2-clock input synchroniser: it
-/// needs `CLKDIV` 1 or more, so CLK runs at up to 15 MHz from 60 MHz
-/// (`CLKDIV` 74 gives the 400 kHz of card identification). The program
-/// clocks only during a transaction (none after the last one: the next
-/// transaction starts with the 8 clocks a card needs), and stops CLK while
-/// its RX FIFO is full, as SD allows.
+/// SD bus in 1-bit mode: CLK is the side-set pin; OUT, SET and the second IN
+/// pin are CMD, on GPIO 0 to 7; IN starts at DAT0, and `jmp_pin` is CMD. A
+/// clock period is 2 steps (4 while it waits for a data block). The program
+/// reads the card's bits as CLK falls, through the 2-clock input synchroniser,
+/// so it needs `CLKDIV` 1 or more: CLK up to 15 MHz from 60 MHz (`CLKDIV` 74
+/// gives the 400 kHz of card identification). It clocks only during a
+/// transaction, and stops CLK while its RX FIFO is full, as SD allows. Writes
+/// and the 4-bit bus are not handled.
 ///
 /// One transaction per four host words ([`transaction`] builds them):
 ///
 /// 1. and 2. 8 bits of 1 (the 8 clocks a card needs after the previous
-///    transaction), then the 48 command bits (start bit, transmission bit,
-///    index, argument, CRC-7, end bit), driven on CMD while CLK is low; the
-///    card reads them on the rising edge.
-/// 3. The response's length after its start bit, minus one (46 for R1,
-///    R3, R6 and R7, 134 for R2), or 0 for none. The program clocks until
-///    the card pulls CMD low, then reads both IN pins as they were at
-///    every rising edge, 16 clocks per word ([`response`] keeps the CMD bits).
-/// 4. The data block's length after its start bit, minus one (8 × bytes +
-///    16 + 1 − 1: data, CRC-16 and end bit), or 0 for none. The program
-///    clocks until DAT0 goes low, then reads DAT0 as it was at every rising edge,
-///    32 bits per word, the last word's bits at its bottom ([`block`]).
-///
-/// Writes and the 4-bit bus are not handled.
+///    transaction), then the 48 command bits, driven on CMD while CLK is low.
+/// 3. The response's length after its start bit, minus one (46 for R1, R3, R6
+///    and R7, 134 for R2), or 0 for none. The program clocks until the card
+///    pulls CMD low, then reads both IN pins as they were at every rising edge,
+///    16 clocks per word ([`response`] keeps the CMD bits).
+/// 4. The data block's length after its start bit, minus one (8 × bytes + 16:
+///    data, CRC-16 and end bit), or 0 for none. The program clocks until DAT0
+///    goes low, then reads DAT0 as it was at every rising edge, 32 bits per
+///    word, the last word's bits at its bottom ([`block`]).
 #[program(
     side_set = 1,
     out_count = 1,
@@ -184,7 +178,7 @@ pub fn response(words: &[u32], response: Response) -> Vec<u8> {
     let mut bits = vec![false]; // the start bit, seen before the words
     for i in 0..pairs {
         let word = words[i / 16];
-        let in_last = i / 16 == words.len() - 1 && pairs % 16 != 0;
+        let in_last = i / 16 == words.len() - 1 && !pairs.is_multiple_of(16);
         let shift = if in_last { 2 * (pairs % 16 - 1 - i % 16) } else { 30 - 2 * (i % 16) };
         bits.push(word >> (shift + 1) & 1 == 1); // CMD is the second IN pin
     }
@@ -203,7 +197,7 @@ pub fn block(words: &[u32], bytes: usize) -> Option<Vec<u8>> {
     let bits: Vec<bool> = (0..n)
         .map(|i| {
             let word = words[i / 32];
-            let in_last = i / 32 == words.len() - 1 && n % 32 != 0;
+            let in_last = i / 32 == words.len() - 1 && !n.is_multiple_of(32);
             let shift = if in_last { n % 32 - 1 - i % 32 } else { 31 - i % 32 };
             word >> shift & 1 == 1
         })

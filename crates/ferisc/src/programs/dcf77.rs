@@ -1,10 +1,9 @@
-//! DCF77, the German long-wave time signal (77.5 kHz, Mainflingen): every
-//! second but the last of a minute the carrier drops for 100 ms (a 0) or
-//! 200 ms (a 1), and the 59 bits of a minute give the time of the next
-//! minute in BCD. A receiver module's output, timed by
-//! [`pulse::levels`](super::pulse::levels), is decoded by [`decode`];
-//! [`levels`] builds the signal for a test bench or a clock driver through
-//! [`parallel::out`](super::parallel::out) (one sample per 100 ms).
+//! DCF77, the German long-wave time signal (77.5 kHz): every second but the
+//! last of a minute the carrier drops for 100 ms (a 0) or 200 ms (a 1), and the
+//! 59 bits of a minute give the time of the next minute in BCD. [`decode`]
+//! reads a receiver module's output timed by
+//! [`pulse::levels`](super::pulse::levels); [`levels`] builds the signal for
+//! [`parallel::out`](super::parallel::out), one sample per 100 ms.
 
 /// Local time of a minute, as DCF77 sends it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,7 +21,7 @@ pub struct Time {
 }
 
 fn bcd(value: u8, bits: usize) -> Vec<bool> {
-    let b = value / 10 << 4 | value % 10;
+    let b = ((value / 10) << 4) | (value % 10);
     (0..bits).map(|i| b >> i & 1 == 1).collect()
 }
 
@@ -32,10 +31,10 @@ fn with_parity(mut bits: Vec<bool>) -> Vec<bool> {
     bits
 }
 
-/// The 59 bits of a minute (seconds 0 to 58), least significant BCD digit
-/// bits first as on air: bit 0 is 0, 1 to 14 the (unused) weather bits,
-/// 17 and 18 CEST and CET, 20 the start of time 1, then minute, hour and
-/// date with even parity bits.
+/// The 59 bits of a minute (seconds 0 to 58), least significant BCD digit bits
+/// first as on air: bits 1 to 14 are the (unused) weather bits, 17 and 18 CEST
+/// and CET, 20 the start of time (1), then minute, hour and date with even
+/// parity bits.
 pub fn bits(t: Time) -> Vec<bool> {
     let mut bits = vec![false; 17];
     bits.extend([t.summer, !t.summer, false, true]);
@@ -53,7 +52,7 @@ pub fn bits(t: Time) -> Vec<bool> {
 pub fn levels(t: Time) -> Vec<bool> {
     let mut levels = Vec::with_capacity(600);
     for bit in bits(t) {
-        levels.extend((0..10).map(|k| k >= 1 + usize::from(bit)));
+        levels.extend((0..10).map(|k| k > usize::from(bit)));
     }
     levels.extend([true; 10]);
     levels

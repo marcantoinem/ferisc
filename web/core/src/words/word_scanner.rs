@@ -1,5 +1,3 @@
-//! The reading of words in a text.
-
 use super::number::Number;
 
 /// Scans a text for numbers and strings; everything else separates them.

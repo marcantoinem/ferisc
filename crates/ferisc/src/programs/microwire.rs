@@ -6,15 +6,15 @@
 
 use crate::prelude::*;
 
-/// Master with its own chip select: side-set is SK (first side-set pin)
-/// then CS (second, active high), DI (to the part) is the OUT pin, DO the
-/// IN pin. One frame per word ([`frame`]): the bit count in the top 5 bits
-/// (count - 1, 1 to 27 bits), then the bits, most significant first. CS
-/// rises with SK low, each bit puts DI out with SK low for `half_steps`
-/// steps (2 to 16), raises SK for `half_steps`, and reads DO as SK falls,
-/// as a Microwire part puts its data out on the rising edge. One word comes
-/// back per frame, the bits read at its bottom; CS falls when the frame
-/// ends and stays low until the next one.
+/// Master with its own chip select: side-set is SK (first side-set pin) then CS
+/// (second, active high), DI (to the part) is the OUT pin, DO the IN pin. One
+/// frame per word ([`word`]): the bit count in the top 5 bits (count - 1, 1 to
+/// 27 bits), then the bits, most significant first.
+///
+/// CS rises with SK low; each bit puts DI out with SK low for `half_steps`
+/// steps (2 to 16), raises SK for `half_steps`, and reads DO as SK falls. One
+/// word comes back per frame, the bits read at its bottom; CS then stays low
+/// until the next one.
 #[program(side_set = 2, out_count = 1, shift(out_right = false, in_right = false), timing(steps = [2, 3, half_steps, half_steps + 2]))]
 pub fn master(half_steps: u8) {
     assert!((2..=16).contains(&half_steps), "microwire::master: 2 to 16 steps a half period");

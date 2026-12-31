@@ -1,20 +1,16 @@
-//! RS-485 (and RS-422 multidrop) UART transmitter with the transceiver's
-//! driver enable: Modbus RTU, DMX512 consoles, building automation. DE
-//! goes high with the first start bit and low after the last stop bit of
-//! the bytes queued back to back, so other nodes can answer.
+//! RS-485 (and RS-422 multidrop) UART transmitter with the transceiver's driver
+//! enable: DE is high from the first start bit to the last stop bit of the
+//! bytes queued back to back, so other nodes can answer.
 
 use crate::prelude::*;
 
-/// 8N1 transmitter: the OUT and SET pin is the transceiver's DI, side-set
-/// its DE (and /RE tied to it). `steps_per_bit` steps per bit (6 to 16;
-/// 8 with the fractional divider gives any baud rate). One byte per word
-/// (at the bottom). DE stays high while bytes follow each other without a
-/// gap and drops at the end of the stop bit of the last one; after an idle
-/// time it rises one step before the start bit. For 8E1 or
-/// two stop bits use [`uart::tx_frame`](super::uart::tx_frame)'s framing:
-/// here `data_bits` (1 to 32) data bits, the parity bit included
-/// ([`uart::with_parity`](super::uart::with_parity)). Drive DI high
-/// (`set(pins, 1)`) before enabling.
+/// Transmitter with one stop bit: the OUT and SET pin is the transceiver's DI,
+/// side-set its DE (and /RE tied to it). Drive DI high (`set(pins, 1)`) before
+/// enabling. `steps_per_bit` steps per bit (6 to 16).
+///
+/// One frame per word (at the bottom), of `data_bits` data bits (1 to 32), the
+/// parity bit included ([`uart::with_parity`](super::uart::with_parity)). After
+/// an idle time DE rises one step before the start bit.
 #[program(side_set = 1, out_count = 1, set_count = 1, timing(steps = [1, steps_per_bit]))]
 pub fn tx(steps_per_bit: u8, data_bits: u8) {
     assert!((6..=16).contains(&steps_per_bit), "rs485::tx: 6 to 16 steps per bit");

@@ -1,5 +1,3 @@
-//! An I2C EEPROM.
-
 use super::device_params::DeviceParams;
 use super::responder::{PadDrive, Responder, ResponderState};
 

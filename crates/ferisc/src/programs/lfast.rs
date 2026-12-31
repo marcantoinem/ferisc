@@ -1,10 +1,10 @@
 //! NXP LFAST frames (the physical layer of Zipwire / SIPI between
-//! microcontrollers), sent by [`parallel::out`](super::parallel::out) one
-//! bit a sample: the host builds the bit stream here. A frame is the sync
-//! pattern 0xA84B, a header byte (payload size, logical channel, clear to
-//! send), the payload, most significant bit first, and a sleep bit; the
-//! line rests low between frames. SIPI transactions (header, address,
-//! data, CRC-16) travel in the payload of data channel frames.
+//! microcontrollers), sent by [`parallel::out`](super::parallel::out) one bit a
+//! sample. A frame is the sync pattern 0xA84B, a header byte (payload size,
+//! logical channel, clear to send), the payload, most significant bit first,
+//! and a sleep bit; the line rests low between frames. SIPI transactions
+//! (header, address, data, CRC-16) travel in the payload of data channel
+//! frames.
 
 /// Payload sizes LFAST can carry, in bytes, by their size code.
 const SIZES: [usize; 8] = [1, 4, 8, 12, 16, 32, 64, 36];

@@ -1,5 +1,3 @@
-//! Pins written in several words.
-
 use super::operator::Operator;
 use super::token::Token;
 

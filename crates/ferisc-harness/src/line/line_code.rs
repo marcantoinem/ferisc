@@ -1,5 +1,3 @@
-//! Bit stuffing and NRZI.
-
 use super::StuffRule;
 use super::line_state::LineState;
 

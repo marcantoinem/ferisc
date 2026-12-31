@@ -7,14 +7,12 @@
 
 use crate::prelude::*;
 
-/// Data recorder: the SET, OUT and IN pin is the data line (GPIO 0 to 7,
-/// so that it can be released). `steps_per_bit` steps per bit (2 to 33): 8
-/// at `CLKDIV` 6249 is 1,200 baud at 60 MHz. Each word is a frame from
-/// [`char`] or [`BREAK`]: the line levels of its bits, so any frame length
-/// works, and a flag that releases the line after it (the last character
-/// of a command), for the sensor's answer. The host waits the marking time
-/// after a break before the command. Before enabling, the host runs
-/// `set(pins, 0)`.
+/// Data recorder: the SET, OUT and IN pin is the data line (GPIO 0 to 7, so
+/// that it can be released). Before enabling, the host runs `set(pins, 0)`.
+/// `steps_per_bit` steps per bit (2 to 33): 8 at `CLKDIV` 6249 is 1,200 baud at
+/// 60 MHz. Each word is a frame from [`char()`] or [`BREAK`]: the line levels of
+/// its bits, and a flag that releases the line after it for the sensor's
+/// answer. The host waits the marking time after a break before the command.
 #[program(out_count = 1, set_count = 1, timing(steps = [1, 2, steps_per_bit, steps_per_bit + 1]))]
 pub fn tx(steps_per_bit: u8) {
     assert!((3..=33).contains(&steps_per_bit), "sdi12::tx: 3 to 33 steps per bit");
@@ -39,10 +37,9 @@ pub fn tx(steps_per_bit: u8) {
 
 /// Receiver of the sensor's answer: the IN pin (the data line, also the
 /// `jmp_pin`), `steps_per_bit` steps per bit (even, 4 to 22). One word per
-/// character, the 8 bits (7 data bits then parity) at the top: [`decode`]
-/// checks the parity. A stop bit that is not low raises IRQ
-/// `framing_error_irq`, as the break does. It also reads the recorder's
-/// own command go by.
+/// character, the 7 data bits then parity at the top ([`decode`]). A stop bit
+/// that is not low raises IRQ `framing_error_irq`, as the break does. It also
+/// returns the recorder's own command.
 #[program(shift(in_right = true), timing(steps = [steps_per_bit, 3 * steps_per_bit / 2], after_wait = [3 * steps_per_bit / 2]))]
 pub fn rx(steps_per_bit: u8, framing_error_irq: u8) {
     assert!(

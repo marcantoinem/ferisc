@@ -1,8 +1,7 @@
 //! State machine settings. A program carries the ones it depends on in its
-//! [`Config`] (shift directions, pin group sizes, line coder), set with the
-//! options of `#[program(...)]`. The host adds the ones that depend on the
-//! board, [`Pins`], and the clock divider; [`Program::registers`] gives the
-//! values of the control registers.
+//! [`Config`], set with the options of `#[program(...)]`; the host adds the
+//! [`Pins`] and the clock divider. [`Program::registers`] gives the values of
+//! the control registers.
 //!
 //! [`Program::registers`]: crate::Program::registers
 

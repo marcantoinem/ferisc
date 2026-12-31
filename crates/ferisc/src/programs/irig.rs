@@ -1,11 +1,9 @@
-//! IRIG-B time code (IRIG 200, DC level shift, B00x): 100 pulses a second,
-//! each 10 ms bit a high pulse of 2 ms (0), 5 ms (1) or 8 ms (position
-//! identifier), a frame per second starting with two position identifiers:
-//! seconds, minutes, hours, day of year in BCD, then control and straight
-//! binary seconds. The host codes the frame ([`encode`]) and
-//! [`spdif::tx`](super::spdif::tx) puts it out at one cell per
-//! millisecond (`CLKDIV` 59999 at 60 MHz): 1,000 cells, 32 per word, a
-//! frame every 31.25 words.
+//! IRIG-B time code (IRIG 200, DC level shift, B00x): 100 pulses a second, each
+//! 10 ms bit a high pulse of 2 ms (0), 5 ms (1) or 8 ms (position identifier).
+//! A frame per second starts with two position identifiers, then seconds,
+//! minutes, hours and day of year in BCD, control and straight binary seconds.
+//! The host codes the frame ([`encode`]) and [`spdif::tx`](super::spdif::tx)
+//! puts it out at one cell per millisecond (`CLKDIV` 59999 at 60 MHz).
 
 /// A time of year.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,11 +31,7 @@ pub fn symbols(t: Time) -> [Symbol; 100] {
     // Binary coded decimal, least significant bit first, at these indexes.
     let mut bcd = |value: u32, slots: &[usize]| {
         let digits = (value % 10) | (value / 10 % 10) << 4 | (value / 100) << 8;
-        for (i, &at) in slots.iter().enumerate() {
-            if digits >> i & 1 == 1 {
-                s[at] = Symbol::One;
-            }
-        }
+        mark_ones(&mut s, digits, slots.iter().copied());
     };
     bcd(t.seconds.into(), &[1, 2, 3, 4, 6, 7, 8]);
     bcd(t.minutes.into(), &[10, 11, 12, 13, 15, 16, 17]);
@@ -45,12 +39,17 @@ pub fn symbols(t: Time) -> [Symbol; 100] {
     bcd(t.day.into(), &[30, 31, 32, 33, 35, 36, 37, 38, 40, 41]);
     // Straight binary seconds of the day, bits 80 to 88 and 90 to 97.
     let sbs = u32::from(t.hours) * 3600 + u32::from(t.minutes) * 60 + u32::from(t.seconds);
-    for i in 0..17 {
-        if sbs >> i & 1 == 1 {
-            s[if i < 9 { 80 + i } else { 81 + i }] = Symbol::One;
+    mark_ones(&mut s, sbs, (80..89).chain(90..98));
+    s
+}
+
+/// Puts the bits of `value` at `slots`, least significant first.
+fn mark_ones(symbols: &mut [Symbol; 100], value: u32, slots: impl Iterator<Item = usize>) {
+    for (i, at) in slots.enumerate() {
+        if value >> i & 1 == 1 {
+            symbols[at] = Symbol::One;
         }
     }
-    s
 }
 
 /// The cells of consecutive frames (1 ms each, high then low), as words

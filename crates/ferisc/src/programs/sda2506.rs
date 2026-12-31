@@ -7,7 +7,7 @@
 
 use crate::prelude::*;
 
-/// Writer: one command per word ([`write`], [`erase`]). The side-set pin
+/// Writer: one command per word ([`write()`], [`erase`]). The side-set pin
 /// is the clock (`half_steps` steps a phase, 1 to 16), the OUT pin the data
 /// line, the SET pin CE. After CE falls it stays low for about
 /// `16 * (busy + 1)` steps (the programming time), then rises.

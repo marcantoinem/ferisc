@@ -1,5 +1,4 @@
-//! Serial links (UART family) and fieldbuses: the programs of this family in
-//! [docs/programs.md](../../docs/programs.md), on the whole chip.
+//! Serial links (UART family) and fieldbuses.
 
 use crate::bench::*;
 use std::collections::VecDeque;

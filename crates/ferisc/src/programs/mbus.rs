@@ -20,9 +20,12 @@ pub fn long(c: u8, address: u8, ci: u8, data: &[u8]) -> Vec<u8> {
     let l = 3 + data.len() as u8;
     let mut f = vec![0x68, l, l, 0x68, c, address, ci];
     f.extend_from_slice(data);
-    let sum = f[4..].iter().fold(0u8, |s, &b| s.wrapping_add(b));
-    f.extend([sum, 0x16]);
+    f.extend([sum(&f[4..]), 0x16]);
     f
+}
+
+fn sum(bytes: &[u8]) -> u8 {
+    bytes.iter().fold(0, |sum, &b| sum.wrapping_add(b))
 }
 
 /// A parsed frame.
@@ -35,17 +38,18 @@ pub enum Frame {
 
 /// The frame at the start of `bytes`, if its form and checksum are right.
 pub fn parse(bytes: &[u8]) -> Option<Frame> {
-    let sum = |b: &[u8]| b.iter().fold(0u8, |s, &x| s.wrapping_add(x));
     match *bytes.first()? {
         0xE5 => Some(Frame::Ack),
         0x10 if bytes.len() >= 5 && bytes[4] == 0x16 && sum(&bytes[1..3]) == bytes[3] => Some(Frame::Short { c: bytes[1], address: bytes[2] }),
-        0x68 => {
-            let l = usize::from(*bytes.get(1)?);
-            if bytes.len() < l + 6 || bytes[2] != bytes[1] || bytes[3] != 0x68 || l < 3 || bytes[l + 5] != 0x16 || sum(&bytes[4..4 + l]) != bytes[4 + l] {
-                return None;
-            }
-            Some(Frame::Long { c: bytes[4], address: bytes[5], ci: bytes[6], data: bytes[7..4 + l].to_vec() })
-        }
+        0x68 => parse_long(bytes),
         _ => None,
     }
+}
+
+fn parse_long(bytes: &[u8]) -> Option<Frame> {
+    let l = usize::from(*bytes.get(1)?);
+    if bytes.len() < l + 6 || bytes[2] != bytes[1] || bytes[3] != 0x68 || l < 3 || bytes[l + 5] != 0x16 || sum(&bytes[4..4 + l]) != bytes[4 + l] {
+        return None;
+    }
+    Some(Frame::Long { c: bytes[4], address: bytes[5], ci: bytes[6], data: bytes[7..4 + l].to_vec() })
 }

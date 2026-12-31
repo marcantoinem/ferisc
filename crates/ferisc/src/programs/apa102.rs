@@ -1,9 +1,8 @@
-//! APA102, SK9822 and HD107 addressable LEDs: a two-wire SPI-like chain
-//! (data and clock, no latch) driven by [`spi::master`](super::spi::master)
-//! with 32-bit frames, up to 20 MHz (`low_steps` and `high_steps` 2 at
-//! `CLKDIV` 0 give 15 MHz). A start frame of 32 zeros, one frame per LED
-//! (0b111, 5-bit global brightness, blue, green, red), and an end frame of
-//! at least `n / 2` more clock edges.
+//! APA102, SK9822 and HD107 addressable LEDs: a clock and data chain without
+//! latch, driven by [`spi::master`](super::spi::master) with 32-bit frames, up
+//! to 20 MHz (`low_steps` and `high_steps` 2 at `CLKDIV` 0 give 15 MHz). A
+//! start frame of 32 zeros, one frame per LED (0b111, 5-bit global brightness,
+//! blue, green, red), and an end frame of at least `n / 2` more clock edges.
 
 /// The words of an update of `leds` (red, green, blue, brightness 0 to
 /// 31), start and end frames included.

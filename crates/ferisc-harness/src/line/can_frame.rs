@@ -1,5 +1,3 @@
-//! A frame of the CAN bus.
-
 use super::BitOrder;
 
 /// A classical data frame with an 11-bit identifier.

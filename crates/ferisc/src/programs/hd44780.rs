@@ -1,16 +1,14 @@
-//! HD44780 character LCDs (16x2, 20x4 and the many compatible
-//! controllers) on their 4-bit parallel bus, write only (R/W tied low): the
-//! program waits out each command's execution time instead of reading the
-//! busy flag.
+//! HD44780 character LCDs (16x2, 20x4 and compatible controllers) on their
+//! 4-bit parallel bus, write only (R/W tied low): the program waits out each
+//! command's execution time instead of reading the busy flag.
 
 use crate::prelude::*;
 
 /// Writer: the OUT pins are D4, D5, D6, D7 then RS (5 GPIOs in a row), the
-/// side-set pin is E. Steps of [`STEP_NS`] (`CLKDIV` 14 at 60 MHz): E is
-/// high for 2 steps (500 ns) with data set up 2 steps before and held
-/// until the next nibble. Each word is two nibble writes, each followed by
-/// a wait of a number of units of 17 steps (4.25 us): [`command`],
-/// [`data`] and [`init`] build them.
+/// side-set pin is E. Steps of [`STEP_NS`] (`CLKDIV` 14 at 60 MHz): E is high
+/// for 2 steps (500 ns) with data set up 2 steps before and held until the next
+/// nibble. Each word is two nibble writes, each followed by a wait in units of
+/// 17 steps (4.25 us): [`command`], [`data`] and [`init`] build them.
 #[program(side_set = 1, out_count = 5, shift(autopull, pull_threshold = 32), timing(steps = [2, 19], data_dependent))]
 pub fn write() {
     loop {
@@ -25,7 +23,7 @@ pub fn write() {
     }
 }
 
-/// The step the timing of [`write`] and the helpers assume, in ns.
+/// The step the timing of [`write()`] and the helpers assume, in ns.
 pub const STEP_NS: u32 = 250;
 
 /// Execution time of most commands and of data writes, in us.

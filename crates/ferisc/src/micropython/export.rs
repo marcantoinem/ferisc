@@ -1,5 +1,3 @@
-//! One program of a Python file.
-
 use crate::Program;
 use crate::config::Pins;
 use std::fmt;

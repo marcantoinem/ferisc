@@ -1,5 +1,3 @@
-//! The device of a setup that sends.
-
 use super::device_params::DeviceParams;
 use super::level_sender::LevelSender;
 use super::line_sender::LineSender;

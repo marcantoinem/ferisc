@@ -1,5 +1,3 @@
-//! The problems of a program under construction.
-
 use super::BuildError;
 use std::fmt;
 
@@ -12,9 +10,12 @@ pub struct Reporter {
 }
 
 impl Reporter {
+    /// The statement of a problem that no single one causes.
+    pub const WHOLE_PROGRAM: &'static str = "program";
+
     pub fn new() -> Self {
         Reporter {
-            statement: "program",
+            statement: Self::WHOLE_PROGRAM,
             messages: Vec::new(),
         }
     }
@@ -30,6 +31,12 @@ impl Reporter {
 
     pub fn report(&mut self, problem: impl fmt::Display) {
         self.report_at(self.statement, problem);
+    }
+
+    pub fn report_if(&mut self, is_wrong: bool, problem: impl fmt::Display) {
+        if is_wrong {
+            self.report(problem);
+        }
     }
 
     pub fn report_at(&mut self, statement: &str, problem: impl fmt::Display) {

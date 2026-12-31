@@ -1,5 +1,3 @@
-//! What an MDIO controller asks.
-
 /// A clause 22 frame, without its preamble and start.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MdioFrame {

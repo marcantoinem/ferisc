@@ -1,5 +1,3 @@
-//! What the coder remembers of the line.
-
 /// The line after some bits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LineState {

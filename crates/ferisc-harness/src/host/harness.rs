@@ -1,5 +1,3 @@
-//! The host as the tests see it.
-
 use super::imem_burst::ImemBurst;
 use super::lane_width::LaneWidth;
 use super::spi_driver::SpiDriver;
@@ -16,20 +14,11 @@ use std::rc::Rc;
 /// A simulated chip on its board: the host that drives its SPI port, and
 /// whatever a test connects to its other pads.
 ///
-/// State machines are numbered 0 to 3; a `mask` has one bit for each.
-///
-/// # Assumptions
-///
-/// - State machine numbers are below 4.
-/// - A register address is below 128.
-///
-/// # Guarantees
-///
-/// - Between two calls the system clock is low, unless a transaction is in
-///   progress ([`spi_begin`](Self::spi_begin)).
-/// - A write has taken effect in the chip when the call returns.
-/// - Every call takes a number of clock cycles that depends only on its
-///   arguments, the link mode and the [`SpiTiming`].
+/// State machines are numbered 0 to 3; a `mask` has one bit for each. Register
+/// addresses are below 128. A write has taken effect in the chip when the call
+/// returns, and the system clock is then low unless a transaction is in
+/// progress ([`spi_begin`](Self::spi_begin)). The clock cycles a call takes
+/// depend only on its arguments, the link mode and the [`SpiTiming`].
 pub struct Harness<'a> {
     spi: SpiDriver<'a>,
     /// Last value written to `HOST_CFG`.
@@ -122,12 +111,8 @@ impl<'a> Harness<'a> {
         samples
     }
 
-    /// Records `probes` after every rising edge from now on, the first one
-    /// in bit 0 of each sample, next to the monitor there was.
-    ///
-    /// # Assumptions
-    ///
-    /// There are at most 16 probes.
+    /// Records up to 16 `probes` after every rising edge from now on, the first
+    /// one in bit 0 of each sample, next to the monitor there was.
     pub fn capture(&mut self, probes: Vec<Probe<'a>>) -> Rc<RefCell<Vec<u16>>> {
         let samples = Rc::new(RefCell::new(Vec::new()));
         let sink = samples.clone();
@@ -238,13 +223,9 @@ impl<'a> Harness<'a> {
 
     /// Reads a word of RX FIFO `sm`, waiting while it is empty.
     ///
-    /// # Assumptions
-    ///
-    /// The state machine pushes a word within 50 million cycles.
-    ///
     /// # Panics
     ///
-    /// When no word comes.
+    /// When no word comes within 50 million cycles.
     pub fn receive(&mut self, sm: u8) -> u32 {
         let mut polls = 0;
         while self.is_rx_empty(sm) {
@@ -275,13 +256,13 @@ impl<'a> Harness<'a> {
         self.write(Reg::IMEM_PAGE, Self::IMEM_PAGE_RESET);
     }
 
-    /// Loads `program` like [`load_into`](Self::load_into) if it keeps
-    /// `contract` on every path.
+    /// [`load_into`](Self::load_into), if `program` keeps `contract` on every
+    /// path.
     ///
     /// # Errors
     ///
-    /// [`Refusal`] when a path breaks the contract; nothing is then written
-    /// to the chip.
+    /// [`Refusal`] when a path breaks the contract; nothing is then written to
+    /// the chip.
     pub fn load_certified(
         &mut self,
         mask: u8,

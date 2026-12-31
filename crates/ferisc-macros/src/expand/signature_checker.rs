@@ -1,7 +1,6 @@
-//! The signature of a ferisc function.
-
+use crate::parameter::Parameter;
 use crate::vocabulary::Word;
-use syn::{Error, FnArg, Pat, PatIdent, ReturnType, Signature};
+use syn::{Error, PatIdent, ReturnType, Signature};
 
 /// Checks what `#[program]` and `#[fragment]` functions have in common.
 pub struct SignatureChecker;
@@ -20,7 +19,7 @@ impl SignatureChecker {
                 "a ferisc function cannot be async",
             ));
         }
-        let mut names = signature.inputs.iter().filter_map(name);
+        let mut names = signature.inputs.iter().filter_map(Parameter::name);
         match names.find(|pat| Word { ident: &pat.ident }.is_register()) {
             Some(PatIdent { ident, .. }) => Err(Error::new_spanned(
                 ident,
@@ -28,15 +27,5 @@ impl SignatureChecker {
             )),
             None => Ok(()),
         }
-    }
-}
-
-fn name(input: &FnArg) -> Option<&PatIdent> {
-    match input {
-        FnArg::Typed(typed) => match &*typed.pat {
-            Pat::Ident(pat) => Some(pat),
-            _ => None,
-        },
-        FnArg::Receiver(_) => None,
     }
 }

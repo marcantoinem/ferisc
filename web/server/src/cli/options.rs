@@ -1,5 +1,3 @@
-//! The options.
-
 use super::sandbox_choice::SandboxChoice;
 use std::path::PathBuf;
 use std::time::Duration;

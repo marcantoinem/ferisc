@@ -6,19 +6,15 @@
 
 use crate::prelude::*;
 
-/// Controller (station management): MDIO is the OUT, SET and IN pin
-/// (GPIO 0 to 7, with the bus pull-up), MDC the side-set pin. MDIO is
-/// driven open drain: low, or released. A half period of MDC is
-/// `half_steps` steps (2 to 16): 12 steps at 60 MHz is 2.5 MHz.
+/// Controller (station management): MDIO is the OUT, SET and IN pin (GPIO 0 to
+/// 7, open drain with the bus pull-up), MDC the side-set pin. A half period of
+/// MDC is `half_steps` steps (2 to 16): 12 steps at 60 MHz is 2.5 MHz.
 ///
-/// One word per frame, from [`read`], [`write`] or the clause 45 helpers;
-/// the program sends the preamble itself. Every frame pushes one word: the
-/// line as read on each rising edge of MDC, so the low 16 bits of a read
-/// frame are the register ([`result`]); the host reads (or drops) one word
-/// per frame. MDIO changes when MDC falls and is read as MDC rises, 2
-/// system clocks after the PHY drove it at the earlier rising edge at
-/// least half a period before, which covers the PHY's 300 ns output delay
-/// from 2 steps of half a period at 60 MHz with `half_steps` 12.
+/// One word per frame, from [`read`], [`write()`] or the clause 45 helpers; the
+/// program sends the preamble. Every frame pushes one word, the line as read on
+/// each rising edge of MDC, which the host reads (or drops): the low 16 bits of
+/// a read frame are the register ([`result`]). At 2.5 MHz the sampling covers
+/// the PHY's 300 ns output delay.
 #[program(
     side_set = 1,
     out_count = 1,

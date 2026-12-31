@@ -1,5 +1,3 @@
-//! Reading tokens in order.
-
 use super::token::Token;
 
 /// Reads the tokens of a rule one after the other.

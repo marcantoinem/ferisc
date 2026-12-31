@@ -1,5 +1,3 @@
-//! One run of a setup.
-
 use super::check_runner::CheckRunner;
 use crate::board::{Board, BoardLoader};
 use crate::chip::ChipDriver;

@@ -1,5 +1,3 @@
-//! The levels of the chip's trace.
-
 use super::cycle_span::CycleSpan;
 use super::level_reader::LevelReader;
 use super::row::Row;

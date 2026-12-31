@@ -9,18 +9,16 @@ const IDLE: u8 = 0b10;
 const LOW: u8 = 0b00;
 const HIGH: u8 = 0b01;
 
-/// Reader: the OUT, SET and IN pins are IO0 to IO3 (4 GPIOs in a row, 0 to
-/// 7 to turn around), side-set is SCK then CS. A command bit takes 2
-/// steps (SCK low, then high as the flash reads it); a data nibble 3 (SCK
-/// high, the nibble read, SCK low as the flash puts the next one out). The
-/// nibble is read 2 steps after the flash drove it, which must cover its
-/// output delay and the 2 system clocks of the input synchroniser:
-/// `CLKDIV` 1 or more at 60 MHz (SCK up to 10 MHz).
+/// Reader: the OUT, SET and IN pins are IO0 to IO3 (4 GPIOs in a row, 0 to 7),
+/// side-set is SCK then CS. A command bit takes 2 steps and a data nibble 3.
+/// The nibble is read 2 steps after the flash drove it, which must cover its
+/// output delay and the 2 system clocks of the input synchroniser: `CLKDIV` 1
+/// or more at 60 MHz (SCK up to 10 MHz).
 ///
-/// The host queues two words per read: [`read`] (command and address) and
-/// the number of 32-bit words to read minus one; the words come back with
-/// the first byte at the top. IO2 and IO3 (/WP, /HOLD) must have pull-ups,
-/// or the flash be set to quad mode, as usual for this command.
+/// The host queues two words per read: [`read_command`] and the number of
+/// 32-bit words to read minus one; the words come back with the first byte at
+/// the top. IO2 and IO3 (/WP, /HOLD) must have pull-ups, or the flash be set to
+/// quad mode.
 #[program(
     side_set = 2,
     out_count = 1,

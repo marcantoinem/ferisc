@@ -1,10 +1,6 @@
 //! What every protocol test starts from: the programs, a chip on its harness,
-//! and recordings to read.
-//!
-//! Some tests also hand their pins to sigrok's protocol decoders
-//! ([`Sigrok`]), which share no code with ferisc or with the device models
-//! here: the same lines, read by an independent implementation of the
-//! protocol. The other decoders are in tests/sigrok.rs.
+//! and recordings to read. Some tests also hand their pins to sigrok's decoders
+//! ([`Sigrok`]), an independent reading of the same lines.
 
 pub(crate) use ferisc::config::Pins;
 pub(crate) use ferisc::{instr, programs};

@@ -1,5 +1,3 @@
-//! The chip with a device that answers.
-
 use super::responder::{PadDrive, Responder};
 use crate::chip::{Breakpoint, ChipDriver};
 

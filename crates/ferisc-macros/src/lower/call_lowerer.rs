@@ -1,5 +1,3 @@
-//! Instructions and fragments.
-
 use super::body_compiler::BodyCompiler;
 use super::modifiers::Modifiers;
 use super::wait_condition::WaitCondition;
@@ -41,8 +39,8 @@ impl<'c> CallLowerer<'c> {
             "push" => self.push(modifiers)?,
             "pull" => self.pull(modifiers)?,
             "wait" => self.wait()?,
-            "irq_set" => self.irq("irq_set(flag)", false)?,
-            "irq_clear" => self.irq("irq_clear(flag)", true)?,
+            "irq_set" => self.irq_set()?,
+            "irq_clear" => self.irq_clear()?,
             "nop" => self.nop()?,
             _ => return self.lower_other(&name, modifiers),
         };
@@ -112,9 +110,14 @@ impl<'c> CallLowerer<'c> {
         Ok(quote!(wait(#polarity, #source, #index)))
     }
 
-    fn irq(&self, usage: &str, clear: bool) -> syn::Result<TokenStream> {
-        let [index] = self.args(usage)?;
-        Ok(quote!(irq(#clear, #index)))
+    fn irq_set(&self) -> syn::Result<TokenStream> {
+        let [index] = self.args("irq_set(flag)")?;
+        Ok(quote!(irq(false, #index)))
+    }
+
+    fn irq_clear(&self) -> syn::Result<TokenStream> {
+        let [index] = self.args("irq_clear(flag)")?;
+        Ok(quote!(irq(true, #index)))
     }
 
     fn nop(&self) -> syn::Result<TokenStream> {

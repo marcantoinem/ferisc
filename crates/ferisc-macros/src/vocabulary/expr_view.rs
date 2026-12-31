@@ -1,5 +1,3 @@
-//! What an expression means to the language.
-
 use super::{Register, Word};
 use syn::{Expr, Lit, UnOp};
 
@@ -57,10 +55,8 @@ impl<'a> ExprView<'a> {
     pub fn has_known_methods(self) -> bool {
         match self.0 {
             Expr::MethodCall(call) => {
-                let method = Word {
-                    ident: &call.method,
-                };
-                method.is_step_method() && ExprView(&call.receiver).has_known_methods()
+                Word::from_method(call).is_step_method()
+                    && ExprView(&call.receiver).has_known_methods()
             }
             Expr::Paren(paren) => ExprView(&paren.expr).has_known_methods(),
             Expr::Unary(unary) => ExprView(&unary.expr).has_known_methods(),

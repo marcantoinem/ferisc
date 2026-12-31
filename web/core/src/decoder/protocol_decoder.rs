@@ -1,5 +1,3 @@
-//! The decoder of a setup.
-
 use super::decoder_params::DecoderParams;
 use super::frame::Frame;
 use super::i2c_decoder::I2cDecoder;

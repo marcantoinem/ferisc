@@ -1,5 +1,3 @@
-//! Changes to try.
-
 use serde_json::{Value, json};
 
 /// A change to try on an example, one click; `look` says what to look at.
@@ -24,10 +22,11 @@ impl Experiment {
             Experiment::Late {
                 state_machine,
                 look,
-            } => {
-                let title = format!("Make SM{state_machine} one step late");
-                json!({"title": title, "late": state_machine, "look": look})
-            }
+            } => json!({
+                "title": format!("Make SM{state_machine} one step late"),
+                "late": state_machine,
+                "look": look,
+            }),
             Experiment::Set {
                 title,
                 values,

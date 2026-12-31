@@ -1,5 +1,3 @@
-//! What the chip shows.
-
 /// The chip between two edges of its clock.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ChipState {

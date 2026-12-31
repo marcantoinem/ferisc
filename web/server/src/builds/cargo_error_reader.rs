@@ -1,5 +1,3 @@
-//! rustc's errors.
-
 use serde_json::{Value, json};
 
 /// The page's source in a worker crate.

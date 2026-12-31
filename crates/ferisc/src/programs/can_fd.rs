@@ -1,21 +1,17 @@
-//! CAN FD (ISO 11898-1:2015) base frames without bit rate switching: up to
-//! 64 data bytes at the nominal bit rate, with the CRC-17 or CRC-21 of ISO
-//! CAN FD, which covers the dynamic stuff bits and the stuff count.
+//! CAN FD (ISO 11898-1:2015) base frames without bit rate switching: up to 64
+//! data bytes at the nominal bit rate, with the CRC-17 or CRC-21 of ISO CAN FD,
+//! which covers the dynamic stuff bits and the stuff count.
 //!
-//! - [`tx`] sends a frame the host built with [`frame`] (stuff bits, stuff
-//!   count, fixed stuff bits and CRC included) and reports the ACK slot.
-//! - A receiving node is [`rx`] (one state machine: destuffs the frame and
-//!   returns it) and one [`checker`] per CRC length (one state machine
-//!   each: runs the raw bits, dynamic stuff bits included, through its line
-//!   coder's CRC and acknowledges a frame whose CRC matches). Frames of up
-//!   to 16 bytes use CRC-17, longer ones CRC-21: a node that receives both
-//!   runs two checkers, three state machines in all.
+//! - [`tx`] sends a frame built with [`frame`] and reports the ACK slot.
+//! - [`rx`] destuffs a frame and returns it, while a [`checker`] on another
+//!   state machine runs the raw bits through its line coder's CRC and
+//!   acknowledges a frame whose CRC matches. Frames of up to 16 bytes use
+//!   CRC-17, longer ones CRC-21: a node that receives both runs two checkers.
 //!
-//! Bit rates: `bit_steps` steps per bit, 16 or more (the receivers' work
-//! between two bits takes up to 14 steps): 1 Mbit/s with 20 steps of
-//! 3 clocks (`CLKDIV` 2) at 60 MHz, up to 3.75 Mbit/s at 16 steps of one
-//! clock. All on one bus (in the tests) they share a transceiver whose
-//! TXD is the AND of the transmitter's and the checkers' pins.
+//! `bit_steps` is 16 or more, as the receivers' work between two bits takes up
+//! to 14 steps: 1 Mbit/s with 20 steps at `CLKDIV` 2 and 60 MHz, up to 3.75
+//! Mbit/s with 16 steps at `CLKDIV` 0. The transceiver's TXD is the AND of the
+//! transmitter's and the checkers' pins.
 
 use crate::prelude::*;
 
@@ -24,12 +20,12 @@ pub const CRC17: u32 = 0x1685B << 15;
 /// CRC-21 polynomial (`0x302899`) without its leading term, top-aligned.
 pub const CRC21: u32 = 0x10_2899 << 11;
 
-/// Transmitter: OUT and SET are the TX pin, IN the RX pin. The host queues
-/// the number of bits minus one, then the bits from start of frame to the
-/// last CRC bit, first bit at the top of each word ([`frame`] and
-/// [`words`]). The program sends them, the CRC delimiter, reads the ACK
-/// slot and pushes it (0: acknowledged), then keeps the bus recessive for
-/// the ACK delimiter, end of frame and intermission (11 bits).
+/// Transmitter: OUT and SET are the TX pin, IN the RX pin. The host queues the
+/// number of bits minus one, then the bits from start of frame to the last CRC
+/// bit, first bit at the top of each word ([`frame`] and [`words`]). The
+/// program sends them and the CRC delimiter, pushes the ACK slot (0:
+/// acknowledged), then keeps the bus recessive for the ACK delimiter, end of
+/// frame and intermission (11 bits).
 #[program(
     out_count = 1,
     set_count = 1,
@@ -56,18 +52,17 @@ pub fn tx(bit_steps: u8) {
     }
 }
 
-/// Receiver: IN and `jmp_pin` are the RX pin. It waits for 11 recessive
-/// bits (bus idle), then for a start of frame, destuffs the frame and
-/// returns it: a word with the 22 bits of SOF, identifier, RRS, IDE, FDF,
-/// res, BRS, ESI and DLC (at the bottom), then the data, 4 bytes per word,
-/// the last word with the remaining 0 to 3 bytes at the bottom: [`decode`]. It raises IRQ flags `irq` and
-/// `irq + 1` at the start of frame and `irq + 2` and `irq + 3` at the end
-/// of the data field, for the [`checker`]s.
+/// Receiver: IN and `jmp_pin` are the RX pin. It waits for 11 recessive bits
+/// (bus idle), then for a start of frame, and returns the destuffed frame
+/// ([`decode`]): a word with the 22 bits of SOF, identifier, RRS, IDE, FDF,
+/// res, BRS, ESI and DLC at the bottom, then the data, 4 bytes per word, the
+/// last word with the remaining 0 to 3 bytes at the bottom. For the
+/// [`checker`]s, it raises IRQ flags `irq` and `irq + 1` at the start of frame
+/// and `irq + 2` and `irq + 3` at the end of the data field.
 ///
-/// 48 words on two pages (frames of more than 8 bytes take the second, by
-/// falling through and back by the wrap), loaded at a page start; it
-/// starts with the end of a frame, so the host jumps it to its idle wait
-/// first: `EXEC` [`rx_start`].
+/// 48 words on two pages, loaded at a page start. The program begins with the
+/// end of a frame, so the host first jumps it to its idle wait: `EXEC`
+/// [`rx_start`].
 #[program(
     shift(autopush, in_right = false),
     coder(rx, resync, stuff_len = 5, bit_steps = bit_steps),
@@ -148,25 +143,23 @@ pub fn rx(bit_steps: u8, irq: u8) {
     }
 }
 
-/// The instruction that starts [`rx`] (a `jmp` to its idle wait), for
-/// `EXEC` before enabling it: the program begins with the end of the
-/// previous frame.
+/// The instruction that starts [`rx`] (a `jmp` to its idle wait), for `EXEC`
+/// before enabling it.
 pub fn rx_start(program: &Program) -> u16 {
     u16::from(program.label("idle"))
 }
 
-/// CRC checker for frames of up to 16 bytes (`crc21` false: CRC-17) or
-/// more (`crc21`: CRC-21), with [`rx`] on another state machine (same
-/// `CLKDIV`, same `irq`). IN is the RX pin, OUT and SET the pin that
-/// drives the ACK slot (ANDed into the transceiver's TXD).
+/// CRC checker for frames of up to 16 bytes (`crc21` false: CRC-17) or more
+/// (`crc21`: CRC-21), with [`rx`] on another state machine (same `CLKDIV`, same
+/// `irq`). IN is the RX pin, OUT and SET the pin that drives the ACK slot
+/// (ANDed into the transceiver's TXD).
 ///
-/// From the start of frame that [`rx`] signals, it runs every bit, dynamic
-/// stuff bits included, through the CRC, until [`rx`] signals the end of
-/// the data field; then the stuff count and the CRC, skipping the fixed
+/// It runs the frame from the start [`rx`] signals through the CRC, dynamic
+/// stuff bits included, then the stuff count and the CRC without the fixed
 /// stuff bits. It pushes the stuff count and CRC bits as received (at the
-/// bottom of a word), then the CRC remainder (0 when it matches), and
-/// drives the ACK slot dominant when it matches. A checker for the other
-/// length finds a mismatch and lets the slot pass.
+/// bottom of a word), then the CRC remainder, and drives the ACK slot dominant
+/// when that is
+/// 0. A checker for the other length finds a mismatch and lets the slot pass.
 #[program(
     out_count = 1,
     set_count = 1,
@@ -244,18 +237,14 @@ pub fn crc(bits: &[bool], crc21: bool) -> u32 {
     let mut crc = 1u32 << (width - 1);
     for &b in bits {
         let top = crc >> (width - 1) & 1 == 1;
-        crc = crc << 1 & mask;
-        if top != b {
-            crc ^= poly & mask;
-        }
+        crc = ((crc << 1) ^ (poly * u32::from(top != b))) & mask;
     }
     crc
 }
 
-/// The bits of a base frame on the bus, from start of frame to the last
-/// CRC bit: identifier, FDF 1, BRS 0, `esi`, DLC, data, with the dynamic
-/// stuff bits, the stuff count (Gray code and parity), the fixed stuff
-/// bits and the CRC.
+/// The bits of a base frame on the bus, from start of frame to the last CRC bit
+/// (FDF 1, BRS 0), with the dynamic stuff bits, the stuff count (Gray code and
+/// parity) and the fixed stuff bits.
 pub fn frame(id: u16, data: &[u8], esi: bool) -> Vec<bool> {
     let dlc = dlc(data.len());
     let mut logical = vec![false];
@@ -263,26 +252,14 @@ pub fn frame(id: u16, data: &[u8], esi: bool) -> Vec<bool> {
     logical.extend([false, false, true, false, false, esi]); // RRS, IDE, FDF, res, BRS, ESI
     logical.extend((0..4).rev().map(|i| dlc >> i & 1 == 1));
     logical.extend(data.iter().flat_map(|&b| (0..8).rev().map(move |i| b >> i & 1 == 1)));
-    // Dynamic stuffing.
     let mut wire: Vec<bool> = Vec::new();
-    let mut stuffed = 0u32;
-    let mut run = 0;
     for &b in &logical {
-        if run == 5 {
-            let s = !wire[wire.len() - 1];
-            wire.push(s);
-            stuffed += 1;
-            run = 1;
-        }
-        if wire.last() == Some(&b) {
-            run += 1;
-        } else {
-            run = 1;
-        }
+        wire.extend(stuff_bit(&wire));
         wire.push(b);
     }
+    let stuffed = (wire.len() - logical.len()) as u32;
     // A dynamic stuff bit due after the data field is the fixed one.
-    let gray = (stuffed % 8) ^ (stuffed % 8 >> 1);
+    let gray = (stuffed % 8) ^ ((stuffed % 8) >> 1);
     let count = [gray >> 2 & 1 == 1, gray >> 1 & 1 == 1, gray & 1 == 1, gray.count_ones() % 2 == 1];
     let crc21 = data.len() > 16;
     let mut covered = wire.clone();
@@ -296,6 +273,14 @@ pub fn frame(id: u16, data: &[u8], esi: bool) -> Vec<bool> {
         wire.extend(group);
     }
     wire
+}
+
+/// The dynamic stuff bit due after `wire`: the opposite of its last 5 bits
+/// when they are equal.
+fn stuff_bit(wire: &[bool]) -> Option<bool> {
+    let &last = wire.last()?;
+    let run = wire.iter().rev().take_while(|&&b| b == last).count();
+    (run == 5).then_some(!last)
 }
 
 /// The words [`tx`] takes for frame bits: the count minus one, then the

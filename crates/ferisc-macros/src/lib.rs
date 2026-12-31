@@ -15,9 +15,7 @@ use proc_macro::TokenStream;
 use proc_macro2::Span;
 use syn::{Error, ItemFn, parse_macro_input};
 
-/// Turns a function into one that builds a ferisc [`Program`].
-///
-/// See the `ferisc` crate documentation for the language.
+/// Turns a function into one that builds a ferisc `Program`.
 #[proc_macro_attribute]
 pub fn program(args: TokenStream, item: TokenStream) -> TokenStream {
     let options = parse_macro_input!(args as ProgramOptions);
@@ -30,8 +28,6 @@ pub fn program(args: TokenStream, item: TokenStream) -> TokenStream {
 
 /// Turns a function into a piece of program that `#[program]` functions and
 /// other fragments inline by calling it.
-///
-/// See the `ferisc` crate documentation for the language.
 #[proc_macro_attribute]
 pub fn fragment(args: TokenStream, item: TokenStream) -> TokenStream {
     let function = parse_macro_input!(item as ItemFn);
@@ -46,7 +42,7 @@ pub fn fragment(args: TokenStream, item: TokenStream) -> TokenStream {
         .into()
 }
 
-/// An expression that builds a [`Program`] from the statements it is given:
+/// An expression that builds a `Program` from the statements it is given:
 /// `code! { pull(); shift_out(pins, 8); }`. Program options come first, as
 /// statements: `side_set = 1; out_count = 1;`.
 #[proc_macro]

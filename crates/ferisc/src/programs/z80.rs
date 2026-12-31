@@ -1,19 +1,19 @@
-//! Zilog Z80 bus cycles: the chip on the CPU side of a Z80 bus, one machine
-//! cycle at a time (opcode fetch, memory read and write, I/O read and
-//! write), to drive Z80 peripherals and memories or to test them. The
-//! host decides the cycles, the bus answers the reads.
+//! Zilog Z80 bus cycles: the CPU side of a Z80 bus, one machine cycle at a time
+//! (opcode fetch, memory read and write, I/O read and write), to drive Z80
+//! peripherals and memories or to test them.
 
 use crate::prelude::*;
 
-/// Bus master: D0 to D7 are GPIO 0 to 7 (OUT and IN pins), then /M1, /RD,
-/// /WR, /MREQ and /IORQ on the next five GPIOs (OUT pins 8 to 12, which
-/// are also the five SET pins). One machine cycle per word ([`cycle`]):
-/// the program puts the active control lines and the data on the bus,
-/// drives D0 to D7 for a write, holds the cycle for `steps` steps (2 to
-/// 32), takes the byte on D0 to D7 at its end (one word back per cycle:
-/// the byte read, or the byte written), then raises every control line
-/// and releases D0 to D7 for `steps` steps. Before enabling, the host runs
-/// `set(pins, 31)` so the control lines start inactive.
+/// Bus master: D0 to D7 are GPIO 0 to 7 (OUT and IN pins), then /M1, /RD, /WR,
+/// /MREQ and /IORQ on the next five GPIOs (OUT pins 8 to 12, also the five SET
+/// pins). Before enabling, the host runs `set(pins, 31)` so that the control
+/// lines start inactive.
+///
+/// One machine cycle per word ([`cycle`]): the program puts the active control
+/// lines and the data on the bus, drives D0 to D7 for a write, holds the cycle
+/// for `steps` steps (2 to 32), takes the byte on D0 to D7 at its end (one word
+/// back per cycle), then raises every control line and releases D0 to D7 for
+/// `steps` steps.
 #[program(out_count = 13, set_count = 5, shift(out_right = true, in_right = false, push_threshold = 8), timing(steps = [1, 2, steps - 1]))]
 pub fn bus(steps: u8) {
     assert!((2..=32).contains(&steps), "z80::bus: 2 to 32 steps a phase");

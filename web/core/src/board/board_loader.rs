@@ -1,5 +1,3 @@
-//! The load of a setup.
-
 use super::board::Board;
 use super::machine_setup::MachineSetup;
 use crate::chip::{ChipDriver, PadMode, PadSetup};
@@ -14,6 +12,9 @@ const STATE_MACHINE_COUNT: u8 = 4;
 
 /// Cycles the trace keeps when the setup does not say.
 const DEFAULT_TRACE_CYCLES: u64 = 1 << 20;
+
+/// Half a period of a square wave when the setup does not say.
+const DEFAULT_HALF_CYCLES: u64 = 1;
 
 /// Loads a setup in a board as the tests do: reset, pads, load, configure,
 /// start-up instructions, TX words, enable.
@@ -128,7 +129,7 @@ fn pad_setup(pad: JsonObject) -> PadSetup {
         gpio: pad.number("gpio") as u32,
         mode: PadMode::from_name(pad.text("mode")).unwrap_or(PadMode::High),
         source: pad.number("source") as u32,
-        half_cycles: pad.number_or("half", 1) as u32,
+        half_cycles: pad.number_or("half", DEFAULT_HALF_CYCLES) as u32,
         phase_cycles: pad.number("phase") as u32,
     }
 }

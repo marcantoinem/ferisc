@@ -1,12 +1,10 @@
-//! USB Power Delivery messages on the CC wire: 4b5b coded, then biphase
-//! mark coded at 300 kbit/s. [`encode`] builds a packet's half cells for
-//! `spdif::tx` (one per step: `CLKDIV` 99 at 60 MHz), `bmc::rx`
-//! receives, and [`decode`] finds the packets in the bits.
+//! USB Power Delivery messages on the CC wire: 4b5b coded, then biphase mark
+//! coded at 300 kbit/s. [`encode`] builds a packet's half cells for `spdif::tx`
+//! (one per step: `CLKDIV` 99 at 60 MHz), `bmc::rx` receives, and [`decode`]
+//! finds the packets in the bits.
 //!
-//! The CC wire also needs the analogue side (a 1.1 V swing and the
-//! pull-up/pull-down resistors that say who is the source): a level
-//! shifter and a resistor network, or a PHY's comparator in front of the
-//! receiver.
+//! The CC wire also needs its analogue side: a 1.1 V swing, and the pull-up and
+//! pull-down resistors that say who is the source.
 
 use super::bmc;
 
@@ -173,22 +171,22 @@ pub fn decode(bits: &[bool]) -> Vec<Packet> {
                 None => break,
             }
         }
-        let bytes: Vec<u8> = nibbles.chunks(2).map(|p| p[0] | p.get(1).unwrap_or(&0) << 4).collect();
-        let good = ok && nibbles.len() % 2 == 0 && bytes.len() >= 6 && {
-            let (data, crc) = bytes.split_at(bytes.len() - 4);
-            let header = u16::from_le_bytes([data[0], data[1]]);
-            crc32(data).to_le_bytes() == crc && data.len() == 2 + 4 * object_count(header)
-        };
-        packets.push(if good {
-            let header = u16::from_le_bytes([bytes[0], bytes[1]]);
-            let objects = bytes[2..bytes.len() - 4]
-                .chunks(4)
-                .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
-                .collect();
-            Packet::Message { sop, header, objects }
-        } else {
-            Packet::Bad(sop)
-        });
+        packets.push(if ok { packet(sop, &nibbles) } else { Packet::Bad(sop) });
     }
     packets
+}
+
+/// The packet of the 4-bit symbols between an ordered set and its EOP.
+fn packet(sop: Sop, nibbles: &[u8]) -> Packet {
+    let bytes: Vec<u8> = nibbles.chunks(2).map(|p| p[0] | p.get(1).unwrap_or(&0) << 4).collect();
+    if !nibbles.len().is_multiple_of(2) || bytes.len() < 6 {
+        return Packet::Bad(sop);
+    }
+    let (data, crc) = bytes.split_at(bytes.len() - 4);
+    let header = u16::from_le_bytes([data[0], data[1]]);
+    if crc32(data).to_le_bytes() != crc || data.len() != 2 + 4 * object_count(header) {
+        return Packet::Bad(sop);
+    }
+    let objects = data[2..].chunks(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+    Packet::Message { sop, header, objects }
 }

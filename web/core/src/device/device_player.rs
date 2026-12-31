@@ -1,5 +1,3 @@
-//! Devices that send, on the chip's pads.
-
 use super::sender_selector::SenderSelector;
 use crate::chip::ChipDriver;
 use serde_json::Value;

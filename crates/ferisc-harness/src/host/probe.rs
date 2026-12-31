@@ -1,5 +1,3 @@
-//! What one channel of a recording shows.
-
 use crate::Chip;
 
 /// The level of one pad, or of a line the test derives from several.

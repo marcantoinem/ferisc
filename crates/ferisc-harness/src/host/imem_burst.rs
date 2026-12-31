@@ -1,5 +1,3 @@
-//! A program cut into the writes that load it.
-
 use ferisc::Program;
 
 /// Instructions that one burst writes: consecutive words of one page.

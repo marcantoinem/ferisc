@@ -4,16 +4,16 @@
 
 use crate::prelude::*;
 
-/// Transmitter (a sensor): the SET pin is the output, idle high. A step is
-/// a tick, 3 us typically (`CLKDIV` 179 at 60 MHz). For each word the host
-/// queues, a frame: the synchronisation pulse (56 ticks), then the 8
-/// nibbles of the word from the top: status, 6 data nibbles and the CRC
-/// (which the host computes). Every pulse is low for 5 ticks. Frames follow
-/// each other with no pause pulse. The falling edge that ends the last
-/// nibble of a frame is the start of the next synchronisation pulse, so on
-/// an empty FIFO the program sends that pulse and the line then rests high
-/// until the next frame, which starts with its nibbles: a receiver sees one
-/// long synchronisation period, which it must not count against the tick.
+/// Transmitter (a sensor): the SET pin is the output, idle high. A step is a
+/// tick, 3 us typically (`CLKDIV` 179 at 60 MHz). For each word the host
+/// queues, a frame: the synchronisation pulse (56 ticks), then the 8 nibbles of
+/// the word from the top: status, 6 data nibbles and the CRC, which the host
+/// computes. Every pulse is low for 5 ticks, and there is no pause pulse.
+///
+/// The falling edge that ends a frame's last nibble also starts the next
+/// synchronisation pulse. On an empty FIFO the program sends that pulse, then
+/// the line rests high until the next frame: the receiver sees one long
+/// synchronisation period, which it must not count against the tick.
 #[program(set_count = 1, shift(autopull, out_right = false, pull_threshold = 32), timing(steps = [5, 7, 51], data_dependent))]
 pub fn tx() {
     loop {

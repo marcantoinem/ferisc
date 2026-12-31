@@ -1,10 +1,10 @@
-//! The instruction set and the program builder of ferisc. Use them through
-//! the `ferisc` crate; they live here so that `ferisc-macros` can build
-//! programs at compile time with the same code.
+//! The instruction set and the program builder of ferisc. Use them through the
+//! `ferisc` crate; they live here so that `ferisc-macros` can build programs at
+//! compile time with the same code.
 //!
 //! A [`Builder`] turns instructions, each [`Emitted`](builder::Emitted) with
-//! its options, and jumps to a [`Label`] into a [`Program`]; a
-//! [`ClockDivider`] sets the rate it runs at.
+//! its options, and jumps to a [`Label`] into a [`Program`]; a [`ClockDivider`]
+//! sets the rate it runs at.
 //!
 //! # Examples
 //!

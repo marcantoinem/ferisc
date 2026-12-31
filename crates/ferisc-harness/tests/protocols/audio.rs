@@ -1,5 +1,4 @@
-//! Audio and time codes: the programs of this family in
-//! [docs/programs.md](../../docs/programs.md), on the whole chip.
+//! Audio and time codes.
 
 use crate::bench::*;
 

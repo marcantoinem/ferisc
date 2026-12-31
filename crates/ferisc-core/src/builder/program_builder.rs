@@ -1,5 +1,3 @@
-//! The builder itself.
-
 use super::item::{Code, Item, Place};
 use super::linker::Linker;
 use super::reporter::Reporter;
@@ -10,18 +8,12 @@ use crate::isa::{
 };
 use crate::program::Program;
 
-/// A program under construction.
+/// A program under construction, in the order its instructions are emitted.
 ///
-/// # Assumptions
-///
-/// Every [`Label`] given to a function comes from this builder.
-///
-/// # Guarantees
-///
-/// - A mistake (an operand out of range, a label bound twice...) does not
-///   stop the construction: [`finish`](Self::finish) reports them all, each
-///   with the statement last named with [`at`](Self::at).
-/// - Instructions keep the order they were emitted in.
+/// A mistake (an operand out of range, a label bound twice...) does not stop
+/// the construction: [`finish`](Self::finish) reports them all, each with the
+/// statement last named with [`at`](Self::at). Every [`Label`] must come from
+/// this builder.
 #[derive(Debug)]
 pub struct Builder {
     config: Config,
@@ -174,13 +166,10 @@ impl Builder {
         self.op(Op::NOP)
     }
 
-    /// The next instruction goes at `address` (from the program's origin):
-    /// [`Builder::finish`] fills the gap with `nop`s, after its clean-ups, so
-    /// the address holds whatever the program around it becomes. It is an
-    /// error if the code before already reaches past `address`.
-    ///
-    /// This is how a program puts a jump table where its `mov pc` or `out pc`
-    /// expects it, or starts code on a new 32-word page.
+    /// Puts the next instruction at `address`, counted from the program's
+    /// origin: a jump table where `mov pc` or `out pc` expects it, or code on a
+    /// new 32-word page. [`Builder::finish`] fills the gap with `nop`s, and
+    /// reports an error if the code before already reaches past `address`.
     pub fn place(&mut self, address: impl Value) {
         match at_most(address, (MEMORY_WORDS - 1) as u8) {
             Some(address) => self.place_at(address),
@@ -194,17 +183,16 @@ impl Builder {
     ///
     /// # Errors
     ///
-    /// [`BuildError`], with a message per mistake reported during the
-    /// construction, jump out of its 32-word page, value that does not fit
-    /// the instruction or the control registers, and for a program that is
-    /// empty or longer than instruction memory.
+    /// [`BuildError`], with one message per mistake: those made during the
+    /// construction, a jump out of its 32-word page, a value that does not fit
+    /// the instruction or the control registers, a program that is empty or
+    /// longer than instruction memory.
     pub fn finish(self) -> Result<Program, BuildError> {
         self.finish_with_sources().map(|(program, _)| program)
     }
 
-    /// [`finish`](Self::finish), with the source statement of each
-    /// instruction (the name last given to [`at`](Self::at) when it was
-    /// emitted), by address.
+    /// [`finish`](Self::finish), with the source statement of each instruction,
+    /// by address.
     ///
     /// # Errors
     ///
@@ -224,8 +212,8 @@ impl Builder {
         self.linker.item_mut(index)
     }
 
-    /// `value` as an operand called `what`: a valid stand-in when it does
-    /// not fit, which is reported.
+    /// `value` as an operand called `what`. One that does not fit is reported
+    /// and replaced by a valid stand-in.
     pub(crate) fn byte(&mut self, value: impl Value, what: &str) -> u8 {
         self.byte_at(self.reporter.statement(), value, what)
     }
@@ -249,13 +237,12 @@ impl Builder {
     }
 
     fn end_wrap(&mut self) {
-        if self.linker.is_wrap_before_code() {
-            self.reporter.report("wrap before any instruction");
-        }
+        let is_before_code = self.linker.is_wrap_before_code();
+        self.reporter
+            .report_if(is_before_code, "wrap before any instruction");
         let here = self.here();
-        if self.linker.set_wrap_end(here).is_some() {
-            self.reporter.report("wrap set twice");
-        }
+        let is_set_twice = self.linker.set_wrap_end(here).is_some();
+        self.reporter.report_if(is_set_twice, "wrap set twice");
     }
 
     fn place_at(&mut self, address: u8) {

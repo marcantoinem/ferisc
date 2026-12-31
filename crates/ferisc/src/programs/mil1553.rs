@@ -1,17 +1,12 @@
 //! MIL-STD-1553B, the avionics data bus: 1 Mbit/s Manchester II words on a
-//! transformer-coupled pair, usually doubled (bus A and bus B) for
-//! redundancy. A word is 20 bit times: a sync of 3 bit times that breaks
-//! the Manchester code on purpose (1.5 bits positive then 1.5 negative for
-//! a command or status word, the reverse for a data word), 16 data bits,
-//! most significant first, and an odd parity bit. A one is positive then
-//! negative.
+//! transformer-coupled pair. A word is 20 bit times: a sync of 3 bit times that
+//! breaks the Manchester code (1.5 bits positive then 1.5 negative for a
+//! command or status word, the reverse for a data word), 16 data bits, most
+//! significant first, and an odd parity bit. A one is positive then negative.
 //!
-//! [`tx`] and [`rx`] use one state machine each and one line coder each,
-//! so a chip watches and drives both buses at once on its four state
-//! machines. The line coder computes the parity as a 1-bit CRC.
-//!
-//! 1 Mbit/s at 60 MHz: a half bit is 30 clocks, 10 steps of 3 clocks
-//! (`CLKDIV` 2, `half_steps` 10).
+//! [`tx`] and [`rx`] use one state machine each, so a chip watches and drives
+//! the redundant buses A and B at once. The line coder computes the parity as a
+//! 1-bit CRC. 1 Mbit/s at 60 MHz is `half_steps` 10 with `CLKDIV` 2.
 
 use crate::prelude::*;
 
@@ -75,14 +70,13 @@ pub fn tx(half_steps: u8) {
 }
 
 /// Receiver, `half_steps` steps per half bit (2 to 12). IN starts at the
-/// positive output of the bus receiver, the negative one is the next GPIO
-/// (both low while the bus is idle); `jmp_pin` is the positive one too.
+/// positive output of the bus receiver, also the `jmp_pin`; the negative one is
+/// the next GPIO (both low while the bus is idle).
 ///
-/// For each word it returns 19 bits, at the bottom of a FIFO word: the
-/// sync type (1 command or status, 0 data), the 16 data bits and the
-/// parity bit, all inverted, then 0 when the parity is right. [`decode`]
-/// gives them back. A Manchester error in a data bit sets IRQ flag
-/// `4 + n`; the parity usually catches it too.
+/// For each word it returns 19 bits, at the bottom of a FIFO word: the sync
+/// type (1 command or status, 0 data), the 16 data bits and the parity bit, all
+/// inverted, then 0 when the parity is right ([`decode`]). A Manchester error
+/// in a data bit sets IRQ flag `4 + n`; the parity usually catches it too.
 #[program(
     shift(in_right = false),
     coder(rx, manchester, resync, bit_steps = half_steps, crc_poly = PARITY),

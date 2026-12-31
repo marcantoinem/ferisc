@@ -1,5 +1,3 @@
-//! The page's chip.
-
 use super::breakpoint::Breakpoint;
 use super::chip_driver::ChipDriver;
 use super::chip_state::ChipState;

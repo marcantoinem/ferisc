@@ -1,5 +1,3 @@
-//! What an example's run should give.
-
 use crate::contract::ContractText;
 use ferisc::Program;
 use ferisc::timing::Timing;
@@ -56,10 +54,11 @@ impl ExampleCheck {
             ExampleCheck::Contract {
                 state_machine,
                 program,
-            } => {
-                let text = ContractText::from_timing(&Timing::from_program(program));
-                json!({"kind": "contract", "sm": state_machine, "expect": text.as_str()})
-            }
+            } => json!({
+                "kind": "contract",
+                "sm": state_machine,
+                "expect": ContractText::from_timing(&Timing::from_program(program)).as_str(),
+            }),
             ExampleCheck::Timing { row, expect } => {
                 json!({"kind": "timing", "row": row, "expect": expect})
             }

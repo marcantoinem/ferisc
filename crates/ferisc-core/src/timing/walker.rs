@@ -1,5 +1,3 @@
-//! The walk through the code.
-
 use super::FlowStep;
 use crate::isa::{Instr, Op};
 use crate::program::Program;
@@ -81,8 +79,8 @@ impl Walker {
         }
     }
 
-    /// Walks from each event and each `wait` on a loop. Code that runs once
-    /// (before the main loop) only sets things up: it is not measured.
+    /// Walks from each event and each `wait` on a loop. Code that runs once,
+    /// before the main loop, is not measured.
     pub fn walk(mut self) -> Paths {
         let sides_before = self.sides_before();
         for start in 0..self.code.len() {
@@ -187,8 +185,10 @@ impl Walker {
         let intervals = &mut self.paths.intervals;
         intervals.entry(left.steps).or_insert_with(addresses);
         if left.from_wait {
-            let after_wait = &mut self.paths.after_wait;
-            after_wait.entry(left.steps).or_insert_with(addresses);
+            self.paths
+                .after_wait
+                .entry(left.steps)
+                .or_insert_with(addresses);
         }
     }
 

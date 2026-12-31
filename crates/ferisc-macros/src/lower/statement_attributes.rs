@@ -1,5 +1,3 @@
-//! The attributes of a statement.
-
 use syn::{Attribute, Expr};
 
 /// Attributes that a statement carries, `#[side(1)]`.

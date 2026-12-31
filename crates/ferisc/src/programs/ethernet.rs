@@ -1,17 +1,15 @@
-//! 10BASE-T Ethernet (IEEE 802.3 clause 14): a transmitter with link pulses
-//! and a receiver, on two state machines.
+//! 10BASE-T Ethernet (IEEE 802.3 clause 14): a transmitter with link pulses and
+//! a receiver, on two state machines at `CLKDIV` 0 with a 60 MHz clock. A bit
+//! is 6 steps, and the line coder works in half bits (Manchester, 3 steps).
 //!
-//! Both run at full speed, `CLKDIV` 0 with a 60 MHz clock: a bit is 6 steps,
-//! and the line coder works in half bits (Manchester, 3 steps).
+//! The line is a transformer-coupled pair on each side. The transmitter drives
+//! TD+ and TD- from two GPIO outputs; the receiver reads one GPIO input, the
+//! output of a comparator on RD+/RD- that reads 0 when the pair is idle.
 //!
-//! The line is a transformer-coupled pair on each side. The transmitter
-//! drives TD+ and TD- from two GPIO outputs; the receiver reads one GPIO
-//! input, the output of a comparator on RD+/RD- that reads 0 when the pair
-//! is idle. Frames are sent and received from the destination address to
-//! the end of the payload, bytes in order, each least significant bit first:
-//! the FIFO words are those bytes in little-endian order. The programs add
-//! the preamble and start frame delimiter; the transmitter adds the frame
-//! check sequence, and the receiver passes it on to the host.
+//! FIFO words are the bytes of the frame, destination address to payload, in
+//! little-endian order. The programs add the preamble and start frame
+//! delimiter; the transmitter adds the frame check sequence, and the receiver
+//! passes it on to the host.
 
 use crate::prelude::*;
 
@@ -40,15 +38,15 @@ fn load_isr(mantissa: u8, shift: u8) {
 /// Transmitter: OUT and SET are TD+ then TD-.
 ///
 /// The host queues the number of frame bits (8 per byte, without the frame
-/// check sequence) minus one, then the frame. At least 60 bytes for a frame
-/// on a real network: the host pads short ones. The program sends the
-/// preamble and start frame delimiter, the frame, the CRC-32 frame check
-/// sequence and the end of transmission (the pair positive for 267 ns),
-/// then keeps the 9.6 us interframe gap. The host must keep the FIFO ahead
-/// of the line, one word every 3.2 us: in quad mode, bursts of 4 words.
+/// check sequence) minus one, then the frame, padded to 60 bytes on a real
+/// network. It must keep the FIFO ahead of the line, one word every 3.2 us: in
+/// quad mode, bursts of 4 words. The program sends the preamble and start frame
+/// delimiter, the frame, the CRC-32 frame check sequence and the end of
+/// transmission (the pair positive for 267 ns), then keeps the 9.6 us
+/// interframe gap.
 ///
-/// While no frame is queued, it sends a link pulse (100 ns positive) every
-/// 16 ms, which a link partner needs to bring the link up.
+/// While no frame is queued, it sends the link pulse (100 ns positive) that a
+/// partner needs to bring the link up, every 16 ms.
 #[program(
     out_count = 2,
     set_count = 2,
@@ -107,20 +105,20 @@ pub fn tx() {
     }
 }
 
-/// Receiver on state machine `sm`: IN is the comparator output. `jmp pin`
-/// tests its line error flag, IRQ flag `4 + sm`.
+/// Receiver on state machine `sm`: IN is the comparator output. `jmp pin` tests
+/// its line error flag, IRQ flag `4 + sm`.
 ///
 /// For each frame it returns the bits after the start frame delimiter: the
-/// frame, its frame check sequence and the bit that ended it, 32 per word,
-/// then a last word with the rest at its top, then a word `n`. The frame and
-/// its frame check sequence are the first `n / 8` bytes; the host checks the
-/// sequence. Then it raises IRQ flag `frame_irq`.
+/// frame, its frame check sequence and the bit that ended it, 32 per word, then
+/// a last word with the rest at its top, then a word `n`. The frame and its
+/// check sequence, which the host verifies, are the first `n / 8` bytes. Then
+/// it raises IRQ flag `frame_irq`.
 ///
 /// The FIFO holds 25 us of a frame, so the host reads it while the frame
 /// arrives: in quad mode, bursts of 4 words. Once the flag is up, it reads
-/// single words up to the count word, the word `n` at index
-/// `(n + 1) / 32 + 1` of the frame, and clears the flag; the next frame's
-/// first word comes at least 19 us after the end of this one.
+/// single words up to the count word, at index `(n + 1) / 32 + 1` of the frame,
+/// and clears the flag; the next frame's first word comes at least 19 us after
+/// the end of this one.
 #[program(jmp_irq = 4 + sm, shift(autopush), coder(rx, manchester, resync, bit_steps = 3), timing(steps = [1, 2, 3], after_wait = [1]))]
 pub fn rx(sm: u8, frame_irq: u8) {
     y = !null; // the two bits that end the start frame delimiter, as the hunt sees them

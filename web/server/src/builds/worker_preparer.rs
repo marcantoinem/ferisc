@@ -1,5 +1,3 @@
-//! The worker crates on the disk.
-
 use super::config::Config;
 use super::request::Request;
 use super::toolchain::Toolchain;
@@ -92,7 +90,7 @@ impl WorkerPreparer<'_> {
         let lock = directory.join("Cargo.lock");
         if !lock.exists() {
             // With no lock file, cargo makes one from the vendored crates.
-            let _ = std::fs::copy(self.seed_lock(), lock);
+            std::fs::copy(self.seed_lock(), lock).ok();
         }
         Ok(worker)
     }

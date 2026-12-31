@@ -1,18 +1,15 @@
-//! DSI (Digital Serial Interface, Tridonic): the lighting bus that came
-//! before DALI. One 8-bit level per frame (0 to 255 for 0 to 100 %),
-//! bi-phase coded at 600 bit/s (1,666.7 us bits): a start bit (a 0), the
-//! 8 bits most significant first, then the bus idle for two bits. The
-//! coding is DALI's with the start bit inverted: in the levels of an
-//! idle-high bus a 1 is low then high, a 0 high then low.
+//! DSI (Digital Serial Interface, Tridonic), the lighting bus before DALI: one
+//! 8-bit level per frame (0 to 255 for 0 to 100 %), bi-phase coded at 600
+//! bit/s: a start bit (a 0), the 8 bits most significant first, then the bus
+//! idle for two bits. On an idle-high bus a 1 is low then high, as for DALI.
 
 use crate::prelude::*;
 
-/// Transmitter: the OUT and SET pin drives the bus interface. `idle_high`
-/// sets the polarity: true for an interface whose input is high when the
-/// bus is idle (sigrok's "active-low"), false for the inverse. A half bit
-/// is `half_steps` steps (3 to 32): 16 steps of 52.083 us (`CLKDIV` 3124
-/// at 60 MHz) give 600 bit/s. One level per word, in bits 31 to 24. Set
-/// the pin to its idle level before enabling.
+/// Transmitter: the OUT and SET pin drives the bus interface; set it to its
+/// idle level before enabling. `idle_high` is true for an interface whose input
+/// is high when the bus is idle (sigrok's "active-low"). A half bit is
+/// `half_steps` steps (3 to 32): 16 steps at `CLKDIV` 3124 and 60 MHz give 600
+/// bit/s. One level per word, in bits 31 to 24.
 #[program(out_count = 1, set_count = 1, shift(out_right = false), timing(steps = [half_steps, 4 * half_steps]))]
 pub fn tx(half_steps: u8, idle_high: bool) {
     assert!((3..=32).contains(&half_steps), "dsi::tx: half bits of 3 to 32 steps");

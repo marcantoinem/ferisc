@@ -1,5 +1,3 @@
-//! The state machine that feeds both copies.
-
 use crate::{Harness, Reg, SmSetup};
 use ferisc::Program;
 use ferisc::prelude::*;

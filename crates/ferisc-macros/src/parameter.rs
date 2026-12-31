@@ -1,6 +1,4 @@
-//! Parameters of a `#[program]` function.
-
-use syn::{FnArg, Ident, ItemFn, Pat, PatType, Type};
+use syn::{FnArg, Ident, ItemFn, Pat, PatIdent, PatType, Type};
 
 /// The types a timing check gives values to.
 const KINDS: [&str; 11] = [
@@ -15,23 +13,30 @@ pub struct Parameter {
 }
 
 impl Parameter {
+    /// The plain name that `input` binds, if it is one.
+    pub fn name(input: &FnArg) -> Option<&PatIdent> {
+        let FnArg::Typed(typed) = input else {
+            return None;
+        };
+        match &*typed.pat {
+            Pat::Ident(pat) => Some(pat),
+            _ => None,
+        }
+    }
+
     /// The parameters of `function` that are plain names.
     pub fn from_function(function: &ItemFn) -> Vec<Self> {
         let inputs = function.sig.inputs.iter();
-        let typed = inputs.filter_map(|input| match input {
-            FnArg::Typed(typed) => Self::from_typed(typed),
-            FnArg::Receiver(_) => None,
-        });
-        typed.collect()
+        inputs.filter_map(Self::from_input).collect()
     }
 
-    fn from_typed(typed: &PatType) -> Option<Self> {
-        let Pat::Ident(pat) = &*typed.pat else {
+    fn from_input(input: &FnArg) -> Option<Self> {
+        let FnArg::Typed(PatType { ty, .. }) = input else {
             return None;
         };
         Some(Parameter {
-            name: pat.ident.clone(),
-            kind: kind(&typed.ty),
+            name: Self::name(input)?.ident.clone(),
+            kind: kind(ty),
         })
     }
 }

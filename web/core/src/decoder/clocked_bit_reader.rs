@@ -1,5 +1,3 @@
-//! Bits with no edge of their own.
-
 use super::line_bit::LineBit;
 use crate::trace::{CycleSpan, LevelEdge};
 

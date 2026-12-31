@@ -1,5 +1,3 @@
-//! The board and what it runs.
-
 use crate::answer::BuildAnswer;
 use crate::chip::ChipDriver;
 use crate::host::HostController;

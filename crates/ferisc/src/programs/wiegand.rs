@@ -5,12 +5,11 @@
 
 use crate::prelude::*;
 
-/// Receiver: IN starts at D0, D1 is the next GPIO. `bits` bits per frame
-/// (1 to 32): one word per frame, the first bit at the top of the `bits`
-/// low bits. The lines are sampled every step; a step of a few
-/// microseconds (pulses last 20 to 100 us) is enough. Frames are counted,
-/// not timed: a reader with another frame length puts the receiver out of
-/// step until a restart.
+/// Receiver: IN starts at D0, D1 is the next GPIO. `bits` bits per frame (1 to
+/// 32): one word per frame, the first bit at the top of the `bits` low bits.
+/// The lines are sampled every step; a step of a few microseconds (pulses last
+/// 20 to 100 us) is enough. Frames are counted, not timed: a reader with
+/// another frame length puts the receiver out of step until a restart.
 #[program(shift(autopush, in_right = false, push_threshold = bits), timing(steps = [3, 4]))]
 pub fn rx(bits: u8) {
     assert!((1..=32).contains(&bits), "wiegand::rx: 1 to 32 bits");

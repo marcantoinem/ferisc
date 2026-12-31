@@ -1,5 +1,3 @@
-//! What a check reads, against what it expects.
-
 use crate::words::Words;
 use serde_json::{Value, json};
 

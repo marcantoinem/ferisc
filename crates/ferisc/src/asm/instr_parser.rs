@@ -1,10 +1,24 @@
-//! The syntax of one instruction.
-
 use super::number::Number;
 use crate::isa::{
     Cond, InSource, Instr, MovDest, MovOp, MovSource, Op, OutDest, PAGE_WORDS, SetDest, WaitSource,
 };
 use std::collections::HashMap;
+
+/// The largest value of a field of 5 bits.
+const MAX_FIELD: u8 = 31;
+
+const MAX_BIT_COUNT: u8 = 32;
+
+const LAST_IRQ_INDEX: u8 = 7;
+
+/// The polarity of a wait for a high level.
+const HIGH: u8 = 1;
+
+/// The option of a `push` that waits for a full ISR.
+const IF_FULL: &str = "iffull";
+
+/// The option of a `pull` that waits for an empty OSR.
+const IF_EMPTY: &str = "ifempty";
 
 /// Parses instructions that name the labels of a program.
 pub struct InstrParser<'a> {
@@ -21,7 +35,7 @@ impl<'a> InstrParser<'a> {
     pub fn parse(&self, text: &str, address: usize) -> Result<Instr, String> {
         let (text, delay_steps) = split_delay(text)?;
         let (op, side) = match text.split_once(" side ") {
-            Some((op, side)) => (op, Some(number_up_to(side, 31, "side value")?)),
+            Some((op, side)) => (op, Some(number_up_to(side, MAX_FIELD, "side value")?)),
             None => (text.as_str(), None),
         };
         Ok(Instr {
@@ -41,14 +55,8 @@ impl InstrParser<'_> {
             "wait" => wait(rest),
             "in" => shift_in(rest),
             "out" => shift_out(rest),
-            "push" => {
-                let (if_full, block) = fifo_options(rest, mnemonic, "iffull")?;
-                Ok(Op::Push { if_full, block })
-            }
-            "pull" => {
-                let (if_empty, block) = fifo_options(rest, mnemonic, "ifempty")?;
-                Ok(Op::Pull { if_empty, block })
-            }
+            "push" => push(rest),
+            "pull" => pull(rest),
             "mov" => mov(rest),
             "irq" => irq(rest),
             "set" => set(rest),
@@ -97,7 +105,7 @@ fn split_delay(text: &str) -> Result<(String, u8), String> {
     let (delay, after) = rest.split_once(']').ok_or("missing `]`")?;
     Ok((
         format!("{before}{after}"),
-        number_up_to(delay, 31, "delay")?,
+        number_up_to(delay, MAX_FIELD, "delay")?,
     ))
 }
 
@@ -106,11 +114,11 @@ fn number_up_to(text: &str, max: u8, what: &str) -> Result<u8, String> {
 }
 
 fn bit_count(text: &str) -> Result<u8, String> {
-    number_up_to(text, 32, "bit count")
+    number_up_to(text, MAX_BIT_COUNT, "bit count")
 }
 
 fn irq_index(text: &str) -> Result<u8, String> {
-    number_up_to(text, 7, "irq index")
+    number_up_to(text, LAST_IRQ_INDEX, "irq index")
 }
 
 /// The operand `name`, that `from_name` knows; `role` says what it is.
@@ -140,9 +148,9 @@ fn wait(text: &str) -> Result<Op, String> {
         return Err("wait takes polarity, source and index".into());
     };
     Ok(Op::Wait {
-        polarity: number_up_to(polarity, 1, "polarity")? == 1,
+        polarity: number_up_to(polarity, HIGH, "polarity")? == HIGH,
         source: operand(WaitSource::from_name, source, "wait source")?,
-        index: number_up_to(index, 31, "index")?,
+        index: number_up_to(index, MAX_FIELD, "index")?,
     })
 }
 
@@ -160,6 +168,16 @@ fn shift_out(text: &str) -> Result<Op, String> {
         dest: operand(OutDest::from_name, dest, "out destination")?,
         count: bit_count(count)?,
     })
+}
+
+fn push(text: &str) -> Result<Op, String> {
+    let (if_full, block) = fifo_options(text, "push", IF_FULL)?;
+    Ok(Op::Push { if_full, block })
+}
+
+fn pull(text: &str) -> Result<Op, String> {
+    let (if_empty, block) = fifo_options(text, "pull", IF_EMPTY)?;
+    Ok(Op::Pull { if_empty, block })
 }
 
 /// Whether a `push` or `pull` has the option `conditional`, and whether it
@@ -208,6 +226,6 @@ fn set(text: &str) -> Result<Op, String> {
     let (dest, value) = two_args(text, "set takes destination, value")?;
     Ok(Op::Set {
         dest: operand(SetDest::from_name, dest, "set destination")?,
-        value: number_up_to(value, 31, "set value")?,
+        value: number_up_to(value, MAX_FIELD, "set value")?,
     })
 }

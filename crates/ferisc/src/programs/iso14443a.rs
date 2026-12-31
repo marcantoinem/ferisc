@@ -1,23 +1,21 @@
-//! ISO/IEC 14443 type A (MIFARE, NFC-A): the reader-to-card direction at
-//! 106 kbit/s, modified Miller coding. The reader cuts its 13.56 MHz
-//! carrier for a pause of about 2.5 us; with bits of 9.44 us (128 carrier
-//! cycles), sequence X has its pause in the middle of the bit, Y no pause,
-//! Z a pause at the start. A 1 is X; a 0 is Y after a 1 and Z otherwise.
-//! A frame starts with Z and ends with a 0 then Y. Bytes go least
-//! significant bit first, each followed by an odd parity bit, except in
-//! the 7-bit short frames (REQA, WUPA).
+//! ISO/IEC 14443 type A (MIFARE, NFC-A): the reader-to-card direction at 106
+//! kbit/s, modified Miller coding. The reader cuts its 13.56 MHz carrier for a
+//! pause of about 2.5 us. In a bit of 9.44 us, sequence X has its pause in the
+//! middle, Y no pause, Z a pause at the start; a 1 is X, a 0 is Y after a 1 and
+//! Z otherwise. A frame starts with Z and ends with a 0 then Y. Bytes go least
+//! significant bit first, each followed by an odd parity bit, except in the
+//! 7-bit short frames (REQA, WUPA).
 
 use crate::prelude::*;
 
-/// Reader transmitter: the SET pin keys the carrier (high = carrier on,
-/// low = pause). Bits of 4 `quarter_steps` steps (5 to 8); a pause is a
-/// quarter of a bit. 106 kbit/s is a quarter of 2.36 us: 8 steps at
-/// `CLKDIV` 16.7 (16 + 180/256) at 60 MHz.
+/// Reader transmitter: the SET pin keys the carrier (high = carrier on, low =
+/// pause); drive it high (`set(pins, 1)`) before enabling. A bit is 4
+/// `quarter_steps` steps (5 to 8) and a pause a quarter of a bit: 106 kbit/s is
+/// 8 steps at `CLKDIV` 16.7 (16 + 180/256) at 60 MHz.
 ///
-/// The host queues [`frame`]: a word with the number of bits, then the
-/// bits in order, most significant first; a word starts each frame. The
-/// line is held with no pause for 2 bits after a frame. Drive the pin high
-/// (`set(pins, 1)`) before enabling.
+/// The host queues [`frame`]: a word with the number of bits, then the bits in
+/// order, most significant first; a word starts each frame. The line is held
+/// with no pause for 2 bits after a frame.
 #[program(set_count = 1, shift(autopull, out_right = false, pull_threshold = 32), timing(steps = [quarter_steps, quarter_steps + 66, 3 * quarter_steps, 3 * quarter_steps + 66, 5 * quarter_steps, 5 * quarter_steps + 66, 7 * quarter_steps]))]
 pub fn reader_tx(quarter_steps: u8) {
     assert!((5..=8).contains(&quarter_steps), "iso14443a::reader_tx: quarters of 5 to 8 steps");

@@ -1,5 +1,4 @@
-//! Single-wire and pulse-coded devices: the programs of this family in
-//! [docs/programs.md](../../docs/programs.md), on the whole chip.
+//! Single-wire and pulse-coded devices.
 
 use crate::bench::*;
 

@@ -1,9 +1,8 @@
-//! Sega Maple Bus (Dreamcast controllers, memory units and their
-//! clones): two lines, SDCKA and SDCKB, that take turns as clock and data.
-//! A bit is read when one line falls, from the other: SDCKA falls with the
-//! bit on SDCKB, then SDCKB falls with the next bit on SDCKA, so each edge
-//! carries a bit. A frame starts with SDCKA low while SDCKB pulses low four
-//! times, and ends with SDCKB low while SDCKA pulses low twice.
+//! Sega Maple Bus (Dreamcast controllers and memory units): two lines, SDCKA
+//! and SDCKB, that take turns as clock and data. SDCKA falls with a bit on
+//! SDCKB, then SDCKB falls with the next bit on SDCKA. A frame starts with
+//! SDCKA low while SDCKB pulses low four times, and ends with SDCKB low while
+//! SDCKA pulses low twice.
 //!
 //! A frame is a header word (command, recipient, sender, length in words),
 //! `length` data words and a checksum byte, the XOR of all the others; the
@@ -11,16 +10,13 @@
 
 use crate::prelude::*;
 
-/// Host transmitter: SET pins SDCKA (first) and SDCKB, both idle high.
-/// Each line holds a level for `phase_steps` steps (5 to 31) before the
-/// other changes: a bit every `phase_steps` steps (2 Mbit/s at 60 MHz:
-/// `phase_steps` 30 with `CLKDIV` 0, or 5 at `CLKDIV` 5).
+/// Host transmitter: SET pins SDCKA (first) and SDCKB, both idle high; drive
+/// them high (`set(pins, 3)`) before enabling. A bit takes `phase_steps` steps
+/// (5 to 31): 2 Mbit/s at 60 MHz is 30 with `CLKDIV` 0, or 5 at `CLKDIV` 5.
 ///
-/// The host queues [`frame`]: a word with the number of bits, then the
-/// bits, most significant first. A word starts each frame, so a frame's
-/// last word may be partial. Drive both lines high
-/// (`set(pins, 3)`) before enabling. Replies from the device need a
-/// receiver (not here): the bus is turned around after the end pattern.
+/// The host queues [`frame`]: a word with the number of bits, then the bits,
+/// most significant first. A word starts each frame, so a frame's last word may
+/// be partial. Replies from the device need a receiver, which is not here.
 #[program(set_count = 2, shift(autopull, out_right = false, pull_threshold = 32), timing(steps = [phase_steps, phase_steps + 4]))]
 pub fn host_tx(phase_steps: u8) {
     assert!((5..=31).contains(&phase_steps), "maple::host_tx: phases of 5 to 31 steps");

@@ -1,5 +1,3 @@
-//! How many lanes the host link uses.
-
 /// Lanes of the command byte and of the data words.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LaneWidth {

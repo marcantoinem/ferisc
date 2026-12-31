@@ -1,5 +1,3 @@
-//! `#[program]` and `#[fragment]` functions.
-
 use super::ProgramWriter;
 use super::signature_checker::SignatureChecker;
 use crate::check::{LayoutChecker, TimingChecker};
@@ -41,9 +39,9 @@ impl FunctionExpander {
         })
     }
 
-    /// A function that returns a `Fragment`. The signature stays the one
-    /// written, so that an editor shows its parameters at a call; the builder
-    /// comes with the call instead.
+    /// A function that returns a `Fragment`. It keeps the signature as written,
+    /// so that an editor shows its parameters at a call; the builder comes with
+    /// the call instead.
     pub fn expand_fragment(&self) -> TokenStream {
         let builder = BodyCompiler::builder_ident();
         let body = BodyCompiler::compile(&self.function.block.stmts, false);

@@ -1,10 +1,9 @@
-//! SpaceWire (ECSS-E-ST-50-12C) data-strobe encoding: on the D line the
-//! bits, on the S line a strobe that changes whenever D does not, so D xor
-//! S changes every bit and the receiver recovers the clock from it. The
-//! host encodes characters into (D, S) samples for
-//! [`parallel::out`](super::parallel::out) with a width of 2, one sample per
-//! bit (at the 10 Mbit/s of link start-up: 6 steps at `CLKDIV` 0);
-//! [`decode`] reads them back.
+//! SpaceWire (ECSS-E-ST-50-12C) data-strobe encoding: the bits on the D line, a
+//! strobe on the S line that changes whenever D does not, so D xor S changes
+//! every bit and gives the receiver the clock. The host encodes characters into
+//! (D, S) samples for [`parallel::out`](super::parallel::out) with a width of
+//! 2, one sample per bit (6 steps at `CLKDIV` 0 for the 10 Mbit/s of link
+//! start-up); [`decode`] reads them back.
 
 /// A character on the link.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -26,27 +25,26 @@ pub enum Char {
 pub fn bits(chars: &[Char]) -> Vec<bool> {
     let mut out = Vec::new();
     let mut previous: Vec<bool> = Vec::new();
-    let mut push = |flag: bool, data: Vec<bool>, out: &mut Vec<bool>| {
-        let ones = previous.iter().chain(std::iter::once(&flag)).filter(|&&b| b).count();
+    for (flag, data) in chars.iter().flat_map(|&c| symbols(c)) {
+        let ones = previous.iter().chain([&flag]).filter(|&&b| b).count();
         out.push(ones % 2 == 0);
         out.push(flag);
         out.extend(&data);
         previous = data;
-    };
-    for &c in chars {
-        let control = |code: u8| vec![code & 1 == 1, code & 2 == 2];
-        match c {
-            Char::Data(b) => push(false, (0..8).map(|i| b >> i & 1 == 1).collect(), &mut out),
-            Char::Fct => push(true, control(0), &mut out),
-            Char::Eop => push(true, control(2), &mut out),
-            Char::Eep => push(true, control(1), &mut out),
-            Char::Null => {
-                push(true, control(3), &mut out);
-                push(true, control(0), &mut out);
-            }
-        }
     }
     out
+}
+
+/// The data-control flag and the data of each character that sends `c`.
+fn symbols(c: Char) -> Vec<(bool, Vec<bool>)> {
+    let control = |code: u8| (true, vec![code & 1 == 1, code & 2 == 2]);
+    match c {
+        Char::Data(b) => vec![(false, (0..8).map(|i| b >> i & 1 == 1).collect())],
+        Char::Fct => vec![control(0)],
+        Char::Eop => vec![control(2)],
+        Char::Eep => vec![control(1)],
+        Char::Null => vec![control(3), control(0)],
+    }
 }
 
 /// (D, S) for each bit, S starting low.
@@ -94,18 +92,17 @@ pub fn decode(bits: &[bool]) -> Option<Vec<Char>> {
         previous = data.clone();
         i += 2 + len;
         let value = data.iter().rev().fold(0u8, |v, &b| v << 1 | u8::from(b));
-        match (flag, value, escape) {
-            (false, v, false) => chars.push(Char::Data(v)),
-            (true, 3, false) => escape = true,
-            (true, 0, true) => {
-                chars.push(Char::Null);
-                escape = false;
-            }
-            (true, 0, false) => chars.push(Char::Fct),
-            (true, 2, false) => chars.push(Char::Eop),
-            (true, 1, false) => chars.push(Char::Eep),
+        let char = match (flag, value, escape) {
+            (false, v, false) => Some(Char::Data(v)),
+            (true, 3, false) => None,
+            (true, 0, true) => Some(Char::Null),
+            (true, 0, false) => Some(Char::Fct),
+            (true, 2, false) => Some(Char::Eop),
+            (true, 1, false) => Some(Char::Eep),
             _ => return None,
-        }
+        };
+        escape = char.is_none();
+        chars.extend(char);
     }
     Some(chars)
 }

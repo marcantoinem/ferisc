@@ -1,5 +1,3 @@
-//! The directives of the state machine settings.
-
 use super::option::DirectiveOption;
 use crate::config::{Coder, Config, Shift};
 

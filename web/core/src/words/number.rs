@@ -1,5 +1,3 @@
-//! One number.
-
 /// A 32-bit number, read from the text a person types and written as the
 /// console, the checks and the frames show it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -1,5 +1,3 @@
-//! The devices that only send.
-
 use super::pad_wave::PadWave;
 
 /// Sends a message to the chip.

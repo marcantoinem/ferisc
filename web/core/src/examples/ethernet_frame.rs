@@ -1,5 +1,3 @@
-//! The frame of the Ethernet examples.
-
 /// The CRC-32 of Ethernet, reflected.
 const CRC_POLYNOMIAL: u32 = 0xEDB8_8320;
 

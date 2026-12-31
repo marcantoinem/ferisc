@@ -1,5 +1,3 @@
-//! Builtins by their full path.
-
 use crate::vocabulary::Word;
 use syn::visit_mut::{self, VisitMut};
 use syn::{BinOp, Expr, ExprCall, Ident};
@@ -38,18 +36,25 @@ impl VisitMut for BuiltinQualifier {
     }
 
     fn visit_expr_call_mut(&mut self, call: &mut ExprCall) {
-        // `wait(pin(0) == 0)`: Rust's `==` gives a `bool`, so the level goes
-        // through a method of `WaitOn` instead.
-        if Word::from_call(call).is_some_and(|word| word.ident == "wait")
-            && let Some(Expr::Binary(binary)) = call.args.first_mut()
-            && matches!(binary.op, BinOp::Eq(_))
-        {
-            let (on, level) = (&binary.left, &binary.right);
-            call.args[0] = syn::parse_quote!(#on.__level(#level));
+        if let Some(on) = awaited_level(call) {
+            call.args[0] = on;
         }
         self.qualify_function(call);
         for arg in &mut call.args {
             self.visit_expr_mut(arg);
         }
     }
+}
+
+/// The argument of `wait(pin(0) == 0)` as a call of a method of `WaitOn`, as
+/// Rust's `==` gives a `bool`.
+fn awaited_level(call: &ExprCall) -> Option<Expr> {
+    if !Word::from_call(call).is_some_and(|word| word.ident == "wait") {
+        return None;
+    }
+    let Expr::Binary(binary) = call.args.first()? else {
+        return None;
+    };
+    let (on, level) = (&binary.left, &binary.right);
+    matches!(binary.op, BinOp::Eq(_)).then(|| syn::parse_quote!(#on.__level(#level)))
 }

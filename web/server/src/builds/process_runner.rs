@@ -1,5 +1,3 @@
-//! Processes under limits.
-
 use std::io;
 use std::process::{Output, Stdio};
 use std::time::Duration;
@@ -41,24 +39,28 @@ impl ProcessRunner {
         let group = child.id();
         match tokio::time::timeout(self.timeout, child.wait_with_output()).await {
             Ok(output) => output.map_err(|error| error.to_string()),
-            Err(_) => {
-                group.into_iter().for_each(kill_group);
-                Err(format!("stopped after {} s", self.timeout.as_secs()))
-            }
+            Err(_) => Err(self.stop_late(group)),
         }
+    }
+
+    /// Kills a process group that took too long and gives the error to report.
+    fn stop_late(&self, group: Option<u32>) -> String {
+        group.into_iter().for_each(kill_group);
+        format!("stopped after {} s", self.timeout.as_secs())
     }
 }
 
 /// A limit that the system refuses is left out.
 fn limit_memory(bytes: Option<u64>) -> io::Result<()> {
-    if let Some(bytes) = bytes {
-        let limit = libc::rlimit {
-            rlim_cur: bytes,
-            rlim_max: bytes,
-        };
-        // SAFETY: `limit` outlives the call, which only reads it.
-        unsafe { libc::setrlimit(libc::RLIMIT_AS, &limit) };
-    }
+    let Some(bytes) = bytes else {
+        return Ok(());
+    };
+    let limit = libc::rlimit {
+        rlim_cur: bytes,
+        rlim_max: bytes,
+    };
+    // SAFETY: `limit` outlives the call, which only reads it.
+    unsafe { libc::setrlimit(libc::RLIMIT_AS, &limit) };
     Ok(())
 }
 

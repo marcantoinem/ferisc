@@ -1,5 +1,3 @@
-//! Whether a loop is ever left.
-
 use syn::visit::{self, Visit};
 use syn::{ExprBreak, ExprForLoop, ExprLoop, ExprReturn, ExprWhile};
 

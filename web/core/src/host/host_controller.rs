@@ -1,5 +1,3 @@
-//! The registers of the chip, over SPI.
-
 use super::register::Register;
 use crate::chip::{ChipDriver, HostPins};
 

@@ -1,5 +1,4 @@
-//! Synchronous buses: SPI, I2C and relatives: the programs of this family in
-//! [docs/programs.md](../../docs/programs.md), on the whole chip.
+//! Synchronous buses: SPI, I2C and relatives.
 
 use crate::bench::*;
 use std::collections::VecDeque;

@@ -1,5 +1,3 @@
-//! The devices that answer.
-
 /// What a device does to one pad.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PadDrive {
@@ -18,11 +16,7 @@ pub struct ResponderState {
     pub memory: Vec<u8>,
 }
 
-/// Responds to the chip on the pads.
-///
-/// # Assumptions
-///
-/// - It is shown every cycle, in order.
+/// Responds to the chip on the pads. Every cycle must be shown to it, in order.
 pub trait Responder {
     /// Takes one cycle of the pads: the first trace word, GPIO 0 to 7 from
     /// bit 0.

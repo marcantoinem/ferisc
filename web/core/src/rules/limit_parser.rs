@@ -1,5 +1,3 @@
-//! The limit that ends a rule.
-
 use super::limit::{Bound, Limit};
 use super::operator::Operator;
 use super::quantity::{Quantity, QuantityKind};

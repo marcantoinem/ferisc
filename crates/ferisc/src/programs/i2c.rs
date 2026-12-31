@@ -1,13 +1,11 @@
 //! I2C (also SMBus, PMBus): a controller (master) on one state machine, and a
 //! target (slave) on two.
 //!
-//! Both lines are open drain, so they must sit on the bidirectional GPIOs 0
-//! to 7, with pull-up resistors on the board. The programs drive a line low
-//! by turning its direction to output, with the output value left at 0, and
-//! release it by turning it back to input: before enabling, the host runs
-//! `set(pins, 0)` and `set(pindirs, 0)` on each state machine that drives the
-//! bus. SCL is the GPIO right after SDA, and IN starts at SDA, so `pin(0)` is
-//! SDA and `pin(1)` is SCL.
+//! Both lines are open drain, on GPIOs 0 to 7 with pull-up resistors. The
+//! programs drive a line low by turning its direction to output, with the
+//! output value left at 0: before enabling, the host runs `set(pins, 0)` and
+//! `set(pindirs, 0)` on each state machine that drives the bus. SCL is the GPIO
+//! right after SDA, and IN starts at SDA.
 
 use crate::prelude::*;
 
@@ -28,22 +26,21 @@ fn clock_bit(low: u8, high: u8, hold: u8) {
     set(pindirs, low).delay(hold);
 }
 
-/// Controller (master): SET is SDA and SCL (`set_count = 2`), IN starts at
-/// SDA. It supports clock stretching and repeated START.
+/// Controller (master): SET is SDA and SCL (`set_count = 2`), IN starts at SDA.
+/// It supports clock stretching and repeated START.
 ///
-/// A bit takes about `4 × quarter + 4` steps (`quarter` 1 to 32): 100 kHz
-/// with `CLKDIV` 59 (1 MHz steps) and `quarter` 2, 400 kHz with `CLKDIV` 14
-/// and `quarter` 2.
+/// A bit takes about `4 × quarter + 4` steps (`quarter` 1 to 32): with
+/// `quarter` 2, 100 kHz at `CLKDIV` 59 and 400 kHz at `CLKDIV` 14.
 ///
-/// The host queues one word per byte, built with [`word`] (or [`write`]
-/// and [`read`]): an optional START before it, nine bits on SDA, an optional
-/// STOP after it. Nine bits cover both directions: a written byte is the
-/// byte and a released ACK bit, a read byte is eight released bits and the
-/// controller's ACK (0) or NACK (1). One word comes back per byte: the nine
-/// levels SDA had at the rising edges of SCL. For a write, bit 0 is the
-/// target's ACK (0 when acknowledged) and bits 8 to 1 the byte read back,
-/// which differ from the one sent if another controller won the bus; for a
-/// read, bits 8 to 1 are the byte.
+/// The host queues one word per byte, built with [`word`] (or [`write()`] and
+/// [`read`]): an optional START, nine bits on SDA, an optional STOP. A written
+/// byte is the byte and a released ACK bit; a read byte is eight released bits
+/// and the controller's ACK (0) or NACK (1).
+///
+/// One word comes back per byte: the nine levels SDA had at the rising edges of
+/// SCL. Bits 8 to 1 are the byte, and for a write bit 0 is the target's ACK (0
+/// when acknowledged). A written byte that reads back different means another
+/// controller won the bus.
 #[program(
     set_count = 2,
     shift(autopush, in_right = false, out_right = false, push_threshold = 9)
@@ -104,12 +101,11 @@ pub const fn read(last: bool, stop: bool) -> u32 {
     word(false, 0x1FE | last as u16, stop)
 }
 
-/// START and STOP detector for the target: IN starts at SDA, `jmp_pin` is
-/// SCL. Runs at full speed or close to it (`CLKDIV` up to a few tens).
+/// START and STOP detector for the target: IN starts at SDA, `jmp_pin` is SCL.
+/// Runs at full speed or close to it (`CLKDIV` up to a few tens).
 ///
-/// On a START it raises IRQ flag `start_irq` for the [`target`]; on a STOP
-/// it raises `stop_irq`, which the host can watch to know that a
-/// transaction is over.
+/// It raises IRQ flag `start_irq` on a START, for the [`target`], and
+/// `stop_irq` on a STOP, which tells the host that a transaction is over.
 #[program(timing(steps = [1], after_wait = [1]))]
 pub fn monitor(start_irq: u8, stop_irq: u8) {
     loop {
@@ -168,21 +164,16 @@ const READ: u8 = 32;
 
 /// Target (slave) with the 7-bit address `address`: SET and OUT are SDA (one
 /// pin), IN starts at SDA, and `jmp_pin` tests IRQ flag `start_irq` of the
-/// [`monitor`], which runs on a second state machine.
+/// [`monitor`], which runs on a second state machine. Load it at address 0.
 ///
-/// For a write to its address, the program acknowledges the address and
-/// each byte and returns the bytes, one per word; the monitor's STOP flag
-/// tells the host when the transaction ends. A START seen between two bits
-/// (a repeated START, or a STOP and a new START) means an address byte
-/// follows, which is checked again. For a read, it sends the bytes the host
-/// queued, one per word in bits 7 to 0, until the controller does not
-/// acknowledge one. The program holds no clock: the host keeps the RX FIFO
-/// from filling up and queues each byte to read before the controller asks
-/// for it.
+/// For a write to its address, the program acknowledges the address and each
+/// byte and returns the bytes, one per word. For a read, it sends the bytes the
+/// host queued, one per word in bits 7 to 0, until the controller does not
+/// acknowledge one. After a START seen between two bits it checks the address
+/// again.
 ///
-/// Page 0 has the address check and the write half; a read match runs on
-/// into page 1 (`place`), and the read half returns to address 0 with
-/// `mov pc, null`. Load it at address 0.
+/// The program does not stretch the clock: the host keeps the RX FIFO from
+/// filling up and queues each byte to read before the controller asks for it.
 #[program(set_count = 1, out_count = 1, jmp_irq = start_irq, shift(in_right = false, out_right = false), timing(steps = [1, 2, 6], after_wait = [1, 2, 6], computed_jump))]
 pub fn target(address: u8, start_irq: u8) {
     assert!(address < 128, "i2c::target: 7-bit address");

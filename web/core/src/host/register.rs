@@ -1,5 +1,3 @@
-//! The register map.
-
 /// What selects the register of one state machine.
 type PerStateMachine = fn(u8) -> Register;
 

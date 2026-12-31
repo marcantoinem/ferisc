@@ -1,5 +1,3 @@
-//! Manchester code.
-
 /// Manchester code as IEEE 802.3 defines it: each bit is two half-bit
 /// levels, its complement then itself, so a one is a rising edge in the
 /// middle of the bit and a zero a falling edge.

@@ -1,5 +1,3 @@
-//! The setup of one state machine.
-
 use crate::answer::{BuildAnswer, InstructionText};
 use crate::json_object::JsonObject;
 use serde_json::{Value, json};

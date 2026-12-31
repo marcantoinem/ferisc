@@ -1,5 +1,3 @@
-//! The two forms of `while`.
-
 use syn::{Error, Expr, ExprBlock, ExprWhile, Stmt};
 
 /// What a `while` tests, and when.

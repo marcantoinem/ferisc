@@ -1,9 +1,7 @@
-//! `if`.
-
 use super::body_compiler::BodyCompiler;
 use super::condition::Condition;
 use super::jump::Jump;
-use proc_macro2::{Ident, TokenStream};
+use proc_macro2::TokenStream;
 use quote::quote;
 use syn::spanned::Spanned;
 use syn::{Block, Expr, ExprBlock, ExprIf, Stmt};
@@ -50,29 +48,27 @@ impl IfLowerer<'_> {
         let test = &node.cond;
         let at = self.compiler.at_span(quote!(if #test), test.span());
         match Jump::from_block(taken) {
-            Some((jump, whole)) => {
-                let target = self.compiler.jump_target(jump, whole)?;
-                Ok(self.lower_lone_jump(&at, condition, &target, fallthrough))
-            }
+            Some(lone) => self.lower_lone_jump(&at, condition, lone, fallthrough),
             None => Ok(self.lower_branches(&at, condition, taken, fallthrough)),
         }
     }
 
-    /// A branch that is one jump to `target` is the jump of the condition.
+    /// A branch that is one jump is the jump of the condition.
     fn lower_lone_jump(
         &mut self,
         at: &TokenStream,
         condition: &Condition,
-        target: &Ident,
+        (jump, whole): (Jump, &Expr),
         fallthrough: &Block,
-    ) -> TokenStream {
+    ) -> syn::Result<TokenStream> {
+        let target = self.compiler.jump_target(jump, whole)?;
         let fallthrough = self.compiler.compile_block(fallthrough);
         let (builder, cond) = (self.compiler.builder(), &condition.cond);
         let chain = condition.modifiers.to_chain();
-        quote! {
+        Ok(quote! {
             #at #builder.jmp(#cond, #target) #chain;
             #fallthrough
-        }
+        })
     }
 
     fn lower_branches(

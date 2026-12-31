@@ -1,9 +1,6 @@
-//! Example setups for the simulator, built from the programs of
-//! `ferisc::programs` (their source or their listing, so the page shows real
-//! code), with the pins of each state machine, the pads around the chip and
-//! what the host queues before enabling. The page loads them like the tests
-//! in `crates/ferisc-harness/tests/` do: load, configure, `EXEC` the start-up instructions, queue
-//! the TX words, enable.
+//! Example setups for the simulator, built from `ferisc::programs`. Each shows
+//! the program's real source or listing, and holds the pins of the state
+//! machines, the pads around the chip and what the host queues before enabling.
 
 mod blink_example_builder;
 mod counter_example_builder;

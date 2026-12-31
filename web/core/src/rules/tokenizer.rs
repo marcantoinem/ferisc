@@ -1,5 +1,3 @@
-//! The words of a rule's text.
-
 use super::edge::EdgeKind;
 use super::operator::SPELLINGS;
 use super::token::Token;

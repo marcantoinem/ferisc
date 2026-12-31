@@ -3,15 +3,12 @@
 
 use crate::prelude::*;
 
-/// Microphone (MP34DT01, SPH0645 in PDM mode, ...): side-set is the clock
-/// it needs (1 to 3.25 MHz typically), the IN pin its data. A sample is 2
-/// steps: the clock is low for one step, then the data is read as the
-/// clock rises (the microphone with SELECT low drives its data while the
-/// clock is low; a second microphone with SELECT high on the same line
-/// drives it while the clock is high, read it with another state machine
-/// sampling on the falling edge). 32 samples per word, the first at the
-/// top. The host filters them (CIC then FIR) into PCM. 2.4 MHz from 60 MHz:
-/// `CLKDIV` 11 (steps of 12 clocks).
+/// Microphone (MP34DT01, SPH0645 in PDM mode, ...): side-set is its clock (1 to
+/// 3.25 MHz typically), the IN pin its data. A sample is 2 steps, read as the
+/// clock rises, from a microphone with SELECT low; one with SELECT high on the
+/// same line needs another state machine sampling on the falling edge. 32
+/// samples per word, the first at the top, which the host filters (CIC then
+/// FIR) into PCM. 2.5 MHz from 60 MHz: `CLKDIV` 11.
 #[program(side_set = 1, shift(autopush, in_right = false, push_threshold = 32), timing(steps = [1]))]
 pub fn mic() {
     loop {

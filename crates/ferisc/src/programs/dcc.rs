@@ -4,12 +4,11 @@
 
 use crate::prelude::*;
 
-/// Transmitter: the two SET pins drive the H-bridge inputs, always
-/// opposite. Steps of 2 us (`CLKDIV` 119 at 60 MHz): a 1 is 29 + 29 steps
-/// and a 0 is 50 + 50. The host streams the bits, 32 per word, first at the
-/// top ([`pack`]); [`packet`] builds a packet with its preamble. The stream
-/// must not run dry: on an empty FIFO the wave stops (a decoder sees a
-/// stretched bit), so the host keeps sending idle packets.
+/// Transmitter: the two SET pins drive the H-bridge inputs, always opposite.
+/// Steps of 2 us (`CLKDIV` 119 at 60 MHz): a 1 is 29 + 29 steps and a 0 is 50 +
+/// 50. The host streams the bits of [`packet`]s, 32 per word, first at the top
+/// ([`pack`]). On an empty FIFO the wave stops, so the host keeps sending idle
+/// packets.
 #[program(set_count = 2, shift(autopull, out_right = false, pull_threshold = 32), timing(steps = [29, 50]))]
 pub fn tx() {
     loop {

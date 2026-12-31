@@ -1,7 +1,6 @@
-//! The chip as the Rust side sees it: the Verilator model of the real RTL
-//! (web/sim/sim.cpp), compiled separately by emscripten. In the page its C
-//! API reaches this module as WebAssembly imports (module `chip`, wired in
-//! app/ferisc.js).
+//! The chip as the Rust side sees it: the Verilator model of the RTL
+//! (web/sim/sim.cpp), which emscripten compiles separately. In the page its C
+//! API is the WebAssembly import module `chip`, wired in app/ferisc.js.
 
 mod breakpoint;
 mod chip_driver;

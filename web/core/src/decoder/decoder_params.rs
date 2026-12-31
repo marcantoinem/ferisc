@@ -1,5 +1,3 @@
-//! The setup of a decoder.
-
 use crate::trace::Row;
 use serde_json::Value;
 

@@ -6,11 +6,10 @@
 
 use crate::prelude::*;
 
-/// Writer: side-set SCK (bit 0) and CS (bit 1), OUT pin MOSI, SET pin D/C.
-/// One byte per word, D/C in bit 8: [`command`] and [`data`]. SCK low then
-/// high for `half_steps` steps (2 to 8): the ST7735 takes 15 MHz, so
-/// `half_steps` 2 at 60 MHz. CS goes high between bytes, which the
-/// controller allows (it latches each byte as its eighth bit is read).
+/// Writer: side-set SCK (bit 0) and CS (bit 1), OUT pin MOSI, SET pin D/C. One
+/// byte per word, D/C in bit 8: [`command`] and [`data`]. SCK low then high for
+/// `half_steps` steps (2 to 8): 2 at 60 MHz gives the ST7735's 15 MHz. CS goes
+/// high between bytes, which the controller allows.
 #[program(side_set = 2, out_count = 1, set_count = 1, shift(out_right = false), timing(steps = [1, 2, 4, half_steps - 1, half_steps]))]
 pub fn write(half_steps: u8) {
     assert!((2..=8).contains(&half_steps), "st7735::write: half periods of 2 to 8 steps");
@@ -35,12 +34,12 @@ pub fn write(half_steps: u8) {
     }
 }
 
-/// A command byte for [`write`].
+/// A command byte for [`write()`].
 pub const fn command(c: u8) -> u32 {
     c as u32
 }
 
-/// A parameter or pixel byte for [`write`].
+/// A parameter or pixel byte for [`write()`].
 pub const fn data(d: u8) -> u32 {
     1 << 8 | d as u32
 }

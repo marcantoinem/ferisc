@@ -1,5 +1,3 @@
-//! A rule on a run.
-
 use super::duration::Duration;
 use super::edge::Edge;
 use super::quantity::QuantityKind;

@@ -1,21 +1,18 @@
-//! ISO/IEC 7816-3 smart cards, protocol T=0: the reader side of the I/O
-//! line, half duplex, with the character-level error signalling of T=0.
+//! ISO/IEC 7816-3 smart cards, protocol T=0: the reader side of the I/O line,
+//! half duplex, with the character-level error signalling of T=0.
 //!
 //! A character is a start bit, 8 data bits (direct convention: least
 //! significant first, high is 1), an even parity bit and a guard time: 12
-//! elementary time units (etu) from start bit to start bit. An etu is
-//! F / D cycles of the card's clock, 372 at the default rates (F = 372,
-//! D = 1), so the reader runs from the same 60 MHz as the card's CLK:
-//! with CLK from [`clock::square`](super::clock::square) at 60 MHz / `c`
-//! and `steps` steps per etu, `CLKDIV` is 372 × `c` / `steps` − 1. For
-//! CLK at 3.75 MHz (`c` = 16) and 31 steps per etu, `CLKDIV` 191:
-//! 10,081 baud exactly. A receiver that finds a parity error holds the
-//! line low from 10.5 etu for 1 etu; the transmitter sees it at 11 etu and
+//! elementary time units (etu) from start bit to start bit. An etu is 372
+//! cycles of the card's clock at the default rates. With CLK from
+//! [`clock::square`](super::clock::square) at 60 MHz / `c` and `steps` steps
+//! per etu, `CLKDIV` is 372 × `c` / `steps` − 1: 191 for CLK at 3.75 MHz (`c` =
+//! 16) and 31 steps, 10,081 baud. A receiver that finds a parity error holds
+//! the line low from 10.5 etu for 1 etu; the transmitter sees it at 11 etu and
 //! sends the character again.
 //!
-//! The inverse convention (low is 1, most significant bit first) and the
-//! answer to reset are the host's: the reset and power pins are GPIOs it
-//! sets through `EXEC` or another program.
+//! The inverse convention, the answer to reset and the reset and power pins are
+//! up to the host.
 
 use crate::prelude::*;
 
@@ -23,23 +20,22 @@ use crate::prelude::*;
 const PARITY: u16 = 0x8000;
 
 /// The reader's I/O, `steps` steps per etu (8 to 32): OUT, SET, IN and
-/// `jmp_pin` are the I/O line, on GPIO 0 to 7 (it needs a direction) with
-/// the card's pull-up. One host word per character:
+/// `jmp_pin` are the I/O line, on GPIO 0 to 7 with the card's pull-up. One host
+/// word per character:
 ///
-/// - [`send`]`(byte)`: the program sends the character (start, data,
-///   parity from the line coder), releases the line for the guard time and
-///   checks it at 11 etu; if the card signals an error, it sends the
-///   character again 2 etu after the line is back high, until the card
-///   takes it. The next character starts 12 etu after this one.
-/// - [`RECEIVE`]: the program waits for the card's next character (for as
-///   long as it takes), samples it in the middle of each etu, and pushes a
-///   word that [`received`] reads. On a parity error it holds the line low
-///   from 10.5 to 11.5 etu, so the card sends the character again: the
-///   host queues another [`RECEIVE`] for it.
+/// - [`send`]`(byte)`: the program sends the character with its parity, checks
+///   the line at 11 etu, and if the card signals an error sends it again 2 etu
+///   after the line is back high, until the card takes it. The next character
+///   starts 12 etu after this one.
+/// - [`RECEIVE`]: the program waits for the card's next character, however
+///   long, samples it in the middle of each etu, and pushes a word that
+///   [`received`] reads. On a parity error it holds the line low from 10.5 to
+///   11.5 etu; the card sends the character again and the host queues another
+///   [`RECEIVE`] for it.
 ///
 /// T=0 leaves 16 etu between the start bits of two characters that go in
-/// opposite directions: before a [`send`] that follows a received
-/// character, the host waits at least 6 etu after reading it.
+/// opposite directions: before a [`send`] that follows a received character,
+/// the host waits at least 6 etu after reading it.
 #[program(
     out_count = 1,
     set_count = 1,

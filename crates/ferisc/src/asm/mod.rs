@@ -1,7 +1,6 @@
-//! Text assembler for the ferisc instruction set (docs/isa.md).
-//!
-//! Programs written in Rust with [`crate::program`] do not need it; it stays
-//! for listings ([`Program`](crate::Program) prints as assembler) and for tools that take text.
+//! Text assembler for the ferisc instruction set (docs/isa.md), for listings
+//! ([`Program`](crate::Program) prints as assembler) and for tools that take
+//! text. Programs written in Rust with [`crate::program`] do not need it.
 //!
 //! Syntax, one statement per line, `;` or `//` starts a comment:
 //!
@@ -15,10 +14,9 @@
 //! .wrap                ; previous instruction is wrap_top
 //! ```
 //!
-//! The other program options of `#[program(...)]` are directives too, with
-//! the same names; flags are bare names, `name=false` clears one, and
-//! `.shift` and `.coder` start from the reset value like `shift(..)` and
-//! `coder(..)`:
+//! The other options of `#[program(...)]` are directives with the same names.
+//! Flags are bare names, and `name=false` clears one; `.shift` and `.coder`
+//! start from the reset value:
 //!
 //! ```text
 //! .out_count 1
@@ -31,8 +29,7 @@
 //! .coder rx crc32 crc_poly32=0x1edc6f41
 //! ```
 //!
-//! [`Listing::from_program`] prints a program with these directives, so that
-//! its text assembles to the same program and settings.
+//! [`Listing::from_program`] prints a program with these directives.
 
 mod asm_error;
 mod assembler;

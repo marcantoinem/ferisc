@@ -1,5 +1,3 @@
-//! The rows of the waveforms.
-
 /// The host's lines, by name.
 const HOST_LINES: [(&str, i64); 4] = [("sck", 200), ("cs", 201), ("mosi", 202), ("miso", 203)];
 

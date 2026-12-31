@@ -1,9 +1,8 @@
 //! Devices on the board around the chip.
 //!
-//! Some only send: each turns a message into waves for one or more pads,
-//! played over the pads' own setup, and what the chip answers shows on its
-//! pins and in the decoders. Others answer: models that watch the pads every
-//! cycle and drive them back, as a real part would.
+//! A sender turns a message into waves for one or more pads, played over the
+//! pads' own setup. A responder watches the pads every cycle and drives them
+//! back, as a real part would.
 
 mod device_params;
 mod device_player;

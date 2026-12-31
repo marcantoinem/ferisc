@@ -1,5 +1,3 @@
-//! WS2812 LEDs.
-
 use super::example::Example;
 use super::example_builder::ExampleBuilder;
 use super::example_check::ExampleCheck;

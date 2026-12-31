@@ -1,5 +1,3 @@
-//! What makes an example.
-
 use super::example::Example;
 
 /// Builds one example of the page.

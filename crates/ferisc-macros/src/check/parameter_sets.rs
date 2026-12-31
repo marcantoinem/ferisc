@@ -1,12 +1,10 @@
-//! The parameter values a timing check tries.
-
 use super::parameter_bounds::ParameterBounds;
 use super::value::Value;
 use crate::parameter::Parameter;
 use syn::Block;
 
-/// Most sets tried, to keep compiling fast. The program is still checked
-/// against its contract each time it is built.
+/// Most sets tried, to keep compiling fast. The program is still checked each
+/// time it is built.
 const SET_LIMIT_COUNT: usize = 1024;
 
 /// Every combination of the values of each parameter, those of the first
@@ -22,9 +20,9 @@ pub struct ParameterSets {
 impl ParameterSets {
     /// The values an `assert!` of `body` names for each parameter, else every
     /// value up to 255 for a single parameter, 63 for two, 15 for three and 7
-    /// for more (a delay holds at most 31; larger values go into counted
-    /// loops, which the walk treats alike). `None` when a parameter is
-    /// neither an integer nor a `bool`.
+    /// for more: a delay holds at most 31, and larger values go into counted
+    /// loops, which the walk treats alike. `None` when a parameter is neither
+    /// an integer nor a `bool`.
     pub fn from_parameters(parameters: &[Parameter], body: &Block) -> Option<Self> {
         let bounds = ParameterBounds::from_block(body);
         let free = parameters.iter().filter(|parameter| {

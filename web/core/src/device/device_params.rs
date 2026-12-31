@@ -1,5 +1,3 @@
-//! The setup of a device.
-
 use crate::words::{Number, Words};
 use serde_json::Value;
 

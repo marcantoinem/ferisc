@@ -1,5 +1,3 @@
-//! An Ethernet receiver fed by the board.
-
 use super::ethernet_frame::EthernetFrame;
 use super::example::Example;
 use super::example_builder::ExampleBuilder;

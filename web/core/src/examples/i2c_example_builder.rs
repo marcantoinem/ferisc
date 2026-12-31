@@ -1,5 +1,3 @@
-//! Both ends of an I2C bus.
-
 use super::example::Example;
 use super::example_builder::ExampleBuilder;
 use super::example_check::ExampleCheck;

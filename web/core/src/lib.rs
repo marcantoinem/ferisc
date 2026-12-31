@@ -1,15 +1,14 @@
 //! The logic of the browser simulator, compiled to `wasm32-unknown-unknown`:
-//! the assembler, the host that talks SPI to the chip, the board around it,
-//! the test bench, the protocol decoders and devices, the console, and the
-//! example setups. The page keeps the DOM and the drawing.
+//! the assembler, the host that talks SPI to the chip, the board around it, the
+//! test bench, the protocol decoders and devices, the console, and the example
+//! setups. The page keeps the DOM and the drawing.
 //!
-//! The chip itself is the Verilator model in `web/sim`, a second wasm
-//! module: a [`ChipDriver`] stands for it, its C API coming in as imports in
-//! the page. Nothing here models the chip.
+//! The chip is the Verilator model in `web/sim`, a second wasm module reached
+//! through a [`ChipDriver`].
 //!
-//! A [`Simulator`] answers the page's requests, in JSON; a [`BuildAnswer`] is
-//! a program as the page takes it, which the build server (`web/server`)
-//! prints too. In the page, `fw_call` runs one request.
+//! A [`Simulator`] answers the page's requests, in JSON; a [`BuildAnswer`] is a
+//! program as the page takes it, which the build server (`web/server`) prints
+//! too. In the page, `fw_call` runs one request.
 
 #[cfg(target_arch = "wasm32")]
 mod abi;

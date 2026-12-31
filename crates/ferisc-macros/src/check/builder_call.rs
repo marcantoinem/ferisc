@@ -1,5 +1,3 @@
-//! Calls on `ferisc::Builder`, with their arguments known.
-
 use super::give_up::{Eval, GiveUp};
 use super::value::Value;
 use ferisc_core::builder::{Builder, Emitted};

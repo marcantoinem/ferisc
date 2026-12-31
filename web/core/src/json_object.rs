@@ -1,5 +1,3 @@
-//! Reading the page's JSON.
-
 use crate::chip::Breakpoint;
 use serde_json::Value;
 

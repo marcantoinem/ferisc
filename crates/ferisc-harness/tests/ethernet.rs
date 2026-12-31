@@ -559,7 +559,6 @@ impl Direction {
         pushed.min(self.got.len() + self.rx_depth)
     }
 
-    /// One turn of the firmware for this direction.
     /// The receiving half of one turn of the firmware: `fstat` and `irq`
     /// were read together at clock `polled`.
     fn serve_rx(
@@ -695,20 +694,16 @@ impl Direction {
     }
 }
 
-/// A two-port 10BASE-T bridge on the four state machines: the host, in
-/// quad mode, checks the FCS of each frame one port receives and queues
-/// the frame on the other port's transmitter, which adds a new FCS. Four
-/// line coders at work, the receivers following each partner's clock.
+/// A two-port 10BASE-T bridge on the four state machines: the host, in quad
+/// mode, checks the FCS of each frame one port receives and queues the frame on
+/// the other port's transmitter, which adds a new FCS.
 ///
-/// Port A: receiver SM0 (GPIO 12), transmitter SM2 (GPIO 8 and 9). Port
-/// B: receiver SM1 (GPIO 11), transmitter SM3 (GPIO 10 and 11). The
-/// receivers get the 8-word FIFOs, since frames come when the partner
-/// sends them; the host feeds the transmitters at its own pace. The host
-/// link sets the limit: a receiver and a transmitter at full rate together
-/// need 20 Mbit/s plus the SPI commands, the dummy cycles of the reads and
-/// the status polls. SCK at the speed of the system clock carries that
-/// with room to spare; SCK at clk / 8 (30 Mbit/s raw in quad mode) does
-/// not.
+/// Port A: receiver SM0 (GPIO 12), transmitter SM2 (GPIO 8 and 9). Port B:
+/// receiver SM1 (GPIO 11), transmitter SM3 (GPIO 10 and 11). The receivers get
+/// the 8-word FIFOs, since frames come when the partner sends them. A receiver
+/// and a transmitter at full rate need 20 Mbit/s plus the SPI commands, dummy
+/// cycles and status polls: SCK at the system clock carries that, SCK at clk /
+/// 8 (30 Mbit/s raw in quad mode) does not.
 #[test]
 fn two_port_bridge() -> TestResult {
     // SCK at the speed of the system clock (240 Mbit/s in quad mode):
@@ -720,9 +715,8 @@ fn two_port_bridge() -> TestResult {
     bridge(8, 5_000)
 }
 
-/// Runs the bridge with the host's SCK half period `spi_half` (in half
-/// system clocks) and `gap`
-/// idle clocks after each frame.
+/// Runs the bridge with the host's SCK half period `spi_half` (in half system
+/// clocks) and `gap` idle clocks after each frame.
 fn bridge(spi_half: usize, gap: usize) -> TestResult {
     let mut h = new_chip()?;
     h.set_spi_timing(SpiTiming {

@@ -2,19 +2,20 @@
 
 use crate::prelude::*;
 
-/// Probe: SWDIO is the OUT, SET and IN pin (one of the bidirectional GPIOs
-/// 0 to 7), side-set is SWCLK. SWCLK is low for `low_steps` and high for
-/// `high_steps` (2 to 17 each); the probe drives SWDIO while SWCLK is low
-/// and samples it as SWCLK rises, as the target does.
+/// Probe: SWDIO is the OUT, SET and IN pin (one of the GPIOs 0 to 7), side-set
+/// is SWCLK. SWCLK is low for `low_steps` and high for `high_steps` (2 to 17
+/// each); the probe drives SWDIO while SWCLK is low and samples it as SWCLK
+/// rises. Before enabling, the host runs `set(pins, 0)`.
 ///
-/// The host queues commands built with [`write`] and [`read`], each 1 to 32
-/// cycles of SWCLK: a write drives the bits of its data word from bit 0, a
-/// read releases SWDIO and returns one word with the `n` bits sampled at its
-/// top, the first in bit `32 - n`: [`sampled`] shifts them down. A turnaround is a
-/// one-cycle read whose word the host drops. A transaction is then: write 8
-/// (request), read 1 (turnaround), read 3 (ACK), and read 32 and read 1
-/// (data and parity) then a write turnaround, or read 1 and write 33 as
-/// write 32 and write 1. Before enabling, the host runs `set(pins, 0)`.
+/// The host queues commands built with [`write()`] and [`read`], each 1 to 32
+/// cycles of SWCLK: a write drives the bits of its data word from bit 0, a read
+/// releases SWDIO and returns one word with the `n` bits sampled at its top,
+/// the first in bit `32 - n` ([`sampled`]). A turnaround is a one-cycle read
+/// whose word the host drops.
+///
+/// A transaction is write 8 (request), read 1 (turnaround), read 3 (ACK), then
+/// to read: read 32, read 1 (data and parity) and a write turnaround; to write:
+/// read 1, write 32 and write 1.
 #[program(
     side_set = 1,
     out_count = 1,

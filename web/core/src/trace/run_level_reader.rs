@@ -1,5 +1,3 @@
-//! Levels written by hand, for the tests.
-
 use super::level_reader::LevelReader;
 use super::row::Row;
 use std::collections::HashMap;

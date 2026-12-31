@@ -1,5 +1,3 @@
-//! Any line, from words.
-
 use super::device_params::DeviceParams;
 use super::pad_wave::PadWave;
 use super::sender::Sender;

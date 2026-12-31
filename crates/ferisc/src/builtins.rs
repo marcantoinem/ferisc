@@ -33,33 +33,32 @@ use crate::Value;
 
 const OUTSIDE: &str = "ferisc builtins only exist inside #[program], #[fragment] and code!";
 
-/// One instruction, or the jump of a condition: what `.side(v)` and
-/// `.delay(n)` apply to.
+/// One instruction, or the jump of a condition: what `.side(v)` and `.delay(n)`
+/// apply to.
 ///
-/// Both can also be written as attributes, which is how an assignment or a
-/// loop takes them: `#[delay(6)] x = 7;`, `#[delay(2)] for _ in 0..=x { .. }`
-/// (on a loop, they go to its jump).
+/// An assignment or a loop takes them as attributes, `#[delay(6)] x = 7;` or
+/// `#[delay(2)] for _ in 0..=x { .. }`; on a loop, they go to its jump.
 #[derive(Debug, Clone, Copy)]
 pub struct Step(());
 
 impl Step {
-    /// Drives the SIDE pin group with `value` while this instruction runs
-    /// (it starts with the instruction and holds through stalls and delay).
+    /// Drives the SIDE pin group (`side_base` of [`Pins`](crate::config::Pins))
+    /// with `value` from the start of this instruction, through its stalls and
+    /// delay.
     ///
-    /// Needs `side_set = n` in the program options; every instruction of such
-    /// a program must then give one, as the hardware has no optional
-    /// side-set. `value` takes `n` bits. Side-set wins over the instruction's
-    /// own write to the same pin. Pins: `side_base` of [`Pins`](crate::config::Pins).
+    /// Needs `side_set = n` in the program options, and then on every
+    /// instruction: the hardware has no optional side-set. `value` takes `n`
+    /// bits. Side-set wins over the instruction's own write to the same pin.
     pub fn side(self, value: impl Value) -> Step {
         unreachable!("{OUTSIDE}")
     }
 
     /// Waits `steps` more steps after the instruction completes.
     ///
-    /// The side/delay field has 5 bits shared with side-set: delays go up to
-    /// `31` without side-set, `2^(5 - side_set) - 1` with it. On a jump
-    /// (`if jmp_pin().delay(2)`, `#[delay(6)] for ..`) the delay is on the
-    /// `jmp` instruction, whether it is taken or not.
+    /// Delays go up to `31` without side-set, `2^(5 - side_set) - 1` with it,
+    /// as they share 5 bits. On a jump (`if jmp_pin().delay(2)`,
+    /// `#[delay(6)] for ..`) the delay is on the `jmp` instruction, whether it
+    /// is taken or not.
     pub fn delay(self, steps: impl Value) -> Step {
         unreachable!("{OUTSIDE}")
     }
@@ -111,11 +110,11 @@ impl WaitOn {
     }
 }
 
-/// A condition the hardware can jump on, for `if`, `while` and the
-/// condition at the end of `while { ..; cond } {}`.
+/// A condition the hardware can jump on, for `if`, `while` and the condition at
+/// the end of `while { ..; cond } {}`.
 ///
-/// Its `.side(v)` and `.delay(n)` go on the `jmp`. Negating it is free in
-/// an `if` (the branches swap) and costs one jump per turn in a loop.
+/// Its `.side(v)` and `.delay(n)` go on the `jmp`. Negating it is free in an
+/// `if` and costs one jump per turn in a loop.
 #[derive(Debug, Clone, Copy)]
 pub struct Condition(());
 
@@ -225,8 +224,8 @@ pub fn push() -> Step {
     unreachable!("{OUTSIDE}")
 }
 
-/// `wait polarity, source, index`: stalls until [`pin`], [`gpio`] or
-/// [`irq`] has a level.
+/// `wait polarity, source, index`: stalls until [`pin`], [`gpio`] or [`irq`]
+/// has a level.
 ///
 /// - `wait(pin(0))`, `wait(pin(0) == 1)`: wait for 1.
 /// - `wait(!pin(0))`, `wait(pin(0) == 0)`: wait for 0.
@@ -235,10 +234,9 @@ pub fn push() -> Step {
 /// `coder(rx, resync)`, the edge that ends a `wait` on the first IN pin also
 /// sets the first sample point.
 ///
-/// With the program option [`wait_timeout`](options::wait_timeout), X
-/// bounds the wait: it counts down once per step without the condition, and
-/// the wait gives up once X is 0 (the condition is then ignored and an IRQ
-/// flag stays set), so `if x == 0 { .. }` right after it handles a timeout.
+/// With the program option [`wait_timeout`](options::wait_timeout), X counts
+/// down once per step and the wait gives up once X is 0, leaving an IRQ flag
+/// set: `if x == 0 { .. }` right after it handles a timeout.
 pub fn wait(on: WaitOn) -> Step {
     unreachable!("{OUTSIDE}")
 }
@@ -262,15 +260,14 @@ pub fn nop() -> Step {
     unreachable!("{OUTSIDE}")
 }
 
-/// Not an instruction: the next instruction goes at `address`, counted from
-/// the start of the program. The gap is filled with `nop`s, once the
-/// program is otherwise final, so the address holds whatever the code
-/// before it becomes; building fails if that code already reaches past it.
+/// Puts the next instruction at `address`, counted from the start of the
+/// program, and fills the gap with `nop`s. Building fails if the code before it
+/// already reaches past `address`. It is not an instruction itself.
 ///
-/// Use it to put a jump table where a computed jump (`pc = isr`,
-/// `shift_out(pc, n)`) expects it, or to start code on a new 32-word page:
-/// `jmp` only reaches its own page, but running off the end of a page goes
-/// on into the next one. A program with a computed jump cannot be
+/// Use it for a jump table that a computed jump (`pc = isr`,
+/// `shift_out(pc, n)`) expects at an address, or to start code on a new 32-word
+/// page: `jmp` only reaches its own page, but running off the end of a page
+/// goes on into the next one. A program with a computed jump cannot be
 /// [`relocated_by_words`](crate::Program::relocated_by_words).
 pub fn place(address: impl Value) -> Step {
     unreachable!("{OUTSIDE}")
@@ -324,13 +321,12 @@ pub fn irq(flag: impl Value) -> WaitOn {
 /// The shared clock has reached the deadline in [`y`]. For [`wait`]:
 /// `wait(deadline())`, without `!` or a level.
 ///
-/// With `CLKDIV` 0 the wait completes in the very cycle where [`time`]
-/// equals `Y` (with a divider, on the first step from then on). A deadline
-/// can be up to 2^31 cycles ahead (35 s at 60 MHz). If the wait
-/// completes a step or more after it, for any reason (the program came late,
-/// the host stopped the state machine or used its memory), the late flag of
-/// the state machine is set, `FDEBUG[4 + sm]`. The option
-/// [`wait_timeout`](options::wait_timeout) applies to this wait too.
+/// With `CLKDIV` 0 the wait completes in the very cycle where [`time`] equals
+/// `Y`; with a divider, on the first step from then on. A deadline can be up to
+/// 2^31 cycles ahead (35 s at 60 MHz). If the wait completes a step or more
+/// after it, for any reason, the late flag of the state machine is set,
+/// `FDEBUG[4 + sm]`. [`wait_timeout`](options::wait_timeout) applies to this
+/// wait too.
 pub fn deadline() -> WaitOn {
     unreachable!("{OUTSIDE}")
 }
@@ -349,9 +345,9 @@ pub fn dec(register: Register) -> Condition {
 /// `jmp pin`: true when the `jmp` pin is 1 (GPIO `jmp_pin` of
 /// [`Pins`](crate::config::Pins)).
 ///
-/// With the program option `jmp_irq = n` it tests IRQ flag `n` instead, and
-/// a taken jump clears it: a way to poll an event, such as the line error
-/// flag `4 + sm` of the coder, at a moment the program chooses.
+/// With the program option `jmp_irq = n` it tests IRQ flag `n` instead, and a
+/// taken jump clears it: a way to poll an event, such as the line error flag
+/// `4 + sm` of the coder.
 pub fn jmp_pin() -> Condition {
     unreachable!("{OUTSIDE}")
 }
@@ -459,15 +455,17 @@ pub mod options {
     /// takes a whole [`Coder`].
     pub const coder: Option<Coder> = None;
     /// `timing(steps = [..], after_wait = [..], data_dependent, computed_jump)`:
-    /// the program's timing contract ([`crate::timing::Contract`]), written
-    /// with the function's parameters (each integer or `bool` parameter is
-    /// a `u32` there). `steps` are the step counts allowed between two
-    /// events (pin writes, side-set changes, input samples) on any path,
-    /// `after_wait` those from the end of a `wait` to the next event;
-    /// `data_dependent` allows delay loops counted by X or Y, and
-    /// `computed_jump` jumps through `pc`. The program is walked against
-    /// the contract when it is compiled, for every parameter value its
-    /// `assert!`s accept (a late path is then a compile error on its
+    /// the program's timing contract ([`crate::timing::Contract`]).
+    ///
+    /// - `steps`: the step counts allowed between two events (pin writes,
+    ///   side-set changes, input samples) on any path.
+    /// - `after_wait`: those from the end of a `wait` to the next event.
+    /// - `data_dependent`: allows delay loops counted by X or Y.
+    /// - `computed_jump`: allows jumps through `pc`.
+    ///
+    /// The function's integer and `bool` parameters can be used, as `u32`s. The
+    /// contract is checked when the program is compiled, for every parameter
+    /// value its `assert!`s accept (a late path is a compile error on its
     /// statements), and again each time it is built (a panic).
     pub const timing: Option<crate::timing::Contract> = None;
 }

@@ -1,17 +1,11 @@
-//! The text of a program.
-
 use super::AsmError;
 use super::assembler::Assembler;
 use super::setting_writer::SettingWriter;
 use crate::Program;
 use std::fmt;
 
-/// A program as assembler text.
-///
-/// # Guarantees
-///
-/// The listing of a program assembles to the same instructions, settings and
-/// wrap addresses, at address 0.
+/// A program as assembler text, which assembles back to the same instructions,
+/// settings and wrap addresses, at address 0.
 ///
 /// # Examples
 ///

@@ -1,5 +1,3 @@
-//! The board's part of a state machine's configuration.
-
 use ferisc::config::Pins;
 
 /// What the board decides for one state machine: where its pin groups sit

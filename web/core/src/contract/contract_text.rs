@@ -1,5 +1,3 @@
-//! A contract as a person types it.
-
 use ferisc::timing::{Contract, Timing};
 use std::collections::BTreeSet;
 

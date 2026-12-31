@@ -7,14 +7,15 @@
 use crate::prelude::*;
 
 /// Transmitter, for the commander and for responders: the OUT and SET pin
-/// drives the transceiver's TXD. `steps_per_bit` steps per bit (2 to 33).
-/// Each word is a UART frame of any length: the number of data bits minus
-/// one in bits 0 to 4, the data (least significant first) above them, then
-/// a stop bit. [`byte`] is a data byte and [`BREAK`] the break and its
-/// delimiter: 13 dominant bits (start and 12 zeros) and one recessive bit.
-/// Drive the line high (`set(pins, 1)`) before enabling. To receive, run
-/// [`uart::rx`](super::uart::rx) on the transceiver's RXD: the break comes
-/// as a framing error IRQ, then the sync byte and the rest as bytes.
+/// drives the transceiver's TXD, `steps_per_bit` steps per bit (2 to 33). Drive
+/// the line high (`set(pins, 1)`) before enabling.
+///
+/// Each word is a UART frame of any length: the number of data bits minus one
+/// in bits 0 to 4, the data (least significant first) above them, then a stop
+/// bit. [`byte`] is a data byte and [`BREAK`] the break and its delimiter. To
+/// receive, run [`uart::rx`](super::uart::rx) on the transceiver's RXD: the
+/// break comes as a framing error IRQ, then the sync byte and the rest as
+/// bytes.
 #[program(out_count = 1, set_count = 1, timing(steps = [steps_per_bit]))]
 pub fn tx(steps_per_bit: u8) {
     assert!((2..=33).contains(&steps_per_bit), "lin::tx: 2 to 33 steps per bit");
@@ -53,11 +54,12 @@ pub const fn pid(id: u8) -> u8 {
 /// LIN 2.
 pub fn checksum(pid: u8, data: &[u8], enhanced: bool) -> u8 {
     let first = if enhanced { u16::from(pid) } else { 0 };
-    let sum = data.iter().fold(first, |s, &b| {
-        let s = s + u16::from(b);
-        if s > 0xFF { s - 0xFF } else { s }
-    });
-    !(sum as u8)
+    !(data.iter().fold(first, |sum, &b| add_with_carry(sum, b)) as u8)
+}
+
+fn add_with_carry(sum: u16, byte: u8) -> u16 {
+    let sum = sum + u16::from(byte);
+    if sum > 0xFF { sum - 0xFF } else { sum }
 }
 
 /// The words of a frame header: break, sync byte, protected identifier.

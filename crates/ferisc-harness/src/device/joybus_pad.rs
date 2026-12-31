@@ -1,5 +1,3 @@
-//! A game controller on one wire.
-
 use crate::Chip;
 use std::collections::VecDeque;
 
@@ -12,7 +10,9 @@ pub struct JoybusPad {
     us: u64,
     line: bool,
     fell_at: u64,
+    /// Arrival Usage: the bits of the command being received.
     bits: Vec<bool>,
+    /// Arrival Usage: every command received.
     commands: Vec<u32>,
     /// What to drive (true: low), each until a cycle. Arrival Usage.
     schedule: VecDeque<(bool, u64)>,
@@ -59,13 +59,11 @@ impl JoybusPad {
         let console_pulls = chip.uio_oe & 1 == 1 && chip.uio_out & 1 == 0;
         let is_past = |&mut (_, until): &mut (bool, u64)| cycle >= until;
         while self.schedule.pop_front_if(is_past).is_some() {}
-        let pulls = match self.schedule.front() {
-            Some(&(low, _)) => low,
-            None => {
-                self.listen(cycle, !console_pulls);
-                false
-            }
-        };
+        let scheduled = self.schedule.front().map(|&(low, _)| low);
+        if scheduled.is_none() {
+            self.listen(cycle, !console_pulls);
+        }
+        let pulls = scheduled.unwrap_or(false);
         chip.uio_in = (chip.uio_in & !1) | u8::from(!(console_pulls || pulls));
     }
 }
@@ -84,13 +82,14 @@ impl JoybusPad {
     fn take_bit(&mut self, cycle: u64) {
         self.bits.push(cycle - self.fell_at < 2 * self.us);
         let bit_count = self.command_bit_count();
-        if self.bits.len() == bit_count + 1 {
-            assert!(self.bits[bit_count], "stop bit");
-            let command = Self::number(&self.bits[..bit_count]);
-            self.commands.push(command);
-            self.bits.clear();
-            self.schedule_answer(command, cycle + 2 * self.us);
+        if self.bits.len() <= bit_count {
+            return;
         }
+        assert!(self.bits[bit_count], "stop bit");
+        let command = Self::number(&self.bits[..bit_count]);
+        self.commands.push(command);
+        self.bits.clear();
+        self.schedule_answer(command, cycle + 2 * self.us);
     }
 
     /// Length of the command, from its first byte: 0x40 has two more bytes.

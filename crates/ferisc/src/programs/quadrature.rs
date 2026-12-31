@@ -28,19 +28,17 @@ const CHANGES: [Change; 16] = {
 /// the count up.
 const TABLE: u8 = 32;
 
-/// Counter, four counts per cycle of A: IN starts at A, and B is the next
-/// GPIO. For each word the host queues (any value), the program returns
-/// the count, which [`position`] turns into a signed position.
+/// Counter, four counts per cycle of A: IN starts at A, and B is the next GPIO.
+/// For each word the host queues (any value), the program returns the count,
+/// which [`position`] turns into a signed position.
 ///
-/// The count is Y, offset by 2^31: `jmp y--` does not decrement a Y of 0,
-/// so the count must not cross 0 (nor all ones, where an increment would
-/// stop). The program sets it up itself, from address 0, at every start
-/// and restart.
+/// The count is Y, offset by 2^31: it must not cross 0, which `jmp y--` does
+/// not decrement, nor all ones. The program sets it up itself, from address 0,
+/// at every start and restart.
 ///
-/// It jumps through a table of 16 instructions at address 32, indexed by
-/// the previous and the new state of the pins, so it must be loaded at
-/// address 0 (it cannot be relocated). A turn of its loop takes 12 to 17
-/// steps, and the pins must hold each state for at least that long.
+/// It must be loaded at address 0, for its jump table at address 32. A turn of
+/// its loop takes 12 to 17 steps, and the pins must hold each state for at
+/// least that long.
 #[program(shift(in_right = false, out_right = true), timing(steps = [], computed_jump))]
 pub fn counter() {
     y = 1;
@@ -85,11 +83,10 @@ pub fn counter() {
     pc = isr;
 }
 
-/// Encoder simulator: samples of (B, A) for `parallel::out(2, steps)`
-/// (16 to a word), from position `from` (state 00 at a multiple of 4)
-/// through each signed number of `moves` in turn, one state per sample;
-/// the last word is padded with the final state. Feeds [`counter`], or a
-/// motor controller's encoder input under test.
+/// Encoder simulator: samples of (B, A) for `parallel::out(2, steps)` (16 to a
+/// word), from position `from` (state 00 at a multiple of 4) through each
+/// signed number of `moves` in turn, one state per sample; the last word is
+/// padded with the final state.
 pub fn pattern(from: i32, moves: &[i32]) -> Vec<u32> {
     const FORWARD: [u32; 4] = [0b00, 0b01, 0b11, 0b10];
     let mut at = from;

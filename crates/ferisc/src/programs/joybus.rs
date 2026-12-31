@@ -6,11 +6,11 @@
 use crate::prelude::*;
 
 /// The console's side: SET, OUT and IN are the data line, on GPIO 0 to 7
-/// (driven low through its pin direction). Steps of 0.5 us (`CLKDIV` 29
-/// at 60 MHz). For each transaction the host queues [`command`]'s two
-/// words; the program sends the command bits and the stop bit, then reads
-/// the answer, one byte per word (at the bottom). A controller that does
-/// not answer stalls it: the host restarts it.
+/// (driven low through its pin direction). Steps of 0.5 us (`CLKDIV` 29 at 60
+/// MHz). For each transaction the host queues [`command`]'s two words; the
+/// program sends the command and the stop bit, then returns the answer, one
+/// byte per word (at the bottom). A controller that does not answer stalls it:
+/// the host restarts it.
 #[program(set_count = 1, out_count = 1, shift(autopush, out_right = false, in_right = false, push_threshold = 8), timing(steps = [2, 4, 6], after_wait = [4, 6]))]
 pub fn host() {
     set(pins, 0);

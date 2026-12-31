@@ -1,5 +1,3 @@
-//! The lists of the page.
-
 use super::param::{Param, ParamKind};
 use crate::coding::{LineCode, WordOrder};
 use serde_json::{Value, json};
@@ -22,6 +20,7 @@ struct CatalogEntry {
     name: &'static str,
     /// A device that answers the chip.
     answers: bool,
+    /// Arrival Usage: in the order of the page's form.
     params: Vec<Param>,
 }
 

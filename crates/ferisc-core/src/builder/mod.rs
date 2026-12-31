@@ -1,6 +1,6 @@
-//! Program builder: instructions with symbolic jump targets, resolved and
-//! tidied by [`Builder::finish`]. The `#[program]` macro expands to calls to
-//! this builder; it can also be used by hand.
+//! Program builder: instructions with symbolic jump targets, resolved by
+//! [`Builder::finish`]. `#[program]` expands to calls to it; it also works by
+//! hand.
 
 mod build_error;
 mod emitted;

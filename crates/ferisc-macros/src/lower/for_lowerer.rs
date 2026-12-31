@@ -1,5 +1,3 @@
-//! `for`.
-
 use super::body_compiler::BodyCompiler;
 use super::frame::{Frame, FrameKind};
 use super::modifiers::Modifiers;

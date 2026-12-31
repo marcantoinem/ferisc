@@ -1,13 +1,12 @@
-//! What a program can use from the file it is written in.
-
 use super::evaluator::Evaluator;
 use super::program_file::ProgramFile;
 use super::value::Value;
 use crate::lower::BodyCompiler;
+use crate::parameter::Parameter;
 use crate::vocabulary::SourceTokens;
 use std::collections::HashMap;
 use std::rc::Rc;
-use syn::{Attribute, File, FnArg, Item, ItemConst, ItemFn, Pat, Type};
+use syn::{Attribute, File, Item, ItemConst, ItemFn, Type};
 
 /// The top-level items of a file that a check can follow. An item under
 /// `#[cfg]` may not be the one compiled, and is left out.
@@ -83,17 +82,9 @@ fn fragment(item: &Item) -> Option<(String, (Vec<String>, String))> {
 
 /// `None` when a parameter is not a plain name.
 fn parameter_names(function: &ItemFn) -> Option<Vec<String>> {
-    function
-        .sig
-        .inputs
-        .iter()
-        .map(|input| match input {
-            FnArg::Typed(typed) => match &*typed.pat {
-                Pat::Ident(ident) => Some(ident.ident.to_string()),
-                _ => None,
-            },
-            FnArg::Receiver(_) => None,
-        })
+    let inputs = function.sig.inputs.iter();
+    inputs
+        .map(|input| Some(Parameter::name(input)?.ident.to_string()))
         .collect()
 }
 

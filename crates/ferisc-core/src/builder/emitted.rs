@@ -1,12 +1,7 @@
-//! The options of an instruction.
-
 use super::{Builder, Value};
 
 /// The instruction just emitted, to give it a side-set value or a delay.
-///
-/// # Guarantees
-///
-/// A value that does not fit is reported by [`Builder::finish`].
+/// [`Builder::finish`] reports a value that does not fit.
 pub struct Emitted<'a> {
     builder: &'a mut Builder,
     index: usize,
@@ -27,8 +22,8 @@ impl Emitted<'_> {
         self
     }
 
-    /// Marks a jump as plumbing: [`Builder::finish`] removes it when it only
-    /// reaches the instruction that would run next anyway, or cannot be reached.
+    /// Marks a jump that [`Builder::finish`] removes when it cannot be reached
+    /// or only goes to the next instruction.
     pub fn synthetic(self) -> Self {
         self.builder.item_mut(self.index).synthetic = true;
         self

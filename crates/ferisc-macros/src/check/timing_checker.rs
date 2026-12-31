@@ -1,5 +1,3 @@
-//! Programs that break their timing contract.
-
 use super::evaluator::Evaluator;
 use super::give_up::{Eval, GiveUp};
 use super::parameter_sets::ParameterSets;
@@ -18,9 +16,9 @@ use syn::{Block, Error, Expr, Ident};
 /// Values of the parameters, by name.
 type ParameterSet = [(String, Value)];
 
-/// Checks a program with a timing contract: its body is run for every
-/// parameter value its `assert!`s accept, and each program built is walked
-/// against the contract.
+/// Checks a program with a timing contract: runs its body for every parameter
+/// value its `assert!`s accept, and walks each program built against the
+/// contract.
 pub struct TimingChecker<'a> {
     name: &'a Ident,
     side_set: Option<&'a Expr>,
@@ -43,10 +41,10 @@ impl<'a> TimingChecker<'a> {
         }
     }
 
-    /// How many parameter sets of the program with this lowered `body` keep
-    /// the contract: all those it accepts, or 0 when the check cannot tell (a
-    /// parameter of another type, an unknown operand, a fragment of another file...). The
-    /// program is then checked each time it is built.
+    /// How many parameter sets of the program with this lowered `body` keep the
+    /// contract: all those it accepts, or 0 when the check cannot tell (a
+    /// parameter of another type, an unknown operand, a fragment of another
+    /// file...).
     ///
     /// A path that breaks the contract is an error on its statements, for the
     /// first values that show it.

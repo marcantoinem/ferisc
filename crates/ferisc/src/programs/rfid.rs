@@ -1,8 +1,7 @@
 //! The reader-to-tag link of 125 kHz RFID tags that can be written (Atmel
-//! T5557/T55x7, EM Microelectronic EM4305): the reader sends bits by
-//! switching its field off for short gaps. [`field`] drives the antenna
-//! driver: a carrier, cut by gaps whose lengths the host lists, in carrier
-//! periods; [`t55xx_write`] and [`em4305_write`] encode the commands.
+//! T5557/T55x7, EM Microelectronic EM4305): the reader sends bits by switching
+//! its field off for short gaps. [`field`] drives the antenna driver;
+//! [`t55xx_write`] and [`em4305_write`] encode the commands.
 
 use crate::prelude::*;
 
@@ -61,18 +60,11 @@ pub fn t55xx_write(block: u8, data: u32, lock: bool) -> Vec<bool> {
 /// cuts it for its second half; the field stays on for `idle` periods at
 /// the end.
 pub fn em4305_bursts(bits: &[bool], idle: u32) -> Vec<u32> {
-    let mut words = vec![burst(64, 55)];
-    let mut carrier = 0;
-    for &b in bits {
-        if b {
-            carrier += 32;
-        } else {
-            words.push(burst(carrier + 17, 16));
-            carrier = 0;
-        }
-    }
-    words.push(burst(carrier + idle, 1));
-    words
+    // The carrier of the ones before each 0, then of those after the last.
+    let carriers: Vec<u32> = bits.split(|&b| !b).map(|ones| 32 * ones.len() as u32).collect();
+    let last = carriers.len() - 1;
+    let bursts = carriers.iter().enumerate().map(|(i, carrier)| if i < last { burst(carrier + 17, 16) } else { burst(carrier + idle, 1) });
+    std::iter::once(burst(64, 55)).chain(bursts).collect()
 }
 
 fn with_even_parity(bits: &mut Vec<bool>, value: u32, width: u32) {

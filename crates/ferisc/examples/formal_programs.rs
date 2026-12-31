@@ -1,7 +1,6 @@
-//! Writes the inputs of the per-program timing proofs (`make
-//! formal-programs`): for each library program, at the parameters its tests
-//! use, a Verilog header with its words, its settings and the control flow
-//! `Program::control_flow` gives (`formal/program.sv` includes it).
+//! Writes the inputs of the per-program timing proofs (`make formal-programs`):
+//! a Verilog header for each library program, at the parameters its tests use,
+//! with its words, settings and control flow (`formal/program.sv` includes it).
 //!
 //! `cargo run -p ferisc --example formal_programs -- <directory>`
 use ferisc::Program;

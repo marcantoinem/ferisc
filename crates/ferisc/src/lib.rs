@@ -23,12 +23,10 @@ pub use ferisc_core::{
 };
 pub use ferisc_macros::{code, fragment, program};
 
-/// Everything a module of programs needs: `use ferisc::prelude::*;`.
-///
-/// Brings the macros and the builtin instructions and conditions in scope,
-/// so that an editor completes them inside a program. The registers (`x`,
-/// `pins`, ...) are left out: a glob import of them would stop ordinary
-/// Rust code of the module from using these names for its variables.
+/// Everything a module of programs needs: `use ferisc::prelude::*;` brings the
+/// macros and the builtin instructions and conditions in scope. The registers
+/// (`x`, `pins`, ...) are left out, so that ordinary Rust code can use these
+/// names for its variables.
 pub mod prelude {
     pub use crate::builtins::{
         Condition, Register, Step, WaitOn, dec, gpio, irq, irq_clear, irq_set, jmp_pin, nop,

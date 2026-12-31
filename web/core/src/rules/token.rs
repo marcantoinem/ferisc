@@ -1,5 +1,3 @@
-//! The words of a rule.
-
 use super::edge::EdgeKind;
 use super::operator::Operator;
 use std::fmt;

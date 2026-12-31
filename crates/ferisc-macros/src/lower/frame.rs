@@ -1,5 +1,3 @@
-//! Where `break` and `continue` go.
-
 use proc_macro2::Ident;
 use syn::{Error, Expr, Label, Lifetime};
 

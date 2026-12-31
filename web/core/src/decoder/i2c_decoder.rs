@@ -1,5 +1,3 @@
-//! I2C.
-
 use super::decoder_params::DecoderParams;
 use super::frame::{Frame, FrameKind};
 use crate::trace::{CycleSpan, LevelReader, Row};
@@ -69,28 +67,18 @@ impl I2cDecoder {
     }
 
     fn read_event(&mut self, event: BusEvent, cycle: u64) -> Option<Frame> {
-        let control = |text: &str| {
-            let span = CycleSpan::new(cycle, cycle + 1);
-            Some(Frame::without_value(
-                span,
-                FrameKind::Control,
-                text.to_string(),
-            ))
-        };
         match event {
-            BusEvent::Start => {
-                self.byte = Some(PartialByte {
-                    is_address: true,
-                    ..PartialByte::default()
-                });
-                control("S")
-            }
-            BusEvent::Stop => {
-                self.byte = None;
-                control("P")
-            }
+            BusEvent::Start => Some(self.read_control("S", cycle, Some(PartialByte::address()))),
+            BusEvent::Stop => Some(self.read_control("P", cycle, None)),
             BusEvent::Bit(bit) => self.read_bit(bit, cycle),
         }
+    }
+
+    /// The START or STOP `text`, after which `byte` is read.
+    fn read_control(&mut self, text: &str, cycle: u64, byte: Option<PartialByte>) -> Frame {
+        self.byte = byte;
+        let span = CycleSpan::new(cycle, cycle + 1);
+        Frame::without_value(span, FrameKind::Control, text.to_string())
     }
 
     /// The byte that ends with this bit, its acknowledge.
@@ -107,6 +95,13 @@ impl I2cDecoder {
 }
 
 impl PartialByte {
+    fn address() -> Self {
+        PartialByte {
+            is_address: true,
+            ..PartialByte::default()
+        }
+    }
+
     fn push(&mut self, bit: u32, cycle: u64) {
         if self.bit_count == 0 {
             self.first_cycle = cycle;

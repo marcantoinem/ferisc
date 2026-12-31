@@ -1,5 +1,3 @@
-//! What the `assert!`s of a program say about its parameters.
-
 use std::collections::HashMap;
 use syn::punctuated::Punctuated;
 use syn::visit::{self, Visit};

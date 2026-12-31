@@ -1,5 +1,3 @@
-//! A stretch of the run.
-
 /// The cycles from `begin_cycle` to before `end_cycle`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CycleSpan {

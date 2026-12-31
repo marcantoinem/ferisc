@@ -1,5 +1,3 @@
-//! Which name is worth what.
-
 use super::value::Value;
 use std::collections::HashMap;
 use syn::visit::Visit;

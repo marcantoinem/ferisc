@@ -1,5 +1,3 @@
-//! The state machine of a JTAG device.
-
 /// The 16 states of a JTAG TAP controller (IEEE 1149.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TapState {

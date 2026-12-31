@@ -10,14 +10,13 @@ const HIGH: u8 = 0b01;
 const SYNC_LOW: u8 = 0b10;
 const SYNC_HIGH: u8 = 0b11;
 
-/// Transmitter and clock master: OUT is the data pin, side-set is BCLK
-/// then FSYNC. A frame is `slots` slots (1 to 32) of `bits` bits (2 to
-/// 32), `slots * bits` from 2 to 1,023; FSYNC is high for the first bit of
-/// the frame (DSP mode B, or "TDM with no delay"; for mode A, the host
-/// starts its data one bit late). A bit is 2 steps, data changing as BCLK
-/// falls. One word per slot, at the top. The exact TDM rate of 8 slots of
-/// 32 bits at 48 kHz, BCLK 12.288 MHz, is steps at 24.576 MHz: `CLKDIV`
-/// 0x00710001 at 60 MHz with the fractional divider ([`step_hz`]).
+/// Transmitter and clock master: OUT is the data pin, side-set is BCLK then
+/// FSYNC. A frame is `slots` slots (1 to 32) of `bits` bits (2 to 32),
+/// `slots * bits` from 2 to 1,023, one word per slot, at the top. FSYNC is high
+/// for the first bit of the frame (DSP mode B, or "TDM with no delay"; for mode
+/// A, the host starts its data one bit late). A bit is 2 steps, data changing
+/// as BCLK falls: 8 slots of 32 bits at 48 kHz are `CLKDIV` 0x00710001 at 60
+/// MHz ([`step_hz`]).
 #[program(side_set = 2, out_count = 1, shift(autopull, in_right = false, out_right = false, pull_threshold = bits), timing(steps = [1]))]
 pub fn tx(slots: u8, bits: u8) {
     assert!((1..=32).contains(&slots), "tdm::tx: 1 to 32 slots");

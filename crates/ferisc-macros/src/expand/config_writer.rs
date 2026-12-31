@@ -1,5 +1,3 @@
-//! Statements that set the state machine up.
-
 use crate::options::{OptionValue, ProgramOptions};
 use proc_macro2::{Span, TokenStream};
 use quote::quote;

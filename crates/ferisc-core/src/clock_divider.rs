@@ -1,15 +1,9 @@
-//! The rate of the steps.
-
 /// Fractions of a system clock cycle that the divider counts in.
 const FRACTIONS_PER_CYCLE: u128 = 256;
 
 /// The value of `CLKDIV` that gives a step rate: the step period in system
-/// clock cycles, rounded to 1/256 of a cycle.
-///
-/// # Guarantees
-///
-/// Steps come every whole number of cycles of the period, or one more, at
-/// the right rate on average.
+/// clock cycles, rounded to 1/256 of a cycle. Steps last a whole number of
+/// cycles, the period rounded down or one more, and keep the rate on average.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ClockDivider {
     whole_cycles_minus_1: u16,

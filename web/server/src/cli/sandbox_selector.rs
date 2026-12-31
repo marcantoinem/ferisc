@@ -1,5 +1,3 @@
-//! The sandbox of this machine.
-
 use super::sandbox_choice::SandboxChoice;
 use crate::builds::Sandbox;
 use std::process::Command;
@@ -26,15 +24,17 @@ impl SandboxSelector {
             (SandboxChoice::Bwrap, false) => {
                 Err("bwrap (bubblewrap) does not work here".to_string())
             }
-            (SandboxChoice::Auto, false) => {
-                eprintln!(
-                    "ferisc-web-server: WARNING no bubblewrap sandbox: programs build and run as \
-                     this user. Keep the server private, or install bubblewrap."
-                );
-                Ok(Sandbox::None)
-            }
+            (SandboxChoice::Auto, false) => Ok(unsandboxed()),
         }
     }
+}
+
+fn unsandboxed() -> Sandbox {
+    eprintln!(
+        "ferisc-web-server: WARNING no bubblewrap sandbox: programs build and run as this user. \
+         Keep the server private, or install bubblewrap."
+    );
+    Sandbox::None
 }
 
 /// bubblewrap is installed, and may make its namespaces.

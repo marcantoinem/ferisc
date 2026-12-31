@@ -1,5 +1,3 @@
-//! The host's side of the SPI link.
-
 /// The levels the host drives.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct HostPins {

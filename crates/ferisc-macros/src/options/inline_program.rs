@@ -1,5 +1,3 @@
-//! The input of `code!`.
-
 use super::ProgramOptions;
 use syn::parse::{Parse, ParseStream};
 use syn::{Block, Ident, Stmt, Token, token};

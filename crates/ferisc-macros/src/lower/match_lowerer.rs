@@ -1,5 +1,3 @@
-//! `match`.
-
 use super::body_compiler::BodyCompiler;
 use crate::vocabulary::SourceTokens;
 use proc_macro2::TokenStream;

@@ -1,5 +1,3 @@
-//! The loader's check.
-
 use super::contract_text::ContractText;
 use crate::answer::BuildAnswer;
 use crate::rules::Duration;

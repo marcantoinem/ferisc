@@ -1,5 +1,3 @@
-//! Settings as directives.
-
 use crate::config::{Coder, Config, Shift};
 
 /// Writes the settings that differ from the reset values as directives, one

@@ -1,5 +1,3 @@
-//! The build of a request.
-
 use super::cargo_error_reader::CargoErrorReader;
 use super::command_builder::CommandBuilder;
 use super::config::Config;

@@ -16,25 +16,20 @@ const TABLE: [(char, &str); 36] = [
 /// is 1 unit on, a dash 3, with 1 unit off between them, 3 between
 /// letters and 7 between words.
 pub fn encode(text: &str) -> Vec<bool> {
-    let mut levels: Vec<bool> = Vec::new();
-    for (w, word) in text.split_whitespace().enumerate() {
-        if w > 0 {
-            levels.extend([false; 7]);
-        }
-        for (l, c) in word.chars().enumerate() {
-            let code = TABLE.iter().find(|e| e.0 == c.to_ascii_uppercase()).unwrap_or_else(|| panic!("morse: no code for {c:?}")).1;
-            if l > 0 {
-                levels.extend([false; 3]);
-            }
-            for (s, symbol) in code.chars().enumerate() {
-                if s > 0 {
-                    levels.push(false);
-                }
-                levels.extend(std::iter::repeat_n(true, if symbol == '-' { 3 } else { 1 }));
-            }
-        }
-    }
-    levels
+    let words: Vec<_> = text.split_whitespace().map(word_levels).collect();
+    words.join(&[false; 7][..])
+}
+
+fn word_levels(word: &str) -> Vec<bool> {
+    let letters: Vec<_> = word.chars().map(letter_levels).collect();
+    letters.join(&[false; 3][..])
+}
+
+fn letter_levels(letter: char) -> Vec<bool> {
+    let entry = TABLE.iter().find(|e| e.0 == letter.to_ascii_uppercase());
+    let (_, code) = entry.unwrap_or_else(|| panic!("morse: no code for {letter:?}"));
+    let symbols: Vec<_> = code.chars().map(|symbol| vec![true; if symbol == '-' { 3 } else { 1 }]).collect();
+    symbols.join(&false)
 }
 
 /// Words for [`parallel::out`](super::parallel::out) with a width of 1,
@@ -52,23 +47,32 @@ pub fn words(text: &str) -> Vec<u32> {
 pub fn decode(runs: &[(bool, u32)], unit: u32) -> String {
     let mut text = String::new();
     let mut letter = String::new();
-    let flush = |letter: &mut String, text: &mut String| {
-        if !letter.is_empty() {
-            text.push(TABLE.iter().find(|e| e.1 == letter.as_str()).map_or('?', |e| e.0));
-            letter.clear();
-        }
-    };
     for &(on, length) in runs {
-        let units = length * 2 / unit; // in half units
-        if on {
-            letter.push(if units < 4 { '.' } else { '-' });
-        } else if units >= 4 {
-            flush(&mut letter, &mut text);
-            if units >= 10 && !text.is_empty() {
-                text.push(' ');
-            }
+        let half_units = length * 2 / unit;
+        match (on, half_units) {
+            (true, ..4) => letter.push('.'),
+            (true, _) => letter.push('-'),
+            (false, ..4) => {}
+            (false, ..10) => end_letter(&mut letter, &mut text),
+            (false, _) => end_word(&mut letter, &mut text),
         }
     }
-    flush(&mut letter, &mut text);
+    end_letter(&mut letter, &mut text);
     text.trim_end().to_string()
+}
+
+/// Moves the `letter` read, if any, to `text`; `?` for an unknown code.
+fn end_letter(letter: &mut String, text: &mut String) {
+    if letter.is_empty() {
+        return;
+    }
+    text.push(TABLE.iter().find(|e| e.1 == letter.as_str()).map_or('?', |e| e.0));
+    letter.clear();
+}
+
+fn end_word(letter: &mut String, text: &mut String) {
+    end_letter(letter, text);
+    if !text.is_empty() {
+        text.push(' ');
+    }
 }

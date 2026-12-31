@@ -1,5 +1,3 @@
-//! Why a program did not build.
-
 use serde_json::{Value, json};
 
 /// The one error of an answer.

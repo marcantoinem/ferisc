@@ -1,19 +1,16 @@
-//! Timing contracts: for every protocol program, the step counts between
-//! the events of its timing (output and side-set edges, input samples), on
-//! every path through the code, as `ferisc::timing::Timing` finds them
-//! without running it. A program whose edges could come early or late on
-//! some path (a branch one step longer than the other, a forgotten delay)
-//! gets an interval its contract does not allow, so this test fails.
+//! Timing contracts of every protocol program: the step counts between the
+//! events of its timing (output and side-set edges, input samples), on every
+//! path through the code, as `ferisc::timing::Timing` finds them without
+//! running it. An edge that could come early or late on some path (a branch one
+//! step longer than the other, a forgotten delay) fails this test.
 //!
-//! Where the timing is a function of the program's parameters, the
-//! contract is that function, checked at two parameter sets; the others are
-//! the exact sets of the programs as they are, so any change to their
-//! timing must be looked at and the contract updated.
+//! A contract is a function of the program's parameters where the timing is
+//! one; the others are the exact step counts of the programs as they are, to
+//! update after looking at any change of timing.
 //!
-//! The same contracts are written in each program's `#[program(timing(..))]`,
-//! where the macro checks them while compiling, and every build checks them
-//! again (`contracts_are_checked_at_compile_time`); the lists here are the
-//! independent check of those formulas.
+//! Each program also declares its contract in `#[program(timing(..))]`, checked
+//! by the macro and by every build; the lists here check those formulas
+//! independently.
 
 use ferisc::programs::*;
 use ferisc::timing::{Contract, Timing};
@@ -367,13 +364,11 @@ fn fixed_contracts() {
     }
 }
 
-/// Every program declares its contract in `#[program(timing(..))]`, and
-/// the macro checks it while the crate compiles, for the parameter values
-/// it sweeps (the values its `assert!`s name, at most 1,024 sets): a late
-/// path is a compile error at its statement. The count of sets it checked
-/// is kept in a hidden constant; 0 means the macro could not build the
-/// program on its own (a computed table, a parameter of another type, a
-/// value from a function), which is then checked each time it is built.
+/// The macro checks the contract of each program while the crate compiles, for
+/// the parameter values it sweeps (those its `assert!`s name, at most 1,024
+/// sets), and keeps the count of sets in a hidden constant. 0 means it could
+/// not build the program on its own (a computed table, a parameter of another
+/// type, a value from a function), which is then checked each time it is built.
 #[test]
 fn contracts_are_checked_at_compile_time() {
     let checked = [

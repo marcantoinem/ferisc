@@ -1,6 +1,6 @@
 //! SMBus and PMBus transactions with packet error checking (PEC, a CRC-8
 //! over every byte of the transaction, address bytes included) on
-//! [`i2c::controller`](super::i2c::controller): these helpers build its
+//! [`i2c::controller`]: these helpers build its
 //! words. The controller returns one word per byte; [`read_byte`]
 //! extracts the byte of a read.
 

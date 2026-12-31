@@ -1,5 +1,3 @@
-//! Programs that panic while they build.
-
 use super::failure::Failure;
 use super::log_tail::LogTail;
 

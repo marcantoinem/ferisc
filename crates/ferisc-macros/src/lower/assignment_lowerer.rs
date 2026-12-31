@@ -1,5 +1,3 @@
-//! `x = 3;`, `isr = !osr;`
-
 use super::body_compiler::BodyCompiler;
 use super::modifiers::Modifiers;
 use crate::vocabulary::{ExprView, OperandRole, Register, SourceTokens, Word};

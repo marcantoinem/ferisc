@@ -1,5 +1,3 @@
-//! "Make it late".
-
 use ferisc::Program;
 use ferisc::asm::Listing;
 use ferisc::isa::Instr;

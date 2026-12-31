@@ -1,5 +1,3 @@
-//! The edges and the pulses of a row.
-
 use super::cycle_span::CycleSpan;
 use super::level_reader::LevelReader;
 use super::row::Row;

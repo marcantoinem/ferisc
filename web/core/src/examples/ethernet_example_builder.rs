@@ -1,5 +1,3 @@
-//! Ethernet, sent and received.
-
 use super::ethernet_frame::EthernetFrame;
 use super::example::Example;
 use super::example_builder::ExampleBuilder;

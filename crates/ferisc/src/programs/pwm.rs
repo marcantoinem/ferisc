@@ -3,15 +3,13 @@
 
 use crate::prelude::*;
 
-/// Output on the SET pin. The first word the host queues is the period
-/// `p`, every later one a level `l`; the program keeps the last level
-/// until the host queues another, so the host writes only on a change.
+/// Output on the SET pin. The first word the host queues is the period `p`,
+/// every later one a level `l`, kept until the host queues another.
 ///
-/// A period is `4 * p + 8` steps, of which `4 * l + 6` are high for
-/// `l <= p` (never high above `p`). So the level runs from 6 steps high to
-/// all but 2 steps high, in steps of 4. An RC servo at 50 Hz: steps of
-/// 1 us (`CLKDIV` 59 at 60 MHz), `p` 4998 (20 ms), `l` 248 to 498 for
-/// about 1 to 2 ms.
+/// A period is `4 * p + 8` steps, of which `4 * l + 6` are high for `l <= p`
+/// (never high above `p`): from 6 steps high to all but 2, in steps of 4. An RC
+/// servo at 50 Hz: steps of 1 us (`CLKDIV` 59 at 60 MHz), `p` 4998 (20 ms), `l`
+/// 248 to 498 for about 1 to 2 ms.
 #[program(set_count = 1, timing(steps = [2, 4, 6, 8], data_dependent))]
 pub fn out() {
     pull();

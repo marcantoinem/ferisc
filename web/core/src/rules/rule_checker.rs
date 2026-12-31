@@ -1,5 +1,3 @@
-//! The check of a run against a text of rules.
-
 use super::rule::Rule;
 use super::rule_evaluator::RuleEvaluator;
 use super::rule_parser::RuleParser;

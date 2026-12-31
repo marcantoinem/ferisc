@@ -4,15 +4,13 @@
 
 use crate::prelude::*;
 
-/// Moves: side-set STEP, OUT pin DIR. Each word is a segment: DIR in bit
-/// 0, the number of steps minus one in bits 1 to 15, and the period in
-/// bits 16 to 31: STEP is high `high_steps` steps (1 to 16) and low
-/// `period + 3` steps, so the host ramps the speed with segments of
-/// decreasing periods ([`segment`]). Loading a segment takes 3 steps: the
-/// last step of a segment stays low 3 steps longer. DIR changes as a
-/// segment starts,
-/// with STEP low; drivers want it settled about 200 ns before the next
-/// rising edge, which the low time covers.
+/// Moves: side-set STEP, OUT pin DIR. Each word is a segment ([`segment`]): DIR
+/// in bit 0, the number of steps minus one in bits 1 to 15, and the period in
+/// bits 16 to 31. STEP is high `high_steps` steps (1 to 16) and low
+/// `period + 3` steps, so the host ramps the speed with segments of decreasing
+/// periods. The last step of a segment stays low 3 steps longer. DIR changes as
+/// a segment starts, with STEP low; that low time covers the 200 ns or so that
+/// drivers want before the next rising edge.
 #[program(side_set = 1, out_count = 1, shift(out_right = true), timing(steps = [1, 2, 3, 4, high_steps], data_dependent))]
 pub fn steps(high_steps: u8) {
     assert!((1..=16).contains(&high_steps), "stepper::steps: STEP high 1 to 16 steps");

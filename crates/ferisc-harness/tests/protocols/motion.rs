@@ -1,5 +1,4 @@
-//! Motion, timing and instruments: the programs of this family in
-//! [docs/programs.md](../../docs/programs.md), on the whole chip.
+//! Motion, timing and instruments.
 
 use crate::bench::*;
 

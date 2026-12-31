@@ -3,20 +3,19 @@
 
 use crate::prelude::*;
 
-/// Controller on one open-drain pin: SET, OUT and IN are the bus, which must
-/// be one of the bidirectional GPIOs 0 to 7 with a pull-up. Before enabling,
-/// the host runs `set(pins, 0)` and `set(pindirs, 0)`. Steps are 1 us:
-/// `CLKDIV` 59 at 60 MHz.
+/// Controller on one open-drain pin: SET, OUT and IN are the bus, on one of the
+/// GPIOs 0 to 7 with a pull-up. Before enabling, the host runs `set(pins, 0)`
+/// and `set(pindirs, 0)`. Steps are 1 us: `CLKDIV` 59 at 60 MHz.
 ///
 /// The host queues one word per operation, built with [`reset`] or [`byte`]:
 ///
 /// - a reset pulse (500 us low), then 70 us later a sample of the bus: the
 ///   reply is 0 when a device answered with its presence pulse;
-/// - a byte, least significant bit first, in eight 67 us time slots. Each
-///   slot pulls the bus low for 6 us, then releases it for a 1 or keeps it
-///   low until 60 us for a 0, and samples the bus at 15 us. The reply is the
-///   eight samples: the byte itself when writing, and the byte a device
-///   sends when the host writes 0xFF, which is how 1-Wire reads.
+/// - a byte, least significant bit first, in eight 67 us time slots. Each slot
+///   pulls the bus low for 6 us, then releases it for a 1 or keeps it low until
+///   60 us for a 0, and samples the bus at 15 us. The reply is the eight
+///   samples: the byte itself when writing, the device's byte when the host
+///   writes 0xFF.
 #[program(set_count = 1, out_count = 1, shift(in_right = true), timing(steps = [6, 9, 13, 14, 33, 40, 41, 45, 69], data_dependent))]
 pub fn controller() {
     loop {

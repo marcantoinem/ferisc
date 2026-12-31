@@ -1,5 +1,3 @@
-//! What an input pad reads.
-
 /// What a pad reads when the chip does not drive it (`PadMode` in
 /// web/sim/sim.cpp, with the same numbers).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

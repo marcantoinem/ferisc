@@ -1,5 +1,3 @@
-//! The setting of one pad.
-
 use super::pad_mode::PadMode;
 
 /// What pad `gpio` reads when the chip does not drive it.

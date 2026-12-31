@@ -1,15 +1,8 @@
-//! The entry of the page.
-
 use crate::chip::ChipDriver;
 use crate::request_router::RequestRouter;
 
-/// A board with a chip on it, as the page drives it: one request, one
-/// answer, both in JSON.
-///
-/// # Guarantees
-///
-/// - A request that does not read answers with an error and leaves the board
-///   as it was.
+/// A board with a chip on it, driven by requests and answers in JSON. A request
+/// that does not read answers with an error and leaves the board as it was.
 pub struct Simulator<C: ChipDriver> {
     router: RequestRouter<C>,
 }

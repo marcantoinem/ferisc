@@ -1,9 +1,8 @@
-//! Modbus RTU: binary frames on RS-485 (8E1 by default, 8N2 without
-//! parity), a slave address, a function code, data and a CRC-16, frames
-//! separated by 3.5 characters of silence. [`rs485::tx`](super::rs485::tx)
-//! with 9 data bits sends them with the parity bit and the driver enable,
-//! [`uart::rx_frame`](super::uart::rx_frame) with 9 data bits receives
-//! them; these helpers build and check the frames.
+//! Modbus RTU: binary frames on RS-485 (8E1 by default, 8N2 without parity), a
+//! slave address, a function code, data and a CRC-16, frames separated by 3.5
+//! characters of silence. [`rs485::tx`](super::rs485::tx) with 9 data bits
+//! sends them with the parity bit and the driver enable, and
+//! [`uart::rx_frame`] with 9 data bits receives them.
 
 use super::uart::{self, Parity};
 

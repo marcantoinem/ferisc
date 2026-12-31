@@ -1,5 +1,3 @@
-//! Two state machines that run the same program in step.
-
 use super::SpareError;
 use super::copies::Copies;
 use super::feeder::Feeder;
@@ -7,20 +5,13 @@ use crate::{Chip, Harness, Reg, SmSetup};
 use ferisc::Program;
 use ferisc::config::Pins;
 
-/// A program on two state machines, one of them a spare.
+/// A program on two state machines, one of them a spare. Copies in step run
+/// each instruction in the same clock cycle; the state machines outside the
+/// pair and its feeder keep running undisturbed.
 ///
-/// `clkdiv` arguments are values of the `CLKDIV` register.
-///
-/// # Assumptions
-///
-/// - Every call gets the harness of the same chip.
-/// - Programs start at address 0 and leave their TX FIFO unlinked.
-///
-/// # Guarantees
-///
-/// - The state machines outside the pair and its feeder keep running, and
-///   see nothing.
-/// - Copies in step run each instruction in the same clock cycle.
+/// Every call must get the harness of the same chip. Programs start at address
+/// 0 and leave their TX FIFO unlinked. `clkdiv` arguments are values of the
+/// `CLKDIV` register.
 #[derive(Debug, Clone)]
 pub struct Pair {
     copies: Copies,
@@ -31,6 +22,9 @@ pub struct Pair {
 }
 
 impl Pair {
+    /// The mask of no state machine.
+    const NONE: u8 = 0;
+
     /// Polls of [`wait_idle`](Self::wait_idle) before it gives up.
     const IDLE_POLL_COUNT: usize = 1000;
 
@@ -117,28 +111,23 @@ impl Pair {
     /// Queues words for the program.
     ///
     /// Without a feeder, the two TX FIFOs are written one after the other, so
-    /// the copies must not run in between: each burst of 8 words waits until
-    /// they wait for a word, and stops them for the time of the writes.
+    /// each burst of 8 words waits until the copies wait for a word and stops
+    /// them during the writes.
     ///
     /// # Errors
     ///
     /// [`SpareError::Busy`] as [`wait_idle`](Self::wait_idle), without a
     /// feeder.
     pub fn put(&self, h: &mut Harness<'_>, words: &[u32]) -> Result<(), SpareError> {
-        match self.feeder {
-            Some(feeder) => {
-                feeder.feed(h, words);
-                Ok(())
-            }
-            None => self.put_twice(h, words),
-        }
+        let Some(feeder) = self.feeder else {
+            return self.put_twice(h, words);
+        };
+        feeder.feed(h, words);
+        Ok(())
     }
 
-    /// Reads `count` words that both copies already hold, and compares them.
-    ///
-    /// # Assumptions
-    ///
-    /// `count` is at most the 8 words of the RX FIFO.
+    /// Reads `count` words (at most the 8 of the RX FIFO) that both copies
+    /// already hold, and compares them.
     ///
     /// # Errors
     ///
@@ -158,8 +147,8 @@ impl Pair {
     }
 
     /// Whether the FIFO flags of the copies agree, from one read of `FSTAT`.
-    /// Copies in step always agree once the host has served both, so a copy
-    /// that hangs shows here as soon as its FIFOs fill or do not drain.
+    /// Once the host has served both, a copy that hangs shows here as soon as
+    /// its FIFOs fill or do not drain.
     pub fn in_step(&self, h: &mut Harness<'_>) -> bool {
         let fstat = h.read(Reg::FSTAT);
         self.copies != self.copies.joined() || self.copies.agree_in(fstat)
@@ -204,10 +193,10 @@ impl Pair {
         Ok(())
     }
 
-    /// Changes the program without a pause: loads `program` in the retired
-    /// copy while the other one runs, and lets it take over the next time
-    /// that one waits for a word. The old program's state machine is then
-    /// the retired one ([`rejoin`](Self::rejoin) it with the new program).
+    /// Changes the program without a pause: loads `program` in the retired copy
+    /// while the other one runs, and lets it take over the next time that one
+    /// waits for a word. The old program's state machine is then the retired
+    /// one.
     ///
     /// # Errors
     ///
@@ -296,7 +285,7 @@ impl Pair {
     /// Stops the copies once they wait for a word.
     fn pause(&self, h: &mut Harness<'_>) -> Result<(), SpareError> {
         self.wait_idle(h)?;
-        self.control(h, 0, 0);
+        self.control(h, Self::NONE, Self::NONE);
         Ok(())
     }
 

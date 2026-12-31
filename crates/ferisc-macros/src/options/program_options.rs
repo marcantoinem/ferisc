@@ -1,5 +1,3 @@
-//! The options of one program.
-
 use super::OptionValue;
 use syn::parse::{Parse, ParseStream};
 use syn::{Error, Expr, Ident, Token};
@@ -19,9 +17,12 @@ const NAMES: [&str; 8] = [
 /// Options that a bare name turns on.
 const FLAG_NAMES: [&str; 1] = ["wait_timeout"];
 
-/// Options of a program, each at most once, in the order given.
+/// Options of a program, each at most once.
 #[derive(Default)]
-pub struct ProgramOptions(Vec<(Ident, OptionValue)>);
+pub struct ProgramOptions(
+    /// Arrival Usage: in the order given. Keyed Usage: by name, among a few.
+    Vec<(Ident, OptionValue)>,
+);
 
 impl ProgramOptions {
     pub fn is_name(ident: &Ident) -> bool {

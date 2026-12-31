@@ -1,12 +1,11 @@
-//! Independent checks: the lines that the protocol programs drive on the
-//! whole chip, decoded by sigrok's protocol decoders (libsigrokdecode,
-//! through `sigrok-cli`, in `nix develop .#sim`), which share no code with
-//! ferisc's own encoders, decoders and device models.
+//! The lines that the protocol programs drive on the whole chip, decoded by
+//! sigrok (libsigrokdecode, through `sigrok-cli`, in `nix develop .#sim`),
+//! which shares no code with ferisc's encoders, decoders and device models.
 //!
 //! Each test records up to 8 pads once per system clock into a raw logic
-//! capture (`target/tmp/sigrok/<test>.bin`, one byte per sample) and
-//! declares a sample rate that turns the test's step rate back into the
-//! protocol's real one, so the decoders also check the real timing.
+//! capture (`target/tmp/sigrok/<test>.bin`, one byte per sample). It declares
+//! the sample rate that turns the test's step rate back into the protocol's
+//! real one, so the decoders also check the timing.
 
 use ferisc::config::Pins;
 use ferisc::{instr, programs};

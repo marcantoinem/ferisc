@@ -1,5 +1,3 @@
-//! The device of a setup that answers.
-
 use super::device_params::DeviceParams;
 use super::eeprom_responder::EepromResponder;
 use super::responder::Responder;
@@ -18,15 +16,16 @@ impl<'a> ResponderSelector<'a> {
     /// `None` for a device that only sends, or an unknown one.
     pub fn select(&self) -> Option<Box<dyn Responder>> {
         match self.setup["type"].as_str()? {
-            "i2c-eeprom" => {
-                let params = DeviceParams::from_value(self.setup);
-                let content = self.setup["data"].as_str().map(|_| params.bytes("data"));
-                Some(Box::new(EepromResponder::new(
-                    params,
-                    content.unwrap_or_default(),
-                )))
-            }
+            "i2c-eeprom" => Some(Box::new(self.eeprom())),
             _ => None,
         }
+    }
+}
+
+impl ResponderSelector<'_> {
+    fn eeprom(&self) -> EepromResponder {
+        let params = DeviceParams::from_value(self.setup);
+        let content = self.setup["data"].as_str().map(|_| params.bytes("data"));
+        EepromResponder::new(params, content.unwrap_or_default())
     }
 }

@@ -2,16 +2,16 @@
 
 use crate::prelude::*;
 
-/// Probe that clocks sequences of TMS and TDI and returns TDO. OUT is TDI
-/// then TMS (two GPIOs), side-set is TCK, IN is TDO. TCK is low for
-/// `low_steps` (1 to 16) and high for `high_steps` (2 to 17); TDI and TMS change
-/// while TCK falls and TDO is sampled as it rises, so the low phase must
-/// cover the target's TCK-to-TDO delay plus two system clocks.
+/// Probe that clocks sequences of TMS and TDI and returns TDO. OUT is TDI then
+/// TMS (two GPIOs), side-set is TCK, IN is TDO. TCK is low for `low_steps` (1
+/// to 16) and high for `high_steps` (2 to 17). TDI and TMS change while TCK
+/// falls and TDO is sampled as it rises, so the low phase must cover the
+/// target's TCK-to-TDO delay plus two system clocks.
 ///
-/// The host queues the number of TCK cycles minus one, then the (TMS, TDI)
-/// pairs, 16 per word from bit 0: [`pack`] builds them. It gets back
-/// `n / 32 + 1` words for `n` cycles: TDO, first bit at the bottom, in full
-/// words, then the rest at the top of the last one. [`unpack`] reads them.
+/// The host queues the number `n` of TCK cycles minus one, then the (TMS, TDI)
+/// pairs, 16 per word from bit 0 ([`pack`]). It gets back `n / 32 + 1` words of
+/// TDO, first bit at the bottom, the last word with the rest at its top
+/// ([`unpack`]).
 #[program(
     side_set = 1,
     out_count = 2,
@@ -102,7 +102,7 @@ pub mod arm_dp {
     pub const IDCODE: u64 = 0b1110;
     pub const BYPASS: u64 = 0b1111;
 
-    /// Debug port registers (A[3:2] of a DPACC scan).
+    /// Debug port registers (`A[3:2]` of a DPACC scan).
     pub const CTRL_STAT: u8 = 1;
     pub const SELECT: u8 = 2;
     pub const RDBUFF: u8 = 3;
@@ -112,7 +112,7 @@ pub mod arm_dp {
     /// ACK of a 35-bit scan: the access before it is still running.
     pub const WAIT: u64 = 0b001;
 
-    /// The 35 bits shifted in for an access: data, A[3:2] (register `a`, 0
+    /// The 35 bits shifted in for an access: data, `A[3:2]` (register `a`, 0
     /// to 3), read when `read`.
     pub const fn access(data: u32, a: u8, read: bool) -> u64 {
         (data as u64) << 3 | ((a & 3) as u64) << 1 | read as u64

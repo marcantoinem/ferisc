@@ -1,5 +1,3 @@
-//! The requests of the page.
-
 use crate::answer::{BuildAnswer, InstructionText};
 use crate::bench::BenchRunner;
 use crate::board::{Board, ConsoleRunner, MachineSetup};

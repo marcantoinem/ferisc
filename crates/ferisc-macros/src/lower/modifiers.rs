@@ -1,5 +1,3 @@
-//! Side-set, delay and `push`/`pull` options of one statement.
-
 use proc_macro2::TokenStream;
 use quote::quote;
 use syn::{Attribute, Error, Expr, ExprMethodCall};

@@ -1,5 +1,3 @@
-//! The argument of `wait`.
-
 use crate::vocabulary::{ExprView, Word};
 use proc_macro2::TokenStream;
 use quote::{ToTokens, format_ident, quote};

@@ -2,13 +2,12 @@
 
 use crate::prelude::*;
 
-/// Transmitter, 4 steps per bit, with stuffing after five ones and the
-/// CRC-16 (polynomial 0x1021) in the line coder.
+/// Transmitter, 4 steps per bit, with stuffing after five ones and the CRC-16
+/// (polynomial 0x1021) in the line coder.
 ///
-/// OUT and SET are the data pin, which idles high. The host queues
-/// the number of payload bits, minus one, then the payload, first bit at the
-/// bottom of each word; the first payload word must be queued before the
-/// opening flag ends.
+/// OUT and SET are the data pin, which idles high. The host queues the number
+/// of payload bits, minus one, then the payload, first bit at the bottom of
+/// each word, its first word before the opening flag ends.
 #[program(
     out_count = 1,
     set_count = 1,

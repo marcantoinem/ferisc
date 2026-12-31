@@ -37,28 +37,57 @@ pub const fn pitch_bend(channel: u8, value: u16) -> [u32; 3] {
 /// A parsed channel message: (status, data bytes), from received bytes
 /// with running status (a data byte repeats the last status).
 pub fn parse(bytes: &[u8]) -> Vec<(u8, Vec<u8>)> {
-    let mut out = Vec::new();
-    let mut status = 0u8;
-    let mut data = Vec::new();
-    for &b in bytes {
-        if b >= 0xF8 {
-            out.push((b, Vec::new())); // real-time message, anywhere
-            continue;
-        }
-        if b & 0x80 != 0 {
-            status = b;
-            data.clear();
-        } else if status != 0 {
-            data.push(b);
-        }
-        let need = match status & 0xF0 {
-            0xC0 | 0xD0 => 1,
-            0x80..=0xE0 => 2,
-            _ => 0,
-        };
-        if need > 0 && data.len() == need {
-            out.push((status, std::mem::take(&mut data)));
+    let mut reader = MessageReader::default();
+    for &byte in bytes {
+        reader.read(byte);
+    }
+    reader.messages
+}
+
+/// Reads messages byte by byte.
+#[derive(Default)]
+struct MessageReader {
+    /// The running status, 0 before the first.
+    status: u8,
+    /// Arrival Usage: the data bytes of the message so far.
+    data: Vec<u8>,
+    /// Arrival Usage: in the order received.
+    messages: Vec<(u8, Vec<u8>)>,
+}
+
+impl MessageReader {
+    fn read(&mut self, byte: u8) {
+        match byte {
+            // Real-time messages come anywhere, even inside another one.
+            0xF8.. => self.messages.push((byte, Vec::new())),
+            0x80.. => self.start(byte),
+            _ => self.read_data(byte),
         }
     }
-    out
+
+    fn start(&mut self, status: u8) {
+        self.status = status;
+        self.data.clear();
+    }
+
+    fn read_data(&mut self, byte: u8) {
+        self.data.push(byte);
+        if data_len(self.status) == Some(self.data.len()) {
+            self.end_message();
+        }
+    }
+
+    fn end_message(&mut self) {
+        self.messages.push((self.status, self.data.clone()));
+        self.data.clear();
+    }
+}
+
+/// The data bytes after a channel status; `None` for another byte.
+fn data_len(status: u8) -> Option<usize> {
+    match status & 0xF0 {
+        0xC0 | 0xD0 => Some(1),
+        0x80..=0xE0 => Some(2),
+        _ => None,
+    }
 }

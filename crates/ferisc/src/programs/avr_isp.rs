@@ -1,8 +1,7 @@
-//! AVR in-system programming (the programmer side): four-byte commands on
-//! SPI mode 0, sent by [`spi::master`](super::spi::master) with 32-bit
-//! frames while the target is held in reset. The target echoes each byte
-//! one byte later and answers reads in the fourth byte. The host builds
-//! the commands here and reads the answer at the bottom of each word.
+//! AVR in-system programming, the programmer side: four-byte commands on SPI
+//! mode 0, sent by [`spi::master`](super::spi::master) with 32-bit frames while
+//! the target is held in reset. The target echoes each byte one byte later and
+//! answers reads in the fourth byte, at the bottom of the received word.
 
 /// Programming enable: the target echoes 0x53 in the third byte when it
 /// is in sync.

@@ -1,5 +1,3 @@
-//! A whole instruction: an operation, its side-set value and its delay.
-
 use super::Op;
 use std::fmt;
 

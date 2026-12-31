@@ -1,12 +1,10 @@
 //! Qi wireless power, the receiver's packets to the transmitter: load
-//! modulation at 2 kbit/s in differential bi-phase code (a transition at
-//! every bit boundary, another in the middle of a 1), the same code as
-//! [`bmc`](super::bmc): sent with [`spdif::tx`](super::spdif::tx) driving
-//! the modulation switch (`bmc::encode`), read by [`bmc::rx`](super::bmc::rx)
-//! from a transmitter's demodulator. Bytes are 11 bits (a start 0, 8 data
-//! bits least significant first, odd parity, a stop 1) after a preamble of
-//! 11 to 25 ones; a packet is a header, the message and a checksum (the
-//! XOR of header and message).
+//! modulation at 2 kbit/s in the code of [`bmc`](super::bmc), sent with
+//! [`spdif::tx`](super::spdif::tx) driving the modulation switch
+//! (`bmc::encode`), read by [`bmc::rx`](super::bmc::rx) from a transmitter's
+//! demodulator. Bytes are 11 bits (a start 0, 8 data bits least significant
+//! first, odd parity, a stop 1) after a preamble of 11 to 25 ones; a packet is
+//! a header, the message and a checksum (the XOR of header and message).
 
 /// Packet headers.
 pub const SIGNAL_STRENGTH: u8 = 0x01;
@@ -42,28 +40,31 @@ pub const fn message_len(header: u8) -> usize {
 pub fn decode(bits: &[bool]) -> Vec<(u8, Vec<u8>)> {
     let mut packets = Vec::new();
     let mut i = 0;
-    let byte_at = |at: usize| -> Option<u8> {
-        let b = bits.get(at..at + 11)?;
-        let value = (0..8).fold(0u8, |v, k| v | u8::from(b[1 + k]) << k);
-        (!b[0] && b[10] && b[9] == (value.count_ones() % 2 == 0)).then_some(value)
-    };
     while i + 4 < bits.len() {
-        if bits[i..i + 4].iter().all(|&b| b) && !bits[i + 4] {
-            let start = i + 4;
-            if let Some(header) = byte_at(start) {
-                let n = message_len(header);
-                let bytes: Option<Vec<u8>> = (1..=n + 1).map(|k| byte_at(start + 11 * k)).collect();
-                if let Some(bytes) = bytes {
-                    let (message, checksum) = bytes.split_at(n);
-                    if message.iter().fold(header, |c, &b| c ^ b) == checksum[0] {
-                        packets.push((header, message.to_vec()));
-                        i = start + 11 * (n + 2);
-                        continue;
-                    }
-                }
-            }
-        }
-        i += 1;
+        let packet = packet_at_start(&bits[i..]);
+        // 4 ones, then 11 bits for the header, each message byte and the checksum.
+        i += packet.as_ref().map_or(1, |(_, message)| 4 + 11 * (message.len() + 2));
+        packets.extend(packet);
     }
     packets
+}
+
+/// The packet whose last 4 preamble bits start `bits`.
+fn packet_at_start(bits: &[bool]) -> Option<(u8, Vec<u8>)> {
+    let (ones, characters) = bits.split_at_checked(4)?;
+    if ones.contains(&false) {
+        return None;
+    }
+    let header = byte_at(characters, 0)?;
+    let n = message_len(header);
+    let mut message: Vec<u8> = (1..=n + 1).map(|k| byte_at(characters, k)).collect::<Option<_>>()?;
+    let checksum = message.pop()?;
+    (message.iter().fold(header, |c, &b| c ^ b) == checksum).then_some((header, message))
+}
+
+/// The byte of character `index`: start bit 0, 8 bits, odd parity, stop bit 1.
+fn byte_at(characters: &[bool], index: usize) -> Option<u8> {
+    let b = characters.get(11 * index..11 * (index + 1))?;
+    let value = (0..8).fold(0u8, |v, k| v | u8::from(b[1 + k]) << k);
+    (!b[0] && b[10] && b[9] == value.count_ones().is_multiple_of(2)).then_some(value)
 }

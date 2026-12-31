@@ -1,5 +1,3 @@
-//! The register map of the host port.
-
 /// Address of a register, as docs/host-interface.md names it. Those with a
 /// parameter exist once per state machine, 0 to 3. A plain address below 32
 /// is a word of the program memory page in view.

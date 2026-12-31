@@ -1,5 +1,3 @@
-//! Line codes.
-
 /// A line code of the generic decoder and sender: each bit lasts one bit
 /// time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

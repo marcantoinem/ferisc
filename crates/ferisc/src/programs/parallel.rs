@@ -39,12 +39,11 @@ pub fn capture(width: u8, steps: u8, trigger: Option<(u8, bool)>) {
 }
 
 /// 8080-style write bus (ILI9341, ST7789 and character OLED controllers in
-/// parallel mode, write only): the OUT pins are D0 to D7 then D/C (9 GPIOs
-/// in a row), side-set is /WR. Each word is one transfer ([`command`],
-/// [`data`]): /WR low with the data for a step, latched as it rises for
-/// a step. ILI9341 needs 66 ns a transfer: `CLKDIV` 1 at 60 MHz (15
-/// Mtransfers/s). /WR is low from reset until the program runs, so the
-/// host keeps /CS high (another GPIO) until then.
+/// parallel mode, write only): the OUT pins are D0 to D7 then D/C (9 GPIOs in a
+/// row), side-set is /WR. Each word is one transfer ([`command`], [`data`]):
+/// /WR low with the data for a step, latched as it rises for a step. ILI9341
+/// needs 66 ns a transfer: `CLKDIV` 1 at 60 MHz. /WR is low from reset until
+/// the program runs, so the host keeps /CS high until then.
 #[program(side_set = 1, out_count = 9, shift(autopull, out_right = true, pull_threshold = 9), timing(steps = [1]))]
 pub fn i8080() {
     // All nine OUT pins are outputs.

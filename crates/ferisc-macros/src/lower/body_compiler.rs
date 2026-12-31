@@ -1,5 +1,3 @@
-//! Statements in general.
-
 use super::assignment_lowerer::AssignmentLowerer;
 use super::call_lowerer::CallLowerer;
 use super::editor_hinter::EditorHinter;
@@ -17,7 +15,9 @@ use proc_macro2::{Span, TokenStream};
 use quote::{ToTokens, quote};
 use syn::spanned::Spanned;
 use syn::visit::Visit;
-use syn::{Block, Error, Expr, ExprBlock, Ident, Label, LitStr, Local, Pat, PatIdent, Stmt};
+use syn::{
+    Block, Error, Expr, ExprBlock, ExprMethodCall, Ident, Label, LitStr, Local, Pat, PatIdent, Stmt,
+};
 
 /// Compiles the body of one function.
 pub struct BodyCompiler {
@@ -40,9 +40,8 @@ impl BodyCompiler {
     /// Compiles a function body. `top_level` lets a final `loop` use the
     /// hardware wrap.
     ///
-    /// A statement that does not compile becomes its error, and the others
-    /// are compiled all the same: the function keeps its signature for its
-    /// callers, every error is reported at once, and an editor keeps
+    /// A statement that does not compile becomes its error and the others are
+    /// still compiled: every error is reported at once, and an editor keeps
     /// documenting and completing the rest of the body while a line is being
     /// typed.
     pub fn compile(stmts: &[Stmt], top_level: bool) -> TokenStream {
@@ -112,9 +111,8 @@ impl BodyCompiler {
         self.at_span(node, span)
     }
 
-    /// `at` for a statement whose text starts with a keyword the macro
-    /// wrote: `span` is where the statement is in the source, for errors
-    /// found at compile time.
+    /// `at` for a statement whose text starts with a keyword the macro wrote:
+    /// `span` is where the statement is in the source.
     pub fn at_span(&self, node: impl ToTokens, span: Span) -> TokenStream {
         let builder = &self.builder;
         let text = LitStr::new(&SourceTokens::from_node(node).to_text(), span);
@@ -211,8 +209,7 @@ impl BodyCompiler {
             Expr::Macro(_) => "a Rust macro",
             // `pull().noblo` while typing: for an editor to complete.
             Expr::Field(field) if ExprView::new(&field.base).is_builtin_chain() => {
-                let member = &field.member;
-                return Ok(step_member(quote!(#member)));
+                return Ok(step_member(field.member.to_token_stream()));
             }
             _ => return Err(not_a_statement(expr)),
         };
@@ -262,8 +259,7 @@ impl BodyCompiler {
             // `pull().something`: let Rust report the unknown method on
             // `Step`, which also lets an editor complete it.
             Expr::MethodCall(call) if ExprView::new(&call.receiver).is_builtin_chain() => {
-                let method = &call.method;
-                Ok(step_member(quote!(#method())))
+                Ok(step_member(called_method(call)))
             }
             _ => Err(not_a_statement(expr)),
         }
@@ -273,6 +269,11 @@ impl BodyCompiler {
     fn frame_named(&self, label: Option<&syn::Lifetime>) -> Option<&Frame> {
         self.frames.iter().rev().find(|frame| frame.is_named(label))
     }
+}
+
+fn called_method(call: &ExprMethodCall) -> TokenStream {
+    let method = &call.method;
+    quote!(#method())
 }
 
 fn not_a_statement(expr: &Expr) -> Error {

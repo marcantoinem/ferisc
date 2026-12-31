@@ -1,5 +1,3 @@
-//! The rules of a text.
-
 use super::edge::{Edge, EdgeKind};
 use super::limit_parser::LimitParser;
 use super::name_joiner::NameJoiner;
@@ -63,11 +61,15 @@ impl RuleParser {
         })
     }
 
+    fn required_own_row(&self) -> Result<Row, String> {
+        self.own_row
+            .ok_or_else(|| "say which pin: gpio8 high >= 4us".into())
+    }
+
     fn parse_measure(&self, reader: &mut TokenReader) -> Result<Measure, String> {
         match reader.read() {
             Some(Token::Word(word)) if MEASURES.contains(&word.as_str()) => {
-                let own_row = self.own_row.ok_or("say which pin: gpio8 high >= 4us")?;
-                measure_of(own_row, &word)
+                measure_of(self.required_own_row()?, &word)
             }
             Some(Token::Word(pin)) => parse_measure_of_pin(row_of(&pin)?, reader),
             Some(edge @ Token::Edge(..)) => parse_interval(&edge, reader),

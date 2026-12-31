@@ -3,12 +3,10 @@
 use crate::prelude::*;
 
 /// Step rate for `baud` with `steps_per_bit` steps per bit, for
-/// [`Program::registers_at`](crate::Program::registers_at). With the
-/// fractional divider a step is right to 1/512 of a clock, so any common
-/// baud rate comes out within a few tens of ppm, far inside what UARTs
-/// accept (about 2 %): 115,200 baud at 8 steps per bit is `CLKDIV`
-/// 0x001B0040 at 60 MHz (65.105 clocks a step, -20 ppm; `CLKDIV` 64 alone
-/// gives +0.16 %).
+/// [`Program::registers_at`](crate::Program::registers_at). The fractional
+/// divider gives any common baud rate within a few tens of ppm, where UARTs
+/// accept about 2 %: 115,200 baud at 8 steps per bit is `CLKDIV` 0x001B0040 at
+/// 60 MHz (-20 ppm; `CLKDIV` 64 alone gives +0.16 %).
 pub const fn step_hz(baud: u64, steps_per_bit: u8) -> u64 {
     baud * steps_per_bit as u64
 }
@@ -66,11 +64,10 @@ pub fn rx(steps_per_bit: u8, framing_error_irq: u8) {
     }
 }
 
-/// Transmitter of frames of `data_bits` bits (1 to 32, least significant
-/// first) and 1 or 2 stop bits, `steps_per_bit` steps per bit (2 to 33).
-/// For a parity bit, send one more data bit: [`with_parity`] adds it
-/// (7E1 is `data_bits` 8 with even parity over 7 bits; 8E1 and Modbus RTU
-/// are 9; 9-bit multiprocessor mode is 9). Pins as for [`tx`].
+/// Transmitter of frames of `data_bits` bits (1 to 32, least significant first)
+/// and 1 or 2 stop bits, `steps_per_bit` steps per bit (2 to 33). Pins as for
+/// [`tx`]. A parity bit is one more data bit, which [`with_parity`] adds:
+/// `data_bits` is 8 for 7E1, 9 for 8E1 and Modbus RTU.
 #[program(out_count = 1, set_count = 1, timing(steps = [steps_per_bit, stop_bits * steps_per_bit]))]
 pub fn tx_frame(steps_per_bit: u8, data_bits: u8, stop_bits: u8) {
     assert!((2..=33).contains(&steps_per_bit), "uart::tx_frame: 2 to 33 steps per bit");

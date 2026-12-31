@@ -1,7 +1,7 @@
 //! A name in a program that the language may define.
 
 use super::Register;
-use syn::{Expr, ExprCall, Ident};
+use syn::{Expr, ExprCall, ExprMethodCall, Ident};
 
 /// Instructions and conditions, documented in `ferisc::builtins`.
 const BUILTINS: [&str; 18] = [
@@ -41,6 +41,12 @@ impl<'a> Word<'a> {
                 path.path.get_ident().map(|ident| Word { ident })
             }
             _ => None,
+        }
+    }
+
+    pub fn from_method(call: &'a ExprMethodCall) -> Self {
+        Word {
+            ident: &call.method,
         }
     }
 

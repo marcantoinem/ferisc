@@ -1,17 +1,15 @@
 //! ARINC 429, the avionics data bus: 32-bit words in bipolar return-to-zero
-//! code on a twisted pair (through a line driver such as the HI-8585 from
-//! two logic lines): a 1 is HI-A then null, a 0 HI-B then null, each half
-//! a bit; at least 4 null bits between words. 100 kbit/s (high speed) or
-//! 12.5 kbit/s. Bit 1 goes first: the label (bits 1 to 8, its most
-//! significant bit first), SDI (9, 10), data (11 to 29), SSM (30, 31) and
-//! odd parity (32).
+//! code on a twisted pair, through a line driver such as the HI-8585. A 1 is
+//! HI-A then null, a 0 HI-B then null, each half a bit; at least 4 null bits
+//! separate words. 100 kbit/s (high speed) or 12.5 kbit/s. Bit 1 goes first:
+//! the label (bits 1 to 8, its most significant bit first), SDI (9, 10), data
+//! (11 to 29), SSM (30, 31) and odd parity (32).
 
 use crate::prelude::*;
 
-/// Transmitter: SET pins A and B (2 in a row), a half bit of `half_steps`
-/// steps (4 to 32): 100 kbit/s is 5 us, 30 steps at `CLKDIV` 9. One word
-/// from the host ([`word`]) per ARINC word, bit 1 in bit 0; then 4 null
-/// bits.
+/// Transmitter: SET pins A and B (2 in a row), a half bit of `half_steps` steps
+/// (4 to 32): 100 kbit/s is 30 steps at `CLKDIV` 9. One host word per ARINC
+/// word ([`word`]), then 4 null bits.
 #[program(set_count = 2, shift(autopull, out_right = true, pull_threshold = 32), timing(steps = [half_steps, 3 * half_steps], data_dependent))]
 pub fn tx(half_steps: u8) {
     assert!((4..=32).contains(&half_steps), "arinc429::tx: half bits of 4 to 32 steps");
@@ -42,7 +40,7 @@ pub fn tx(half_steps: u8) {
 /// of the word in bit 0.
 pub fn word(label: u8, sdi: u8, data: u32, ssm: u8) -> u32 {
     let w = u32::from(label.reverse_bits()) | u32::from(sdi & 3) << 8 | (data & 0x7_FFFF) << 10 | u32::from(ssm & 3) << 29;
-    w | u32::from(w.count_ones() % 2 == 0) << 31
+    w | u32::from(w.count_ones().is_multiple_of(2)) << 31
 }
 
 /// (label, sdi, data, ssm) of a word, or `None` on a parity error.
@@ -54,25 +52,55 @@ pub fn fields(w: u32) -> Option<(u8, u8, u32, u8)> {
 /// each run of HI-A or HI-B is a bit, a null of more than 2 bits ends a
 /// word.
 pub fn decode(samples: &[(bool, bool)], samples_per_bit: usize) -> Vec<u32> {
-    let mut words = Vec::new();
-    let (mut word, mut count, mut null) = (0u32, 0, 0usize);
-    let mut previous = (false, false);
-    for &s in samples {
-        if s != previous && s != (false, false) && s.0 != s.1 {
-            word |= u32::from(s.0) << count;
-            count += 1;
-            null = 0;
-        } else if s == (false, false) {
-            null += 1;
-            if null == 2 * samples_per_bit && count > 0 {
-                if count == 32 {
-                    words.push(word);
-                }
-                word = 0;
-                count = 0;
-            }
-        }
-        previous = s;
+    let mut reader = WordReader { gap_samples: 2 * samples_per_bit, ..WordReader::default() };
+    for &sample in samples {
+        reader.read(sample);
     }
-    words
+    reader.words
+}
+
+/// Reads the words of a line, sample by sample.
+#[derive(Default)]
+struct WordReader {
+    /// The null samples that end a word.
+    gap_samples: usize,
+    previous: (bool, bool),
+    word: u32,
+    bit_count: u32,
+    null_samples: usize,
+    /// Arrival Usage: in the order of the line.
+    words: Vec<u32>,
+}
+
+impl WordReader {
+    fn read(&mut self, sample: (bool, bool)) {
+        let is_bit = sample != self.previous && sample.0 != sample.1;
+        self.previous = sample;
+        match sample {
+            (false, false) => self.read_null(),
+            (level, _) if is_bit => self.read_bit(level),
+            _ => {}
+        }
+    }
+
+    fn read_bit(&mut self, bit: bool) {
+        self.word |= u32::from(bit) << self.bit_count;
+        self.bit_count += 1;
+        self.null_samples = 0;
+    }
+
+    fn read_null(&mut self) {
+        self.null_samples += 1;
+        if self.null_samples == self.gap_samples {
+            self.end_word();
+        }
+    }
+
+    fn end_word(&mut self) {
+        if self.bit_count == 32 {
+            self.words.push(self.word);
+        }
+        self.word = 0;
+        self.bit_count = 0;
+    }
 }

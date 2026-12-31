@@ -1,17 +1,16 @@
-//! Atmel/Microchip PDI, the two-wire programming and debug interface of
-//! AVR XMEGA chips: the programmer clocks PDI_CLK (the RESET pin) without
-//! pause, and PDI_DATA carries synchronous UART frames (a start bit, 8 data
-//! bits least significant first, even parity, two stop bits) that the chip
-//! samples on the rising clock edge. Instructions (LDS, STS, LDCS, STCS,
-//! KEY, REPEAT...) are a byte each, followed by their operands.
+//! Atmel/Microchip PDI, the two-wire programming and debug interface of AVR
+//! XMEGA chips: the programmer clocks PDI_CLK (the RESET pin) without pause,
+//! and PDI_DATA carries UART frames (a start bit, 8 data bits least significant
+//! first, even parity, two stop bits) sampled on the rising clock edge.
+//! Instructions (LDS, STS, LDCS, STCS, KEY, REPEAT...) are a byte each,
+//! followed by their operands.
 
 use crate::prelude::*;
 
-/// Programmer side, sending: one frame per word ([`frame`]); the side-set
-/// pin is PDI_CLK, `half_steps` steps a phase (2 to 16), the OUT pin is
-/// PDI_DATA, changing while the clock is low. The clock keeps running with
-/// the data line high (idle) when the FIFO is empty, which keeps the PDI
-/// of the target enabled.
+/// Programmer side, sending: one frame per word ([`frame`]). The side-set pin
+/// is PDI_CLK, `half_steps` steps a phase (2 to 16), the OUT pin is PDI_DATA,
+/// changing while the clock is low. When the FIFO is empty the clock keeps
+/// running with the data line high, which keeps the target's PDI enabled.
 #[program(side_set = 1, out_count = 1, shift(out_right = true, pull_threshold = 32), timing(steps = [half_steps]))]
 pub fn programmer(half_steps: u8) {
     assert!((2..=16).contains(&half_steps), "pdi::programmer: 2 to 16 steps a phase");

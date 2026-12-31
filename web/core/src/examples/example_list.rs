@@ -1,5 +1,3 @@
-//! Every example.
-
 use super::blink_example_builder::BlinkExampleBuilder;
 use super::counter_example_builder::CounterExampleBuilder;
 use super::dmx512_example_builder::Dmx512ExampleBuilder;

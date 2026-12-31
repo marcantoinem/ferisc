@@ -1,5 +1,3 @@
-//! Bit-serial CRC.
-
 /// A CRC of up to 32 bits, as its shift register: bits go in as they are on
 /// the line, and nothing is reflected or inverted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

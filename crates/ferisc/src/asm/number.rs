@@ -1,5 +1,3 @@
-//! Numbers in assembler text.
-
 /// A number written in decimal, `0x` hexadecimal or `0b` binary.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Number(u32);

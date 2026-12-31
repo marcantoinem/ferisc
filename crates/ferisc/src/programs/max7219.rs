@@ -1,8 +1,8 @@
 //! MAX7219 and MAX7221 LED drivers (8 digits of seven segments, or an 8x8
-//! matrix): 16-bit words shifted in most significant first and latched
-//! by a rising edge of LOAD (CS), exactly the 74HC595 pattern of
-//! [`shift_register::out`](super::shift_register::out) with 16 bits (or
-//! 16 times the number of chained drivers). Up to 10 MHz: `CLKDIV` 2.
+//! matrix): 16-bit words shifted in most significant first and latched by a
+//! rising edge of LOAD (CS), as
+//! [`shift_register::out`](super::shift_register::out) does with 16 bits (or 16
+//! times the number of chained drivers). Up to 10 MHz: `CLKDIV` 2.
 
 /// Register addresses.
 pub const DIGIT0: u8 = 0x01;

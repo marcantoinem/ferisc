@@ -1,24 +1,19 @@
-//! sigrok's protocol decoders.
-
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// Has the decoders, in Python, write UTF-8.
+const UTF8_PYTHON: (&str, &str) = ("PYTHONIOENCODING", "utf-8");
+
 /// `sigrok-cli` and libsigrokdecode, from `nix develop .#sim`.
 ///
-/// A recording is a [`capture`](crate::Harness::capture); its sample rate is
-/// the one that turns the test's step rate into the protocol's real one, so
-/// the decoders check the timing too. A decoder stack and an annotation
-/// filter are written as for `sigrok-cli -P` and `-A`.
+/// A recording is a [`capture`](crate::Harness::capture). Its sample rate turns
+/// the test's step rate into the protocol's real one, so the decoders check the
+/// timing too. Decoder stacks and annotation filters are written as for
+/// `sigrok-cli -P` and `-A`.
 ///
-/// # Assumptions
-///
-/// - `sigrok-cli` is on the path.
-/// - No two decodings with the same `name` run at once.
-///
-/// # Guarantees
-///
-/// - The recording stays in `target/tmp/`, under `name`.
-/// - With `SIGROK_SHOW` set, what the decoders wrote is printed.
+/// The recording stays in `target/tmp/`, under `name`, so no two decodings with
+/// the same `name` may run at once. With `SIGROK_SHOW` set, what the decoders
+/// wrote is printed.
 pub struct Sigrok;
 
 impl Sigrok {
@@ -39,8 +34,8 @@ impl Sigrok {
         text
     }
 
-    /// As [`decode`](Self::decode), for a decoder that stops with an error
-    /// of its own part of the way: the annotations before that.
+    /// [`decode`](Self::decode) for a decoder that stops with an error of its
+    /// own part of the way: the annotations before that.
     ///
     /// # Panics
     ///
@@ -55,9 +50,9 @@ impl Sigrok {
         Self::annotate(name, samples, samplerate, stack, annotations).0
     }
 
-    /// As [`decode`](Self::decode), with the decoders of the folder
-    /// `decoders` besides sigrok's own. `stack` starts with one of them, and
-    /// only its annotations count: some also print to standard output.
+    /// [`decode`](Self::decode) with the decoders of the folder `decoders`
+    /// besides sigrok's own. `stack` starts with one of them, and only its
+    /// annotations count: some also print to standard output.
     ///
     /// # Panics
     ///
@@ -81,7 +76,7 @@ impl Sigrok {
         let mut command = Command::new("sigrok-cli");
         command
             .env("SIGROKDECODE_DIR", decoders)
-            .env("PYTHONIOENCODING", "utf-8")
+            .envs([UTF8_PYTHON])
             // SciPy for the PDM decoder, from `nix develop .#sim`.
             .envs(std::env::var_os("SIGROK_SCIPY").map(|scipy| ("PYTHONPATH", scipy)))
             .arg("-i")

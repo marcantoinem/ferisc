@@ -1,8 +1,7 @@
-//! Manchester (bi-phase level) coding of a continuous bit stream, as in
-//! RFID tags, Ethernet's 10BASE-T, many radio modules and sensor links:
-//! every bit has a transition in its middle. The IEEE 802.3 convention is
-//! used, a 1 being low then high; for the G. E. Thomas convention, invert
-//! the words.
+//! Manchester (bi-phase level) coding of a continuous bit stream, as in RFID
+//! tags, 10BASE-T and many radio modules: every bit has a transition in its
+//! middle. A 1 is low then high (IEEE 802.3); for the G. E. Thomas convention,
+//! invert the words.
 
 use crate::prelude::*;
 
@@ -22,14 +21,12 @@ pub fn tx(half_steps: u8) {
     }
 }
 
-/// Receiver with clock recovery: the IN pin, also the `jmp_pin`. A half
-/// bit is `half_steps` steps (even, 4 to 20). The program waits for the
-/// transition in the middle of a bit, reads the new level (the bit), lets
-/// 3/4 of a bit go by (past a transition between bits) and waits for the
-/// next one: each bit resynchronises it, so the sender's rate may be off
-/// by several percent. It locks onto the stream at the first two bits that
-/// differ; the host finds the frames with a preamble and a sync word in
-/// the words (32 bits each, first received at the top).
+/// Receiver with clock recovery: the IN pin, also the `jmp_pin`. A half bit is
+/// `half_steps` steps (even, 4 to 20). The program resynchronises on the
+/// transition in the middle of each bit, so the sender's rate may be off by
+/// several percent. It locks onto the stream at the first two bits that differ;
+/// the host finds the frames with a preamble and a sync word in the words (32
+/// bits each, first received at the top).
 #[program(shift(autopush, in_right = false, push_threshold = 32), timing(steps = [1, 2, 3 * half_steps / 2 - 1], after_wait = [1, 2]))]
 pub fn rx(half_steps: u8) {
     assert!(

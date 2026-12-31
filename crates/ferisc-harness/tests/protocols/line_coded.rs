@@ -1,5 +1,4 @@
-//! Links that use the line coder (10BASE-T has its own file, `tests/ethernet.rs`): the programs of this family in
-//! [docs/programs.md](../../docs/programs.md), on the whole chip.
+//! Links that use the line coder (10BASE-T is in `tests/ethernet.rs`).
 
 use crate::bench::*;
 
