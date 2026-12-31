@@ -16,9 +16,8 @@ all: bitstream
 # is the same byte for byte on one machine, for about 0.05 s more. It still
 # depends on the order the file system lists the files of src/ in, so another
 # machine can number the modules differently (the same logic, another
-# layout): sv/ferisc.sv is committed, as hardened, and the CI hardens that
-# file. `make tt-sources` rewrites it; `make rtl-check` says whether the
-# committed file is the one this machine builds.
+# layout). sv/ferisc.sv is generated, not committed: `make tt-sources` writes
+# it, and the `rtl` artifact of a CI run is the file that run hardened.
 build:
 	RAYON_NUM_THREADS=1 $(SWIM) build
 
@@ -27,11 +26,6 @@ test: build
 
 tt-sources: build
 	cp build/spade.sv sv/ferisc.sv
-
-.PHONY: rtl-check
-rtl-check: build
-	@if cmp -s build/spade.sv sv/ferisc.sv; then echo "sv/ferisc.sv is what this machine builds"; \
-	else echo "sv/ferisc.sv differs from this machine's build (module numbering can differ between machines; compare with make gl-equiv or a Yosys equivalence before hardening it)"; fi
 
 tt-test: tt-sources
 	$(MAKE) -C test
@@ -51,7 +45,7 @@ gl-sdf: tt-sources
 
 # The routed netlist against the RTL, formally (test/gl_equiv/README.md):
 # NETLIST=.../final/nl/....nl.v LIBERTY=.../sg13cmos5l_stdcell_typ_1p20V_25C.lib
-# [RTL_DIR=the chip/sv/ of the hardening run (ferisc.sv as hardened)]
+# [RTL_DIR=the chip/sv/ of the hardening run (ferisc.sv as hardened: the rtl artifact)]
 gl-equiv:
 	@test -n "$(NETLIST)" -a -n "$(LIBERTY)" || { echo 'Usage: make gl-equiv NETLIST=... LIBERTY=... [RTL_DIR=run/chip/sv]' >&2; exit 1; }
 	RTL_DIR="$(RTL_DIR)" bash test/gl_equiv/run.sh "$(NETLIST)" "$(LIBERTY)"

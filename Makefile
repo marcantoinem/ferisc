@@ -1,6 +1,6 @@
 # Every target of the repository. The rules are in the Makefile of each project.
 CHIP := build test formal formal-programs waveform project gui bitstream hardware program \
-	tt-sources rtl-check tt-test tt-lockstep gl-lockstep gl-sdf gl-equiv replay gds gds-check clean
+	tt-sources tt-test tt-lockstep gl-lockstep gl-sdf gl-equiv replay gds gds-check clean
 
 .PHONY: all host-test identify-test web web-test $(CHIP)
 all: bitstream

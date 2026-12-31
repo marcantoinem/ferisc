@@ -12,7 +12,7 @@ input: not on the cases a simulation happens to run (that is
 `nix develop .#sim`. It prints `EQUIVALENT` and exits 0, or names the
 compare points it could not prove (`chip/build/gl_equiv/status.txt`).
 
-Give it the `ferisc.sv` that was hardened (`RTL_DIR`, the run's `chip/sv/`):
+Give it the `ferisc.sv` that was hardened (`RTL_DIR`: a copy of `chip/sv/` with the CI run's `rtl` artifact in it):
 Spade numbers its internal nets differently on each build, so the names
 of a fresh build do not match an older netlist.
 

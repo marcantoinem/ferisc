@@ -18,7 +18,8 @@ __pycache__/
 /src/config_merged.json
 /src/user_config.json
 
-# Chip: simulation, proofs and mutation testing
+# Chip: generated Verilog, simulation, proofs and mutation testing
+chip/sv/ferisc.sv
 sim_build/
 results.xml
 chip/test/tb.fst

@@ -63,18 +63,17 @@ jobs:
             echo "pages=$pages"
           } | tee -a "$GITHUB_OUTPUT"
 
-  # The committed Verilog (chip/sv/ferisc.sv, as hardened and validated): docs
-  # and gds take it as an artifact. The Spade compiler numbers modules in the
-  # order the file system lists the sources, so a build on this runner can
-  # differ from it by names only; the step below says so without failing.
+  # chip/sv/ferisc.sv is generated, not committed: this job builds it once and
+  # docs, gds and gl_test take that file as an artifact, so that the layout
+  # and the gate-level lockstep see the same Verilog.
   rtl:
     needs: runners
     runs-on: ${{ fromJSON(needs.runners.outputs.any) }}
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-sim
-      - name: Compare with this runner's Spade build
-        run: nix develop .#sim -c make rtl-check
+      - name: Compile Spade
+        run: nix develop .#sim -c make tt-sources
       - uses: actions/upload-artifact@v7
         with:
           name: rtl
@@ -230,10 +229,14 @@ jobs:
           path: tt/precheck/reports
 
   gl_test:
-    needs: [runners, gds]
+    needs: [runners, rtl, gds]
     runs-on: ${{ fromJSON(needs.runners.outputs.any) }}
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: rtl
+          path: chip/sv
       # The action looks for the Python requirements in test/ whatever its
       # test-dir is, and installs an older cocotb when they are missing.
       - name: Requirements where the action looks for them
@@ -247,6 +250,37 @@ jobs:
       # and the Icarus the GL test step installed.
       - name: Gate-level lockstep against the RTL
         run: make -C chip/test/lockstep -j8 gl-seeds SEEDS="1 2 3 4 5 6 7 8" NOPS=1000
+
+  # A tag that passes everything gets a GitHub release, which keeps what
+  # artifacts drop after their retention period: the tt_submission artifact (GDS
+  # and the rest of what Tiny Tapeout's action packages) and the Verilog
+  # that was hardened.
+  release:
+    needs: [test, docs, gds, precheck, gl_test]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: tt_submission
+          path: submission
+      - uses: actions/download-artifact@v7
+        with:
+          name: rtl
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          (cd submission && zip -qr ../tt_submission.zip .)
+          pre=
+          case "$TAG" in *-*) pre=--prerelease ;; esac
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes $pre
+          gh release upload "$TAG" tt_submission.zip ferisc.sv --clobber
 
   viewer:
     needs: [runners, gds]

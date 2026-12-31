@@ -327,8 +327,8 @@ synthesis leave a FIFO clock gate input unconnected. The SDC now carries a
 structural guard that reconnects any such orphan gate after clock tree
 synthesis and does nothing otherwise; it was validated on the very state that
 failed. The `Makefile` now runs the Spade compiler on one thread, which makes
-the Verilog the same byte for byte on one machine, and the hardened file
-(`chip/sv/ferisc.sv`) is committed, so every CI run starts from the same Verilog.
+the Verilog the same byte for byte on one machine. The CI builds
+`chip/sv/ferisc.sv` once per run, and layout and gate-level test take that file.
 
 ## Toolchain
 
