@@ -58,6 +58,13 @@ This file and the pool are public before the draw.
   reference (`tests/heldout3/reference/`) and refuses two or three broken
   copies of it (`cargo test --test heldout3 judge_`, 18 of 18 in the sealing
   commit). Their SHA-256 are in [`SEAL.txt`](SEAL.txt).
+  **Added on 30 December 2026, after the round**: the test harness became
+  the crate `crates/ferisc-harness`, and these files moved to its `tests/`.
+  Three judges were corrected after the first run ([`RESULTS.md`](RESULTS.md)).
+  Where a judge calls the harness, the call has the harness's new name
+  (`h.external = ..` is `h.set_external(..)`, `h.chip` is `h.chip()`), so
+  the hashes no longer match the files of today: they are those of the
+  sealing commit, which `scripts/replay.sh` checks in the Git history.
 - **Sheet changes while the judges were written** (all before sealing): the
   ADB, UPDI and UNI/O sheets first fixed the host word and RX word formats;
   they now name host functions instead, with formats left to the author, as

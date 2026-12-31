@@ -75,6 +75,19 @@ draw3() {
     python3 heldout/round3/draw.py "$seed" | tee "$LOG/heldout3-draw.txt"
     diff <(awk '{print $2}' "$LOG/heldout3-draw.txt" | sort) <(grep -oE '(fn |judged!\()judge_[a-z0-9_]+' crates/ferisc-harness/tests/heldout3.rs | sed 's/.*judge_//' | sort)
 }
+# The judges as sealed, from the sealing commit: SEAL.txt against its files.
+seal3() {
+    local commit hash file
+    commit=$(git log --diff-filter=A --format=%H -- heldout/round3/SEAL.txt | tail -1)
+    [ -n "$commit" ] || { echo "no sealing commit here: a shallow clone?"; return 1; }
+    git diff --quiet "$commit" -- heldout/round3/SEAL.txt || { echo "SEAL.txt changed since $commit"; return 1; }
+    while read -r hash file; do
+        [ "$(git show "$commit:$file" | sha256sum | cut -d' ' -f1)" = "$hash" ] || { echo "$file is not the sealed one"; return 1; }
+        echo "$file"
+    done < <(grep -E '^[0-9a-f]{64} ' heldout/round3/SEAL.txt)
+}
+step seal3 seal3
+record seal3 "round 3 task sheets, judges and references of the sealing commit match SEAL.txt: $(wc -l <"$LOG/seal3.log") files"
 step draw3 draw3
 record draw3 "round 3 pool and draw.py match their sealed hashes; 18 judges for the 18 draws"
 step heldout3 "$CARGO" test --release --test heldout3
