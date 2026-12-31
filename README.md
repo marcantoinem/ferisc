@@ -171,4 +171,7 @@ make hardware    # Discover the connected xc7z020 over JTAG
 make program     # Build and program the connected FPGA (volatile)
 ```
 
+See the [PYNQ-Z2 testing guide](docs/fpga-testing.md) for the SPI test sequence,
+JTAG captures, and timing results.
+
 Licensed under [Apache-2.0](LICENSE).
