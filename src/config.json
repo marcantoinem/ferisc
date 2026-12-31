@@ -42,6 +42,12 @@
   "TIMING_VIOLATION_CORNERS": [
     "*"
   ],
+  "MAX_SLEW_VIOLATION_CORNERS": [
+    "*"
+  ],
+  "MAX_CAP_VIOLATION_CORNERS": [
+    "*"
+  ],
   "LINTER_VLTS": [
     "dir::../chip/sv/spade.vlt"
   ],
