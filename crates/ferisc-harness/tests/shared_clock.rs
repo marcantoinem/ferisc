@@ -194,21 +194,12 @@ fn loop_back(h: &mut Harness<'_>) {
     });
 }
 
-/// Reads every word of RX FIFO `sm`.
-fn drain(h: &mut Harness<'_>, sm: u8) -> Vec<u32> {
-    let mut words = Vec::new();
-    while h.read(Reg::FSTAT) >> (8 + sm) & 1 == 0 {
-        words.push(h.read(Reg::rxf(sm)));
-    }
-    words
-}
-
 /// Runs `cycles` cycles, reading RX FIFO `sm` as it goes (it holds 8 words).
 fn run_draining(h: &mut Harness<'_>, cycles: usize, sm: u8) -> Vec<u32> {
     let mut words = Vec::new();
     for _ in 0..cycles / 100 {
         h.ticks(100);
-        words.extend(drain(h, sm));
+        h.drain(sm, &mut words);
     }
     words
 }
@@ -231,7 +222,8 @@ fn stamp_edges_times_every_edge_to_the_cycle() -> TestResult {
             chip.ui_in = if high { chip.ui_in | 1 << 3 } else { chip.ui_in & !(1 << 3) };
         });
         h.ticks(6000);
-        let stamps = drain(&mut h, 0);
+        let mut stamps = Vec::new();
+        h.drain(0, &mut stamps);
         assert_eq!(stamps.len(), edges.len(), "{stamps:?}");
         for k in 1..edges.len() {
             assert_eq!(u64::from(stamps[k].wrapping_sub(stamps[0])), edges[k] - edges[0], "edge {k}: {stamps:?}");
@@ -271,7 +263,9 @@ fn pulse_at_fires_at_the_time_given() -> TestResult {
         let past = h.read(Reg::TIME).wrapping_sub(100);
         h.write(Reg::txf(0), past);
         h.ticks(200);
-        assert_eq!(drain(&mut h, 1).len(), 2);
+        let mut stamps = Vec::new();
+        h.drain(1, &mut stamps);
+        assert_eq!(stamps.len(), 2);
         assert_eq!(h.read(Reg::FDEBUG) & 0xF0, 0x10);
     })
 }
@@ -355,9 +349,10 @@ fn uart_tx_at_starts_each_byte_at_its_time() -> TestResult {
             let mut stamps = Vec::new();
             for _ in 0..80 {
                 h.ticks(100);
-                bytes.extend(drain(&mut h, 1).iter().map(|w| w >> 24));
-                stamps.extend(drain(&mut h, 2));
+                h.drain(1, &mut bytes);
+                h.drain(2, &mut stamps);
             }
+            let bytes: Vec<u32> = bytes.iter().map(|w| w >> 24).collect();
             assert_eq!(bytes, plan.iter().map(|p| p.1).collect::<Vec<_>>());
             // Falling edges are the odd words (the first word is the line
             // already high); the first of each byte is its start bit.

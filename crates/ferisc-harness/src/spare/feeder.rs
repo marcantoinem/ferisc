@@ -43,12 +43,7 @@ impl Feeder {
 
     /// Waits for room and queues each word.
     pub fn feed(self, h: &mut Harness<'_>, words: &[u32]) {
-        for &word in words {
-            while h.read(Reg::FSTAT) >> (16 + self.sm) & 1 == 1 {
-                h.ticks(16);
-            }
-            h.write(Reg::txf(self.sm), word);
-        }
+        h.feed(self.sm, words, |_| {});
     }
 
     /// Both its FIFOs are empty: no word is on its way to the copies.

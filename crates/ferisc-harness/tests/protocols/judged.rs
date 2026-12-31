@@ -330,19 +330,14 @@ fn logic_analyser_trace_vs_sigrok_uart() -> TestResult {
         h.exec(0, instr!(set(pins, 1)));
         h.loop_back();
         h.enable(0b11);
-        let mut samples: Vec<u16> = Vec::new();
-        let take = |h: &mut Harness<'_>, samples: &mut Vec<u16>| {
-            while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
-                let w = h.read(Reg::rxf(1));
-                samples.extend((0..32).map(|i| (w >> i & 1) as u16));
-            }
-        };
+        let mut captured = Vec::new();
         let words: Vec<u32> = text.iter().map(|&b| u32::from(b)).collect();
-        h.feed(0, &words, |h| take(h, &mut samples));
+        h.feed(0, &words, |h| h.drain(1, &mut captured));
         for _ in 0..40 {
             h.ticks(1000);
-            take(&mut h, &mut samples);
+            h.drain(1, &mut captured);
         }
+        let samples: Vec<u16> = captured.iter().flat_map(|w| (0..32).map(move |i| (w >> i & 1) as u16)).collect();
         let got = Sigrok::decode("capture_uart", &samples, 8 * 9600, "uart:rx=0:baudrate=9600", "uart=rx-data");
         let expected: Vec<String> = text.iter().map(|b| format!("{b:02X}")).collect();
         assert_eq!(got, expected);

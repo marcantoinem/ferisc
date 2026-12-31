@@ -624,7 +624,7 @@ fn tm1637_display() -> TestResult {
         h.enable(1);
         let digits = tm1637::hex(0x1A2F, 4);
         let words = tm1637::display(&digits, 5);
-        h.feed(0, &words, |h| while h.read(Reg::FSTAT) >> 8 & 1 == 0 { h.read(Reg::rxf(0)); });
+        h.feed(0, &words, |h| h.drain(0, &mut Vec::new()));
         h.ticks(9 * 4 * 12);
         assert_eq!(digits, [0x06, 0x77, 0x5B, 0x71]);
         assert_eq!(*commands.borrow(), [vec![0x40], vec![0xC0, 0x06, 0x77, 0x5B, 0x71], vec![0x8D]]);
@@ -703,14 +703,10 @@ fn smbus_with_pec() -> TestResult {
         let mut run = |h: &mut Harness<'_>, words: Vec<u32>| {
             let n = words.len();
             h.feed(0, &words, |h| {
-                while h.read(Reg::FSTAT) >> 8 & 1 == 0 {
-                    got.push(h.read(Reg::rxf(0)));
-                }
+                h.drain(0, &mut got);
             });
             h.ticks(n * 9 * 16 + 200);
-            while h.read(Reg::FSTAT) >> 8 & 1 == 0 {
-                got.push(h.read(Reg::rxf(0)));
-            }
+            h.drain(0, &mut got);
             std::mem::take(&mut got)
         };
         let w = run(&mut h, smbus::write(0x5A, 0x02, &[0x34, 0x12]));
@@ -1241,18 +1237,7 @@ fn spacewire_data_strobe_link() -> TestResult {
         let words = spacewire::words(&chars);
         h.write_burst(Reg::txf(0), &words[..words.len().min(8)]);
         h.enable(0b01);
-        for chunk in words[8.min(words.len())..].chunks(4) {
-            while h.read(Reg::FSTAT) >> 16 & 1 == 1 {
-                h.ticks(100);
-            }
-            h.write_burst(Reg::txf(0), &chunk[..1]);
-            for &w in &chunk[1..] {
-                while h.read(Reg::FSTAT) >> 16 & 1 == 1 {
-                    h.ticks(100);
-                }
-                h.write(Reg::txf(0), w);
-            }
-        }
+        h.feed(0, &words[words.len().min(8)..], |_| {});
         h.ticks(16 * 30 * 9);
         // The receiver's view: D at every change of D xor S, which comes
         // exactly once a bit.

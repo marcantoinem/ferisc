@@ -400,18 +400,9 @@ fn tx_to_rx() -> TestResult {
 
 /// Reads a USB packet of `len` bytes from `usb::rx` on state machine `sm`.
 fn usb_packet(h: &mut Harness<'_>, sm: u8, len: usize) -> Vec<u8> {
-    let read = |h: &mut Harness<'_>| {
-        let mut tries = 0;
-        while h.read(Reg::FSTAT) >> (8 + sm) & 1 == 1 {
-            h.ticks(200);
-            tries += 1;
-            assert!(tries < 10_000, "no USB packet");
-        }
-        h.read(Reg::rxf(sm))
-    };
     let bits = 8 * len;
-    let mut words: Vec<u32> = (0..(bits + 2) / 32 + 1).map(|_| read(h)).collect();
-    let n = read(h) as usize;
+    let mut words: Vec<u32> = (0..(bits + 2) / 32 + 1).map(|_| h.receive(sm)).collect();
+    let n = h.receive(sm) as usize;
     assert!(n == bits + 1 || n == bits + 2, "{n} bits for {len} bytes");
     words.push(n as u32);
     ferisc::programs::usb::packet(&words)

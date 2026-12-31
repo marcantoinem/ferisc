@@ -344,15 +344,11 @@ fn sbus_frames() -> TestResult {
         let words: Vec<u32> = frame.iter().map(|&b| sbus::word(b)).collect();
         let mut got = Vec::new();
         h.feed(0, &words, |h| {
-            while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
-                got.push(h.read(Reg::rxf(1)));
-            }
+            h.drain(1, &mut got);
         });
         for _ in 0..12 {
             h.ticks(240);
-            while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
-                got.push(h.read(Reg::rxf(1)));
-            }
+            h.drain(1, &mut got);
         }
         let bytes: Vec<u8> = got.iter().map(|&w| sbus::byte(w).expect("parity")).collect();
         assert_eq!(bytes, frame);
@@ -400,18 +396,15 @@ fn midi_messages() -> TestResult {
         h.enable(0b11);
         let mut got = Vec::new();
         h.feed(0, &messages, |h| {
-            while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
-                got.push((h.read(Reg::rxf(1)) >> 24) as u8);
-            }
+            h.drain(1, &mut got);
         });
         for _ in 0..6 {
             h.ticks(200);
-            while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
-                got.push((h.read(Reg::rxf(1)) >> 24) as u8);
-            }
+            h.drain(1, &mut got);
         }
         assert_eq!(uart_frames(&wire.borrow(), 16, 8, 1).len(), messages.len());
         assert_eq!(h.read(Reg::IRQ) >> 4 & 1, 0, "no framing error");
+        let got: Vec<u8> = got.iter().map(|w| (w >> 24) as u8).collect();
         let parsed = midi::parse(&got);
         assert_eq!(
             parsed,
@@ -841,14 +834,13 @@ fn arinc_429_words() -> TestResult {
             h.write(Reg::txf(0), w);
         }
         h.enable(0b11);
-        let mut samples = Vec::new();
+        let mut captured = Vec::new();
         for _ in 0..(3 * 36 * 600 + 2000) / 1000 {
             h.ticks(1000);
-            while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
-                let w = h.read(Reg::rxf(1));
-                samples.extend((0..16).map(|i| (w >> (2 * i) & 1 == 1, w >> (2 * i + 1) & 1 == 1)));
-            }
+            h.drain(1, &mut captured);
         }
+        let pairs = |w: u32| (0..16).map(move |i| (w >> (2 * i) & 1 == 1, w >> (2 * i + 1) & 1 == 1));
+        let samples: Vec<_> = captured.iter().copied().flat_map(pairs).collect();
         let got = arinc429::decode(&samples, 4);
         assert_eq!(got, words);
         assert_eq!(arinc429::fields(got[0]), Some((0o203, 0, 0x2_3456, 3)));

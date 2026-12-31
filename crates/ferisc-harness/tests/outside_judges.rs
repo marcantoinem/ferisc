@@ -351,9 +351,8 @@ fn mil_std_1553() -> TestResult {
         h.feed(0, &fifo[4..], |_| {});
         h.ticks(20 * 60 * 3);
         let mut got = Vec::new();
-        while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
-            got.push(mil1553::decode(h.read(Reg::rxf(1))));
-        }
+        h.drain(1, &mut got);
+        let got: Vec<mil1553::Word> = got.into_iter().map(mil1553::decode).collect();
         let expected: Vec<mil1553::Word> = words
             .iter()
             .map(|&(command, data)| mil1553::Word {
@@ -422,13 +421,7 @@ fn joybus() -> TestResult {
                 h.write(Reg::txf(0), w);
             }
             for _ in 0..bytes {
-                let mut tries = 0;
-                while h.read(Reg::FSTAT) >> 8 & 1 == 1 {
-                    h.ticks(500);
-                    tries += 1;
-                    assert!(tries < 1000, "no answer to {command:x}");
-                }
-                h.read(Reg::rxf(0));
+                h.receive(0);
             }
             h.ticks(60 * 50);
         }
@@ -696,9 +689,8 @@ fn iso7816_t0() -> TestResult {
         h.feed(0, &[iso7816::RECEIVE, iso7816::RECEIVE], |_| {});
         h.ticks(100 * etu);
         let mut got = Vec::new();
-        while h.read(Reg::FSTAT) >> 8 & 1 == 0 {
-            got.push(iso7816::received(h.read(Reg::rxf(0))));
-        }
+        h.drain(0, &mut got);
+        let got: Vec<_> = got.into_iter().map(iso7816::received).collect();
         assert_eq!(
             card.borrow().received,
             [0x00, 0xA4, 0x04, 0x00, 0x02, 0x3F, 0x00]
@@ -876,9 +868,8 @@ fn hx711() -> TestResult {
                 .collect();
             assert_eq!(got, expected, "{pulses} pulses");
             let mut read = Vec::new();
-            while h.read(Reg::FSTAT) >> 8 & 1 == 0 {
-                read.push(hx711::value(h.read(Reg::rxf(0))));
-            }
+            h.drain(0, &mut read);
+            let read: Vec<_> = read.into_iter().map(hx711::value).collect();
             assert_eq!(read, values, "{pulses} pulses: the program's readings");
         })?;
     }
@@ -986,9 +977,7 @@ fn pdm_microphone() -> TestResult {
         let mut words = Vec::new();
         for _ in 0..30 {
             h.ticks(8 * 32);
-            while h.read(Reg::FSTAT) >> 8 & 1 == 0 {
-                words.push(h.read(Reg::rxf(0)));
-            }
+            h.drain(0, &mut words);
         }
         let stream: Vec<char> = words.iter().flat_map(|&w| (0..32).rev().map(move |i| if w >> i & 1 == 1 { '1' } else { '0' })).collect();
         let seen = judge("pdm_mic_bits", &lines.borrow(), 15_000_000, "pdm:clk=0:dat=1", "pdm=right_bit");

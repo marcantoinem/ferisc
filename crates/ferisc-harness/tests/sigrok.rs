@@ -515,12 +515,8 @@ fn can() -> TestResult {
                 h.write(Reg::txf(0), chunk.iter().enumerate().fold(0, |w, (i, &b)| w | u32::from(b) << (31 - i)));
             }
             h.ticks(50 * (bits.len() * 5 / 4 + 45));
-            while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
-                h.read(Reg::rxf(1));
-            }
-            while h.read(Reg::FSTAT) >> 8 & 1 == 0 {
-                h.read(Reg::rxf(0));
-            }
+            h.drain(1, &mut Vec::new());
+            h.drain(0, &mut Vec::new());
         }
         let got = Sigrok::decode("can", &line.borrow(), 50_000_000, "can:can_rx=0", "can=id:dlc:data:ack-slot:warning");
         let expected: Vec<String> = frames
@@ -601,13 +597,7 @@ fn can_fd() -> TestResult {
             }
         };
         for (id, data) in &frames {
-            for word in can_fd::words(&can_fd::frame(*id, data, false)) {
-                while h.read(Reg::FSTAT) >> 16 & 1 == 1 {
-                    drain(&mut h);
-                    h.ticks(200);
-                }
-                h.write(Reg::txf(0), word);
-            }
+            h.feed(0, &can_fd::words(&can_fd::frame(*id, data, false)), &mut drain);
             // The FIFO still holds up to 8 words.
             for _ in 0..50 {
                 h.ticks(500);
@@ -701,10 +691,7 @@ fn onewire() -> TestResult {
         let mut replies = Vec::new();
         for w in words {
             h.write(Reg::txf(0), w);
-            while h.read(Reg::FSTAT) >> 8 & 1 == 1 {
-                h.ticks(100);
-            }
-            replies.push(h.read(Reg::rxf(0)));
+            replies.push(h.receive(0));
         }
         h.ticks(200);
         let got = Sigrok::decode("onewire", &line.borrow(), 2_000_000, "onewire_link:owr=0,onewire_network", "onewire_network");
@@ -1342,9 +1329,7 @@ fn blind_spi() -> TestResult {
             h.ticks(20);
             let lines = h.capture(vec![Probe::output(0), Probe::output(1), Probe::input(0)]);
             h.feed(0, &words.iter().map(|w| w << (32 - bits)).collect::<Vec<_>>(), |h| {
-                while h.read(Reg::FSTAT) >> 8 & 1 == 0 {
-                    h.read(Reg::rxf(0));
-                }
+                h.drain(0, &mut Vec::new());
             });
             h.ticks(4 * usize::from(bits) * 10 + 200);
             let decoder = format!("spi:mosi=0:clk=1:miso=2:cpol={}:cpha={}:wordsize={bits}", mode >> 1, mode & 1);
@@ -1626,12 +1611,8 @@ fn blind_can() -> TestResult {
                     h.write(Reg::txf(0), chunk.iter().enumerate().fold(0, |w, (i, &b)| w | u32::from(b) << (31 - i)));
                 }
                 h.ticks(50 * (bits.len() * 5 / 4 + 45));
-                while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
-                    h.read(Reg::rxf(1));
-                }
-                while h.read(Reg::FSTAT) >> 8 & 1 == 0 {
-                    h.read(Reg::rxf(0));
-                }
+                h.drain(1, &mut Vec::new());
+                h.drain(0, &mut Vec::new());
             }
             let got = Sigrok::decode(&format!("blind_can_{k}"), &line.borrow(), 50_000_000, "can:can_rx=0", "can=id:dlc:data:ack-slot:warning");
             let expected: Vec<String> = frames

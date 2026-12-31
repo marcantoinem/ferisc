@@ -866,9 +866,7 @@ fn manchester_stream() -> TestResult {
         let mut got = Vec::new();
         for _ in 0..8 {
             h.ticks(600);
-            while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
-                got.push(h.read(Reg::rxf(1)));
-            }
+            h.drain(1, &mut got);
         }
         // The payload after the 0101... preamble, as sent.
         let rx_bits = word_bits(&got);
@@ -1189,15 +1187,11 @@ fn em4100_rfid_tags() -> TestResult {
         let mut got = Vec::new();
         let words = [em4100::words(0x01, 0x0012_3456, 3), em4100::words(0xA5, 0xDEAD_BEEF, 3)].concat();
         h.feed(0, &words, |h| {
-            while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
-                got.push(h.read(Reg::rxf(1)));
-            }
+            h.drain(1, &mut got);
         });
         for _ in 0..40 {
             h.ticks(500);
-            while h.read(Reg::FSTAT) >> 9 & 1 == 0 {
-                got.push(h.read(Reg::rxf(1)));
-            }
+            h.drain(1, &mut got);
         }
         let tags = em4100::decode(&got);
         // The receiver locks during the first frame; the last one may still
